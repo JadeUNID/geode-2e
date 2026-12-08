@@ -1,0 +1,277 @@
+{
+  "weapons": [
+    {
+      "id": "katana",
+      "name": "Katana",
+      "category": "martial",
+      "group": "Sword",
+      "hands": 1,
+      "damageDie": "1d6",
+      "twoHandDie": "1d10",
+      "damageType": "slashing",
+      "price": "30 gil",
+      "bulk": "1",
+      "traits": ["Deadly d8", "Doman", "Two-Hand d10", "Uncommon"]
+    },
+    {
+      "id": "nodachi",
+      "name": "Nodachi",
+      "category": "martial",
+      "group": "Sword",
+      "hands": 2,
+      "damageDie": "1d12",
+      "damageType": "slashing",
+      "price": "60 gil",
+      "bulk": "2",
+      "traits": ["Forceful", "Sweep", "Uncommon", "Doman"]
+    },
+    {
+      "id": "buster-sword",
+      "name": "Buster Sword",
+      "category": "advanced",
+      "group": "Sword",
+      "hands": 2,
+      "damageDie": "1d12",
+      "damageType": "slashing",
+      "price": "60 gil",
+      "bulk": "3",
+      "traits": ["Deadly d10", "Parry", "Uncommon"]
+    },
+    {
+      "id": "swordchucks",
+      "name": "Swordchucks",
+      "category": "advanced",
+      "group": "Sword",
+      "hands": 1,
+      "damageDie": "1d8",
+      "damageType": "slashing",
+      "price": "400 gil",
+      "bulk": "1",
+      "traits": ["Backswing", "Disarm", "Finesse", "Rare"]
+    },
+    {
+      "id": "assault-gunblade",
+      "name": "Assault Gunblade",
+      "category": "martial",
+      "group": "Gun Arm",
+      "hands": 1,
+      "damageDie": "1d6",
+      "damageType": "slashing",
+      "price": "130 gil",
+      "bulk": "1",
+      "traits": ["Combination", "Finesse", "Uncommon", "Versatile P"]
+    },
+    {
+      "id": "legion-gunblade",
+      "name": "Legion Gunblade",
+      "category": "martial",
+      "group": "Gun Arm",
+      "hands": 2,
+      "damageDie": "1d8",
+      "damageType": "slashing",
+      "price": "130 gil",
+      "bulk": "2",
+      "traits": ["Critical Fusion", "Versatile P"]
+    },
+    {
+      "id": "revolver-gunblade",
+      "name": "Revolver Gunblade",
+      "category": "martial",
+      "group": "Gun Arm",
+      "hands": 1,
+      "damageDie": "1d8",
+      "damageType": "slashing",
+      "price": "100 gil",
+      "bulk": "2",
+      "traits": ["Combination", "Parry", "Uncommon"]
+    },
+    {
+      "id": "punching-pistols",
+      "name": "Punching Pistols",
+      "category": "martial",
+      "group": "Gun Arm",
+      "hands": 1,
+      "damageDie": "1d4",
+      "damageType": "piercing",
+      "price": "80 gil",
+      "bulk": "1",
+      "traits": ["Agile", "Critical Fusion", "Uncommon"]
+    },
+    {
+      "id": "blizzard-staff",
+      "name": "Blizzard Staff",
+      "category": "advanced",
+      "group": "Power Weapon",
+      "hands": 1,
+      "damageDie": "1d4",
+      "twoHandDie": "1d6",
+      "damageType": "ice",
+      "isRanged": true,
+      "range": "30 feet",
+      "price": "75 gil",
+      "bulk": "1",
+      "traits": ["Agile", "Ice", "Mystic", "Two-Hand d6", "Uncommon"]
+    },
+    {
+      "id": "fire-staff",
+      "name": "Fire Staff",
+      "category": "advanced",
+      "group": "Power Weapon",
+      "hands": 1,
+      "damageDie": "1d4",
+      "twoHandDie": "1d6",
+      "damageType": "fire",
+      "isRanged": true,
+      "range": "30 feet",
+      "price": "75 gil",
+      "bulk": "1",
+      "traits": ["Fire", "Mystic", "Sweep", "Two-Hand d6", "Uncommon"]
+    },
+    {
+      "id": "bolt-staff",
+      "name": "Bolt Staff",
+      "category": "advanced",
+      "group": "Power Weapon",
+      "hands": 1,
+      "damageDie": "1d4",
+      "twoHandDie": "1d6",
+      "damageType": "lightning",
+      "isRanged": true,
+      "range": "30 feet",
+      "price": "75 gil",
+      "bulk": "1",
+      "traits": ["Lightning", "Mystic", "Sweep", "Two-Hand d6", "Uncommon"]
+    },
+    {
+      "id": "flintlock-pistol",
+      "name": "Flintlock Pistol",
+      "category": "simple",
+      "group": "Firearm",
+      "hands": 1,
+      "damageDie": "1d4",
+      "damageType": "piercing",
+      "isRanged": true,
+      "range": "40 feet",
+      "price": "60 gil",
+      "bulk": "1",
+      "traits": ["Concussive", "Fatal d8", "Uncommon"]
+    },
+    {
+      "id": "pistol",
+      "name": "Pistol",
+      "category": "martial",
+      "group": "Firearm",
+      "hands": 1,
+      "damageDie": "1d6",
+      "damageType": "piercing",
+      "isRanged": true,
+      "range": "80 feet",
+      "price": "50 gil",
+      "bulk": "1",
+      "traits": ["Concussive", "Fatal d10", "Uncommon"]
+    },
+    {
+      "id": "revolver",
+      "name": "Revolver",
+      "category": "martial",
+      "group": "Firearm",
+      "hands": 1,
+      "damageDie": "1d8",
+      "damageType": "piercing",
+      "isRanged": true,
+      "range": "60 feet",
+      "price": "130 gil",
+      "bulk": "1",
+      "traits": ["Kickback", "Repeating", "Uncommon"]
+    },
+    {
+      "id": "shotgun",
+      "name": "Shotgun",
+      "category": "martial",
+      "group": "Firearm",
+      "hands": 2,
+      "damageDie": "1d8",
+      "damageType": "piercing",
+      "isRanged": true,
+      "range": "40 feet",
+      "price": "80 gil",
+      "bulk": "2",
+      "traits": ["Scatter 10 feet", "Uncommon"]
+    },
+    {
+      "id": "blitzball",
+      "name": "Blitzball",
+      "category": "martial",
+      "group": "Sling",
+      "hands": 1,
+      "damageDie": "1d8",
+      "damageType": "bludgeoning",
+      "isRanged": true,
+      "range": "20 feet",
+      "price": "50 gil",
+      "bulk": "1",
+      "traits": ["Thrown 20 feet", "Uncommon"]
+    }
+  ],
+  "armor": [
+    {
+      "id": "scale-mail",
+      "name": "Scale Mail",
+      "category": "medium",
+      "itemBonus": 3,
+      "dexCap": 2,
+      "checkPenalty": -2,
+      "price": "40 gil",
+      "bulk": "2"
+    },
+    {
+      "id": "leather-armor",
+      "name": "Leather Armor",
+      "category": "light",
+      "itemBonus": 1,
+      "dexCap": 4,
+      "checkPenalty": -1,
+      "price": "20 gil",
+      "bulk": "1"
+    },
+    {
+      "id": "full-plate",
+      "name": "Full Plate",
+      "category": "heavy",
+      "itemBonus": 6,
+      "dexCap": 1,
+      "checkPenalty": -3,
+      "price": "300 gil",
+      "bulk": "4"
+    }
+  ],
+  "shields": [
+    {
+      "id": "steel-shield",
+      "name": "Steel Shield",
+      "acBonus": 2,
+      "hardness": 5,
+      "hp": 20,
+      "breakThreshold": 10,
+      "price": "20 gil",
+      "bulk": "1",
+      "grantedActions": [
+        {
+          "id": "raise-a-shield",
+          "name": "Raise a Shield",
+          "actionCost": "1",
+          "traits": ["Shield"],
+          "description": "Position your shield to gain a +2 circumstance bonus to AC until the start of your next turn."
+        }
+      ]
+    }
+  ],
+  "consumables": [
+    { "id": "potion", "name": "Potion (Item 1)", "level": 1, "price": "40 gil", "bulk": "L", "traits": ["Consumable", "Healing", "Magical", "Potion", "White"], "description": "Restores 1d8 Hit Points." },
+    { "id": "tonic", "name": "Tonic (Item 1)", "level": 1, "price": "30 gil", "bulk": "L", "traits": ["Alchemical", "Consumable", "Elixir", "Healing"], "description": "Restores 1d6 Hit Points and grants +1 item bonus to saves vs. diseases and poisons for 10 minutes." },
+    { "id": "fire-mote", "name": "Fire Mote (Item 1)", "level": 1, "price": "30 gil", "bulk": "L", "traits": ["Alchemical", "Bomb", "Consumable", "Fire", "Splash"], "description": "Deals 1d8 fire damage, 1 persistent fire damage, and 1 fire splash damage." },
+    { "id": "ice-mote", "name": "Ice Mote (Item 1)", "level": 1, "price": "30 gil", "bulk": "L", "traits": ["Alchemical", "Bomb", "Consumable", "Ice", "Splash"], "description": "Deals 1d6 ice damage, 1 ice splash damage, and -5-ft Speed penalty until end of next turn." },
+    { "id": "lightning-mote", "name": "Lightning Mote (Item 1)", "level": 1, "price": "30 gil", "bulk": "L", "traits": ["Alchemical", "Bomb", "Consumable", "Lightning", "Splash"], "description": "Deals 1d6 lightning damage, 1 lightning splash damage, and off-guard until start of next turn." },
+    { "id": "slash-all-fragment", "name": "Slash All Fragment (Item 5)", "level": 5, "price": "300 gil", "bulk": "L", "traits": ["Consumable", "Green", "Magical"], "description": "Affixed melee weapon gains the sweep trait for 1 minute when activated." }
+  ]
+}

@@ -1,0 +1,1212 @@
+import React, { useMemo, useState } from "react";
+
+const PROF_BONUS = {
+  U: 0,
+  T: 2,
+  E: 4,
+  M: 6,
+  L: 8
+};
+
+const RANK_CIRCLES = [
+  { code: "T", rank: 1 },
+  { code: "E", rank: 2 },
+  { code: "M", rank: 3 },
+  { code: "L", rank: 4 }
+];
+
+const RANK_TO_NUM = {
+  U: 0,
+  T: 1,
+  E: 2,
+  M: 3,
+  L: 4
+};
+
+const RANK_LABELS = {
+  0: "Untrained",
+  1: "Trained",
+  2: "Expert",
+  3: "Master",
+  4: "Legendary"
+};
+
+const PF2E_CONDITIONS = [
+  {
+    id: "clumsy",
+    name: "Clumsy",
+    hasValue: true,
+    acPenaltyPerRank: 1,
+    reflexPenaltyPerRank: 1,
+    dexAttackSkillPenaltyPerRank: 1,
+    summary: "Penalty equal to condition value to DEX-based checks, AC, and Reflex saves."
+  },
+  {
+    id: "drained",
+    name: "Drained",
+    hasValue: true,
+    conSavePenaltyPerRank: 1,
+    hpLossPerLevelPerRank: 1,
+    summary: "Penalty equal to condition value to CON checks/Fortitude saves; reduces max HP per level."
+  },
+  {
+    id: "enfeebled",
+    name: "Enfeebled",
+    hasValue: true,
+    strAttackDamagePenaltyPerRank: 1,
+    summary: "Penalty equal to condition value to STR-based attack rolls, damage rolls, and Athletics."
+  },
+  {
+    id: "frightened",
+    name: "Frightened",
+    hasValue: true,
+    allChecksAndDcPenaltyPerRank: 1,
+    summary: "Penalty equal to condition value to all checks, DCs, AC, and saves."
+  },
+  {
+    id: "flat-footed",
+    name: "Off-Guard / Flat-Footed",
+    hasValue: false,
+    acPenaltyFlat: 2,
+    summary: "-2 circumstance penalty to AC."
+  },
+  {
+    id: "sickened",
+    name: "Sickened",
+    hasValue: true,
+    allChecksAndDcPenaltyPerRank: 1,
+    summary: "Penalty equal to condition value to all checks, DCs, AC, and saves."
+  },
+  {
+    id: "stunned",
+    name: "Stunned",
+    hasValue: true,
+    summary: "Loses actions per turn equal to condition value."
+  },
+  {
+    id: "dying",
+    name: "Dying",
+    hasValue: true,
+    summary: "Recovery check required each turn; reaching Dying 4 means death."
+  }
+];
+
+const ARMOR_RUNES = [
+  { id: "none", name: "No Potency Rune", acBonus: 0, saveBonus: 0, costGil: 0 },
+  { id: "potency-1", name: "Armor Potency +1", acBonus: 1, saveBonus: 0, costGil: 160 },
+  { id: "potency-2", name: "Armor Potency +2", acBonus: 2, saveBonus: 0, costGil: 1060 },
+  { id: "potency-3", name: "Armor Potency +3", acBonus: 3, saveBonus: 0, costGil: 7300 }
+];
+
+const ARMOR_MATERIA = [
+  { id: "none", name: "No Materia", acBonus: 0, saveBonus: 0, costGil: 0 },
+  { id: "aegis-materia", name: "Aegis Materia (+1 AC)", acBonus: 1, saveBonus: 0, costGil: 120 },
+  { id: "ward-materia", name: "Ward Materia (+1 All Saves)", acBonus: 0, saveBonus: 1, costGil: 150 },
+  { id: "bastion-materia", name: "Bastion Materia (+1 AC & +1 Saves)", acBonus: 1, saveBonus: 1, costGil: 300 }
+];
+
+function rankTokenToNum(raw) {
+  if (raw === undefined || raw === null) return 0;
+  if (typeof raw === "number") return Math.max(0, Math.min(4, raw));
+  const code = String(raw).trim().toUpperCase();
+  if (RANK_TO_NUM[code] !== undefined) return RANK_TO_NUM[code];
+  if (code.includes("LEGENDARY")) return 4;
+  if (code.includes("MASTER")) return 3;
+  if (code.includes("EXPERT")) return 2;
+  if (code.includes("TRAINED")) return 1;
+  return 0;
+}
+
+function getClassFeatureSaveRank(saveKey, classObj, character, level) {
+  let rank = 0;
+  const features = Array.isArray(classObj?.classFeatures)
+    ? classObj.classFeatures
+    : [];
+
+  const saveNamesByKey = {
+    fortitude: ["fortitude"],
+    reflex: ["reflex"],
+    will: ["will"]
+  };
+  const targetNames = saveNamesByKey[saveKey] || [saveKey];
+
+  for (const feat of features) {
+    const featLvl = Number(feat?.level) || 1;
+    if (featLvl > level) continue;
+
+    const text = `${feat?.name || ""} ${feat?.description || ""}`.toLowerCase();
+
+    for (const sName of targetNames) {
+      if (
+        text.includes(`${sName} increases to legendary`) ||
+        text.includes(`${sName} becomes legendary`) ||
+        text.includes(`${sName} saving throw proficiency to legendary`) ||
+        text.includes(`${sName} saves become legendary`)
+      ) {
+        rank = Math.max(rank, 4);
+      } else if (
+        text.includes(`${sName} increases to master`) ||
+        text.includes(`${sName} becomes master`) ||
+        text.includes(`${sName} saving throw proficiency to master`) ||
+        text.includes(`${sName} saves become master`)
+      ) {
+        rank = Math.max(rank, 3);
+      } else if (
+        text.includes(`${sName} increases to expert`) ||
+        text.includes(`${sName} becomes expert`) ||
+        text.includes(`${sName} saving throw proficiency to expert`) ||
+        text.includes(`${sName} saves become expert`)
+      ) {
+        rank = Math.max(rank, 2);
+      } else if (
+        text.includes(`${sName} increases to trained`) ||
+        text.includes(`${sName} becomes trained`)
+      ) {
+        rank = Math.max(rank, 1);
+      }
+    }
+
+    if (
+      text.includes("all saving throws become master") ||
+      text.includes("all saves become master")
+    ) {
+      rank = Math.max(rank, 3);
+    } else if (
+      text.includes("all saving throws become expert") ||
+      text.includes("all saves become expert")
+    ) {
+      rank = Math.max(rank, 2);
+    }
+  }
+
+  const chosenPerfectionSaves = [
+    character?.perfectionSave,
+    character?.secondPerfectionSave,
+    character?.thirdPerfectionSave,
+    ...(Array.isArray(character?.pathToPerfectionSaves)
+      ? character.pathToPerfectionSaves
+      : [])
+  ]
+    .map((s) => String(s || "").trim().toLowerCase())
+    .filter(Boolean);
+
+  if (chosenPerfectionSaves.includes(saveKey)) {
+    if (level >= 15) rank = Math.max(rank, 4);
+    else if (level >= 7) rank = Math.max(rank, 3);
+  }
+
+  return rank;
+}
+
+function getCannyAcumenSaveRank(saveKey, character) {
+  const selectedFeats = character?.selectedFeats || {};
+  const featSubChoices = character?.featSubChoices || {};
+
+  for (const [slotKey, featObj] of Object.entries(selectedFeats)) {
+    if (!featObj || typeof featObj !== "object") continue;
+    const isCanny =
+      featObj.id === "canny-acumen" ||
+      String(featObj.name || "").trim().toLowerCase() === "canny acumen";
+    if (!isCanny) continue;
+
+    const sub = featSubChoices?.[slotKey]?.acumen;
+    const picked = String(
+      (typeof sub === "object" ? sub?.id || sub?.name : sub) ||
+        featObj.chosenOption ||
+        ""
+    )
+      .trim()
+      .toLowerCase();
+
+    if (picked === saveKey) {
+      return 2; // Expert
+    }
+  }
+
+  return 0;
+}
+
+export function computeConditionPenalties(conditions = []) {
+  let acPenalty = 0;
+  let fortPenalty = 0;
+  let refPenalty = 0;
+  let willPenalty = 0;
+  let attackPenalty = 0;
+  let damagePenalty = 0;
+  let hpPenaltyPerLevel = 0;
+
+  for (const c of conditions) {
+    const val = Math.max(1, Number(c.value) || 1);
+    if (c.id === "clumsy") {
+      acPenalty += val;
+      refPenalty += val;
+    } else if (c.id === "drained") {
+      fortPenalty += val;
+      hpPenaltyPerLevel += val;
+    } else if (c.id === "enfeebled") {
+      attackPenalty += val;
+      damagePenalty += val;
+    } else if (c.id === "frightened" || c.id === "sickened") {
+      acPenalty += val;
+      fortPenalty += val;
+      refPenalty += val;
+      willPenalty += val;
+      attackPenalty += val;
+    } else if (c.id === "flat-footed") {
+      acPenalty += 2;
+    }
+  }
+
+  return {
+    acPenalty,
+    fortPenalty,
+    refPenalty,
+    willPenalty,
+    attackPenalty,
+    damagePenalty,
+    hpPenaltyPerLevel
+  };
+}
+
+export default function DefenseTab({
+  character,
+  onUpdateCharacter,
+  mods,
+  maxHP,
+  armorList = [],
+  shieldList = [],
+  activeClass = null
+}) {
+  const [hpDeltaInput, setHpDeltaInput] = useState(1);
+  const [tempHpInput, setTempHpInput] = useState(5);
+  const [showConditionModal, setShowConditionModal] = useState(false);
+  const [showArmorModal, setShowArmorModal] = useState(false);
+  const [showShieldModal, setShowShieldModal] = useState(false);
+  const [showRunesModal, setShowRunesModal] = useState(false);
+  const [inspectingSaveKey, setInspectingSaveKey] = useState(null);
+
+  const level = Number(character.level) || 1;
+  const gil = Number(character.gil) || 0;
+  const currentHP = character.currentHP ?? maxHP;
+  const tempHP = Number(character.tempHP) || 0;
+  const conditions = Array.isArray(character.conditions) ? character.conditions : [];
+
+  const equippedArmor =
+    armorList.find((a) => a.id === character.equippedArmorId) ||
+    armorList.find((a) => a.id === "scale-mail") ||
+    armorList[0] || {
+      id: "unarmored",
+      name: "Unarmored",
+      category: "Unarmored",
+      acBonus: 0,
+      dexCap: 5,
+      priceGil: 0,
+      bulk: "—"
+    };
+
+  const equippedShield =
+    shieldList.find((s) => s.id === character.equippedShieldId) ||
+    shieldList.find((s) => s.id === "steel-shield") ||
+    shieldList[0] || {
+      id: "buckler",
+      name: "Buckler",
+      acBonus: 1,
+      hardness: 3,
+      hp: 6,
+      priceGil: 100,
+      bulk: "L"
+    };
+
+  const armorRune =
+    ARMOR_RUNES.find((r) => r.id === character.armorRuneId) || ARMOR_RUNES[0];
+  const armorMateria =
+    ARMOR_MATERIA.find((m) => m.id === character.armorMateriaId) || ARMOR_MATERIA[0];
+
+  const condPenalties = useMemo(
+    () => computeConditionPenalties(conditions),
+    [conditions]
+  );
+
+  const armorCategory = (equippedArmor.category || "Light").toLowerCase();
+  const profRanks = character.saveProficiencies || {
+    fortitude: "U",
+    reflex: "U",
+    will: "U",
+    armor: { light: "T", medium: "T", heavy: "U", unarmored: "T" }
+  };
+
+  const armorProfCode = profRanks.armor?.[armorCategory] || "T";
+  const armorProfBonus =
+    armorProfCode === "U" ? 0 : level + (PROF_BONUS[armorProfCode] ?? 2);
+
+  const dexMod = mods.DEX ?? 0;
+  const cappedDex =
+    typeof equippedArmor.dexCap === "number"
+      ? Math.min(dexMod, equippedArmor.dexCap)
+      : dexMod;
+
+  const itemAcBonus =
+    (Number(equippedArmor.acBonus) || 0) +
+    (armorRune.acBonus || 0) +
+    (armorMateria.acBonus || 0);
+
+  const shieldAcBonus = character.shieldRaised
+    ? Number(equippedShield.acBonus) || 1
+    : 0;
+
+  const totalAC =
+    10 +
+    cappedDex +
+    armorProfBonus +
+    itemAcBonus +
+    shieldAcBonus -
+    condPenalties.acPenalty;
+
+  const saveItemBonus = (armorRune.saveBonus || 0) + (armorMateria.saveBonus || 0);
+
+  const getSaveRankNum = (saveKey) => {
+    const classObj = activeClass || character?.activeClass || null;
+    const candidateSources = [
+      character?.saveProficiencies?.[saveKey],
+      character?.savingThrowRanks?.[saveKey],
+      character?.saveRanks?.[saveKey],
+      character?.proficiencies?.[saveKey],
+      classObj?.initialProficiencies?.[saveKey],
+      classObj?.savingThrows?.[saveKey],
+      classObj?.saves?.[saveKey],
+      classObj?.saveProficiencies?.[saveKey],
+      classObj?.proficiencies?.[saveKey]
+    ];
+
+    let bestRank = 0;
+    for (const raw of candidateSources) {
+      bestRank = Math.max(bestRank, rankTokenToNum(raw));
+    }
+
+    bestRank = Math.max(
+      bestRank,
+      getClassFeatureSaveRank(saveKey, classObj, character, level),
+      getCannyAcumenSaveRank(saveKey, character)
+    );
+
+    return bestRank;
+  };
+
+  const fortRankNum = getSaveRankNum("fortitude");
+  const refRankNum = getSaveRankNum("reflex");
+  const willRankNum = getSaveRankNum("will");
+
+  const fortProfBonus = fortRankNum > 0 ? level + fortRankNum * 2 : 0;
+  const refProfBonus = refRankNum > 0 ? level + refRankNum * 2 : 0;
+  const willProfBonus = willRankNum > 0 ? level + willRankNum * 2 : 0;
+
+  const fortTotal =
+    fortProfBonus + (mods.CON ?? 0) + saveItemBonus - condPenalties.fortPenalty;
+
+  const refTotal =
+    refProfBonus + (mods.DEX ?? 0) + saveItemBonus - condPenalties.refPenalty;
+
+  const willTotal =
+    willProfBonus + (mods.WIS ?? 0) + saveItemBonus - condPenalties.willPenalty;
+
+  const savesData = useMemo(() => {
+    const buildSave = ({
+      key,
+      label,
+      attr,
+      rankNum,
+      profBonus,
+      condPenalty,
+      total
+    }) => {
+      const attrMod = mods?.[attr] ?? 0;
+      const rankFlat = rankNum * 2;
+      const steps = [
+        {
+          source: `Proficiency (${RANK_LABELS[rankNum] || "Untrained"})`,
+          note:
+            rankNum > 0
+              ? `Level ${level} + ${rankFlat}`
+              : "Untrained (+0)",
+          delta: profBonus,
+          displayChange: profBonus > 0 ? `+${profBonus}` : "+0"
+        },
+        {
+          source: `${attr} Modifier`,
+          note: `Added to ${label} proficiency`,
+          delta: attrMod,
+          displayChange: attrMod >= 0 ? `+${attrMod}` : `${attrMod}`
+        }
+      ];
+
+      if (saveItemBonus !== 0) {
+        steps.push({
+          source: "Armor / Materia Bonus",
+          note: [
+            armorRune.saveBonus ? armorRune.name : null,
+            armorMateria.saveBonus ? armorMateria.name : null
+          ]
+            .filter(Boolean)
+            .join(" • ") || "Item bonus to saves",
+          delta: saveItemBonus,
+          displayChange:
+            saveItemBonus > 0 ? `+${saveItemBonus}` : `${saveItemBonus}`
+        });
+      }
+
+      if (condPenalty > 0) {
+        steps.push({
+          source: "Condition Penalty",
+          note: "Active condition penalty to save",
+          delta: -condPenalty,
+          displayChange: `-${condPenalty}`
+        });
+      }
+
+      let running = 0;
+      const breakdown = steps.map((step) => {
+        running += step.delta;
+        return {
+          ...step,
+          runningTotal: running >= 0 ? `+${running}` : `${running}`
+        };
+      });
+
+      return {
+        key,
+        label,
+        attr,
+        rankNum,
+        attrMod,
+        profBonus,
+        condPenalty,
+        total,
+        breakdown
+      };
+    };
+
+    return [
+      buildSave({
+        key: "fortitude",
+        label: "Fortitude",
+        attr: "CON",
+        rankNum: fortRankNum,
+        profBonus: fortProfBonus,
+        condPenalty: condPenalties.fortPenalty,
+        total: fortTotal
+      }),
+      buildSave({
+        key: "reflex",
+        label: "Reflex",
+        attr: "DEX",
+        rankNum: refRankNum,
+        profBonus: refProfBonus,
+        condPenalty: condPenalties.refPenalty,
+        total: refTotal
+      }),
+      buildSave({
+        key: "will",
+        label: "Will",
+        attr: "WIS",
+        rankNum: willRankNum,
+        profBonus: willProfBonus,
+        condPenalty: condPenalties.willPenalty,
+        total: willTotal
+      })
+    ];
+  }, [
+    mods,
+    level,
+    saveItemBonus,
+    armorRune,
+    armorMateria,
+    condPenalties,
+    fortRankNum,
+    fortProfBonus,
+    fortTotal,
+    refRankNum,
+    refProfBonus,
+    refTotal,
+    willRankNum,
+    willProfBonus,
+    willTotal
+  ]);
+
+  const inspectingSave = useMemo(
+    () => savesData.find((s) => s.key === inspectingSaveKey) || null,
+    [savesData, inspectingSaveKey]
+  );
+
+  const applyDamage = (amount) => {
+    const dmg = Math.max(0, Number(amount) || 0);
+    if (dmg === 0) return;
+    onUpdateCharacter((prev) => {
+      const prevTemp = Number(prev.tempHP) || 0;
+      const absorbedByTemp = Math.min(prevTemp, dmg);
+      const remainingDmg = dmg - absorbedByTemp;
+      const prevHp = prev.currentHP ?? maxHP;
+      return {
+        ...prev,
+        tempHP: prevTemp - absorbedByTemp,
+        currentHP: Math.max(0, prevHp - remainingDmg)
+      };
+    });
+  };
+
+  const applyHeal = (amount) => {
+    const heal = Math.max(0, Number(amount) || 0);
+    if (heal === 0) return;
+    onUpdateCharacter((prev) => {
+      const prevHp = prev.currentHP ?? maxHP;
+      return {
+        ...prev,
+        currentHP: Math.min(maxHP, prevHp + heal)
+      };
+    });
+  };
+
+  const addTempHP = (amount) => {
+    const val = Math.max(0, Number(amount) || 0);
+    if (val === 0) return;
+    onUpdateCharacter((prev) => ({
+      ...prev,
+      tempHP: Math.max(Number(prev.tempHP) || 0, val)
+    }));
+  };
+
+  const toggleCondition = (cond) => {
+    onUpdateCharacter((prev) => {
+      const list = Array.isArray(prev.conditions) ? prev.conditions : [];
+      const exists = list.find((c) => c.id === cond.id);
+      if (exists) {
+        return { ...prev, conditions: list.filter((c) => c.id !== cond.id) };
+      }
+      return {
+        ...prev,
+        conditions: [...list, { id: cond.id, name: cond.name, value: 1 }]
+      };
+    });
+  };
+
+  const stepConditionValue = (condId, delta) => {
+    onUpdateCharacter((prev) => {
+      const list = Array.isArray(prev.conditions) ? prev.conditions : [];
+      return {
+        ...prev,
+        conditions: list
+          .map((c) =>
+            c.id === condId
+              ? { ...c, value: Math.max(1, (Number(c.value) || 1) + delta) }
+              : c
+          )
+      };
+    });
+  };
+
+  const handleSelectArmor = (arm, mode) => {
+    const price = Number(arm.priceGil) || 0;
+    if (mode === "buy") {
+      if (gil < price) return;
+      onUpdateCharacter((prev) => ({
+        ...prev,
+        gil: (Number(prev.gil) || 0) - price,
+        equippedArmorId: arm.id,
+        inventory: [
+          ...(Array.isArray(prev.inventory) ? prev.inventory : []),
+          {
+            id: `inv-${arm.id}-${Date.now()}`,
+            name: arm.name,
+            category: "Armor",
+            bulk: arm.bulk || "1",
+            priceGil: price,
+            qty: 1,
+            containerId: "main"
+          }
+        ]
+      }));
+    } else {
+      onUpdateCharacter((prev) => ({
+        ...prev,
+        equippedArmorId: arm.id
+      }));
+    }
+    setShowArmorModal(false);
+  };
+
+  const handleSelectShield = (sh, mode) => {
+    const price = Number(sh.priceGil) || 0;
+    if (mode === "buy" && gil < price) return;
+    onUpdateCharacter((prev) => ({
+      ...prev,
+      gil: mode === "buy" ? (Number(prev.gil) || 0) - price : Number(prev.gil) || 0,
+      equippedShieldId: sh.id
+    }));
+    setShowShieldModal(false);
+  };
+
+  const hpPercent = Math.max(0, Math.min(100, (currentHP / Math.max(1, maxHP)) * 100));
+  const tempHpPercent = Math.max(
+    0,
+    Math.min(100, (tempHP / Math.max(1, maxHP)) * 100)
+  );
+
+  return (
+    <section className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/90 p-5">
+      {/* Top AC + Interactive HP / Temp HP Life Tracker */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-sky-500/40 bg-slate-950 p-4 md:col-span-3">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+            Armor Class
+          </span>
+          <span className="mt-1 font-mono text-4xl font-extrabold text-white">
+            {totalAC}
+          </span>
+          <span className="mt-1 text-[11px] text-slate-400">
+            {character.shieldRaised
+              ? `Includes Shield (+${shieldAcBonus})`
+              : "Shield Lowered"}
+          </span>
+        </div>
+
+        <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-950 p-4 md:col-span-9">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="font-mono text-lg font-extrabold text-white">
+              HP {currentHP} / {maxHP}
+              {tempHP > 0 && (
+                <span className="ml-2 rounded-md border border-cyan-400/50 bg-cyan-500/20 px-2 py-0.5 text-xs font-bold text-cyan-200">
+                  +{tempHP} Temp HP
+                </span>
+              )}
+            </div>
+            <span className="font-mono text-xs text-amber-300">Gil: {gil}</span>
+          </div>
+
+          {/* Layered HP & Temp HP Bar */}
+          <div className="relative h-5 w-full overflow-hidden rounded-full border border-slate-700 bg-slate-900">
+            <div
+              className="h-full bg-rose-600 transition-all duration-200"
+              style={{ width: `${hpPercent}%` }}
+            />
+            {tempHP > 0 && (
+              <div
+                className="absolute inset-y-0 left-0 bg-blue-500/85 transition-all duration-200"
+                style={{
+                  width: `${Math.min(100, tempHpPercent)}%`
+                }}
+                title={`Temp HP: ${tempHP}`}
+              />
+            )}
+          </div>
+
+          {/* Life Tracker Controls: Damage, Heal, Add Temp HP */}
+          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+            <input
+              type="number"
+              min={1}
+              value={hpDeltaInput}
+              onChange={(e) => setHpDeltaInput(Math.max(1, Number(e.target.value) || 1))}
+              className="w-20 rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-white"
+              aria-label="HP Adjustment Amount"
+            />
+            <button
+              type="button"
+              onClick={() => applyDamage(hpDeltaInput)}
+              className="rounded border border-rose-500/40 bg-rose-500/20 px-2.5 py-1 font-semibold text-rose-200 hover:bg-rose-500/30"
+            >
+- Damage
+            </button>
+            <button
+              type="button"
+              onClick={() => applyHeal(hpDeltaInput)}
+              className="rounded border border-emerald-500/40 bg-emerald-500/20 px-2.5 py-1 font-semibold text-emerald-200 hover:bg-emerald-500/30"
+            >
+              + Heal
+            </button>
+
+            <div className="ml-auto flex items-center gap-1.5">
+              <input
+                type="number"
+                min={1}
+                value={tempHpInput}
+                onChange={(e) => setTempHpInput(Math.max(1, Number(e.target.value) || 1))}
+                className="w-16 rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-white"
+                aria-label="Temp HP Amount"
+              />
+              <button
+                type="button"
+                onClick={() => addTempHP(tempHpInput)}
+                className="rounded border border-cyan-500/40 bg-cyan-500/20 px-2.5 py-1 font-semibold text-cyan-200 hover:bg-cyan-500/30"
+              >
+                + Temp HP
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Saving Throws */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {savesData.map((save) => (
+          <button
+            key={save.key}
+            type="button"
+            onClick={() => setInspectingSaveKey(save.key)}
+            title={`Click to view ${save.label} math breakdown`}
+            className="group flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950 px-4 py-3 text-left transition hover:border-amber-400/70 hover:bg-slate-900"
+          >
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-bold uppercase text-slate-400 group-hover:text-slate-200">
+                  {save.label}
+                </span>
+                <span className="text-[9px] font-bold uppercase text-amber-400/80 opacity-0 transition group-hover:opacity-100">
+                  Math
+                </span>
+              </div>
+              <div className="mt-1.5 flex items-center gap-1">
+                {RANK_CIRCLES.map((circle) => {
+                  const active = save.rankNum >= circle.rank;
+                  return (
+                    <span
+                      key={circle.code}
+                      className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[10px] font-extrabold ${
+                        active
+                          ? "bg-orange-500 text-white"
+                          : "border border-slate-700 bg-slate-900 text-slate-500"
+                      }`}
+                    >
+                      {circle.code}
+                    </span>
+                  );
+                })}
+              </div>
+              <div className="mt-1 text-[11px] text-slate-500">
+                {save.attr} {save.attrMod >= 0 ? `+${save.attrMod}` : save.attrMod} •{" "}
+                {RANK_LABELS[save.rankNum] || "Untrained"}
+              </div>
+            </div>
+
+            <div className="font-mono text-2xl font-extrabold text-amber-300">
+              {save.total >= 0 ? `+${save.total}` : save.total}
+            </div>
+          </button>
+        ))}
+      </div>
+
+      {/* Save Modifier Breakdown Modal */}
+      {inspectingSave && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+          <div className="w-full max-w-md space-y-4 rounded-xl border border-slate-700 bg-slate-900 p-5">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+              <div>
+                <h3 className="text-base font-extrabold text-white">
+                  {inspectingSave.label} ({inspectingSave.attr})
+                </h3>
+                <p className="text-xs text-slate-400">
+                  {RANK_LABELS[inspectingSave.rankNum] || "Untrained"} • Active Level{" "}
+                  {level} Modifier Breakdown
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectingSaveKey(null)}
+                className="rounded border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:text-white"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="divide-y divide-slate-800 rounded-lg border border-slate-800 bg-slate-950">
+              {inspectingSave.breakdown.map((row, idx) => (
+                <div
+                  key={`${row.source}-${idx}`}
+                  className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
+                >
+                  <div>
+                    <div className="font-bold text-slate-100">{row.source}</div>
+                    <div className="text-[11px] text-slate-400">{row.note}</div>
+                  </div>
+                  <div className="text-right font-mono">
+                    <span
+                      className={`font-bold ${
+                        row.delta < 0
+                          ? "text-rose-400"
+                          : row.delta > 0
+                          ? "text-emerald-300"
+                          : "text-slate-400"
+                      }`}
+                    >
+                      {row.displayChange}
+                    </span>
+                    <div className="text-[11px] text-slate-400">
+                      Total: {row.runningTotal}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2.5">
+              <span className="text-xs font-bold uppercase tracking-wider text-amber-200">
+                Final {inspectingSave.label} Modifier
+              </span>
+              <span className="font-mono text-xl font-extrabold text-amber-300">
+                {inspectingSave.total >= 0
+                  ? `+${inspectingSave.total}`
+                  : inspectingSave.total}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Conditions & Raise Shield Row */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          onClick={() => setShowConditionModal(true)}
+          className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
+        >
+          + Add / Manage Conditions ({conditions.length})
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            onUpdateCharacter((prev) => ({
+              ...prev,
+              shieldRaised: !prev.shieldRaised
+            }))
+          }
+          className={`rounded-lg border px-3.5 py-2 text-xs font-bold transition ${
+            character.shieldRaised
+              ? "border-sky-400 bg-sky-500/25 text-sky-100"
+              : "border-slate-700 bg-slate-950 text-slate-300 hover:border-sky-400"
+          }`}
+        >
+          {character.shieldRaised
+            ? `Shield Raised (+${equippedShield.acBonus || 1} AC)`
+            : `Raise Shield (+${equippedShield.acBonus || 1} AC)`}
+        </button>
+      </div>
+
+      {/* Active Conditions Chips */}
+      {conditions.length > 0 && (
+        <div className="flex flex-wrap gap-2 rounded-xl border border-rose-500/30 bg-rose-950/20 p-3">
+          {conditions.map((cond) => {
+            const def = PF2E_CONDITIONS.find((d) => d.id === cond.id);
+            return (
+              <div
+                key={cond.id}
+                className="flex items-center gap-2 rounded-lg border border-rose-500/40 bg-slate-950 px-2.5 py-1 text-xs"
+              >
+                <span className="font-bold text-rose-200">
+                  {cond.name} {def?.hasValue ? cond.value : ""}
+                </span>
+                {def?.hasValue && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => stepConditionValue(cond.id, -1)}
+                      className="rounded bg-slate-800 px-1.5 font-mono text-slate-200"
+                    >
+                      -
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => stepConditionValue(cond.id, 1)}
+                      className="rounded bg-slate-800 px-1.5 font-mono text-slate-200"
+                    >
+                      +
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => toggleCondition(cond)}
+                  className="font-bold text-rose-400 hover:text-rose-200"
+                >
+                  ×
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Equipped Armor & Shield Cards */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-950 p-4">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="text-[11px] font-bold uppercase text-slate-400">
+                Equipped Armor
+              </div>
+              <div className="text-base font-bold text-white">{equippedArmor.name}</div>
+              <div className="text-xs text-slate-400">
+                Category: {equippedArmor.category || "Light"} • Item AC +{itemAcBonus} •
+                Dex Cap {equippedArmor.dexCap ?? 5}
+              </div>
+              <div className="mt-1 text-[11px] text-amber-300">
+                Rune: {armorRune.name} • Materia: {armorMateria.name}
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setShowArmorModal(true)}
+              className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:border-amber-400"
+            >
+              Armor
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowRunesModal(true)}
+              className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:border-amber-400"
+            >
+              Runes & Materia
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-950 p-4">
+          <div className="text-[11px] font-bold uppercase text-slate-400">
+            Equipped Shield
+          </div>
+          <div className="text-base font-bold text-white">{equippedShield.name}</div>
+          <div className="text-xs text-slate-400">
+            AC Bonus: +{equippedShield.acBonus ?? 1} • Hardness:{" "}
+            {equippedShield.hardness ?? 3} • HP: {equippedShield.hp ?? 6}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setShowShieldModal(true)}
+              className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:border-amber-400"
+            >
+              Shield
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* PF2E Conditions Modal */}
+      {showConditionModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-5 space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+              <h3 className="text-base font-bold text-white">PF2E Conditions</h3>
+              <button
+                type="button"
+                onClick={() => setShowConditionModal(false)}
+                className="rounded border border-slate-700 px-2.5 py-1 text-xs text-slate-300"
+              >
+                Done
+              </button>
+            </div>
+            <div className="space-y-2">
+              {PF2E_CONDITIONS.map((cond) => {
+                const active = conditions.some((c) => c.id === cond.id);
+                return (
+                  <button
+                    key={cond.id}
+                    type="button"
+                    onClick={() => toggleCondition(cond)}
+                    className={`w-full rounded-lg border p-3 text-left transition ${
+                      active
+                        ? "border-rose-400 bg-rose-500/15"
+                        : "border-slate-800 bg-slate-950 hover:border-slate-600"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-bold text-white">{cond.name}</span>
+                      <span className="text-xs font-semibold text-amber-300">
+                        {active ? "Active ✓" : "Add"}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-400">{cond.summary}</p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Armor Picker Modal (Buy vs Give with Gil) */}
+      {showArmorModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-5 space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+              <h3 className="text-base font-bold text-white">
+                Select Armor (Gil: {gil})
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowArmorModal(false)}
+                className="rounded border border-slate-700 px-2.5 py-1 text-xs text-slate-300"
+              >
+                Cancel
+              </button>
+            </div>
+            <div className="space-y-2">
+              {armorList.map((arm) => {
+                const price = Number(arm.priceGil) || 0;
+                const canAfford = gil >= price;
+                return (
+                  <div
+                    key={arm.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950 p-3"
+                  >
+                    <div>
+                      <div className="text-sm font-bold text-white">{arm.name}</div>
+                      <div className="text-xs text-slate-400">
+                        {arm.category || "Light"} • AC +{arm.acBonus ?? 0} • Dex Cap{" "}
+                        {arm.dexCap ?? 5} • Cost: {price} Gil
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleSelectArmor(arm, "give")}
+                        className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:border-amber-400"
+                      >
+                        Give
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!canAfford}
+                        onClick={() => handleSelectArmor(arm, "buy")}
+                        className="rounded border border-emerald-500/40 bg-emerald-500/20 px-2.5 py-1 text-xs font-semibold text-emerald-200 disabled:opacity-40"
+                      >
+                        Buy ({price} Gil)
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Shield Picker Modal */}
+      {showShieldModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-5 space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+              <h3 className="text-base font-bold text-white">
+                Select Shield (Gil: {gil})
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowShieldModal(false)}
+                className="rounded border border-slate-700 px-2.5 py-1 text-xs text-slate-300"
+              >
+                Cancel
+              </button>
+            </div>
+            <div className="space-y-2">
+              {shieldList.map((sh) => {
+                const price = Number(sh.priceGil) || 0;
+                return (
+                  <div
+                    key={sh.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950 p-3"
+                  >
+                    <div>
+                      <div className="text-sm font-bold text-white">{sh.name}</div>
+                      <div className="text-xs text-slate-400">
+                        AC +{sh.acBonus ?? 1} • Cost: {price} Gil
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleSelectShield(sh, "give")}
+                        className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200"
+                      >
+                        Give
+                      </button>
+                      <button
+                        type="button"
+                        disabled={gil < price}
+                        onClick={() => handleSelectShield(sh, "buy")}
+                        className="rounded border border-emerald-500/40 bg-emerald-500/20 px-2.5 py-1 text-xs font-semibold text-emerald-200 disabled:opacity-40"
+                      >
+                        Buy ({price} Gil)
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Armor Runes & Materia Modal */}
+      {showRunesModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="w-full max-w-lg rounded-xl border border-slate-700 bg-slate-900 p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+              <h3 className="text-base font-bold text-white">Armor Runes & Materia</h3>
+              <button
+                type="button"
+                onClick={() => setShowRunesModal(false)}
+                className="rounded border border-slate-700 px-2.5 py-1 text-xs text-slate-300"
+              >
+                Done
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold uppercase text-slate-400">
+                Potency Rune
+              </label>
+              <select
+                value={character.armorRuneId || "none"}
+                onChange={(e) =>
+                  onUpdateCharacter((prev) => ({
+                    ...prev,
+                    armorRuneId: e.target.value
+                  }))
+                }
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 p-2.5 text-sm text-white"
+              >
+                {ARMOR_RUNES.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name} (+{r.acBonus} AC)
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold uppercase text-slate-400">
+                Materia Slot
+              </label>
+              <select
+                value={character.armorMateriaId || "none"}
+                onChange={(e) =>
+                  onUpdateCharacter((prev) => ({
+                    ...prev,
+                    armorMateriaId: e.target.value
+                  }))
+                }
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 p-2.5 text-sm text-white"
+              >
+                {ARMOR_MATERIA.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

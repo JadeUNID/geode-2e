@@ -1,0 +1,627 @@
+import React, { useMemo, useState } from "react";
+import { computeConditionPenalties } from "./DefenseTab";
+
+const WEAPON_RUNES = [
+  { id: "none", name: "No Weapon Potency", attackBonus: 0, extraDice: "" },
+  { id: "potency-1", name: "Weapon Potency +1", attackBonus: 1, extraDice: "" },
+  { id: "striking-1", name: "Striking (+1 Dice)", attackBonus: 0, extraDice: "+1 die" },
+  {
+    id: "potency-1-striking",
+    name: "+1 Striking",
+    attackBonus: 1,
+    extraDice: "+1 die"
+  }
+];
+
+const WEAPON_MATERIA = [
+  { id: "none", name: "No Materia", attackBonus: 0, damageBonus: 0, elementTag: "" },
+  {
+    id: "fire-materia",
+    name: "Fire Materia (+1 Fire dmg)",
+    attackBonus: 0,
+    damageBonus: 1,
+    elementTag: "Fire"
+  },
+  {
+    id: "keen-materia",
+    name: "Keen Materia (+1 Attack)",
+    attackBonus: 1,
+    damageBonus: 0,
+    elementTag: ""
+  },
+  {
+    id: "thunder-materia",
+    name: "Thunder Materia (+2 Lightning dmg)",
+    attackBonus: 0,
+    damageBonus: 2,
+    elementTag: "Electricity"
+  }
+];
+
+const RANK_CIRCLES = [
+  { code: "T", rank: 1 },
+  { code: "E", rank: 2 },
+  { code: "M", rank: 3 },
+  { code: "L", rank: 4 }
+];
+
+const TRAIT_DESCRIPTIONS = {
+  agile:
+    "The multiple attack penalty you take with this weapon on the second attack on your turn is -4 instead of -5, and -8 instead of -10 on the third and subsequent attacks.",
+  finesse:
+    "You can apply your Dexterity modifier instead of your Strength modifier to attack rolls with this melee weapon (you still use Strength for damage unless a feature specifies otherwise).",
+  thrown:
+    "You can throw this weapon as a ranged attack using your Strength modifier for attack and damage rolls, with a range increment listed in feet.",
+  versatile:
+    "This weapon can deal an alternative damage type (such as slashing, piercing, or bludgeoning) in addition to its normal damage type.",
+  concussive:
+    "When you damage a creature with a concussive weapon, if the creature is resistant or immune to bludgeoning or piercing damage, use whichever of those two defenses is less detrimental to your attack.",
+  fatal:
+    "If you score a critical hit with this weapon, its damage die increases to the listed fatal die size and you add one extra die of that size.",
+  deadly:
+    "On a critical hit, the weapon adds extra weapon damage dice of the listed die size (increased by striking runes as normal).",
+  kickback:
+    "A kickback firearm deals 1 additional damage per weapon damage die, but firing it takes a -2 circumstance penalty to the attack roll unless you have a high enough Strength score or brace it.",
+  repeating:
+    "A repeating weapon holds multiple rounds or shots in a magazine or cylinder so you can fire multiple times before spending an Interact action to reload.",
+  automatic:
+    "An automatic firearm can fire bursts or sprays of ammunition across multiple targets or in rapid succession according to its firing rules.",
+  "double-barrel":
+    "This weapon has two barrels, allowing you to fire both barrels or switch barrels for special shot options.",
+  scatter:
+    "A scatter weapon blasts a burst of pellets or shrapnel in an area around the target point, dealing splash damage to adjacent creatures.",
+  shove:
+    "You can use this weapon to Shove a target even when you don't have a free hand.",
+  sweep:
+    "You gain a +1 circumstance bonus to your attack roll when attacking a different target than the one you attacked on your previous attack this turn.",
+  uncommon:
+    "Something of uncommon rarity requires special access, training, or GM approval compared to common items.",
+  rare:
+    "Something of rare rarity is exceptionally scarce, restricted, or tied to specific lore and GM approval.",
+  orc:
+    "This weapon is traditional to orc weaponry and traits/feats."
+};
+
+function extractTwoHandDie(weapon) {
+  const rawDie = weapon?.twoHandDie;
+  if (rawDie) {
+    const match = String(rawDie).match(/\b(d\d+)\b/i);
+    if (match) return match[1].toLowerCase();
+  }
+
+  const traits = Array.isArray(weapon?.traits) ? weapon.traits : [];
+  for (const tr of traits) {
+    const match = String(tr).match(/two[-\s]?hand[^d\n]*(d\d+)/i);
+    if (match) return match[1].toLowerCase();
+  }
+  return null;
+}
+
+function applyDieSizeToDamage(baseDamage, nextDie) {
+  if (!nextDie) return baseDamage || "1d6";
+  const normalizedDie = /^d\d+$/i.test(nextDie)
+    ? nextDie.toLowerCase()
+    : `d${String(nextDie).replace(/\D/g, "")}`;
+  const raw = String(baseDamage || "1d6").trim();
+
+  if (/(\d*)d\d+/i.test(raw)) {
+    return raw.replace(/(\d*)d\d+/i, (_, count) => `${count || "1"}${normalizedDie}`);
+  }
+  return `1${normalizedDie}`;
+}
+
+function getTraitDescription(traitName) {
+  const key = String(traitName || "").trim().toLowerCase();
+  if (TRAIT_DESCRIPTIONS[key]) return TRAIT_DESCRIPTIONS[key];
+
+  const twoHandMatch = key.match(/^two[-\s]?hand\s*(d\d+)?$/i);
+  if (twoHandMatch) {
+    const dieNote = twoHandMatch[1] ? ` (${twoHandMatch[1]})` : "";
+    return `This weapon can be wielded in two hands${dieNote}. Using it in two hands changes its damage die to the listed two-hand die size.`;
+  }
+
+  for (const [k, desc] of Object.entries(TRAIT_DESCRIPTIONS)) {
+    if (key.startsWith(`${k} `)) return desc;
+  }
+
+  return `Weapon trait: ${traitName}.`;
+}
+
+function resolveWeaponRank(weapon) {
+  const explicitRank = Number(weapon?.proficiencyRank ?? weapon?.rank);
+  if (!Number.isNaN(explicitRank) && explicitRank >= 0) {
+    return Math.max(0, Math.min(4, explicitRank));
+  }
+  const code = String(weapon?.proficiency || "").trim().toUpperCase();
+  if (code === "L" || code === "LEGENDARY") return 4;
+  if (code === "M" || code === "MASTER") return 3;
+  if (code === "E" || code === "EXPERT") return 2;
+  if (code === "T" || code === "TRAINED") return 1;
+  return 1;
+}
+
+export default function OffenseTab({
+  character,
+  onUpdateCharacter,
+  mods,
+  catalogWeapons = []
+}) {
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [editingWeaponUid, setEditingWeaponUid] = useState(null);
+  const [activeTraitModal, setActiveTraitModal] = useState(null);
+
+  const level = Number(character.level) || 1;
+  const gil = Number(character.gil) || 0;
+  const condPenalties = useMemo(
+    () => computeConditionPenalties(character.conditions || []),
+    [character.conditions]
+  );
+
+  const activeWeapons = useMemo(() => {
+    if (Array.isArray(character.weapons) && character.weapons.length > 0) {
+      return character.weapons;
+    }
+    return catalogWeapons.slice(0, 2).map((w, idx) => ({
+      ...w,
+      uid: w.uid || `${w.id}-${idx}`,
+      runeId: "none",
+      materiaId: "none",
+      twoHands: false,
+      stowed: false
+    }));
+  }, [character.weapons, catalogWeapons]);
+
+  const updateWeaponsList = (updater) => {
+    onUpdateCharacter((prev) => {
+      const base =
+        Array.isArray(prev.weapons) && prev.weapons.length > 0
+          ? prev.weapons
+          : catalogWeapons.slice(0, 2).map((w, idx) => ({
+              ...w,
+              uid: w.uid || `${w.id}-${idx}`,
+              runeId: "none",
+              materiaId: "none",
+              twoHands: false,
+              stowed: false
+            }));
+      return {
+        ...prev,
+        weapons: updater(base)
+      };
+    });
+  };
+
+  const handleAddWeapon = (wep, mode) => {
+    const price = Number(wep.priceGil) || 0;
+    if (mode === "buy" && gil < price) return;
+
+    const newWep = {
+      ...wep,
+      uid: `${wep.id}-${Date.now()}`,
+      runeId: "none",
+      materiaId: "none",
+      twoHands: false,
+      stowed: false
+    };
+
+    onUpdateCharacter((prev) => {
+      const existingWeapons =
+        Array.isArray(prev.weapons) && prev.weapons.length > 0
+          ? prev.weapons
+          : catalogWeapons.slice(0, 2).map((w, idx) => ({
+              ...w,
+              uid: w.uid || `${w.id}-${idx}`,
+              runeId: "none",
+              materiaId: "none",
+              twoHands: false,
+              stowed: false
+            }));
+
+      return {
+        ...prev,
+        gil: mode === "buy" ? (Number(prev.gil) || 0) - price : Number(prev.gil) || 0,
+        weapons: [...existingWeapons, newWep]
+      };
+    });
+
+    setShowAddModal(false);
+  };
+
+  const perceptionTotal = (mods.WIS ?? 0) + 2 + level;
+
+  return (
+    <section className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/90 p-5">
+      {/* Perception & Weapon Category Proficiencies */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950 p-4">
+        <div>
+          <div className="text-xs font-bold uppercase text-slate-400">Perception</div>
+          <div className="font-mono text-2xl font-extrabold text-amber-300">
+            {perceptionTotal >= 0 ? `+${perceptionTotal}` : perceptionTotal}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2 text-xs">
+          {["Simple", "Martial", "Advanced", "Unarmed"].map((cat) => (
+            <span
+              key={cat}
+              className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 font-semibold text-slate-200"
+            >
+              T {cat}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => setShowAddModal(true)}
+        className="w-full rounded-xl border border-amber-500/40 bg-amber-500/15 py-2.5 text-sm font-bold text-amber-200 hover:bg-amber-500/25"
+      >
+        + Add Weapon (Gil: {gil})
+      </button>
+
+      {/* Weapon Cards */}
+      <div className="space-y-3">
+        {activeWeapons.map((wep, idx) => {
+          const rune =
+            WEAPON_RUNES.find((r) => r.id === wep.runeId) || WEAPON_RUNES[0];
+          const materia =
+            WEAPON_MATERIA.find((m) => m.id === wep.materiaId) || WEAPON_MATERIA[0];
+
+          const twoHandDie = extractTwoHandDie(wep);
+          const canUseTwoHands = Boolean(twoHandDie);
+          const usingTwoHands = Boolean(canUseTwoHands && wep.twoHands);
+
+          const effectiveDamageDice = usingTwoHands
+            ? applyDieSizeToDamage(wep.damage || "1d6", twoHandDie)
+            : wep.damage || "1d6";
+
+          const isFinesseOrRanged =
+            (wep.traits || []).some((t) =>
+              String(t).toLowerCase().includes("finesse")
+            ) || String(wep.range || "").toLowerCase().includes("ft");
+
+          const abilityMod = isFinesseOrRanged
+            ? Math.max(mods.STR ?? 0, mods.DEX ?? 0)
+            : mods.STR ?? 0;
+
+          const profRankNum = resolveWeaponRank(wep);
+          const profBonus = profRankNum > 0 ? profRankNum * 2 + level : 0;
+          const totalAttack =
+            abilityMod +
+            profBonus +
+            (rune.attackBonus || 0) +
+            (materia.attackBonus || 0) -
+            condPenalties.attackPenalty;
+
+          const flatDamage =
+            Math.max(0, abilityMod + (materia.damageBonus || 0)) -
+            condPenalties.damagePenalty;
+
+          return (
+            <div
+              key={wep.uid || wep.id}
+              className={`space-y-3 rounded-xl border border-slate-800 bg-slate-950 p-4 ${
+                wep.stowed ? "opacity-60" : ""
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h3 className="text-base font-bold text-white">{wep.name}</h3>
+                  <div className="flex items-center gap-1" aria-label="Proficiency Rank">
+                    {RANK_CIRCLES.map((circle) => {
+                      const active = profRankNum >= circle.rank;
+                      return (
+                        <span
+                          key={circle.code}
+                          className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[10px] font-extrabold ${
+                            active
+                              ? "bg-orange-500 text-white"
+                              : "border border-slate-700 bg-slate-900 text-slate-500"
+                          }`}
+                        >
+                          {circle.code}
+                        </span>
+                      );
+                    })}
+                  </div>
+                  {usingTwoHands && (
+                    <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-200">
+                      Two Hands ({twoHandDie})
+                    </span>
+                  )}
+                  {wep.stowed && (
+                    <span className="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-slate-400">
+                      Stowed
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={idx === 0}
+                    onClick={() =>
+                      updateWeaponsList((list) => {
+                        const copy = [...list];
+                        [copy[idx - 1], copy[idx]] = [copy[idx], copy[idx - 1]];
+                        return copy;
+                      })
+                    }
+                    className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-xs text-slate-300 disabled:opacity-30"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    disabled={idx === activeWeapons.length - 1}
+                    onClick={() =>
+                      updateWeaponsList((list) => {
+                        const copy = [...list];
+                        [copy[idx], copy[idx + 1]] = [copy[idx + 1], copy[idx]];
+                        return copy;
+                      })
+                    }
+                    className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-xs text-slate-300 disabled:opacity-30"
+                  >
+                    ↓
+                  </button>
+                </div>
+              </div>
+
+              {/* Clickable Traits & Rune/Materia Badges */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(wep.traits || []).map((trait) => (
+                  <button
+                    key={trait}
+                    type="button"
+                    onClick={() =>
+                      setActiveTraitModal({
+                        name: trait,
+                        description: getTraitDescription(trait)
+                      })
+                    }
+                    className="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-sky-300 transition hover:bg-sky-500/20 hover:text-sky-200 underline decoration-sky-500/40 underline-offset-2"
+                    title={`Read trait description: ${trait}`}
+                  >
+                    {trait}
+                  </button>
+                ))}
+                {rune.id !== "none" && (
+                  <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-amber-200">
+                    {rune.name}
+                  </span>
+                )}
+                {materia.id !== "none" && (
+                  <span className="rounded bg-purple-500/20 px-2 py-0.5 text-[11px] font-semibold text-purple-200">
+                    {materia.name}
+                  </span>
+                )}
+              </div>
+
+              {/* Two-Hand Checkbox for weapons with a Two-Hand die */}
+              {canUseTwoHands && (
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/80 px-3 py-1.5 text-xs font-semibold text-amber-200">
+                  <input
+                    type="checkbox"
+                    checked={usingTwoHands}
+                    onChange={(e) =>
+                      updateWeaponsList((list) =>
+                        list.map((item) =>
+                          item.uid === wep.uid
+                            ? { ...item, twoHands: e.target.checked }
+                            : item
+                        )
+                      )
+                    }
+                    className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-950 text-amber-500 focus:ring-amber-400"
+                  />
+                  <span>Wield in Two Hands (Damage die: {twoHandDie})</span>
+                </label>
+              )}
+
+              {/* Attack & Damage Math */}
+              <div className="flex flex-wrap items-center gap-6 text-sm">
+                <div>
+                  <span className="text-xs text-slate-400">Attack: </span>
+                  <span className="font-mono text-lg font-extrabold text-amber-300">
+                    {totalAttack >= 0 ? `+${totalAttack}` : totalAttack}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-xs text-slate-400">Damage: </span>
+                  <span className="font-mono text-base font-bold text-white">
+                    {effectiveDamageDice}
+                    {rune.extraDice ? ` (${rune.extraDice})` : ""}
+                    {flatDamage !== 0
+                      ? flatDamage > 0
+                        ? `+${flatDamage}`
+                        : flatDamage
+                      : ""}{" "}
+                    {wep.damageType || "P"}
+                  </span>
+                </div>
+                {wep.range && (
+                  <div className="text-xs text-slate-400">Range: {wep.range}</div>
+                )}
+              </div>
+
+              {/* Card Actions */}
+              <div className="flex flex-wrap gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEditingWeaponUid(
+                      editingWeaponUid === wep.uid ? null : wep.uid
+                    )
+                  }
+                  className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:border-amber-400"
+                >
+                  Runes & Materia
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateWeaponsList((list) =>
+                      list.map((item) =>
+                        item.uid === wep.uid
+                          ? { ...item, stowed: !item.stowed }
+                          : item
+                      )
+                    )
+                  }
+                  className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200"
+                >
+                  {wep.stowed ? "Draw" : "Stow"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateWeaponsList((list) =>
+                      list.filter((item) => item.uid !== wep.uid)
+                    )
+                  }
+                  className="rounded border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-200"
+                >
+                  Remove
+                </button>
+              </div>
+
+              {/* Inline Rune & Materia Selector */}
+              {editingWeaponUid === wep.uid && (
+                <div className="grid grid-cols-1 gap-3 border-t border-slate-800 pt-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-slate-400">
+                      Weapon Rune
+                    </label>
+                    <select
+                      value={wep.runeId || "none"}
+                      onChange={(e) =>
+                        updateWeaponsList((list) =>
+                          list.map((item) =>
+                            item.uid === wep.uid
+                              ? { ...item, runeId: e.target.value }
+                              : item
+                          )
+                        )
+                      }
+                      className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-xs text-white"
+                    >
+                      {WEAPON_RUNES.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-slate-400">
+                      Materia Slot
+                    </label>
+                    <select
+                      value={wep.materiaId || "none"}
+                      onChange={(e) =>
+                        updateWeaponsList((list) =>
+                          list.map((item) =>
+                            item.uid === wep.uid
+                              ? { ...item, materiaId: e.target.value }
+                              : item
+                          )
+                        )
+                      }
+                      className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-xs text-white"
+                    >
+                      {WEAPON_MATERIA.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Trait Description Modal */}
+      {activeTraitModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+          <div className="w-full max-w-md rounded-xl border border-slate-700 bg-slate-900 p-5 space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+              <h3 className="text-base font-bold text-sky-300">
+                {activeTraitModal.name}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setActiveTraitModal(null)}
+                className="rounded border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:text-white"
+              >
+                Close
+              </button>
+            </div>
+            <p className="text-xs leading-relaxed text-slate-200">
+              {activeTraitModal.description}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Add Weapon Modal (Buy vs Give with Gil) */}
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-5 space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+              <h3 className="text-base font-bold text-white">
+                Add Weapon (Gil: {gil})
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                className="rounded border border-slate-700 px-2.5 py-1 text-xs text-slate-300"
+              >
+                Close
+              </button>
+            </div>
+            <div className="space-y-2">
+              {catalogWeapons.map((wep) => {
+                const price = Number(wep.priceGil) || 0;
+                return (
+                  <div
+                    key={wep.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950 p-3"
+                  >
+                    <div>
+                      <div className="text-sm font-bold text-white">{wep.name}</div>
+                      <div className="text-xs text-slate-400">
+                        {wep.damage || "1d6"} {wep.damageType || "P"} • Cost: {price} Gil
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleAddWeapon(wep, "give")}
+                        className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200"
+                      >
+                        Give
+                      </button>
+                      <button
+                        type="button"
+                        disabled={gil < price}
+                        onClick={() => handleAddWeapon(wep, "buy")}
+                        className="rounded border border-emerald-500/40 bg-emerald-500/20 px-2.5 py-1 text-xs font-semibold text-emerald-200 disabled:opacity-40"
+                      >
+                        Buy ({price} Gil)
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

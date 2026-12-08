@@ -1,0 +1,555 @@
+import React, { useEffect, useMemo, useState } from "react";
+
+const STAT_NAME_TO_KEY = {
+  strength: "STR",
+  str: "STR",
+  dexterity: "DEX",
+  dex: "DEX",
+  constitution: "CON",
+  con: "CON",
+  intelligence: "INT",
+  int: "INT",
+  wisdom: "WIS",
+  wis: "WIS",
+  charisma: "CHA",
+  cha: "CHA"
+};
+
+const FULL_STAT_NAMES = {
+  STR: "Strength",
+  DEX: "Dexterity",
+  CON: "Constitution",
+  INT: "Intelligence",
+  WIS: "Wisdom",
+  CHA: "Charisma"
+};
+
+const PROF_CODE_LABELS = {
+  U: "Untrained",
+  T: "Trained",
+  E: "Expert",
+  M: "Master",
+  L: "Legendary"
+};
+
+function formatProfLabel(val) {
+  if (!val) return "Untrained";
+  const upper = String(val).trim().toUpperCase();
+  return PROF_CODE_LABELS[upper] || String(val);
+}
+
+function checkFeatPrerequisites(
+  feat,
+  character = {},
+  mods = {},
+  subclass = null,
+  allSubclasses = []
+) {
+  const charLevel = Number(character?.level) || 1;
+  const featLevel = Number(feat?.level) || 1;
+  if (featLevel > charLevel) {
+    return false;
+  }
+
+  const activeSubId = String(subclass?.id || "").trim().toLowerCase();
+  const activeSubName = String(subclass?.name || "").trim().toLowerCase();
+
+  const explicitSubclassList = [
+    ...(Array.isArray(feat?.subclasses) ? feat.subclasses : []),
+    ...(Array.isArray(feat?.allowedSubclasses) ? feat.allowedSubclasses : []),
+    ...(feat?.subclass ? [feat.subclass] : []),
+    ...(feat?.requiredSubclass ? [feat.requiredSubclass] : [])
+  ]
+    .map((s) => String(s || "").trim().toLowerCase())
+    .filter(Boolean);
+
+  if (explicitSubclassList.length > 0) {
+    const matchesExplicitSub = explicitSubclassList.some(
+      (reqSub) =>
+        (activeSubId && reqSub === activeSubId) ||
+        (activeSubName && reqSub === activeSubName) ||
+        (activeSubName && activeSubName.includes(reqSub))
+    );
+    if (!matchesExplicitSub) {
+      return false;
+    }
+  }
+
+  const prereqText = String(
+    feat?.prerequisites || feat?.prerequisite || ""
+  ).trim();
+  if (!prereqText) return true;
+
+  const prereqLower = prereqText.toLowerCase();
+  const mentionedSubclasses = (allSubclasses || []).filter((sc) => {
+    const scName = String(sc?.name || "").trim().toLowerCase();
+    const scId = String(sc?.id || "").trim().toLowerCase();
+    return (
+      (scName && prereqLower.includes(scName)) ||
+      (scId && prereqLower.includes(scId))
+    );
+  });
+
+  if (mentionedSubclasses.length > 0) {
+    const matchesMentionedSub = mentionedSubclasses.some((sc) => {
+      const scName = String(sc?.name || "").trim().toLowerCase();
+      const scId = String(sc?.id || "").trim().toLowerCase();
+      return (
+        (activeSubName && scName === activeSubName) ||
+        (activeSubId && scId === activeSubId)
+      );
+    });
+    if (!matchesMentionedSub) {
+      return false;
+    }
+  }
+
+  const statMatches = [
+    ...prereqText.matchAll(
+      /\b(strength|dexterity|constitution|intelligence|wisdom|charisma|str|dex|con|int|wis|cha)\s*\+?(-?\d+)\b/gi
+    )
+  ];
+
+  for (const match of statMatches) {
+    const attrKey = STAT_NAME_TO_KEY[String(match[1]).toLowerCase()];
+    const requiredMod = Number(match[2]);
+    const currentMod = Number(mods?.[attrKey]) ?? 0;
+    if (attrKey && !Number.isNaN(requiredMod) && currentMod < requiredMod) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function classifyFeatTab(feat) {
+  const explicit = String(feat?.category || feat?.tab || "").toLowerCase();
+  if (
+    explicit === "dedication" ||
+    explicit === "archetype" ||
+    explicit === "class"
+  ) {
+    return explicit;
+  }
+
+  const nameLower = String(feat?.name || "").toLowerCase();
+  const traitsLower = (feat?.traits || []).map((t) => String(t).toLowerCase());
+
+  if (
+    nameLower.includes("dedication") ||
+    traitsLower.includes("dedication")
+  ) {
+    return "dedication";
+  }
+
+  if (traitsLower.includes("archetype") || traitsLower.includes("multiclass")) {
+    return "archetype";
+  }
+
+  return "class";
+}
+
+function ClassDetailsSheet({ classObj }) {
+  const rawClass = classObj?.rawClass || classObj;
+  const initProf = rawClass?.initialProficiencies || {};
+
+  const keyAbilityText = Array.isArray(rawClass?.keyAttributeOptions)
+    ? rawClass.keyAttributeOptions
+        .map((k) => FULL_STAT_NAMES[String(k).toUpperCase()] || k)
+        .join(" or ")
+    : "Strength or Dexterity";
+
+  const hpText = `${rawClass?.hpPerLevel ?? 8} plus your Constitution modifier`;
+
+  const perceptionText = `${formatProfLabel(initProf.perception)} in Perception`;
+
+  const saveLines = [
+    `${formatProfLabel(initProf.fortitude)} in Fortitude`,
+    `${formatProfLabel(initProf.reflex)} in Reflex`,
+    `${formatProfLabel(initProf.will)} in Will`
+  ];
+
+  const skillLines = [];
+  if (Array.isArray(initProf.trainedSkills) && initProf.trainedSkills.length > 0) {
+    skillLines.push(`Trained in ${initProf.trainedSkills.join(", ")}`);
+  }
+  if (initProf.bonusTrainedSkillsFormula) {
+    skillLines.push(
+      `Trained in a number of additional skills equal to ${initProf.bonusTrainedSkillsFormula}`
+    );
+  }
+  if (skillLines.length === 0) {
+    skillLines.push("Trained in additional skills per class rules");
+  }
+
+  const attackLines = Object.entries(initProf.attacks || {}).map(
+    ([k, v]) => `${formatProfLabel(v)} in ${k} attacks/weapons`
+  );
+  if (attackLines.length === 0) {
+    attackLines.push("Trained in simple weapons and unarmed attacks");
+  }
+
+  const defenseLines = Object.entries(initProf.defenses || {}).map(
+    ([k, v]) =>
+      `${formatProfLabel(v)} in ${
+        k === "unarmored" ? "unarmored defense" : `${k} armor`
+      }`
+  );
+  if (defenseLines.length === 0) {
+    defenseLines.push("Trained in unarmored defense");
+  }
+
+  const classDcText = `${formatProfLabel(initProf.classDC)} in ${String(
+    rawClass?.name || "class"
+  ).toLowerCase()} class DC`;
+
+  const spellLines = [];
+  if (initProf.spellAttack) {
+    spellLines.push(`${formatProfLabel(initProf.spellAttack)} in spell attack modifier`);
+  }
+  if (initProf.spellDC) {
+    spellLines.push(`${formatProfLabel(initProf.spellDC)} in spell DC`);
+  }
+  if (Array.isArray(rawClass?.spellcasting?.traditions) && rawClass.spellcasting.traditions.length > 0) {
+    spellLines.push(`Tradition: ${rawClass.spellcasting.traditions.join(", ")}`);
+  }
+
+  const sections = [
+    { label: "KEY ABILITY", items: [keyAbilityText] },
+    { label: "HIT POINTS", items: [hpText] },
+    { label: "PERCEPTION", items: [perceptionText] },
+    { label: "SAVING THROWS", items: saveLines },
+    { label: "SKILLS", items: skillLines },
+    { label: "ATTACKS", items: attackLines },
+    { label: "DEFENSES", items: defenseLines },
+    { label: "CLASS DC", items: [classDcText] }
+  ];
+
+  if (spellLines.length > 0) {
+    sections.push({ label: "SPELLS", items: spellLines });
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-1.5">
+        <p className="text-sm leading-relaxed text-slate-200">
+          {rawClass?.summary ||
+            rawClass?.description ||
+            `Master the ${rawClass?.name || "class"} discipline across Eorzea.`}
+        </p>
+      </div>
+
+      <div className="space-y-3.5 border-t border-slate-800 pt-3.5">
+        {sections.map((sec) => (
+          <div key={sec.label} className="space-y-0.5">
+            <div className="text-[11px] font-extrabold uppercase tracking-wider text-orange-400">
+              {sec.label}
+            </div>
+            {sec.items.map((line, i) => (
+              <div key={i} className="text-xs leading-snug text-slate-100">
+                {line}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function PreviewAcceptModal({
+  isOpen,
+  title,
+  mode = "feat",
+  options = [],
+  currentSelectionId = null,
+  character = {},
+  subclass = null,
+  availableSubclasses = [],
+  mods = {},
+  onAccept,
+  onClose
+}) {
+  const [activeTab, setActiveTab] = useState("class");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedId, setSelectedId] = useState(null);
+
+  const showCategoryTabs = mode === "class-feat";
+
+  const enrichedOptions = useMemo(() => {
+    return (options || []).map((opt) => ({
+      ...opt,
+      _tab: classifyFeatTab(opt),
+      _qualified: checkFeatPrerequisites(
+        opt,
+        character,
+        mods,
+        subclass,
+        availableSubclasses
+      )
+    }));
+  }, [options, character, mods, subclass, availableSubclasses]);
+
+  const filteredAndSorted = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+
+    const matches = enrichedOptions.filter((opt) => {
+      if (showCategoryTabs && opt._tab !== activeTab) {
+        return false;
+      }
+      if (!q) return true;
+      const haystack = [
+        opt.name,
+        opt.description,
+        opt.prerequisites,
+        opt.subclass,
+        ...(opt.subclasses || []),
+        ...(opt.traits || [])
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+
+    return [...matches].sort((a, b) => {
+      if (a._qualified !== b._qualified) {
+        return a._qualified ? -1 : 1;
+      }
+      const lvlA = Number(a.level) || 1;
+      const lvlB = Number(b.level) || 1;
+      if (lvlA !== lvlB) {
+        return lvlA - lvlB;
+      }
+      return String(a.name || "").localeCompare(String(b.name || ""));
+    });
+  }, [enrichedOptions, showCategoryTabs, activeTab, searchQuery]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setSearchQuery("");
+
+    const matchedCurrent = currentSelectionId
+      ? enrichedOptions.find((item) => item.id === currentSelectionId)
+      : null;
+
+    if (showCategoryTabs && matchedCurrent?._tab) {
+      setActiveTab(matchedCurrent._tab);
+    } else {
+      setActiveTab("class");
+    }
+
+    if (matchedCurrent) {
+      setSelectedId(matchedCurrent.id);
+    } else {
+      setSelectedId(filteredAndSorted[0]?.id ?? null);
+    }
+  }, [isOpen, title]);
+
+  useEffect(() => {
+    if (
+      filteredAndSorted.length > 0 &&
+      !filteredAndSorted.some((item) => item.id === selectedId)
+    ) {
+      setSelectedId(filteredAndSorted[0].id);
+    }
+  }, [filteredAndSorted, selectedId]);
+
+  if (!isOpen) return null;
+
+  const activeFeat =
+    filteredAndSorted.find((item) => item.id === selectedId) ||
+    filteredAndSorted[0] ||
+    null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+      <div className="flex h-[85vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 text-slate-100 shadow-2xl">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950 px-5 py-3.5">
+          <h2 className="text-base font-extrabold tracking-wide text-white">
+            {title}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-200 hover:border-amber-400"
+          >
+            Close
+          </button>
+        </div>
+
+        {/* Category Tabs for Class Feats */}
+        {showCategoryTabs && (
+          <div className="flex items-center gap-2 border-b border-slate-800 bg-slate-950/70 px-5 py-2.5">
+            {[
+              { id: "class", label: "Class" },
+              { id: "dedication", label: "Dedication" },
+              { id: "archetype", label: "Archetype" }
+            ].map((t) => {
+              const active = activeTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setActiveTab(t.id)}
+                  className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                    active
+                      ? "bg-amber-500 text-slate-950"
+                      : "border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Two-Column Body: Left List + Right Detail Preview */}
+        <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-12">
+          {/* Left Column */}
+          <div className="flex min-h-0 flex-col border-b border-slate-800 md:col-span-5 md:border-b-0 md:border-r">
+            <div className="border-b border-slate-800 p-3">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search by name, trait, or text..."
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+              />
+            </div>
+
+            <div className="flex-1 space-y-1.5 overflow-y-auto p-3">
+              {filteredAndSorted.map((item) => {
+                const isSelected = activeFeat?.id === item.id;
+                const isFaded = !item._qualified;
+
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setSelectedId(item.id)}
+                    className={`flex w-full items-center justify-between gap-2.5 rounded-lg border px-3 py-2 text-left transition ${
+                      isSelected
+                        ? "border-amber-500/70 bg-amber-500/15"
+                        : isFaded
+                        ? "border-slate-800/70 bg-slate-950/40 opacity-60 hover:opacity-80"
+                        : "border-slate-800 bg-slate-950/80 hover:border-slate-600"
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded font-mono text-xs font-extrabold ${
+                          isFaded
+                            ? "bg-amber-950/60 text-amber-300/60"
+                            : "bg-slate-800 text-amber-300"
+                        }`}
+                      >
+                        {item.level ?? 1}
+                      </span>
+                      <span
+                        className={`truncate text-sm font-bold ${
+                          isFaded ? "text-slate-500" : "text-slate-100"
+                        }`}
+                      >
+                        {item.name}
+                      </span>
+                    </div>
+
+                    {isFaded && (
+                      <span className="shrink-0 text-[10px] font-medium text-slate-500">
+                        Prereqs not met
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+
+              {filteredAndSorted.length === 0 && (
+                <div className="py-8 text-center text-xs text-slate-500">
+                  No matching feats found.
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right Column: Feat/Class Detail & Accept */}
+          <div className="flex min-h-0 flex-col justify-between overflow-y-auto p-5 md:col-span-7">
+            {activeFeat ? (
+              <div className="space-y-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    {mode !== "class" && (
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-amber-500 font-mono text-xs font-extrabold text-slate-950">
+                        {activeFeat.level ?? 1}
+                      </span>
+                    )}
+                    <h3
+                      className={`text-xl font-extrabold ${
+                        activeFeat._qualified ? "text-white" : "text-slate-400"
+                      }`}
+                    >
+                      {mode === "class" ? activeFeat.className || activeFeat.name : activeFeat.name}
+                    </h3>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onAccept?.(activeFeat)}
+                    className="shrink-0 rounded-lg border border-amber-400/60 bg-amber-500/20 px-3 py-1.5 text-xs font-extrabold text-amber-200 transition hover:bg-amber-500 hover:text-slate-950"
+                  >
+                    Select
+                  </button>
+                </div>
+
+                {mode === "class" ? (
+                  <ClassDetailsSheet classObj={activeFeat} />
+                ) : (
+                  <>
+                    {Array.isArray(activeFeat.traits) &&
+                      activeFeat.traits.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {activeFeat.traits.map((trait) => (
+                            <span
+                              key={trait}
+                              className="rounded border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-[11px] font-bold text-sky-200"
+                            >
+                              {trait}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                    {activeFeat.prerequisites && (
+                      <div className="rounded-lg border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-xs text-slate-300">
+                        <span className="font-semibold text-slate-200">
+                          Prerequisites: {activeFeat.prerequisites}
+                        </span>
+                        {!activeFeat._qualified && (
+                          <p className="mt-1 text-[11px] text-slate-400">
+                            Note: Current subclass, level, or stats do not meet this
+                            yet, but you can still preview or select it for a
+                            planned build.
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="whitespace-pre-line text-sm leading-relaxed text-slate-300">
+                      {activeFeat.description}
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : (
+              <div className="my-auto text-center text-sm text-slate-500">
+                Select an option on the left to inspect its details.
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

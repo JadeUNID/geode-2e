@@ -1,0 +1,265 @@
+import React, { useMemo, useState } from "react";
+
+export default function WikiTab({
+  ancestries = [],
+  classes = [],
+  backgrounds = [],
+  archetypes = [],
+  limitBreaks = {},
+  equipment = {},
+  spells = []
+}) {
+  const [systemFilter, setSystemFilter] = useState("ALL"); // "ALL" | "FF2E" | "PF2E"
+  const [categoryFilter, setCategoryFilter] = useState("All");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [expandedId, setExpandedId] = useState(null);
+
+  const entries = useMemo(() => {
+    const items = [];
+
+    for (const a of ancestries) {
+      items.push({
+        id: `anc-${a.id}`,
+        title: a.name,
+        category: "Ancestries",
+        system: a.system || "FF2E",
+        traits: a.traits || ["Ancestry"],
+        body: a.summary || `HP ${a.hp ?? 8} • Speed ${a.speed ?? 25} ft.`
+      });
+    }
+
+    for (const c of classes) {
+      items.push({
+        id: `cls-${c.id}`,
+        title: c.name,
+        category: "Classes",
+        system: c.system || "FF2E",
+        traits: ["Class", c.code].filter(Boolean),
+        body:
+          c.description ||
+          `HP per Level: ${c.hpPerLevel ?? 8} • Key Abilities: ${(
+            c.keyAttributeOptions || []
+          ).join(", ")}`
+      });
+    }
+
+    for (const b of backgrounds) {
+      items.push({
+        id: `bg-${b.id}`,
+        title: b.name,
+        category: "Backgrounds",
+        system: b.system || "FF2E",
+        traits: ["Background"],
+        body: b.description || "Character background."
+      });
+    }
+
+    for (const arch of archetypes) {
+      items.push({
+        id: `arch-${arch.id}`,
+        title: arch.name,
+        category: "Archetypes",
+        system: arch.system || "PF2E",
+        traits: ["Archetype"],
+        body: arch.description || "Archetype dedication and feats."
+      });
+    }
+
+    for (const st of limitBreaks.styles || []) {
+      items.push({
+        id: `lb-style-${st.name}`,
+        title: `Limit Break Style: ${st.name}`,
+        category: "Limit Breaks",
+        system: "FF2E",
+        traits: ["Limit Break", "Style"],
+        body: st.description || "Limit Break style."
+      });
+    }
+
+    for (const f of limitBreaks.feats || []) {
+      items.push({
+        id: `lb-feat-${f.id || f.name}`,
+        title: f.name,
+        category: "Limit Breaks",
+        system: "FF2E",
+        traits: ["Limit Break", f.style].filter(Boolean),
+        body: f.description || "Limit Break feat."
+      });
+    }
+
+    const eqGroups = [
+      ...(equipment.weapons || []).map((w) => ({ ...w, _cat: "Equipment" })),
+      ...(equipment.armor || []).map((a) => ({ ...a, _cat: "Equipment" })),
+      ...(equipment.shields || []).map((s) => ({ ...s, _cat: "Equipment" }))
+    ];
+    for (const eq of eqGroups) {
+      items.push({
+        id: `eq-${eq._cat}-${eq.id || eq.name}`,
+        title: eq.name,
+        category: "Equipment",
+        system: eq.system || "PF2E",
+        traits: eq.traits || ["Equipment"],
+        body:
+          eq.description ||
+          `Bulk: ${eq.bulk ?? "—"} • Damage/AC: ${eq.damage || eq.acBonus || "—"}`
+      });
+    }
+
+    for (const sp of spells) {
+      items.push({
+        id: `sp-${sp.id || sp.name}`,
+        title: sp.name,
+        category: "Spells",
+        system: sp.system || "PF2E",
+        traits: sp.traditions || ["Spell"],
+        body: sp.description || `Rank ${sp.rank ?? 1} spell.`
+      });
+    }
+
+    return items;
+  }, [ancestries, classes, backgrounds, archetypes, limitBreaks, equipment, spells]);
+
+  const categories = useMemo(() => {
+    const set = new Set(["All"]);
+    for (const it of entries) set.add(it.category);
+    return Array.from(set);
+  }, [entries]);
+
+  const filtered = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return entries.filter((it) => {
+      if (systemFilter !== "ALL" && it.system !== systemFilter) return false;
+      if (categoryFilter !== "All" && it.category !== categoryFilter) return false;
+      if (!q) return true;
+      const inTitle = it.title.toLowerCase().includes(q);
+      const inBody = String(it.body || "").toLowerCase().includes(q);
+      const inTraits = (it.traits || []).some((t) =>
+        String(t).toLowerCase().includes(q)
+      );
+      return inTitle || inBody || inTraits;
+    });
+  }, [entries, systemFilter, categoryFilter, searchQuery]);
+
+  return (
+    <section className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/90 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+        <div>
+          <h2 className="text-base font-bold text-white">
+            Compendium Wiki ({filtered.length} entries)
+          </h2>
+          <p className="text-xs text-slate-400">
+            Searchable full reference across implemented FF2E and PF2E content.
+          </p>
+        </div>
+
+        {/* System Filter: ALL / FF2E / PF2E */}
+        <div className="flex gap-1.5 rounded-lg border border-slate-800 bg-slate-950 p-1">
+          {[
+            { id: "ALL", label: "All Systems" },
+            { id: "FF2E", label: "FF2E" },
+            { id: "PF2E", label: "PF2E" }
+          ].map((sys) => (
+            <button
+              key={sys.id}
+              type="button"
+              onClick={() => setSystemFilter(sys.id)}
+              className={`rounded-md px-3 py-1 text-xs font-bold ${
+                systemFilter === sys.id
+                  ? "bg-amber-500 text-slate-950"
+                  : "text-slate-300 hover:bg-slate-800"
+              }`}
+            >
+              {sys.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Search & Category Pills */}
+      <input
+        type="text"
+        placeholder="Search by name, trait, or full rule description..."
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+        className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+      />
+
+      <div className="flex flex-wrap gap-1.5">
+        {categories.map((cat) => (
+          <button
+            key={cat}
+            type="button"
+            onClick={() => setCategoryFilter(cat)}
+            className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
+              categoryFilter === cat
+                ? "bg-sky-500 text-slate-950"
+                : "bg-slate-800 text-slate-300"
+            }`}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+
+      {/* Entries */}
+      <div className="space-y-2">
+        {filtered.map((item) => {
+          const isOpen = expandedId === item.id;
+          return (
+            <div
+              key={item.id}
+              className="rounded-xl border border-slate-800 bg-slate-950 p-3.5"
+            >
+              <button
+                type="button"
+                onClick={() => setExpandedId(isOpen ? null : item.id)}
+                className="flex w-full items-center justify-between gap-2 text-left"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-bold text-white">
+                    {item.title}
+                  </span>
+                  <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-300">
+                    {item.category}
+                  </span>
+                  <span
+                    className={`rounded px-2 py-0.5 text-[10px] font-bold ${
+                      item.system === "FF2E"
+                        ? "bg-amber-500/20 text-amber-300"
+                        : "bg-sky-500/20 text-sky-300"
+                    }`}
+                  >
+                    {item.system}
+                  </span>
+                </div>
+                <span className="text-xs text-slate-400">
+                  {isOpen ? "Hide" : "Read"}
+                </span>
+              </button>
+
+              {isOpen && (
+                <div className="mt-3 space-y-2 border-t border-slate-800 pt-2.5 text-xs text-slate-300">
+                  {(item.traits || []).length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {item.traits.map((t) => (
+                        <span
+                          key={t}
+                          className="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-amber-200"
+                        >
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <p className="whitespace-pre-line leading-relaxed">
+                    {item.body}
+                  </p>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

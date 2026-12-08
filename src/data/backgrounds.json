@@ -1,0 +1,98 @@
+[
+  {
+    "id": "acolyte",
+    "name": "Acolyte",
+    "source": "PF2E Core",
+    "rarity": "Common",
+    "boostOptions": ["INT", "WIS"],
+    "freeBoostCount": 1,
+    "trainedSkills": ["Religion"],
+    "loreSkill": "Lore: Sects",
+    "grantedFeat": "Student of the Canon",
+    "description": "You spent your early days in a temple, monastery, or shrine studying sacred texts, rituals, and devotion."
+  },
+  {
+    "id": "artisan",
+    "name": "Artisan",
+    "source": "PF2E Core",
+    "rarity": "Common",
+    "boostOptions": ["STR", "INT"],
+    "freeBoostCount": 1,
+    "trainedSkills": ["Crafting"],
+    "loreSkill": "Lore: Guild",
+    "grantedFeat": "Specialty Crafting",
+    "description": "You worked with your hands at a workbench, forge, or studio, turning raw materials into finished goods."
+  },
+  {
+    "id": "criminal",
+    "name": "Criminal",
+    "source": "PF2E Core",
+    "rarity": "Common",
+    "boostOptions": ["DEX", "INT"],
+    "freeBoostCount": 1,
+    "trainedSkills": ["Stealth"],
+    "loreSkill": "Lore: Underworld",
+    "grantedFeat": "Experienced Smuggler",
+    "description": "You lived on the fringes of society, navigating black markets, back alleys, and high-stakes jobs."
+  },
+  {
+    "id": "entertainer",
+    "name": "Entertainer",
+    "source": "PF2E Core",
+    "rarity": "Common",
+    "boostOptions": ["DEX", "CHA"],
+    "freeBoostCount": 1,
+    "trainedSkills": ["Performance"],
+    "loreSkill": "Lore: Theater",
+    "grantedFeat": "Fascinating Performance",
+    "description": "You performed on stages, taverns, or streets, captivating crowds through acting, music, or acrobatics."
+  },
+  {
+    "id": "guard",
+    "name": "Guard",
+    "source": "PF2E Core",
+    "rarity": "Common",
+    "boostOptions": ["STR", "CHA"],
+    "freeBoostCount": 1,
+    "trainedSkills": ["Intimidation"],
+    "loreSkill": "Lore: Legal",
+    "grantedFeat": "Quick Coercion",
+    "description": "You stood watch over gates, patrols, or estates, keeping order and reading trouble before it escalated."
+  },
+  {
+    "id": "merchant",
+    "name": "Merchant",
+    "source": "PF2E Core",
+    "rarity": "Common",
+    "boostOptions": ["INT", "CHA"],
+    "freeBoostCount": 1,
+    "trainedSkills": ["Diplomacy"],
+    "loreSkill": "Lore: Mercantile",
+    "grantedFeat": "Hobnobber",
+    "description": "You traded goods along roads, ports, and markets, learning how to negotiate deals and read people."
+  },
+  {
+    "id": "scholar",
+    "name": "Scholar",
+    "source": "PF2E Core",
+    "rarity": "Common",
+    "boostOptions": ["INT", "WIS"],
+    "freeBoostCount": 1,
+    "trainedSkills": ["Arcana"],
+    "loreSkill": "Lore: Academia",
+    "grantedFeat": "Assurance",
+    "description": "You devoted years to archives, academies, and field research, piecing together history and magic."
+  },
+  {
+    "id": "soldier",
+    "name": "Soldier",
+    "source": "PF2E Core",
+    "rarity": "Common",
+    "boostOptions": ["STR", "CON"],
+    "freeBoostCount": 1,
+    "trainedSkills": ["Athletics"],
+    "loreSkill": "Lore: Warfare",
+    "grantedFeat": "Intimidating Glare",
+    "description": "You trained in drills, camp discipline, and squad tactics alongside fellow combatants."
+  }
+]

@@ -1,0 +1,941 @@
+/**
+ * BuildSidebar.jsx
+ * ---------------------------------------------------------------------------
+ * Renders the full Level 1–20 character progression navigator and slot list.
+ * ---------------------------------------------------------------------------
+ */
+
+import React, { useMemo } from "react";
+
+const ABILITY_BOOST_LEVELS = new Set([5, 10, 15, 20]);
+const ANCESTRY_FEAT_LEVELS = new Set([5, 9, 13, 17]);
+const GENERAL_FEAT_LEVELS = new Set([3, 7, 11, 15, 19]);
+const SKILL_INCREASE_LEVELS = new Set([3, 5, 7, 9, 11, 13, 15, 17, 19]);
+const SKILL_FEAT_LEVELS = new Set([2, 4, 6, 8, 10, 12, 14, 16, 18, 20]);
+const CLASS_FEAT_LEVELS = new Set([
+  1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20
+]);
+const LIMIT_BREAK_FEAT_LEVELS = new Set([1, 5, 10, 15, 20]);
+
+const CANNY_ACUMEN_OPTIONS = [
+  "Fortitude",
+  "Perception",
+  "Reflex",
+  "Will"
+];
+
+/**
+ * Returns sub-choice definitions for a selected feat object (e.g., Canny Acumen).
+ */
+export function getSubChoicesForFeat(featObj) {
+  if (!featObj || typeof featObj !== "object") return [];
+
+  if (Array.isArray(featObj.subChoices) && featObj.subChoices.length > 0) {
+    return featObj.subChoices;
+  }
+
+  const normalizedName = String(featObj.name || "").trim().toLowerCase();
+  if (normalizedName === "canny acumen" || featObj.id === "canny-acumen") {
+    return [
+      {
+        key: "acumen",
+        label: "Select Acumen",
+        options: CANNY_ACUMEN_OPTIONS.map((opt) => ({
+          id: opt,
+          name: opt,
+          level: featObj.level ?? 1,
+          actionCost: "passive",
+          traits: ["Canny Acumen", opt],
+          description: `Become expert in ${opt} with Canny Acumen.`
+        }))
+      }
+    ];
+  }
+
+  return [];
+}
+
+function ClassCombatIcon({ className = "h-4 w-4" }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M12 2L4 5.5v6.2c0 5.1 3.4 9.8 8 11.3 4.6-1.5 8-6.2 8-11.3V5.5L12 2zm0 2.3l6 2.6v4.8c0 4.1-2.6 7.9-6 9.3V4.3z" />
+    </svg>
+  );
+}
+
+function BackgroundBookIcon({ className = "h-4 w-4" }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm1 2v12h10V5H7zm0 14h10v-1H7v1z" />
+    </svg>
+  );
+}
+
+function LimitCrystalIcon({ className = "h-4 w-4" }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M12 1.8L5.5 8.5 8.2 21.8h7.6l2.7-13.3L12 1.8zm0 3.3l4.3 4.4-1.9 9.8H9.6L7.7 9.5 12 5.1z" />
+    </svg>
+  );
+}
+
+function SkillHammerIcon({ className = "h-4 w-4" }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M14.5 3l6.5 6.5-2.1 2.1-1.4-1.4-5.4 5.4-2.1-2.1 5.4-5.4-1.4-1.4L14.5 3zM9.7 13.8l2.1 2.1-6.2 6.2c-.6.6-1.5.6-2.1 0-.6-.6-.6-1.5 0-2.1l6.2-6.2z" />
+    </svg>
+  );
+}
+
+function GeneralPlusIcon({ className = "h-4 w-4" }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+/**
+ * Builds the list of progression slots for a given character level (1–20).
+ * Archetype Feat slots are intentionally omitted; applicable archetype & dedication
+ * feats live under Class Feat.
+ */
+export function getSlotsForLevel(level, character = null) {
+  const slots = [];
+
+  if (level > 1 && ABILITY_BOOST_LEVELS.has(level)) {
+    slots.push({
+      key: `boosts-lvl-${level}`,
+      label: `Attribute Boosts (4)`,
+      pickerMode: "ability-boosts",
+      level
+    });
+  }
+
+  if (ANCESTRY_FEAT_LEVELS.has(level)) {
+    slots.push({
+      key: `ancestry-feat-${level}`,
+      label: "Ancestry Feat",
+      pickerMode: "ancestry-feat",
+      level
+    });
+  }
+
+  if (level > 1 && CLASS_FEAT_LEVELS.has(level)) {
+    slots.push({
+      key: `class-feat-${level}`,
+      label: "Class Feat",
+      pickerMode: "class-feat",
+      level
+    });
+  }
+
+  if (SKILL_INCREASE_LEVELS.has(level)) {
+    slots.push({
+      key: `skill-increase-${level}`,
+      label: "Skill Increase",
+      pickerMode: "skill-increase",
+      level
+    });
+  }
+
+  if (SKILL_FEAT_LEVELS.has(level)) {
+    slots.push({
+      key: `skill-feat-${level}`,
+      label: "Skill Feat",
+      pickerMode: "skill-feat",
+      level
+    });
+  }
+
+  if (GENERAL_FEAT_LEVELS.has(level)) {
+    slots.push({
+      key: `general-feat-${level}`,
+      label: "General Feat",
+      pickerMode: "general-feat",
+      level
+    });
+  }
+
+  if (LIMIT_BREAK_FEAT_LEVELS.has(level) && Boolean(character?.limitStyle)) {
+    slots.push({
+      key: `limit-feat-${level}`,
+      label: "Limit Break Feat",
+      pickerMode: "limit-feat",
+      level
+    });
+  }
+
+  return slots;
+}
+
+export function computeRemainingLevel1AbilityChoices(
+  character,
+  ancestry,
+  heritage,
+  background
+) {
+  const useHeritageStats =
+    Boolean(ancestry?.boostsFromHeritage) ||
+    (Array.isArray(heritage?.boosts) && heritage.boosts.length > 0);
+  const rawBoosts = useHeritageStats
+    ? heritage?.boosts || []
+    : ancestry?.boosts || [];
+
+  const ancFreeNeeded = rawBoosts.filter(
+    (b) => String(b || "").trim().toUpperCase() === "FREE"
+  ).length;
+  const ancFreePicked = Array.isArray(character?.ancestryFreeBoosts)
+    ? character.ancestryFreeBoosts.filter(Boolean).length
+    : 0;
+  const ancFreeRemaining = Math.max(0, ancFreeNeeded - ancFreePicked);
+
+  const bgPredeterminedRemaining =
+    Array.isArray(character?.backgroundBoosts) &&
+    character.backgroundBoosts.filter(Boolean).length >= 1
+      ? 0
+      : 1;
+
+  const bgHasFree =
+    background?.hasFreeBoost !== false && (background?.freeBoosts ?? 1) > 0;
+  const bgFreeRemaining = bgHasFree
+    ? Array.isArray(character?.backgroundFreeBoosts) &&
+      character.backgroundFreeBoosts.filter(Boolean).length >= 1
+      ? 0
+      : 1
+    : 0;
+
+  const classRemaining =
+    Array.isArray(character?.classBoosts) &&
+    character.classBoosts.filter(Boolean).length >= 1
+      ? 0
+      : 1;
+
+  const generalFreeNeeded = 4;
+  const generalFreePicked = Array.isArray(character?.freeBoosts)
+    ? character.freeBoosts.filter(Boolean).length
+    : 0;
+  const generalFreeRemaining = Math.max(0, generalFreeNeeded - generalFreePicked);
+
+  return (
+    ancFreeRemaining +
+    bgPredeterminedRemaining +
+    bgFreeRemaining +
+    classRemaining +
+    generalFreeRemaining
+  );
+}
+
+export function computeRemainingSkillSelections(character, activeClass, mods) {
+  const intMod = mods?.INT ?? 0;
+  const baseCount =
+    typeof activeClass?.skillTrainings === "number"
+      ? activeClass.skillTrainings
+      : typeof activeClass?.skillCount === "number"
+      ? activeClass.skillCount
+      : String(activeClass?.id || activeClass?.name || "")
+          .toLowerCase()
+          .includes("samurai")
+      ? 5
+      : 3;
+
+  const totalSelectable = Math.max(1, baseCount + intMod);
+  const picked = Array.isArray(character?.classTrainedSkills)
+    ? character.classTrainedSkills.filter(Boolean).length
+    : 0;
+
+  return Math.max(0, totalSelectable - picked);
+}
+
+function renderFeatSubChoices(slot, featObj, character, onOpenPicker) {
+  const subChoices = getSubChoicesForFeat(featObj);
+  if (!subChoices.length) return null;
+
+  return (
+    <div className="ml-4 space-y-1.5 border-l-2 border-slate-700 pl-2.5">
+      {subChoices.map((sub) => {
+        const savedSub = character?.featSubChoices?.[slot.key]?.[sub.key];
+        const subDisplayName =
+          (typeof savedSub === "object" && savedSub?.name) ||
+          savedSub ||
+          "Not Selected";
+
+        return (
+          <button
+            key={`${slot.key}-${sub.key}`}
+            type="button"
+            onClick={() =>
+              onOpenPicker?.({
+                key: `${slot.key}__sub__${sub.key}`,
+                parentSlotKey: slot.key,
+                subChoiceKey: sub.key,
+                label: sub.label,
+                level: slot.level,
+                pickerMode: "feat-subchoice",
+                subChoiceOptions: sub.options || []
+              })
+            }
+            className="flex w-full flex-col justify-center rounded-xl border border-slate-800 bg-slate-950/85 px-3.5 py-2 text-left transition hover:border-slate-500"
+          >
+            <div className="text-xs font-semibold text-slate-300">
+              {sub.label}
+            </div>
+            <div className="truncate text-sm font-semibold text-slate-400">
+              {subDisplayName}
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function renderLimitBreakFeatButton(slot, character, resolvedNames, onOpenPicker) {
+  const currentValueId = character?.selectedFeats?.[slot.key];
+  const displayName =
+    resolvedNames[slot.key] || currentValueId || "Not Selected";
+
+  return (
+    <div key={slot.key} className="ml-4 border-l-2 border-cyan-500/30 pl-2.5">
+      <button
+        type="button"
+        onClick={() => onOpenPicker?.(slot)}
+        className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-cyan-400/70"
+      >
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-cyan-500/40 bg-cyan-500/15 text-cyan-300">
+          <LimitCrystalIcon className="h-4 w-4" />
+        </span>
+        <div className="min-w-0">
+          <div className="text-xs font-bold text-slate-200">{slot.label}</div>
+          <div className="truncate text-xs text-slate-400">{displayName}</div>
+        </div>
+      </button>
+    </div>
+  );
+}
+
+export default function BuildSidebar({
+  character,
+  selectedLevel = 1,
+  onSelectLevel,
+  onOpenPicker,
+  onOpenSetAbilities,
+  onOpenSkillTraining,
+  ancestry,
+  heritage,
+  background,
+  activeClass,
+  subclass,
+  mods,
+  resolvedNames = {}
+}) {
+  const levels = useMemo(() => Array.from({ length: 20 }, (_, i) => i + 1), []);
+  const activeSlots = useMemo(
+    () =>
+      getSlotsForLevel(selectedLevel, character).filter(
+        (s) => s.pickerMode !== "archetype-feat"
+      ),
+    [selectedLevel, character]
+  );
+
+  const remainingAbilityChoices = useMemo(
+    () =>
+      computeRemainingLevel1AbilityChoices(
+        character,
+        ancestry,
+        heritage,
+        background
+      ),
+    [character, ancestry, heritage, background]
+  );
+
+  const remainingSkillChoices = useMemo(
+    () => computeRemainingSkillSelections(character, activeClass, mods),
+    [character, activeClass, mods]
+  );
+
+  const selectedAncestryFeatObj =
+    character?.selectedFeats?.["ancestry-feat-1"] ||
+    character?.selectedFeats?.["ancestry-feat-lvl-1"] ||
+    null;
+  const selectedAncestryFeatName =
+    selectedAncestryFeatObj?.name || "Not Selected";
+
+  const selectedLevel1ClassFeatObj =
+    character?.selectedFeats?.["class-feat-1"] ||
+    character?.selectedFeats?.["class-feat-lvl-1"] ||
+    null;
+  const selectedLevel1ClassFeatName =
+    selectedLevel1ClassFeatObj?.name || "Not Selected";
+
+  const subclassLabel = activeClass?.subclassLabel || "Subclass";
+  const subclassValue = subclass?.name || "Not Selected";
+  const limitStyleLabel = character?.limitStyle || "Not Selected";
+
+  const level1LimitFeatSlot = useMemo(
+    () =>
+      selectedLevel === 1 && Boolean(character?.limitStyle)
+        ? activeSlots.find((s) => s.pickerMode === "limit-feat") || null
+        : null,
+    [selectedLevel, character?.limitStyle, activeSlots]
+  );
+
+  const remainingSlots = useMemo(
+    () =>
+      selectedLevel === 1
+        ? activeSlots.filter((s) => s.pickerMode !== "limit-feat")
+        : activeSlots,
+    [selectedLevel, activeSlots]
+  );
+
+  const totalSlotCount =
+    selectedLevel === 1 ? activeSlots.length + 8 : activeSlots.length;
+
+  return (
+    <aside className="flex flex-col gap-4 rounded-xl border border-slate-800 bg-slate-900/90 p-4 text-slate-100">
+      {/* Level 1–20 Selector Strip */}
+      <div>
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-amber-300">
+            Level 1–20 Progression
+          </h2>
+          <span className="text-xs text-slate-400">
+            Active Lv {character?.level ?? 1}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-5 gap-1.5">
+          {levels.map((lvl) => {
+            const isViewing = lvl === selectedLevel;
+            const isWithinCharLevel = lvl <= (character?.level ?? 1);
+            return (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => onSelectLevel?.(lvl)}
+                className={`rounded-md border px-2 py-1.5 font-mono text-xs font-semibold transition ${
+                  isViewing
+                    ? "border-amber-400 bg-amber-500 text-slate-950"
+                    : isWithinCharLevel
+                    ? "border-slate-700 bg-slate-800 text-slate-100 hover:border-slate-500"
+                    : "border-slate-800 bg-slate-950/60 text-slate-500 hover:text-slate-300"
+                }`}
+              >
+                {lvl}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Slots for the Currently Selected Level */}
+      <div className="border-t border-slate-800 pt-3">
+        <div className="mb-2.5 flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-white">
+            Level {selectedLevel} Choices
+          </h3>
+          <span className="text-xs text-slate-400">{totalSlotCount} slots</span>
+        </div>
+
+        {/* Level 1 Only: Set Abilities + Skill Training + Themed Icon Rows */}
+        {selectedLevel === 1 && (
+          <div className="mb-3 space-y-2.5 rounded-xl border border-slate-800 bg-slate-950/90 p-3">
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => onOpenSetAbilities?.()}
+                className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/90 p-3 text-center transition hover:border-amber-400"
+              >
+                <span className="flex h-11 w-11 items-center justify-center rounded-full border border-amber-500/50 bg-amber-500/15 font-mono text-base font-extrabold text-amber-300">
+                  ⚙ {remainingAbilityChoices}
+                </span>
+                <span className="text-xs font-bold text-slate-100">
+                  Set Abilities
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onOpenSkillTraining?.("initial")}
+                className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/90 p-3 text-center transition hover:border-sky-400"
+              >
+                <span className="flex h-11 w-11 items-center justify-center rounded-full border border-sky-500/50 bg-sky-500/15 font-mono text-base font-extrabold text-sky-300">
+                  ❖ {remainingSkillChoices}
+                </span>
+                <span className="text-xs font-bold text-slate-100">
+                  Skill Training
+                </span>
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() =>
+                  onOpenPicker?.({
+                    key: "ancestry",
+                    label: "Ancestry",
+                    level: 1,
+                    pickerMode: "ancestry"
+                  })
+                }
+                className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-emerald-400/70"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/15 text-sm font-bold text-emerald-300">
+                  ❦
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-slate-200">
+                    Ancestry
+                  </div>
+                  <div className="truncate text-xs text-slate-400">
+                    {ancestry?.name || "Not Selected"}
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  onOpenPicker?.({
+                    key: "heritage",
+                    label: "Heritage",
+                    level: 1,
+                    pickerMode: "heritage"
+                  })
+                }
+                className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-emerald-400/70"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/15 text-sm font-bold text-emerald-300">
+                  ❦
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-slate-200">
+                    Heritage
+                  </div>
+                  <div className="truncate text-xs text-slate-400">
+                    {heritage?.name || "Not Selected"}
+                  </div>
+                </div>
+              </button>
+
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenPicker?.({
+                      key: "ancestry-feat-1",
+                      label: "Ancestry Feat",
+                      level: 1,
+                      pickerMode: "ancestry-feat"
+                    })
+                  }
+                  className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-emerald-400/70"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/15 text-sm font-bold text-emerald-300">
+                    ❦
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-200">
+                      Ancestry Feat
+                    </div>
+                    <div className="truncate text-xs text-slate-400">
+                      {selectedAncestryFeatName}
+                    </div>
+                  </div>
+                </button>
+                {renderFeatSubChoices(
+                  { key: "ancestry-feat-1", level: 1 },
+                  selectedAncestryFeatObj,
+                  character,
+                  onOpenPicker
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  onOpenPicker?.({
+                    key: "background",
+                    label: "Background",
+                    level: 1,
+                    pickerMode: "background"
+                  })
+                }
+                className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-amber-400/70"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-amber-500/40 bg-amber-500/15 text-amber-300">
+                  <BackgroundBookIcon className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-slate-200">
+                    Background
+                  </div>
+                  <div className="truncate text-xs text-slate-400">
+                    {background?.name || "Not Selected"}
+                  </div>
+                </div>
+              </button>
+
+              {/* Class + Indented Subclass */}
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenPicker?.({
+                      key: "class",
+                      label: "Class",
+                      level: 1,
+                      pickerMode: "class"
+                    })
+                  }
+                  className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-rose-400/70"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-rose-500/40 bg-rose-500/15 text-rose-300">
+                    <ClassCombatIcon className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-200">
+                      Class
+                    </div>
+                    <div className="truncate text-xs text-slate-400">
+                      {activeClass?.name || "Not Selected"}
+                    </div>
+                  </div>
+                </button>
+
+                <div className="ml-4 border-l-2 border-rose-500/30 pl-2.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenPicker?.({
+                        key: "subclass",
+                        label: subclassLabel,
+                        level: 1,
+                        pickerMode: "subclass"
+                      })
+                    }
+                    className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-rose-400/70"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-rose-500/40 bg-rose-500/15 text-rose-300">
+                      <ClassCombatIcon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-200">
+                        {subclassLabel}
+                      </div>
+                      <div className="truncate text-xs text-slate-400">
+                        {subclassValue}
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenPicker?.({
+                      key: "class-feat-1",
+                      label: "Class Feat",
+                      level: 1,
+                      pickerMode: "class-feat"
+                    })
+                  }
+                  className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-rose-400/70"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-rose-500/40 bg-rose-500/15 text-rose-300">
+                    <ClassCombatIcon className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-200">
+                      Class Feat
+                    </div>
+                    <div className="truncate text-xs text-slate-400">
+                      {selectedLevel1ClassFeatName}
+                    </div>
+                  </div>
+                </button>
+                {renderFeatSubChoices(
+                  { key: "class-feat-1", level: 1 },
+                  selectedLevel1ClassFeatObj,
+                  character,
+                  onOpenPicker
+                )}
+              </div>
+
+              {/* Limit Break Style + Indented Child Limit Break Feat */}
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenPicker?.({
+                      key: "limit-style",
+                      label: "Limit Break Style",
+                      level: 1,
+                      pickerMode: "limit-style"
+                    })
+                  }
+                  className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-cyan-400/70"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-cyan-500/40 bg-cyan-500/15 text-cyan-300">
+                    <LimitCrystalIcon className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-200">
+                      Limit Break Style
+                    </div>
+                    <div className="truncate text-xs text-slate-400">
+                      {limitStyleLabel}
+                    </div>
+                  </div>
+                </button>
+
+                {level1LimitFeatSlot &&
+                  renderLimitBreakFeatButton(
+                    level1LimitFeatSlot,
+                    character,
+                    resolvedNames,
+                    onOpenPicker
+                  )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="flex flex-col gap-2">
+          {remainingSlots.map((slot) => {
+            const currentValue = character?.selectedFeats?.[slot.key];
+            const currentFeatObj =
+              typeof currentValue === "object" ? currentValue : null;
+            const currentValueId = currentFeatObj ? currentFeatObj.id : currentValue;
+            const emptyLabel =
+              slot.pickerMode === "limit-feat"
+                ? "Choose Limit Break Feat"
+                : slot.pickerMode === "ancestry-feat"
+                ? "Not Selected"
+                : `Choose ${slot.label}`;
+            const displayName =
+              currentFeatObj?.name ||
+              resolvedNames[slot.key] ||
+              currentValueId ||
+              emptyLabel;
+
+            if (slot.pickerMode === "ancestry-feat") {
+              return (
+                <div key={slot.key} className="space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onOpenPicker?.(slot)}
+                    className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-left transition hover:border-emerald-400/70"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/15 text-sm font-bold text-emerald-300">
+                      ❦
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-200">
+                        {slot.label}
+                      </div>
+                      <div className="truncate text-xs text-slate-400">
+                        {displayName}
+                      </div>
+                    </div>
+                  </button>
+                  {renderFeatSubChoices(
+                    slot,
+                    currentFeatObj,
+                    character,
+                    onOpenPicker
+                  )}
+                </div>
+              );
+            }
+
+            if (slot.pickerMode === "class-feat") {
+              return (
+                <div key={slot.key} className="space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onOpenPicker?.(slot)}
+                    className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-left transition hover:border-rose-400/70"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-rose-500/40 bg-rose-500/15 text-rose-300">
+                      <ClassCombatIcon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-200">
+                        {slot.label}
+                      </div>
+                      <div className="truncate text-xs text-slate-400">
+                        {displayName}
+                      </div>
+                    </div>
+                  </button>
+                  {renderFeatSubChoices(
+                    slot,
+                    currentFeatObj,
+                    character,
+                    onOpenPicker
+                  )}
+                </div>
+              );
+            }
+
+            if (slot.pickerMode === "skill-feat") {
+              return (
+                <div key={slot.key} className="space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onOpenPicker?.(slot)}
+                    className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-left transition hover:border-sky-400/70"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-sky-500/40 bg-sky-500/15 text-sky-300">
+                      <SkillHammerIcon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-200">
+                        {slot.label}
+                      </div>
+                      <div className="truncate text-xs text-slate-400">
+                        {displayName}
+                      </div>
+                    </div>
+                  </button>
+                  {renderFeatSubChoices(
+                    slot,
+                    currentFeatObj,
+                    character,
+                    onOpenPicker
+                  )}
+                </div>
+              );
+            }
+
+            if (slot.pickerMode === "general-feat") {
+              return (
+                <div key={slot.key} className="space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onOpenPicker?.(slot)}
+                    className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-left transition hover:border-white/70"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/50 bg-white/15 text-white">
+                      <GeneralPlusIcon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-200">
+                        {slot.label}
+                      </div>
+                      <div className="truncate text-xs text-slate-400">
+                        {displayName}
+                      </div>
+                    </div>
+                  </button>
+                  {renderFeatSubChoices(
+                    slot,
+                    currentFeatObj,
+                    character,
+                    onOpenPicker
+                  )}
+                </div>
+              );
+            }
+
+            if (slot.pickerMode === "skill-increase") {
+              const incCount =
+                character?.skillIncreasesBySkill &&
+                Object.values(character.skillIncreasesBySkill).some(
+                  (v) => Number(v) > 0
+                )
+                  ? Object.entries(character.skillIncreasesBySkill)
+                      .filter(([, v]) => Number(v) > 0)
+                      .map(([k]) => k)
+                      .join(", ")
+                  : displayName;
+
+              return (
+                <button
+                  key={slot.key}
+                  type="button"
+                  onClick={() => onOpenSkillTraining?.("increase", slot)}
+                  className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-left transition hover:border-sky-400/70"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-sky-500/40 bg-sky-500/15 text-sky-300">
+                    <SkillHammerIcon className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-200">
+                      {slot.label}
+                    </div>
+                    <div className="truncate text-xs text-slate-400">
+                      {incCount}
+                    </div>
+                  </div>
+                </button>
+              );
+            }
+
+            if (slot.pickerMode === "limit-feat") {
+              return renderLimitBreakFeatButton(
+                slot,
+                character,
+                resolvedNames,
+                onOpenPicker
+              );
+            }
+
+            return (
+              <button
+                key={slot.key}
+                type="button"
+                onClick={() => onOpenPicker?.(slot)}
+                className="flex w-full items-center justify-between rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2.5 text-left transition hover:border-amber-500/60 hover:bg-slate-800/70"
+              >
+                <div className="min-w-0 pr-2">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                    {slot.label}
+                  </div>
+                  <div className="truncate text-sm font-medium text-amber-200">
+                    {displayName}
+                  </div>
+                </div>
+                <span className="shrink-0 rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-xs font-medium text-slate-200">
+                  Pick
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </aside>
+  );
+}

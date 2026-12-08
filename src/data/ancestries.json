@@ -1,0 +1,690 @@
+[
+  {
+    "id": "au-ra",
+    "name": "Au Ra",
+    "source": "FF2E",
+    "rarity": "Common",
+    "hp": 8,
+    "size": "Medium",
+    "speed": 25,
+    "boosts": [],
+    "flaws": [],
+    "boostsFromHeritage": true,
+    "languages": ["Common", "Auri"],
+    "bonusLanguagePool": ["Abyssal", "Draconic", "Sahagin", "Namazu"],
+    "traits": ["Au Ra", "Humanoid"],
+    "senses": ["Darkvision"],
+    "summary": "Horned, scaled people divided between peaceful, light-scaled Raen and warlike, dark-scaled Xaela.",
+    "ancestryFeatures": [
+      {
+        "name": "Darkvision",
+        "description": "You can see in darkness and dim light just as well as you can see in bright light, though your vision in darkness is in black and white."
+      }
+    ],
+    "heritages": [
+      {
+        "id": "dawn-throne-xaela",
+        "name": "Dawn Throne Xaela",
+        "boosts": ["STR", "CHA", "FREE"],
+        "flaws": ["INT"],
+        "trainedSkills": ["Intimidation", "Society"],
+        "description": "You’ve lived most of your life in the area surrounding the Xaela capital of the Dawn Throne. You are trained in Intimidation and Society. You gain two attribute boosts in Strength and Charisma, and a third free attribute boost. You gain an attribute flaw in Intelligence."
+      },
+      {
+        "id": "hingan-raen",
+        "name": "Hingan Raen",
+        "boosts": ["DEX", "CHA", "FREE"],
+        "flaws": ["CON"],
+        "swimSpeed": 15,
+        "traits": ["Amphibious"],
+        "description": "You were born in one of the undersea cities of the Raen of Hingashi. You gain a swim Speed of 15 feet and the amphibious trait (you can breathe both water and air). You gain attribute boosts in Dexterity, Charisma, and one free boost, and an attribute flaw in Constitution."
+      },
+      {
+        "id": "steppe-xaela",
+        "name": "Steppe Xaela",
+        "boosts": ["STR", "WIS", "FREE"],
+        "flaws": ["CHA"],
+        "trainedSkills": ["Survival"],
+        "description": "Much of your childhood was spent in the remote reaches of the steppe. You are trained in Survival, and you gain a +1 circumstance bonus to Cover Tracks and Track. You gain attribute boosts in Strength, Wisdom, and one free boost, and an attribute flaw in Charisma."
+      },
+      {
+        "id": "thavnairian-raen",
+        "name": "Thavnairian Raen",
+        "boosts": ["DEX", "INT", "FREE"],
+        "flaws": ["STR"],
+        "trainedSkills": ["Crafting"],
+        "bonusFeats": ["Specialty Crafting (Alchemy + 1 other)"],
+        "description": "You’ve lived among the alchemical geniuses of Radz-at-Han. You become trained in Crafting (or another skill if already trained) and gain Specialty Crafting with two specialties: alchemy and one other. You gain attribute boosts in Dexterity, Intelligence, and one free boost, and an attribute flaw in Strength."
+      }
+    ],
+    "feats": [
+      { "id": "au-ra-lore", "name": "Au Ra Lore", "level": 1, "actionCost": "passive", "traits": ["Au Ra"], "prerequisites": "", "description": "You gain the trained proficiency rank in Athletics and Survival (or a skill of your choice if already trained), plus the Additional Lore general feat for Au Ra Lore." },
+      { "id": "draconic-adviser", "name": "Draconic Adviser", "level": 1, "actionCost": "passive", "traits": ["Au Ra"], "prerequisites": "Thavnairian Raen", "description": "You gain a +2 circumstance bonus to Perception checks and saving throws against dragons, and can attempt an immediate Diplomacy check to Make an Impression on dragons at a -5 penalty (no penalty with Glad-Hand)." },
+      { "id": "ferocity-au-ra", "name": "Ferocity", "level": 1, "actionCost": "reaction", "traits": ["Au Ra", "Roegadyn"], "prerequisites": "", "frequency": "Once per day", "trigger": "You would be reduced to 0 hit points but not immediately killed", "description": "You avoid being knocked out and remain at 1 Hit Point, and your wounded condition increases by 1." },
+      { "id": "haste-of-the-steppe", "name": "Haste of the Steppe", "level": 1, "actionCost": "passive", "traits": ["Au Ra"], "prerequisites": "Steppe Xaela", "description": "Your Speed increases by 5 feet." },
+      { "id": "othardian-weaponry", "name": "Othardian Weaponry", "level": 1, "actionCost": "passive", "traits": ["Au Ra"], "prerequisites": "", "description": "You are trained with the katana, longbow, and either the butchering axe (Xaela) or naginata (Raen), treating martial ones as simple and advanced ones as martial for proficiency. At 5th level, you gain critical specialization effects with them." },
+      { "id": "perfect-dive", "name": "Perfect Dive", "level": 1, "actionCost": "passive", "traits": ["Au Ra"], "prerequisites": "Hingan Raen", "description": "You intentionally Leap or otherwise fall into water, taking no falling damage regardless of the distance." },
+      { "id": "sharpened-horns", "name": "Sharpened Horns", "level": 1, "actionCost": "passive", "traits": ["Au Ra"], "prerequisites": "", "description": "You gain a gore unarmed attack that deals 1d6 damage in the brawling category with the finesse and unarmed traits." },
+      { "id": "tail-whip", "name": "Tail Whip", "level": 1, "actionCost": "passive", "traits": ["Au Ra"], "prerequisites": "", "description": "You gain a tail unarmed attack in the brawling category that deals 1d6 bludgeoning damage and has the sweep trait." },
+      { "id": "warrior-of-the-khagan", "name": "Warrior of the Khagan", "level": 1, "actionCost": "passive", "traits": ["Au Ra"], "prerequisites": "Dawn Throne Xaela", "description": "When you succeed at a saving throw against a fear effect, you critically succeed instead." },
+      { "id": "au-ra-resistance", "name": "Au Ra Resistance", "level": 5, "actionCost": "passive", "traits": ["Au Ra"], "prerequisites": "", "description": "Choose earth, fire, ice, lightning, water, or wind. You gain resistance 5 against that element." },
+      { "id": "defy-death", "name": "Defy Death", "level": 5, "actionCost": "passive", "traits": ["Au Ra"], "prerequisites": "Ferocity", "description": "The DC of your recovery checks is 9 + your dying value (8 + dying value with Toughness), and you don't suffer week-long debilitation after being returned to life." },
+      { "id": "bask", "name": "Bask", "level": 5, "actionCost": "exploration", "traits": ["Au Ra", "Blue", "Exploration", "White"], "prerequisites": "", "frequency": "Once per day", "description": "By spending 10 minutes resting in sunlight, you regain 3d8 Hit Points (+1d8 at 7th level and every 2 levels thereafter)." },
+      { "id": "skillful-tail", "name": "Skillful Tail", "level": 5, "actionCost": "passive", "traits": ["Au Ra"], "prerequisites": "", "description": "You can perform simple Interact actions with your tail, such as opening an unlocked door, though not actions requiring fingers, checks, or holding items." },
+      { "id": "swift-swimmer", "name": "Swift Swimmer", "level": 5, "actionCost": "passive", "traits": ["Au Ra"], "prerequisites": "Hingan Raen", "description": "Increase your swim Speed to 25 feet." },
+      { "id": "victorious-vigor", "name": "Victorious Vigor", "level": 5, "actionCost": "reaction", "traits": ["Au Ra", "Bangaa", "Emotion"], "prerequisites": "Xaela heritage", "trigger": "You reduce a foe to 0 hit points", "description": "You gain temporary Hit Points equal to your Constitution modifier until the end of your next turn." },
+      { "id": "scholar-of-the-great-work", "name": "Scholar of the Great Work", "level": 9, "actionCost": "passive", "traits": ["Au Ra"], "prerequisites": "Thavnairian Raen", "description": "You gain the Sage Dedication multiclass feat as a bonus feat aligned to the college of pharmaceuticals (or Chemist/Alchemist Dedication if playing those classes)." },
+      { "id": "shimmering-scales", "name": "Shimmering Scales", "level": 9, "actionCost": "passive", "traits": ["Au Ra"], "prerequisites": "Au Ra Resistance", "description": "You gain a +1 circumstance bonus to all saving throws against thaumaturgy spells and effects." },
+      { "id": "undying-ferocity-au-ra", "name": "Undying Ferocity", "level": 9, "actionCost": "passive", "traits": ["Au Ra", "Roegadyn"], "prerequisites": "Ferocity", "description": "When you use Ferocity, you gain temporary Hit Points equal to your level." },
+      { "id": "void-magic", "name": "Void Magic", "level": 9, "actionCost": "passive", "traits": ["Au Ra"], "prerequisites": "", "description": "You gain blistering invective, dark zone, and scathe as 2nd-rank innate blue spells, each usable once per day." },
+      { "id": "water-dancer", "name": "Water Dancer", "level": 9, "actionCost": "passive", "traits": ["Au Ra"], "prerequisites": "Hingan Raen", "description": "In aquatic or swamp environments, you ignore non-magical difficult terrain, and swimming up or down isn't difficult terrain for you." },
+      { "id": "primal-rampage", "name": "Primal Rampage", "level": 13, "actionCost": "3", "traits": ["Au Ra"], "prerequisites": "", "description": "You gain freedom of movement and stoneskin as 4th-rank innate blue spells once per day each, and can cast both on yourself as a 3-action activity." },
+      { "id": "child-of-azim", "name": "Child of Azim", "level": 17, "actionCost": "passive", "traits": ["Au Ra"], "prerequisites": "Bask", "description": "You don't become temporarily immune to Bask and regain the maximum number of Hit Points possible instead of rolling." },
+      { "id": "rampaging-ferocity", "name": "Rampaging Ferocity", "level": 17, "actionCost": "free", "traits": ["Au Ra"], "prerequisites": "Ferocity", "trigger": "You use Ferocity", "description": "Make a single melee Strike. If it brings a foe to 0 HP, this activation of Ferocity doesn't count against its daily frequency." }
+    ]
+  },
+  {
+    "id": "elezen",
+    "name": "Elezen",
+    "source": "FF2E",
+    "rarity": "Common",
+    "hp": 8,
+    "size": "Medium",
+    "speed": 30,
+    "boosts": ["STR", "WIS", "FREE"],
+    "flaws": ["DEX"],
+    "languages": ["Common", "Elezen"],
+    "bonusLanguagePool": ["Celestial", "Draconic", "Miqo’te", "Sylvan"],
+    "traits": ["Elezen", "Humanoid"],
+    "senses": ["Low-Light Vision"],
+    "summary": "Tall, slender, long-lived people renowned for ancient civilizations, keen hearing, and noble pride.",
+    "ancestryFeatures": [
+      {
+        "name": "Low-Light Vision",
+        "description": "You can see in dim light as though it were bright light, so you ignore the concealed condition due to dim light."
+      }
+    ],
+    "heritages": [
+      {
+        "id": "duskwight-elezen",
+        "name": "Duskwight Elezen",
+        "senses": ["Darkvision"],
+        "description": "Your people have dwelled underground for generations. You gain Darkvision."
+      },
+      {
+        "id": "elf-elezen",
+        "name": "Elf",
+        "description": "Choose a class other than your own. You gain the multiclass dedication feat for that class, ignoring its level prerequisite (you must still meet its other prerequisites)."
+      },
+      {
+        "id": "elvaan",
+        "name": "Elvaan",
+        "description": "As long as you can hear normally, you can use Seek to sense undetected creatures in a 60-foot cone instead of 30 feet, and gain a +2 circumstance bonus to locate undetected creatures you can hear within 30 feet."
+      },
+      {
+        "id": "wildwood-elezen",
+        "name": "Wildwood Elezen",
+        "description": "When Climbing trees, vines, and foliage, you move at half Speed on a success and full Speed on a critical success. You can always Take Cover within forest terrain even without an obstacle."
+      }
+    ],
+    "feats": [
+      { "id": "elezen-lore", "name": "Elezen Lore", "level": 1, "actionCost": "passive", "traits": ["Elezen"], "prerequisites": "", "description": "You become trained in Nature and Religion (or another skill if already trained) and gain Additional Lore for Elezen Lore." },
+      { "id": "elezen-weapon-familiarity", "name": "Elezen Weapon Familiarity", "level": 1, "actionCost": "passive", "traits": ["Elezen"], "prerequisites": "", "description": "You gain access and familiarity with Elf/Elezen weapons, longbows, composite longbows, longswords, rapiers, shortbows, and composite shortbows, treating martial as simple and advanced as martial, plus critical specialization at 5th level." },
+      { "id": "elven-aloofness", "name": "Elven Aloofness", "level": 1, "actionCost": "passive", "traits": ["Elezen"], "prerequisites": "", "description": "Non-Elezens critically fail instead of failing to Coerce you, and Demoralizing you makes you immune for 1 day instead of 10 minutes." },
+      { "id": "great-house-knight", "name": "Great House Knight", "level": 1, "actionCost": "passive", "traits": ["Elezen"], "prerequisites": "", "description": "You gain Shield Block as a bonus feat and can spend 10 minutes reinforcing a shield to increase its Hardness by 1." },
+      { "id": "ishgardian-astrology", "name": "Ishgardian Astrology", "level": 1, "actionCost": "exploration", "traits": ["Elezen"], "prerequisites": "", "description": "During daily preparations, spend 10 minutes consulting star charts to become temporarily trained in a single skill for the day." },
+      { "id": "nimble-elezen", "name": "Nimble Elezen", "level": 1, "actionCost": "passive", "traits": ["Elezen"], "prerequisites": "", "description": "Increase your Speed by 5 feet." },
+      { "id": "woodcraft-elezen", "name": "Woodcraft", "level": 1, "actionCost": "passive", "traits": ["Elezen", "Viera"], "prerequisites": "", "description": "In forest or jungle environments, you upgrade successes to critical successes and critical failures to failures on Survival checks to Sense Direction, Subsist, or Cover Tracks." },
+      { "id": "wrath-of-the-elementals", "name": "Wrath of the Elementals", "level": 1, "actionCost": "passive", "traits": ["Elezen"], "prerequisites": "", "description": "Select earth, water, or wind to cast mysidian stone, mysidian water, or mysidian aero at will as an innate conjury cantrip with only verbal components." },
+      { "id": "astrological-guidance", "name": "Astrological Guidance", "level": 5, "actionCost": "free", "traits": ["Elezen", "Fortune"], "prerequisites": "", "frequency": "Once per day", "trigger": "You are about to roll a skill check or saving throw", "description": "Roll twice and take the better result (+1 circumstance bonus at night if you can see the stars)." },
+      { "id": "elezen-instincts", "name": "Elezen Instincts", "level": 5, "actionCost": "passive", "traits": ["Elezen"], "prerequisites": "", "description": "Gain a +2 circumstance bonus to Perception initiative rolls, and win ties on initiative." },
+      { "id": "forest-stealth-elezen", "name": "Forest Stealth", "level": 5, "actionCost": "1", "traits": ["Elezen", "Viera"], "prerequisites": "Expert in Stealth", "description": "In a forest or jungle near cover, you Take Cover and then Hide." },
+      { "id": "martial-experience", "name": "Martial Experience", "level": 5, "actionCost": "passive", "traits": ["Avian", "Elezen"], "prerequisites": "", "description": "When wielding a weapon you aren't proficient with, treat your level as your proficiency bonus. At 11th level, you become trained in all weapons." },
+      { "id": "suspicions-of-heresy", "name": "Suspicions of Heresy", "level": 5, "actionCost": "passive", "traits": ["Elezen"], "prerequisites": "", "description": "+2 circumstance bonus to saves against controlled effects and Sense Motive checks to spot them; upgrade successes on those saves to critical successes." },
+      { "id": "elezen-step", "name": "Elezen Step", "level": 9, "actionCost": "1", "traits": ["Elezen"], "prerequisites": "", "description": "You Step 5 feet twice." },
+      { "id": "expert-astrology", "name": "Expert Astrology", "level": 9, "actionCost": "passive", "traits": ["Elezen"], "prerequisites": "Ishgardian Astrology", "description": "When using Ishgardian Astrology, you can also raise a trained skill to Expert proficiency, and retrain a skill increase when it expires to keep it." },
+      { "id": "read-the-stars", "name": "Read the Stars", "level": 9, "actionCost": "exploration", "traits": ["Elezen"], "prerequisites": "Trained in Occultism or Astrology Lore", "frequency": "Once per night", "description": "Spend 1 hour reading the stars to gain a secret GM check (DC 28 Astrology Lore or DC 32 Occultism) for actionable advice about an event within 1 week." },
+      { "id": "tree-climber-elezen", "name": "Tree Climber", "level": 9, "actionCost": "passive", "traits": ["Elezen", "Viera"], "prerequisites": "", "description": "You gain a climb Speed of 10 feet." },
+      { "id": "avenge-ally", "name": "Avenge Ally", "level": 13, "actionCost": "1", "traits": ["Elezen", "Fortune"], "prerequisites": "", "frequency": "Once every 10 minutes", "trigger": "You are standing next to an ally with the Dying condition", "description": "Make a Strike, rolling twice on the attack roll and taking the higher result." },
+      { "id": "dravanias-bane", "name": "Dravania’s Bane", "level": 13, "actionCost": "exploration", "traits": ["Elezen"], "prerequisites": "", "description": "Spend 1 hour preparing a weapon to grant it the bane property rune keyed to Dragons until your next daily preparations." },
+      { "id": "master-of-the-heavens", "name": "Master of the Heavens", "level": 13, "actionCost": "1", "traits": ["Elezen"], "prerequisites": "Expert Astrology", "frequency": "Once per day", "description": "Change the skills you selected for Ishgardian Astrology and Expert Astrology." },
+      { "id": "by-the-fury", "name": "By the Fury!", "level": 17, "actionCost": "free", "traits": ["Elezen"], "prerequisites": "", "frequency": "Once per day", "trigger": "You attempt a melee or ranged Strike", "description": "On your next Strike before the end of your turn, gain a +2 circumstance bonus to attack and ignore concealed and all cover." }
+    ]
+  },
+  {
+    "id": "hrothgar",
+    "name": "Hrothgar",
+    "source": "FF2E",
+    "rarity": "Common",
+    "hp": 10,
+    "size": "Medium",
+    "speed": 25,
+    "boosts": ["STR", "CHA", "FREE"],
+    "flaws": ["WIS"],
+    "languages": ["Common", "Ronso"],
+    "bonusLanguagePool": ["Al Bhed", "Garlean", "Miqo’te", "Vieran"],
+    "traits": ["Hrothgar", "Humanoid"],
+    "senses": [],
+    "summary": "Massive, honorable feline humanoids known as Ronso on some Shards, prized as stalwart guardians.",
+    "ancestryFeatures": [
+      {
+        "name": "Thick Fur",
+        "description": "You gain ice resistance equal to half your level (minimum 1), and you treat environmental cold effects as if they were one step less extreme."
+      }
+    ],
+    "heritages": [
+      {
+        "id": "helion-hrothgar",
+        "name": "Helion Hrothgar",
+        "trainedSkills": ["Society"],
+        "description": "You are trained in Society, and gain a +1 circumstance bonus to Make an Impression with other Hrothgar."
+      },
+      {
+        "id": "hornless",
+        "name": "Hornless",
+        "trainedSkills": ["Athletics"],
+        "description": "You are trained in Athletics, and gain a +1 circumstance bonus on Athletics checks to Jump."
+      },
+      {
+        "id": "lost-hrothgar",
+        "name": "Lost Hrothgar",
+        "trainedSkills": ["Survival"],
+        "description": "You are trained in Survival, and gain a +1 circumstance bonus to Cover Tracks and Track."
+      },
+      {
+        "id": "ronso",
+        "name": "Ronso",
+        "description": "You gain a horn unarmed attack that deals 1d6 piercing damage in the brawling category."
+      }
+    ],
+    "feats": [
+      { "id": "blade-of-gunnhildr", "name": "Blade of Gunnhildr", "level": 1, "actionCost": "passive", "traits": ["Hrothgar"], "prerequisites": "", "description": "You become trained in gun arms, treating martial gun arms as simple and advanced as martial for proficiency, and gain critical specialization at 5th level." },
+      { "id": "bodyguard", "name": "Bodyguard", "level": 1, "actionCost": "1", "traits": ["Concentrate", "Hrothgar"], "prerequisites": "", "description": "You gain all-round vision for one round." },
+      { "id": "claws", "name": "Claws", "level": 1, "actionCost": "passive", "traits": ["Hrothgar"], "prerequisites": "", "description": "You gain a claw unarmed attack that deals 1d6 slashing damage in the brawling category with the finesse trait." },
+      { "id": "hrothgar-lore", "name": "Hrothgar Lore", "level": 1, "actionCost": "passive", "traits": ["Hrothgar"], "prerequisites": "", "description": "You gain trained proficiency in Athletics and Society (or another skill if already trained) plus Additional Lore for Hrothgar Lore." },
+      { "id": "predators-eyes", "name": "Predator’s Eyes", "level": 1, "actionCost": "passive", "traits": ["Hrothgar"], "prerequisites": "", "description": "You gain darkvision." },
+      { "id": "robust-frame", "name": "Robust Frame", "level": 1, "actionCost": "passive", "traits": ["Hrothgar"], "prerequisites": "", "description": "When you succeed at a save against a disease or poison, reduce its severity by two stages instead of one (three on a critical success)." },
+      { "id": "rough-and-tough", "name": "Rough and Tough", "level": 1, "actionCost": "passive", "traits": ["Hrothgar"], "prerequisites": "", "description": "Whenever you would gain the drained condition, attempt a DC 17 flat check; on a success, negate it." },
+      { "id": "stone-face", "name": "Stone Face", "level": 1, "actionCost": "passive", "traits": ["Hrothgar"], "prerequisites": "", "description": "+1 bonus to saves against Fear effects and +2 circumstance bonus to Will DC against Intimidation effects like Demoralize." },
+      { "id": "mighty-roar", "name": "Mighty Roar", "level": 5, "actionCost": "passive", "traits": ["Hrothgar"], "prerequisites": "", "description": "When you Demoralize a foe, they take 1d4 mind damage each turn they remain frightened and fight you (2d4 at Master Intimidation, 3d4 at Legendary)." },
+      { "id": "ready-to-fight", "name": "Ready to Fight", "level": 5, "actionCost": "free", "traits": ["Hrothgar"], "prerequisites": "", "trigger": "You roll initiative", "description": "You can Interact to draw a weapon." },
+      { "id": "turn-aside-the-weak", "name": "Turn Aside the Weak", "level": 5, "actionCost": "passive", "traits": ["Hrothgar"], "prerequisites": "", "description": "Weapons you wield gain the parry trait (or increase existing parry circumstance bonus to +2)." },
+      { "id": "no-quarter", "name": "No Quarter", "level": 9, "actionCost": "2", "traits": ["Blue", "Hrothgar", "White"], "prerequisites": "", "frequency": "Once per day", "description": "Regain 4d6 Hit Points and gain 10 temporary HP for 1 minute (6d6 HP and 15 temp HP at 15th level)." },
+      { "id": "pack-hunt", "name": "Pack Hunt", "level": 9, "actionCost": "passive", "traits": ["Hrothgar"], "prerequisites": "", "description": "Whenever you and at least two other allies threaten a creature, that creature is off-guard against your attacks." },
+      { "id": "pride-to-the-end", "name": "Pride to the End", "level": 9, "actionCost": "reaction", "traits": ["Hrothgar"], "prerequisites": "", "trigger": "An ally within 30 feet brings a foe to 0 Hit Points", "description": "The triggering ally gains temporary Hit Points equal to their Constitution modifier until the end of their next turn." },
+      { "id": "unending-vigil", "name": "Unending Vigil", "level": 9, "actionCost": "passive", "traits": ["Hrothgar"], "prerequisites": "Bodyguard", "description": "You can't be flanked by creatures of your level or lower, even when you haven't used Bodyguard." },
+      { "id": "cant-fall-now", "name": "Can’t Fall Now", "level": 13, "actionCost": "reaction", "traits": ["Hrothgar"], "prerequisites": "", "frequency": "Once per day", "trigger": "An adjacent and willing ally would be reduced to 0 HP but not killed", "description": "Your ally remains at 1 HP, gains temporary HP equal to your level for 1 minute, and increases their wounded condition by 1." },
+      { "id": "extreme-climate-conditioning", "name": "Extreme Climate Conditioning", "level": 13, "actionCost": "passive", "traits": ["Hrothgar"], "prerequisites": "", "description": "Gain your choice of a climb Speed of 20 feet or a swim Speed of 20 feet." },
+      { "id": "mighty-guard-hrothgar", "name": "Mighty Guard", "level": 13, "actionCost": "3", "traits": ["Hrothgar"], "prerequisites": "", "description": "Gain shell and protect as 4th-rank innate conjury spells once per day each, and cast both simultaneously as a 3-action activity." },
+      { "id": "save-the-queen", "name": "Save the Queen!", "level": 17, "actionCost": "2", "traits": ["Auditory", "Hrothgar"], "prerequisites": "", "frequency": "Once per day", "description": "All allies within 30 feet who can hear you gain temporary HP equal to your level and become quickened for 1 minute (Step, Stride, or Strike)." }
+    ]
+  },
+  {
+    "id": "hyur",
+    "name": "Hyur",
+    "source": "FF2E",
+    "rarity": "Common",
+    "hp": 8,
+    "size": "Medium",
+    "speed": 25,
+    "boosts": ["FREE", "FREE"],
+    "flaws": [],
+    "languages": ["Common"],
+    "bonusLanguagePool": ["All Common Languages"],
+    "traits": ["Humanoid", "Hyur"],
+    "senses": [],
+    "summary": "Widespread, adaptable people known for ambition, versatility, and diverse cultures including Al Bhed, Cetra, and Garleans.",
+    "ancestryFeatures": [],
+    "heritages": [
+      {
+        "id": "al-bhed",
+        "name": "Al Bhed",
+        "trainedSkills": ["Crafting"],
+        "swimSpeed": 10,
+        "languages": ["Al Bhed"],
+        "description": "You speak Al Bhed instead of Common as your starting language, become trained in Crafting, gain a 10-foot swim Speed, and take no penalties attacking with bludgeoning or slashing weapons underwater."
+      },
+      {
+        "id": "cetra",
+        "name": "Cetra",
+        "description": "You become trained in two skills of your choice from Arcana, Nature, Religion, or Occultism."
+      },
+      {
+        "id": "garlean",
+        "name": "Garlean",
+        "trainedSkills": ["Crafting"],
+        "noSpellcasting": true,
+        "grantedActions": ["Garlean Fervor"],
+        "description": "You become trained in Crafting and gain the Garlean Fervor reaction (+1 circumstance bonus to saves against magic until end of turn), but you cannot gain Focus Points or Spell Slots, use Cast a Spell, or perform Magical actions without an item/tool providing the magic."
+      },
+      {
+        "id": "highlander",
+        "name": "Highlander",
+        "description": "You gain fire resistance equal to half your level (minimum 1) and treat environmental heat effects as one step less extreme."
+      },
+      {
+        "id": "hume",
+        "name": "Hume",
+        "description": "You gain a 1st-level General feat of your choice."
+      },
+      {
+        "id": "midlander",
+        "name": "Midlander",
+        "description": "You become trained in one skill of your choice, and at 5th level you become an expert in that chosen skill."
+      }
+    ],
+    "feats": [
+      { "id": "adapted-cantrip", "name": "Adapted Cantrip", "level": 1, "actionCost": "passive", "traits": ["Hyur"], "prerequisites": "Spellcasting class feature", "description": "Choose one cantrip from another magical tradition and add it to your repertoire or spellbook, casting it as your class's tradition." },
+      { "id": "al-bhed-scavenger", "name": "Al Bhed Scavenger", "level": 1, "actionCost": "passive", "traits": ["Hyur"], "prerequisites": "Al Bhed heritage", "description": "Learn recipes for three uncommon Gadgets plus one per level gained, and gain a +1 circumstance bonus to Crafting checks to craft Gadgets with spare parts." },
+      { "id": "cooperative-nature", "name": "Cooperative Nature", "level": 1, "actionCost": "passive", "traits": ["Chocokin", "Hyur"], "prerequisites": "", "description": "You gain a +4 circumstance bonus on checks to Aid." },
+      { "id": "general-training", "name": "General Training", "level": 1, "actionCost": "passive", "traits": ["Chocokin", "Hyur"], "prerequisites": "", "description": "You gain a 1st-level general feat. Can be selected multiple times." },
+      { "id": "haughty-obstinacy", "name": "Haughty Obstinacy", "level": 1, "actionCost": "passive", "traits": ["Hyur"], "prerequisites": "", "description": "Upgrade successes against mental control effects to critical successes, and enemies critically fail instead of failing to Coerce you." },
+      { "id": "magitek-munitions", "name": "Magitek Munitions", "level": 1, "actionCost": "passive", "traits": ["Hyur"], "prerequisites": "Garlean heritage or similar advanced civilization", "description": "You become trained with bombs, firearms, and gun arms, treating martial as simple and advanced as martial, plus critical specialization at 5th level." },
+      { "id": "natural-ambition", "name": "Natural Ambition", "level": 1, "actionCost": "passive", "traits": ["Chocokin", "Hyur"], "prerequisites": "", "description": "You gain a 1st-level class feat for your class." },
+      { "id": "natural-skill", "name": "Natural Skill", "level": 1, "actionCost": "passive", "traits": ["Hyur"], "prerequisites": "", "description": "You gain the trained proficiency rank in two skills of your choice." },
+      { "id": "sorceress-knight", "name": "Sorceress Knight", "level": 1, "actionCost": "passive", "traits": ["Uncommon", "Hyur"], "prerequisites": "", "description": "+1 circumstance bonus to saves against curses and witch/hag spells, upgrading successes on those saves to critical successes." },
+      { "id": "unconventional-weaponry", "name": "Unconventional Weaponry", "level": 1, "actionCost": "passive", "traits": ["Hyur"], "prerequisites": "", "description": "Gain access and familiarity with an uncommon weapon tied to another ancestry or culture." },
+      { "id": "adaptive-adept", "name": "Adaptive Adept", "level": 5, "actionCost": "passive", "traits": ["Hyur"], "prerequisites": "Adapted Cantrip, can cast 3rd-rank spells", "description": "Gain a cantrip or 1st-rank spell from the same tradition as your Adapted Cantrip and cast it as your class's tradition." },
+      { "id": "clever-improviser", "name": "Clever Improviser", "level": 5, "actionCost": "passive", "traits": ["Chocokin", "Hyur"], "prerequisites": "", "description": "Gain Untrained Improvisation and attempt skill actions requiring trained proficiency even while untrained." },
+      { "id": "sense-allies", "name": "Sense Allies", "level": 5, "actionCost": "passive", "traits": ["Hyur"], "prerequisites": "", "description": "Willing allies within 60 feet who would be undetected are only hidden, and your flat check to target hidden willing allies is 5 instead of 11." },
+      { "id": "voice-of-the-planet", "name": "Voice of the Planet", "level": 5, "actionCost": "free", "traits": ["Fortune", "Hyur"], "prerequisites": "Cetra heritage", "frequency": "Once per day", "trigger": "You attempt a skill check or saving throw, but haven't rolled yet", "description": "Roll twice and take the better result." },
+      { "id": "cooperative-soul", "name": "Cooperative Soul", "level": 9, "actionCost": "passive", "traits": ["Hyur"], "prerequisites": "Cooperative Nature", "description": "If you are at least an expert in the skill you are Aiding, any roll other than a critical success becomes a success." },
+      { "id": "group-aid", "name": "Group Aid", "level": 9, "actionCost": "free", "traits": ["Hyur", "Nu Mou"], "prerequisites": "", "description": "After Aiding an ally on a non-attack skill check, Aid other allies attempting the same check that round as a free action." },
+      { "id": "hardy-traveler", "name": "Hardy Traveler", "level": 9, "actionCost": "passive", "traits": ["Chocokin", "Hyur"], "prerequisites": "", "description": "Increase maximum and encumbered Bulk limits by 1, and gain a +10-foot circumstance bonus to Speed during overland travel." },
+      { "id": "incredible-improvisation", "name": "Incredible Improvisation", "level": 9, "actionCost": "free", "traits": ["Hyur"], "prerequisites": "Clever Improviser", "frequency": "Once per day", "trigger": "You attempt a check using a skill you're untrained in", "description": "Gain a +4 circumstance bonus to the triggering skill check." },
+      { "id": "kneel-for-no-god", "name": "Kneel for No God", "level": 9, "actionCost": "passive", "traits": ["Hyur"], "prerequisites": "Garlean Fervor", "description": "When using Garlean Fervor against a conjury spell, upgrade a critical failure on the saving throw to a failure." },
+      { "id": "multitalented", "name": "Multitalented", "level": 9, "actionCost": "passive", "traits": ["Chocokin", "Hyur"], "prerequisites": "", "description": "Gain a 2nd-level multiclass dedication feat, ignoring archetype dedication lockouts." },
+      { "id": "advanced-general-training", "name": "Advanced General Training", "level": 13, "actionCost": "passive", "traits": ["Hyur"], "prerequisites": "", "description": "Gain a general feat of 7th level or lower. Can be selected multiple times." },
+      { "id": "bounce-back", "name": "Bounce Back", "level": 13, "actionCost": "free", "traits": ["Hyur"], "prerequisites": "", "frequency": "Once per day", "trigger": "You lose the Dying condition", "description": "Don't increase your wounded value due to losing the dying condition." },
+      { "id": "stubborn-persistence", "name": "Stubborn Persistence", "level": 13, "actionCost": "passive", "traits": ["Hyur"], "prerequisites": "", "description": "When you would become fatigued, attempt a DC 17 flat check to avoid becoming fatigued." },
+      { "id": "heroic-presence", "name": "Heroic Presence", "level": 17, "actionCost": "1", "traits": ["Emotion", "Hyur", "Mental"], "prerequisites": "", "frequency": "Once per day", "description": "Grant up to 10 willing creatures within 30 feet the effects of a 6th-rank rage of halone (usable even by Garleans)." }
+    ]
+  },
+  {
+    "id": "lalafell",
+    "name": "Lalafell",
+    "source": "FF2E",
+    "rarity": "Common",
+    "hp": 8,
+    "size": "Small",
+    "speed": 20,
+    "boosts": ["DEX", "INT", "FREE"],
+    "flaws": ["CON"],
+    "languages": ["Common", "Lalafell"],
+    "bonusLanguagePool": ["Dwarven", "Elezen", "Namazu", "Roegadyn"],
+    "traits": ["Humanoid", "Lalafell"],
+    "senses": ["Low-Light Vision"],
+    "summary": "Diminutive, sharp-minded people (also called Tarutaru) famed for mercantile cunning, intellect, and innate magic.",
+    "ancestryFeatures": [
+      {
+        "name": "Low-Light Vision",
+        "description": "You can see in dim light as though it were bright light, so you ignore the concealed condition due to dim light."
+      },
+      {
+        "name": "Magical Strikes",
+        "description": "Your inherent magic pervades your entire being. All your Strikes are magical, whether with unarmed attacks or weapons."
+      }
+    ],
+    "heritages": [
+      {
+        "id": "dunesfolk-lalafell",
+        "name": "Dunesfolk Lalafell",
+        "description": "You gain a +1 bonus to your Perception DCs (this bonus does not apply to Perception checks)."
+      },
+      {
+        "id": "pelupelu",
+        "name": "Pelupelu",
+        "trainedSkills": ["Diplomacy"],
+        "description": "You are trained in Diplomacy, and gain a +1 status bonus to Diplomacy checks to broker deals that benefit both parties."
+      },
+      {
+        "id": "plainsfolk-lalafell",
+        "name": "Plainsfolk Lalafell",
+        "description": "You gain two additional languages of your choice, plus one extra language whenever you take Multilingual."
+      },
+      {
+        "id": "tarutaru",
+        "name": "Tarutaru",
+        "description": "Choose one cantrip from the thaumaturgy spell list to cast at will as an innate thaumaturgy spell, changeable once per day via a 10-minute concentrate study."
+      },
+      {
+        "id": "urbanite",
+        "name": "Urbanite",
+        "senses": ["Darkvision"],
+        "description": "You gain Darkvision."
+      }
+    ],
+    "feats": [
+      { "id": "center-of-gravity", "name": "Center of Gravity", "level": 1, "actionCost": "passive", "traits": ["Lalafell"], "prerequisites": "", "description": "Upgrade successes on Acrobatics to Balance or Athletics to Climb to critical successes, and you aren't off-guard while Climbing or Balancing." },
+      { "id": "distracting-shadows", "name": "Distracting Shadows", "level": 1, "actionCost": "passive", "traits": ["Lalafell"], "prerequisites": "", "description": "You can use creatures at least one size larger than you as cover for the Hide and Sneak actions." },
+      { "id": "empathic-plea", "name": "Empathic Plea", "level": 1, "actionCost": "reaction", "traits": ["Auditory", "Emotion", "Lalafell", "Mental", "Visual"], "prerequisites": "Trained in Diplomacy", "trigger": "You are attacked by a creature that you haven't yet acted hostile toward", "description": "Attempt a Diplomacy check against the attacker's Will DC to force them to pull their attack (Crit Success) or take a -2 to -8 circumstance penalty to damage (Success)." },
+      { "id": "innocuous", "name": "Innocuous", "level": 1, "actionCost": "passive", "traits": ["Lalafell"], "prerequisites": "", "description": "Become trained in Deception (or another skill), and humanoids don't realize you tried to Create a Diversion when you fail unless you critically fail." },
+      { "id": "knack-for-wizardry", "name": "Knack for Wizardry", "level": 1, "actionCost": "passive", "traits": ["Lalafell"], "prerequisites": "", "description": "Choose one cantrip from the thaumaturgy spell list to cast at will as an innate thaumaturgy spell." },
+      { "id": "lalafell-lore", "name": "Lalafell Lore", "level": 1, "actionCost": "passive", "traits": ["Lalafell"], "prerequisites": "", "description": "Gain trained proficiency in Arcana and Society (or another skill if already trained) plus Additional Lore for Lalafell Lore." },
+      { "id": "life-giving-magic", "name": "Life-Giving Magic", "level": 1, "actionCost": "free", "traits": ["Lalafell"], "prerequisites": "", "frequency": "Once per minute", "trigger": "You cast an innate spell from a Lalafell heritage or ancestry feat", "description": "Gain temporary Hit Points equal to half your level (minimum 1) until the end of your next turn." },
+      { "id": "monetarists-cant", "name": "Monetarists’ Cant", "level": 1, "actionCost": "passive", "traits": ["Lalafell"], "prerequisites": "", "description": "Disguise simple three-word messages inside casual mercantile banter." },
+      { "id": "specialized-studies", "name": "Specialized Studies", "level": 1, "actionCost": "passive", "traits": ["Lalafell"], "prerequisites": "", "description": "Pick a Lore skill to become trained in; both it and your background Lore automatically scale to Expert at 2nd, Master at 7th, and Legendary at 15th." },
+      { "id": "theoretical-acumen", "name": "Theoretical Acumen", "level": 1, "actionCost": "free", "traits": ["Lalafell"], "prerequisites": "", "frequency": "Once per day", "trigger": "You succeed at a skill check to Recall Knowledge to identify a creature", "description": "Once before the end of your next turn, substitute that Recall Knowledge skill modifier/DC for a save, Seek, Feint, Demoralize, or AC against one of that creature's attacks." },
+      { "id": "blend-in", "name": "Blend In", "level": 5, "actionCost": "passive", "traits": ["Lalafell"], "prerequisites": "", "description": "Gain the Adopted Ancestry general feat and one 1st-level ancestry feat from that ancestry." },
+      { "id": "easily-dismissed", "name": "Easily Dismissed", "level": 5, "actionCost": "passive", "traits": ["Lalafell"], "prerequisites": "Urbanite heritage", "description": "In crowds or busy urban areas, attempt to Hide and Sneak even while observed so observers overlook you." },
+      { "id": "eclectic-knowledge", "name": "Eclectic Knowledge", "level": 5, "actionCost": "1", "traits": ["Lalafell"], "prerequisites": "Specialized Studies", "frequency": "Once per day", "description": "Temporarily become trained in one Lore skill of your choice for 10 minutes." },
+      { "id": "energized-font", "name": "Energized Font", "level": 5, "actionCost": "1", "traits": ["Lalafell"], "prerequisites": "Focus pool, innate spell from Lalafell heritage/feat matching tradition", "frequency": "Once per day", "description": "Regain 1 Focus Point, up to your usual maximum." },
+      { "id": "step-lively", "name": "Step Lively", "level": 5, "actionCost": "reaction", "traits": ["Lalafell"], "prerequisites": "", "trigger": "A Large or larger enemy ends its move action adjacent to you", "description": "You Step to another space adjacent to the enemy." },
+      { "id": "dance-underfoot", "name": "Dance Underfoot", "level": 9, "actionCost": "passive", "traits": ["Lalafell"], "prerequisites": "Step Lively", "description": "You can end a successful Tumble Through or Step Lively inside a Large or larger enemy's space." },
+      { "id": "encyclopedic-knowledge", "name": "Encyclopedic Knowledge", "level": 9, "actionCost": "passive", "traits": ["Lalafell"], "prerequisites": "", "description": "Gain libra as a 3rd-rank innate arcanima spell usable once per day." },
+      { "id": "fade-away", "name": "Fade Away", "level": 9, "actionCost": "passive", "traits": ["Lalafell"], "prerequisites": "Easily Dismissed", "description": "Gain vanish and mini as 2nd-rank innate arcanima spells usable once per day each (self only)." },
+      { "id": "magical-duelist", "name": "Magical Duelist", "level": 9, "actionCost": "passive", "traits": ["Lalafell"], "prerequisites": "Innate thaumaturgy spell from heritage/ancestry feat", "description": "Gain dispel and silence as 2nd-rank innate thaumaturgy spells usable once per day each." },
+      { "id": "ceaseless-shadows", "name": "Ceaseless Shadows", "level": 13, "actionCost": "passive", "traits": ["Lalafell"], "prerequisites": "Distracting Shadows", "description": "You no longer need cover or concealment to Hide or Sneak, and upgrade lesser cover from creatures to cover (and cover to greater cover)." },
+      { "id": "instinctive-arcana", "name": "Instinctive Arcana", "level": 13, "actionCost": "reaction", "traits": ["Arcana", "Lalafell", "Visual"], "prerequisites": "Innate arcanima or thaumaturgy spell from Lalafell heritage/feat", "frequency": "Once per day", "trigger": "You are attacked by a foe, before they roll", "description": "An illusory double forces the attacker to pass a DC 10 flat check or hit the double instead." },
+      { "id": "toppling-dance", "name": "Toppling Dance", "level": 13, "actionCost": "passive", "traits": ["Lalafell"], "prerequisites": "Dance Underfoot", "description": "While sharing a creature's space via Dance Underfoot, your attacks gain the trip trait against it, and you can share spaces with prone Large+ creatures." },
+      { "id": "always-one-step-ahead", "name": "Always One Step Ahead", "level": 17, "actionCost": "reaction", "traits": ["Lalafell"], "prerequisites": "Legendary in Stealth", "frequency": "Once per hour", "trigger": "You successfully Hide or Sneak to become hidden/undetected to all foes", "description": "Become invisible for 1 minute (or until taking a hostile action) while leaving an illusory presence within 10 feet." },
+      { "id": "magical-supremacy", "name": "Magical Supremacy", "level": 17, "actionCost": "passive", "traits": ["Lalafell"], "prerequisites": "Innate arcanima or thaumaturgy spell from Lalafell heritage/feat", "description": "Choose a common spell of 5th-rank or lower matching one of your traditions to cast once per day as an innate spell." }
+    ]
+  },
+  {
+    "id": "miqote",
+    "name": "Miqo'te",
+    "source": "FF2E",
+    "rarity": "Common",
+    "hp": 8,
+    "size": "Medium",
+    "speed": 30,
+    "boosts": ["DEX", "CHA", "FREE"],
+    "flaws": ["WIS"],
+    "languages": ["Common", "Miqo’te"],
+    "bonusLanguagePool": ["Auri", "Elezen", "Goblin", "Moogle"],
+    "traits": ["Humanoid", "Miqo’te"],
+    "senses": ["Low-Light Vision"],
+    "summary": "Lithe, feline adventurers, hunters, and dancers with sharp reflexes and agile grace.",
+    "ancestryFeatures": [
+      {
+        "name": "Low-Light Vision",
+        "description": "You can see in dim light as though it were bright light, so you ignore the concealed condition due to dim light."
+      },
+      {
+        "name": "Land on Your Feet",
+        "description": "When you fall, you take only half the normal damage and don't land prone."
+      }
+    ],
+    "heritages": [
+      {
+        "id": "keeper-of-the-moon",
+        "name": "Keeper of the Moon",
+        "senses": ["Imprecise Scent 30 ft"],
+        "description": "You gain imprecise scent with a range of 30 feet, plus a +2 circumstance bonus to Track a creature or object you've smelled before."
+      },
+      {
+        "id": "mithra",
+        "name": "Mithra",
+        "description": "You gain a claw unarmed attack that deals 1d6 slashing damage in the brawling group with the agile, finesse, and unarmed traits."
+      },
+      {
+        "id": "mystel",
+        "name": "Mystel",
+        "description": "If you are reduced to 0 Hit Points by a critical hit on an attack roll, you become dying 1 instead of dying 2."
+      },
+      {
+        "id": "seeker-of-the-sun",
+        "name": "Seeker of the Sun",
+        "description": "You can cast detect magic as an innate blue cantrip heightened to half your level rounded up, and gain a +1 circumstance bonus to Occultism checks to Recall Knowledge about extraplanar creatures."
+      }
+    ],
+    "feats": [
+      { "id": "cat-dance", "name": "Cat Dance", "level": 1, "actionCost": "1", "traits": ["Miqo’te"], "prerequisites": "", "description": "Attempt an Acrobatics check against an adjacent creature's Reflex DC to inflict a -2 circumstance penalty to Reflex saves (and off-guard on a crit) until the start of your next turn." },
+      { "id": "cat-nap", "name": "Cat Nap", "level": 1, "actionCost": "exploration", "traits": ["Concentrate", "Exploration", "Miqo’te"], "prerequisites": "", "frequency": "Once per hour", "description": "Sleep for 10 minutes to gain temporary Hit Points equal to your level for 10 minutes." },
+      { "id": "cats-luck", "name": "Cat’s Luck", "level": 1, "actionCost": "free", "traits": ["Fortune", "Miqo’te"], "prerequisites": "", "frequency": "Once per day", "trigger": "You fail a Reflex saving throw", "description": "Reroll the triggering saving throw and use the better result." },
+      { "id": "forest-hunter", "name": "Forest Hunter", "level": 1, "actionCost": "passive", "traits": ["Miqo’te"], "prerequisites": "", "description": "You ignore concealment caused by natural foliage." },
+      { "id": "hunters-scent", "name": "Hunter’s Scent", "level": 1, "actionCost": "passive", "traits": ["Miqo’te"], "prerequisites": "", "description": "Gain imprecise scent with a range of 30 feet (1st level only; cannot be retrained)." },
+      { "id": "miqote-lore", "name": "Miqo’te Lore", "level": 1, "actionCost": "passive", "traits": ["Miqo’te"], "prerequisites": "", "description": "Gain trained proficiency in Nature and Survival (or another skill if already trained) plus Additional Lore for Miqo'te Lore." },
+      { "id": "miqote-weapon-familiarity", "name": "Miqo’te Weapon Familiarity", "level": 1, "actionCost": "passive", "traits": ["Miqo’te"], "prerequisites": "", "description": "Trained with shortbow, composite shortbow, claw blade, whip claw, and Miqo'te/Catfolk weapons (martial treated as simple, advanced as martial), plus critical specialization at 5th level." },
+      { "id": "natural-bard", "name": "Natural Bard", "level": 1, "actionCost": "passive", "traits": ["Miqo’te"], "prerequisites": "", "description": "Become trained in Performance and gain a 1st-level Performance skill feat." },
+      { "id": "retractable-claws", "name": "Retractable Claws", "level": 1, "actionCost": "passive", "traits": ["Miqo’te"], "prerequisites": "", "description": "Gain a claw unarmed attack dealing 1d4 slashing damage in the brawling group with agile, finesse, and unarmed traits." },
+      { "id": "swift-soles", "name": "Swift Soles", "level": 1, "actionCost": "passive", "traits": ["Miqo’te"], "prerequisites": "", "description": "Your Speed increases by 5 feet." },
+      { "id": "climbing-cat", "name": "Climbing Cat", "level": 5, "actionCost": "passive", "traits": ["Miqo’te"], "prerequisites": "", "description": "You gain a climb Speed of 10 feet." },
+      { "id": "expanded-cats-luck", "name": "Expanded Cat’s Luck", "level": 5, "actionCost": "passive", "traits": ["Miqo’te"], "prerequisites": "Cat’s Luck", "description": "You can also trigger Cat's Luck when you fail or critically fail a Fortitude or Will saving throw." },
+      { "id": "focused-cat-nap", "name": "Focused Cat Nap", "level": 5, "actionCost": "passive", "traits": ["Miqo’te"], "prerequisites": "Cat Nap, focus pool", "description": "When you use Cat Nap, you can also Refocus." },
+      { "id": "light-step", "name": "Light Step", "level": 5, "actionCost": "1", "traits": ["Miqo’te"], "prerequisites": "", "description": "Stride and then Step, or Step and then Stride, ignoring difficult terrain during this movement." },
+      { "id": "lost-in-the-shuffle", "name": "Lost in the Shuffle", "level": 5, "actionCost": "passive", "traits": ["Miqo’te"], "prerequisites": "", "description": "You can use lesser cover from your allies to Hide." },
+      { "id": "cat-scratch-fever", "name": "Cat Scratch Fever", "level": 9, "actionCost": "passive", "traits": ["Miqo’te", "Poison"], "prerequisites": "Claw unarmed attack", "description": "Your claw Strikes deal an additional 1d4 persistent unaspected damage on a critical hit." },
+      { "id": "evade-doom", "name": "Evade Doom", "level": 9, "actionCost": "passive", "traits": ["Miqo’te"], "prerequisites": "", "description": "When you would gain the doomed condition, attempt a DC 17 flat check to avoid gaining it." },
+      { "id": "leave-no-trace", "name": "Leave No Trace", "level": 9, "actionCost": "passive", "traits": ["Miqo’te"], "prerequisites": "Expert in Survival", "description": "When you Avoid Notice, you also gain the benefits of Cover Tracks." },
+      { "id": "sense-for-trouble", "name": "Sense for Trouble", "level": 9, "actionCost": "passive", "traits": ["Miqo’te"], "prerequisites": "Cat’s Luck", "description": "You can trigger Cat's Luck after rolling initiative to reroll initiative and take the higher result." },
+      { "id": "wary-hunter", "name": "Wary Hunter", "level": 9, "actionCost": "passive", "traits": ["Miqo’te"], "prerequisites": "", "description": "You can perform the Scout exploration activity at the same time as Avoid Notice." },
+      { "id": "moon-keepers-magic", "name": "Moon Keeper’s Magic", "level": 13, "actionCost": "passive", "traits": ["Miqo’te"], "prerequisites": "Keeper of the Moon heritage", "description": "Gain elemental gift and stoneskin as 4th-rank innate blue spells once per day each." },
+      { "id": "sun-seekers-magic", "name": "Sun Seeker’s Magic", "level": 13, "actionCost": "passive", "traits": ["Miqo’te"], "prerequisites": "Seeker of the Sun heritage", "description": "Gain aetherial manipulation and imperil as 4th-rank innate blue spells once per day each." },
+      { "id": "elude-trouble", "name": "Elude Trouble", "level": 17, "actionCost": "reaction", "traits": ["Miqo’te"], "prerequisites": "", "trigger": "A creature misses you with a melee attack", "description": "Stride up to your Speed without triggering movement-based reactions from the triggering creature." },
+      { "id": "ten-lives", "name": "Ten Lives", "level": 17, "actionCost": "passive", "traits": ["Miqo’te"], "prerequisites": "Evade Doom", "description": "When you would die, attempt a DC 17 flat check; on a success, remain at 0 HP and a dying value 1 less than would kill you." }
+    ]
+  },
+  {
+    "id": "moogle",
+    "name": "Moogle",
+    "source": "FF2E",
+    "rarity": "Common",
+    "hp": 8,
+    "size": "Small",
+    "speed": 20,
+    "boosts": ["DEX", "CHA", "FREE"],
+    "flaws": ["STR"],
+    "languages": ["Common", "Moogle"],
+    "bonusLanguagePool": ["Empyrean", "Draconic", "Elezen", "Miqo’te"],
+    "traits": ["Humanoid", "Moogle"],
+    "senses": ["Low-Light Vision"],
+    "summary": "Small, furry, winged creatures with glowing head poms, renowned as tinkers, couriers, and mischievous tricksters.",
+    "ancestryFeatures": [
+      {
+        "name": "Low-Light Vision",
+        "description": "You can see in dim light as though it were bright light, so you ignore the concealed condition due to dim light."
+      },
+      {
+        "name": "Wings",
+        "description": "Horizontal Leaps gain +5 feet, you don't need a 10-foot Stride for High/Long Jumps, Long Jumps go 10 feet farther (up to Speed), and you take no falling damage from any height."
+      }
+    ],
+    "heritages": [
+      {
+        "id": "chalice-keeper",
+        "name": "Chalice Keeper",
+        "hpOverride": 10,
+        "description": "You gain 10 Hit Points from your ancestry instead of 8 and gain a +1 circumstance bonus to Athletics checks to Shove or Trip foes."
+      },
+      {
+        "id": "eorzean-moogle",
+        "name": "Eorzean Moogle",
+        "trainedSkills": ["Stealth"],
+        "description": "You are trained in Stealth, and may Hide from creatures even when you do not have access to cover."
+      },
+      {
+        "id": "goug-tinkerer",
+        "name": "Goug Tinkerer",
+        "trainedSkills": ["Crafting"],
+        "bonusFeats": ["Specialty Crafting (2 Specialties)"],
+        "description": "You are trained in Crafting and gain the Specialty Crafting feat with two specialties of your choice."
+      },
+      {
+        "id": "mog",
+        "name": "Mog",
+        "trainedSkills": ["Diplomacy"],
+        "description": "You are trained in Diplomacy (or another skill if already trained) and gain a +1 circumstance bonus to Make an Impression if the target watches you dance or perform."
+      },
+      {
+        "id": "moomba",
+        "name": "Moomba",
+        "description": "You gain a claw unarmed attack that deals 1d6 slashing damage in the brawling group with the agile, finesse, and unarmed traits."
+      }
+    ],
+    "feats": [
+      { "id": "animal-friend", "name": "Animal Friend", "level": 1, "actionCost": "passive", "traits": ["Moogle"], "prerequisites": "", "description": "You gain a familiar." },
+      { "id": "fledgling-flight", "name": "Fledgling Flight", "level": 1, "actionCost": "1", "traits": ["Avian", "Chocokin", "Moogle"], "prerequisites": "", "frequency": "Once per round", "description": "Fly up to 15 feet; if you aren't on solid ground at the end of the movement, you fall." },
+      { "id": "mognet", "name": "Mognet", "level": 1, "actionCost": "passive", "traits": ["Moogle"], "prerequisites": "", "description": "Cast mindlink as an innate blue spell once per day with other Moogles." },
+      { "id": "moogle-magic", "name": "Moogle Magic", "level": 1, "actionCost": "passive", "traits": ["Moogle"], "prerequisites": "", "description": "Gain torchlight and ghost sound as innate conjury cantrips (plus prestidigitation if you have the Mog heritage)." },
+      { "id": "moogle-polyglot", "name": "Moogle Polyglot", "level": 1, "actionCost": "passive", "traits": ["Moogle"], "prerequisites": "", "description": "Gain two additional languages of your choice, plus one extra language whenever you take Multilingual." },
+      { "id": "moombas-eyes", "name": "Moomba’s Eyes", "level": 1, "actionCost": "passive", "traits": ["Moogle"], "prerequisites": "Moomba heritage", "description": "You gain darkvision." },
+      { "id": "not-the-pom-kupo", "name": "Not the Pom, Kupo!", "level": 1, "actionCost": "reaction", "traits": ["Auditory", "Emotion", "Mental", "Moogle", "Visual"], "prerequisites": "Trained in Diplomacy", "trigger": "You are attacked by a creature that you haven't yet acted hostile toward", "description": "Attempt a Diplomacy check against the attacker's Will DC to make them pull the attack (Crit Success) or take a -2 to -8 circumstance penalty to damage (Success)." },
+      { "id": "storyteller", "name": "Storyteller", "level": 1, "actionCost": "passive", "traits": ["Moogle"], "prerequisites": "", "description": "Become trained in Performance and gain the Impressive Performance skill feat." },
+      { "id": "three-moogles-in-a-trenchcoat", "name": "Three Moogles in a Trenchcoat", "level": 1, "actionCost": "passive", "traits": ["Rare", "Moogle"], "prerequisites": "", "description": "Gain Adopted Ancestry and automatically Impersonate that ancestry without a Deception check while fully covered and not saying 'kupo'." },
+      { "id": "animal-elocutionist", "name": "Animal Elocutionist", "level": 5, "actionCost": "passive", "traits": ["Moogle"], "prerequisites": "", "description": "You can speak to all animals and gain a +1 circumstance bonus to Make an Impression on animals." },
+      { "id": "infectious-dance", "name": "Infectious Dance", "level": 5, "actionCost": "2", "traits": ["Concentrate", "Emotion", "Mental", "Moogle", "Visual"], "prerequisites": "", "description": "Roll Performance against the Will DCs of enemies in a 30-foot emanation to impose a -5 ft Speed penalty (-10 ft and off-guard on a crit)." },
+      { "id": "juvenile-flight", "name": "Juvenile Flight", "level": 5, "actionCost": "passive", "traits": ["Avian", "Chocokin", "Moogle"], "prerequisites": "Fledgling Flight", "description": "Increase the fly Speed from Fledgling Flight to 25 feet." },
+      { "id": "thrown-voice", "name": "Thrown Voice", "level": 5, "actionCost": "passive", "traits": ["Moogle"], "prerequisites": "", "description": "Cast ventriloquism once per day as an innate arcanima spell." },
+      { "id": "fully-flighted", "name": "Fully Flighted", "level": 9, "actionCost": "passive", "traits": ["Avian", "Chocokin", "Moogle"], "prerequisites": "Juvenile Flight", "description": "You have a permanent fly Speed of 25 feet (35 feet if taken a second time)." },
+      { "id": "irrepressible", "name": "Irrepressible", "level": 9, "actionCost": "passive", "traits": ["Moogle"], "prerequisites": "", "description": "When you roll a success on a saving throw against an emotion effect, you get a critical success instead." },
+      { "id": "mighty-mognet", "name": "Mighty Mognet", "level": 9, "actionCost": "passive", "traits": ["Moogle"], "prerequisites": "Mognet", "description": "Cast mind reading once per day as an innate blue spell." },
+      { "id": "invisible-trickster", "name": "Invisible Trickster", "level": 13, "actionCost": "passive", "traits": ["Moogle"], "prerequisites": "", "description": "Cast vanishra as a 5th-rank innate conjury spell once per hour." },
+      { "id": "good-king", "name": "Good King", "level": 17, "actionCost": "exploration", "traits": ["Conjury", "Moogle", "Transformation"], "prerequisites": "", "description": "Undergo a 24-hour coronation metamorphosis to permanently become Large size, gain +5 ft reach, +2 status bonus to melee damage, +level max HP, and permanent clumsy 1." },
+      { "id": "save-your-game", "name": "Save Your Game?", "level": 17, "actionCost": "passive", "traits": ["Moogle"], "prerequisites": "", "description": "Cast time beacon as a 7th-rank innate blue spell once per day." }
+    ]
+  },
+  {
+    "id": "roegadyn",
+    "name": "Roegadyn",
+    "source": "FF2E",
+    "rarity": "Common",
+    "hp": 10,
+    "size": "Medium",
+    "speed": 25,
+    "boosts": ["STR", "CHA", "FREE"],
+    "flaws": ["DEX"],
+    "languages": ["Common", "Roegadyn"],
+    "bonusLanguagePool": ["Auri", "Lalafell", "Miqo’te"],
+    "traits": ["Humanoid", "Roegadyn"],
+    "senses": ["Low-Light Vision"],
+    "summary": "Towering, stalwart, and bold travelers of sea, mountain, and desert with mighty frames and sharp minds.",
+    "ancestryFeatures": [
+      {
+        "name": "Low-Light Vision",
+        "description": "You can see in dim light as though it were bright light, so you ignore the concealed condition due to dim light."
+      }
+    ],
+    "heritages": [
+      {
+        "id": "galka",
+        "name": "Galka",
+        "hpOverride": 12,
+        "description": "You gain 12 Hit Points from your ancestry instead of 10 and gain a +1 circumstance bonus to Athletics checks to Shove or Trip foes."
+      },
+      {
+        "id": "hellsguard",
+        "name": "Hellsguard",
+        "description": "You gain fire resistance equal to half your level (minimum 1) and treat environmental heat effects as one step less extreme."
+      },
+      {
+        "id": "othardian",
+        "name": "Othardian",
+        "trainedSkills": ["Diplomacy"],
+        "description": "You are trained in Diplomacy, and gain a +1 circumstance bonus to Make an Impression with other Roegadyn and Hyurs."
+      },
+      {
+        "id": "sea-wolf",
+        "name": "Sea Wolf",
+        "trainedSkills": ["Vehicles"],
+        "bonusFeats": ["Vehicle Specialization (Sailor)"],
+        "description": "You are trained in Vehicles and gain the Vehicle Specialization skill feat with the Sailor specialization."
+      }
+    ],
+    "feats": [
+      { "id": "cannoneer", "name": "Cannoneer", "level": 1, "actionCost": "passive", "traits": ["Roegadyn"], "prerequisites": "Sea Wolf heritage", "description": "Trained with firearms and proficient with siege engines using class DC; treat martial firearms as simple and advanced as martial, plus critical specialization at 5th level." },
+      { "id": "ferocity-roegadyn", "name": "Ferocity", "level": 1, "actionCost": "reaction", "traits": ["Au Ra", "Roegadyn"], "prerequisites": "", "frequency": "Once per day", "trigger": "You would be reduced to 0 hit points but not immediately killed", "description": "Remain at 1 Hit Point instead of being knocked out, increasing your wounded condition by 1." },
+      { "id": "imposing-figure", "name": "Imposing Figure", "level": 1, "actionCost": "passive", "traits": ["Roegadyn"], "prerequisites": "", "description": "Become trained in Intimidation and gain the Intimidating Glare skill feat." },
+      { "id": "iron-fists", "name": "Iron Fists", "level": 1, "actionCost": "passive", "traits": ["Bangaa", "Roegadyn"], "prerequisites": "", "description": "Your unarmed attacks lose the non-lethal trait and gain the shove trait." },
+      { "id": "magical-adept", "name": "Magical Adept", "level": 1, "actionCost": "passive", "traits": ["Roegadyn"], "prerequisites": "Hellsguard heritage", "description": "Choose one cantrip from the thaumaturgy spell list to cast at will as an innate thaumaturgy spell." },
+      { "id": "monstrous-peacemaker", "name": "Monstrous Peacemaker", "level": 1, "actionCost": "passive", "traits": ["Roegadyn"], "prerequisites": "", "description": "+1 bonus to Diplomacy and Sense Motive checks against non-Spoken intelligent creatures and marginalized Spoken." },
+      { "id": "roegadyn-lore", "name": "Roegadyn Lore", "level": 1, "actionCost": "passive", "traits": ["Roegadyn"], "prerequisites": "", "description": "Gain trained proficiency in Arcana and Society (or another skill if already trained) plus Additional Lore for Roegadyn Lore." },
+      { "id": "unafraid", "name": "Unafraid", "level": 1, "actionCost": "passive", "traits": ["Roegadyn"], "prerequisites": "", "description": "+1 circumstance bonus on saves against fear effects and +2 circumstance bonus to Will DC against Intimidate skill actions." },
+      { "id": "until-morale-improves", "name": "Until Morale Improves!", "level": 1, "actionCost": "passive", "traits": ["Roegadyn"], "prerequisites": "", "description": "When you hit a frightened foe with a melee weapon Strike, they can't reduce their frightened condition below 1 until the start of your next turn." },
+      { "id": "athletic-might", "name": "Athletic Might", "level": 5, "actionCost": "passive", "traits": ["Roegadyn"], "prerequisites": "", "description": "Upgrade successes on Athletics checks to Climb or Swim to critical successes." },
+      { "id": "expert-commander", "name": "Expert Commander", "level": 5, "actionCost": "passive", "traits": ["Roegadyn"], "prerequisites": "", "description": "When allies Follow the Expert while you lead, grant a +3 circumstance bonus if you're an expert (+4 if master)." },
+      { "id": "huge-guts", "name": "Huge Guts", "level": 5, "actionCost": "passive", "traits": ["Roegadyn"], "prerequisites": "", "description": "When you succeed at a Fortitude save to reduce your sickened value, reduce it by 2 (or 3 on a critical success)." },
+      { "id": "pass-for-hyur", "name": "Pass for Hyur", "level": 5, "actionCost": "passive", "traits": ["Roegadyn"], "prerequisites": "Othardian heritage", "description": "Gain Adopted Ancestry for Hyur and one 1st-level Hyur ancestry feat." },
+      { "id": "past-life", "name": "Past Life", "level": 5, "actionCost": "passive", "traits": ["Roegadyn"], "prerequisites": "Galka heritage", "description": "Become trained in another skill and gain Additional Lore for a Lore tied to your past life." },
+      { "id": "shield-master", "name": "Shield Master", "level": 5, "actionCost": "1", "traits": ["Roegadyn"], "prerequisites": "Shield Block", "description": "Raise your Shield; if you Shield Block before your next turn, add your character level to your shield's Hardness." },
+      { "id": "arcane-slam", "name": "Arcane Slam", "level": 9, "actionCost": "2", "traits": ["Roegadyn"], "prerequisites": "", "description": "Attempt an Athletics check against a grabbed or restrained foe's Fortitude DC to slam them prone and deal Str damage (+2d6 damage and dazzled on a crit)." },
+      { "id": "mountains-frame", "name": "Mountain’s Frame", "level": 9, "actionCost": "reaction", "traits": ["Roegadyn"], "prerequisites": "", "trigger": "You are struck by a critical hit that deals damage", "description": "Attempt a DC 17 flat check; on a success, the attack becomes a normal hit." },
+      { "id": "stout-heart", "name": "Stout Heart", "level": 9, "actionCost": "passive", "traits": ["Roegadyn"], "prerequisites": "", "description": "Increase max HP by your level and lower dying recovery DC to 9 + dying value (6 + dying value with Toughness)." },
+      { "id": "undying-ferocity-roegadyn", "name": "Undying Ferocity", "level": 9, "actionCost": "passive", "traits": ["Au Ra", "Roegadyn"], "prerequisites": "Ferocity", "description": "When you use Ferocity, gain temporary Hit Points equal to your level." },
+      { "id": "raging-bull", "name": "Raging Bull", "level": 13, "actionCost": "passive", "traits": ["Roegadyn"], "prerequisites": "", "description": "Gain a circumstance bonus to melee Strike damage equal to twice the sum of your wounded and doomed conditions (max +8)." },
+      { "id": "a-sailor-never-sleeps", "name": "A Sailor Never Sleeps", "level": 13, "actionCost": "passive", "traits": ["Roegadyn"], "prerequisites": "", "description": "Gain the Caravan Leader and Pick Up the Pace general feats, ignoring prerequisites." },
+      { "id": "reckless-abandon", "name": "Reckless Abandon", "level": 17, "actionCost": "1", "traits": ["Roegadyn"], "prerequisites": "", "frequency": "Once per day", "description": "For the rest of your turn, upgrade failed/critically failed saves against harmful effects to successes and take minimum damage from enemies and hazards." }
+    ]
+  },
+  {
+    "id": "viera",
+    "name": "Viera",
+    "source": "FF2E",
+    "rarity": "Common",
+    "hp": 6,
+    "size": "Medium",
+    "speed": 30,
+    "boosts": ["DEX", "WIS", "FREE"],
+    "flaws": ["CON"],
+    "languages": ["Common", "Vieran"],
+    "bonusLanguagePool": ["Elezen", "Miqo’te", "Nu Mou", "Ronso"],
+    "traits": ["Humanoid", "Viera"],
+    "senses": ["Low-Light Vision"],
+    "summary": "Lithe, tall-eared woodland guardians with razor-sharp senses and sensitivity to ambient Mist.",
+    "ancestryFeatures": [
+      {
+        "name": "Low-Light Vision",
+        "description": "You can see in dim light as though it were bright light, so you ignore the concealed condition due to dim light."
+      },
+      {
+        "name": "Keen Eyes",
+        "description": "+2 circumstance bonus when using Seek to find hidden or undetected creatures within 30 feet, and reduce concealment/hidden flat check DCs to 3 and 9."
+      }
+    ],
+    "heritages": [
+      {
+        "id": "fanow",
+        "name": "Fanow",
+        "trainedSkills": ["Stealth"],
+        "description": "You are trained in Stealth, and gain a +1 circumstance bonus to Sneak when in underbrush or other natural foliage."
+      },
+      {
+        "id": "feol",
+        "name": "Feol",
+        "trainedSkills": ["Crafting"],
+        "bonusFeats": ["Specialty Crafting (2 Specialties)"],
+        "description": "You become trained in Crafting (or another skill if already trained) and gain Specialty Crafting with two different specialties."
+      },
+      {
+        "id": "mist-frenzied",
+        "name": "Mist-Frenzied",
+        "description": "Choose one cantrip from the arcanima spell list to cast at will as an innate arcanima spell, changeable once per day via a 10-minute concentrate meditation."
+      },
+      {
+        "id": "rava",
+        "name": "Rava",
+        "description": "When Climbing trees, vines, and foliage, you move at half Speed on a success and full Speed on a critical success. You can always Take Cover within forest terrain even without an obstacle."
+      },
+      {
+        "id": "veena",
+        "name": "Veena",
+        "description": "You gain cold resistance equal to half your level (minimum 1) and treat environmental cold effects as one step less extreme."
+      }
+    ],
+    "feats": [
+      { "id": "hunters-defense", "name": "Hunter’s Defense", "level": 1, "actionCost": "reaction", "traits": ["Viera"], "prerequisites": "Trained in Nature", "frequency": "Once per hour", "trigger": "A visible animal, beast, elemental, fey, fungus, or plant attacks you", "description": "The triggering attack roll targets your Nature DC instead of your AC." },
+      { "id": "jungle-strider", "name": "Jungle Strider", "level": 1, "actionCost": "passive", "traits": ["Viera"], "prerequisites": "", "description": "Ignore difficult terrain in forests and jungles, aren't off-guard when Balancing on plant surfaces, and upgrade successes on those Balance checks to critical successes." },
+      { "id": "know-your-own", "name": "Know Your Own", "level": 1, "actionCost": "passive", "traits": ["Viera"], "prerequisites": "", "description": "If you critically fail a check to Recall Knowledge about Viera, Vieran society, or Vieran history, you get a failure instead." },
+      { "id": "mist-sensitivity", "name": "Mist Sensitivity", "level": 1, "actionCost": "passive", "traits": ["Viera"], "prerequisites": "", "description": "You can cast detect magic as an innate blue cantrip heightened to half your level rounded up." },
+      { "id": "sociable", "name": "Sociable", "level": 1, "actionCost": "passive", "traits": ["Viera"], "prerequisites": "", "description": "Become trained in Diplomacy (or another skill if already trained) and gain the Hobnobber skill feat." },
+      { "id": "twilight-hunter", "name": "Twilight Hunter", "level": 1, "actionCost": "passive", "traits": ["Viera"], "prerequisites": "", "description": "You gain darkvision." },
+      { "id": "viera-hunters-familiarity", "name": "Viera Hunter’s Familiarity", "level": 1, "actionCost": "passive", "traits": ["Viera"], "prerequisites": "", "description": "Trained with blowguns, hatchets, longspears, shortbows, and composite shortbows (martial treated as simple, advanced as martial), plus critical specialization at 5th level." },
+      { "id": "viera-lore", "name": "Viera Lore", "level": 1, "actionCost": "passive", "traits": ["Viera"], "prerequisites": "", "description": "Gain trained proficiency in Nature and Survival (or another skill if already trained) plus Additional Lore for Vieran Lore." },
+      { "id": "woodcraft-viera", "name": "Woodcraft", "level": 1, "actionCost": "passive", "traits": ["Elezen", "Viera"], "prerequisites": "", "description": "In forest or jungle environments, upgrade successes to critical successes and critical failures to failures on Survival checks to Sense Direction, Subsist, or Cover Tracks." },
+      { "id": "animalistic-resistance", "name": "Animalistic Resistance", "level": 5, "actionCost": "passive", "traits": ["Viera"], "prerequisites": "", "description": "Gain a +2 circumstance bonus to saves to resist diseases and poisons." },
+      { "id": "forest-stealth-viera", "name": "Forest Stealth", "level": 5, "actionCost": "1", "traits": ["Elezen", "Viera"], "prerequisites": "Expert in Stealth", "description": "In a forest or jungle near cover, you Take Cover and then Hide." },
+      { "id": "heartbeat-of-the-forest", "name": "Heartbeat of the Forest", "level": 5, "actionCost": "passive", "traits": ["Viera"], "prerequisites": "", "description": "You gain tremorsense as an imprecise sense with a range of 30 feet." },
+      { "id": "huntress-precision", "name": "Huntress’ Precision", "level": 5, "actionCost": "passive", "traits": ["Viera"], "prerequisites": "", "description": "Gain true strike as a 1st-rank innate thaumaturgy spell usable once per day." },
+      { "id": "rabbit-reflexes", "name": "Rabbit Reflexes", "level": 5, "actionCost": "passive", "traits": ["Viera"], "prerequisites": "", "description": "+2 circumstance bonus to Perception initiative rolls, and win ties on initiative." },
+      { "id": "supernatural-charm", "name": "Supernatural Charm", "level": 5, "actionCost": "passive", "traits": ["Viera"], "prerequisites": "", "description": "Gain charm as a 1st-rank innate blue spell usable once per day." },
+      { "id": "mist-frenzy", "name": "Mist Frenzy", "level": 9, "actionCost": "passive", "traits": ["Viera"], "prerequisites": "", "description": "Gain the Berserker Dedication multiclass feat and one Berserker multiclass feat of 4th level or lower." },
+      { "id": "rabbit-reaction", "name": "Rabbit Reaction", "level": 9, "actionCost": "free", "traits": ["Fortune", "Viera"], "prerequisites": "Rabbit Reflexes", "frequency": "Once per day", "trigger": "You roll initiative", "description": "Roll initiative twice and take the better result." },
+      { "id": "silent-step", "name": "Silent Step", "level": 9, "actionCost": "1", "traits": ["Flourish", "Viera"], "prerequisites": "", "description": "You Step, then Hide or Sneak." },
+      { "id": "tree-climber-viera", "name": "Tree Climber", "level": 9, "actionCost": "passive", "traits": ["Elezen", "Viera"], "prerequisites": "", "description": "You gain a climb Speed of 10 feet." },
+      { "id": "hunters-sense", "name": "Hunter’s Sense", "level": 13, "actionCost": "passive", "traits": ["Viera"], "prerequisites": "", "description": "Adjacent undetected creatures of your level or lower are only hidden from you, and your flat check to target hidden creatures is DC 5." },
+      { "id": "mist-sense", "name": "Mist Sense", "level": 13, "actionCost": "passive", "traits": ["Viera"], "prerequisites": "Ability to cast detect magic", "description": "When Searching, you also gain the benefits of detect magic unless you choose not to." },
+      { "id": "hunters-reckoning", "name": "Hunter’s Reckoning", "level": 17, "actionCost": "1", "traits": ["Arcanima", "Concentrate", "Green", "Viera"], "prerequisites": "", "frequency": "Once per hour", "description": "Gain the effects of a 6th-rank true seeing spell, using your Perception modifier for the counteract check." }
+    ]
+  }
+]

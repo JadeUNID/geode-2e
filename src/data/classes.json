@@ -1,0 +1,961 @@
+[
+  {
+    "id": "samurai",
+    "code": "SAM",
+    "name": "Samurai",
+    "source": "FF2E",
+    "rarity": "Common",
+    "keyAttributeOptions": ["STR", "DEX"],
+    "hpPerLevel": 10,
+    "initialProficiencies": {
+      "perception": "T",
+      "fortitude": "E",
+      "reflex": "E",
+      "will": "T",
+      "trainedSkills": ["Society"],
+      "bonusTrainedSkillsFormula": "5 + INT",
+      "attacks": {
+        "simple": "T",
+        "martial": "T",
+        "domanMelee": "T",
+        "unarmed": "T"
+      },
+      "defenses": {
+        "unarmored": "T",
+        "light": "T",
+        "medium": "T",
+        "heavy": "T"
+      },
+      "spellAttack": "T",
+      "spellDC": "T",
+      "classDC": "T"
+    },
+    "usesLimitBreaks": true,
+    "limitStylesAvailable": [
+      "Commando",
+      "Medic",
+      "Ravager",
+      "Saboteur",
+      "Sentinel",
+      "Synergist"
+    ],
+    "subclassLabel": "Bushido Style",
+    "subclasses": [
+      {
+        "id": "garamonde",
+        "name": "Garamonde Style",
+        "grantedClassFeat": "Iaijutsu",
+        "focusSpell": "iai: retort",
+        "seasonsBountyName": "Resolute Bounty",
+        "tenets": [
+          "Thou must not allow one who harms innocents to go unpunished.",
+          "Thou must put all reasonable effort into stopping thy foes, even at risk to thyself."
+        ],
+        "description": "Founded after a home was destroyed in a senseless war, professing that revenge can be part of healing while honor is never forgotten."
+      },
+      {
+        "id": "hingashi",
+        "name": "Hingashi Style",
+        "grantedClassFeat": "Hakaze",
+        "focusSpell": "iai: higanbana",
+        "seasonsBountyName": "Sensational Bounty",
+        "tenets": [
+          "You must not allow the powerful to oppress the innocent if you have a means to prevent it.",
+          "You must work to end slavery and prevent conquest."
+        ],
+        "description": "Secretive schools teaching righteous swordplay to break societal chains and resist oppression."
+      },
+      {
+        "id": "kamiizumi",
+        "name": "Kamiizumi Style",
+        "grantedClassFeat": "Redoubled Effort",
+        "focusSpell": "out with a bang",
+        "seasonsBountyName": "Abating Bounty",
+        "tenets": [
+          "You must not unnecessarily escalate a situation to violence, nor incite another to do so.",
+          "You must uphold your bushido code, regardless of the public view or even legality of your actions."
+        ],
+        "description": "A measured school favoring minimal necessary force and striking last with decisive precision."
+      },
+      {
+        "id": "parivir",
+        "name": "Parivir Style",
+        "grantedClassFeat": "1st-level furinkazan feat",
+        "focusSpell": "nonpareil",
+        "seasonsBountyName": "Elemental Bounty",
+        "tenets": [
+          "You must maintain harmony between yourself and nature.",
+          "You must do your utmost to prevent the reckless despoilment of natural resources."
+        ],
+        "description": "An elemental-attuned order blending manmade weaponry with natural forces and calm zen discipline."
+      },
+      {
+        "id": "spiran",
+        "name": "Spiran Style",
+        "grantedClassFeat": "Power Break",
+        "focusSpell": "dragon fang",
+        "seasonsBountyName": "Thorned Bounty",
+        "tenets": [
+          "You must work to overcome the stagnation of society, your loved ones, and yourself.",
+          "You must not prevent the growth of a promising youth, nor steal their glory."
+        ],
+        "description": "Founded in memory of an elder who nurtured younger generations to break stagnant cycles."
+      },
+      {
+        "id": "wakatu",
+        "name": "Wakatu Style",
+        "grantedClassFeat": "Double Slash",
+        "focusSpell": "sword arcana: katana",
+        "seasonsBountyName": "Profuse Bounty",
+        "tenets": [
+          "You must not disrespect those who have come before, including your elders, your ancestors, and the dead.",
+          "You must preserve the sanctity of death, by destroying undead and punishing those who create them."
+        ],
+        "description": "A dojo dedicated to honoring ancestors and defending the sanctity of death against necromancy."
+      }
+    ],
+    "bushidoCodes": [
+      {
+        "id": "code-of-the-bushi",
+        "name": "Code of the Bushi",
+        "tenets": [
+          "You must never betray your lord, nor allow your lord to betray themselves.",
+          "You must accept any challenge of your skill, unless you are truly incapable of rising to it."
+        ]
+      },
+      {
+        "id": "code-of-the-junshi",
+        "name": "Code of the Junshi",
+        "tenets": [
+          "You must destroy those who harm your lord, or those precious to them.",
+          "You must never allow anyone that you know intends to harm your lord to escape unimpeded."
+        ]
+      },
+      {
+        "id": "code-of-the-ronin",
+        "name": "Code of the Ronin",
+        "tenets": [
+          "You must do your utmost to deliver those under the yoke of an unjust lord to freedom.",
+          "You must never coerce another by force, of either arms or will."
+        ]
+      },
+      {
+        "id": "code-of-the-yojimbo",
+        "name": "Code of the Yojimbo",
+        "tenets": [
+          "You must never allow harm to come to those to whom you swear loyalty, or those important to them, if you can prevent it.",
+          "You must protect the innocent, and those who follow or revere the same lord or deity."
+        ]
+      }
+    ],
+    "classFeatures": [
+      { "name": "Limit Level & Limit Style", "level": 1, "description": "Gain the Limit Break action, Limit Level 1 (increasing at 5, 10, 15, 20), and choose a Limit Style (a second Limit Style at 10th level)." },
+      { "name": "Bushido Code & Bushido Style", "level": 1, "description": "Follow a Bushido Code and choose a Bushido Style (Garamonde, Hingashi, Kamiizumi, Parivir, Spiran, or Wakatu) with a focus pool, focus spell, and spellcasting tradition." },
+      { "name": "Student of Sen", "level": 1, "description": "Manipulate seasonal sen (setsu, getsu, ka; yoiyami at 15th; mu at 20th), substitute elemental damage once per round with at least one sen, and choose Gekko, Kasha, or Yukikaze (additional choices at 5th and 10th level)." },
+      { "name": "Kenki", "level": 2, "description": "Gain 1 kenki (up to half your level) on a successful attack with both the attack and samurai traits, granting +5 ft status bonus to Speed per kenki." },
+      { "name": "Style Ability (3rd)", "level": 3, "description": "Gain your Bushido Style's 3rd-level focus spell." },
+      { "name": "Third Eye", "level": 3, "description": "Gain 1 kenki when a hostile creature successfully Strikes you, and increase Will saving throw proficiency to Expert." },
+      { "name": "Samurai Weapon Expertise", "level": 5, "description": "Simple weapons, martial weapons, and unarmed attacks increase to Expert; gain critical specialization with melee doman weapons and master-proficiency weapons." },
+      { "name": "Weapon Specialization", "level": 7, "description": "Deal +2 additional damage with Expert weapons/unarmed attacks (+3 Master, +4 Legendary)." },
+      { "name": "Bushido Expertise & Battle Hardened", "level": 9, "description": "Samurai class DC, focus spell attacks, and focus spell DCs become Expert; Fortitude saves become Master (successes become critical successes)." },
+      { "name": "Armor Expertise & Perception Expertise", "level": 11, "description": "Unarmored, light, medium, and heavy armor and Perception increase to Expert; gain medium/heavy armor specialization and your Style's 11th-level focus spell." },
+      { "name": "Weapon Mastery", "level": 13, "description": "Simple weapons, martial weapons, and unarmed attacks increase to Master." },
+      { "name": "Evasive Reflexes, Greater Weapon Specialization & Keeper of Sen", "level": 15, "description": "Reflex saves become Master (successes become critical successes); weapon specialization becomes +4/+6/+8; gain yoiyami sen and the Tasogare action." },
+      { "name": "Armor Mastery & Bushido Mastery", "level": 17, "description": "Armor proficiencies become Master; samurai class DC and focus spell attacks/DCs become Master." },
+      { "name": "Master of Sen", "level": 19, "description": "Gain mu sen and the Rei action." }
+    ],
+    "feats": [
+      { "id": "blizzard-slash", "name": "Blizzard Slash", "level": 1, "actionCost": "1", "traits": ["Samurai"], "prerequisites": "Wakatu style", "description": "Make a Strike; on a hit, gain setsu sen. Taking Blizzard Slash, Flower Reversal, or Moonlight Blade raises the minimum level of the other two to 4th (and a second raises the last to 8th)." },
+      { "id": "clear-as-water", "name": "Clear as Water", "level": 1, "actionCost": "1", "traits": ["Concentrate", "Furinkazan", "Samurai", "Water"], "prerequisites": "Parivir style", "description": "For 1 minute, deal +1d4 water damage on melee Strikes (die steps up every 5 levels); spending a second action grants a +2 status bonus to Perception." },
+      { "id": "cross-slash", "name": "Cross Slash", "level": 1, "actionCost": "2", "traits": ["Flourish", "Samurai"], "prerequisites": "Wielding two melee weapons, each in a different hand", "description": "Make two Strikes against one foe, one with each weapon; combine damage against resistances and weaknesses if both hit." },
+      { "id": "double-slash", "name": "Double Slash", "level": 1, "actionCost": "1", "traits": ["Chained", "Press", "Samurai"], "prerequisites": "Wielding two melee weapons, each in a different hand", "description": "Make two Strikes with each weapon against the same target (-2 penalty on the second Strike if non-agile); combine damage if both hit." },
+      { "id": "fierce-as-flames", "name": "Fierce as Flames", "level": 1, "actionCost": "1", "traits": ["Concentrate", "Fire", "Furinkazan", "Samurai"], "prerequisites": "Parivir style", "description": "For 1 minute, deal +1d4 fire damage on melee Strikes (die steps up every 5 levels); spending a second action grants a +2 status bonus to damage rolls." },
+      { "id": "flower-reversal", "name": "Flower Reversal", "level": 1, "actionCost": "1", "traits": ["Samurai"], "prerequisites": "Wakatu style", "description": "Make a Strike; on a hit, gain ka sen. Subject to the shared level-gate rule with Blizzard Slash and Moonlight Blade." },
+      { "id": "hakaze", "name": "Hakaze", "level": 1, "actionCost": "1", "traits": ["Press", "Samurai"], "prerequisites": "", "description": "Make a Strike; on a failure, this attack does not count toward your multiple attack penalty." },
+      { "id": "iaijutsu", "name": "Iaijutsu", "level": 1, "actionCost": "1", "traits": ["Uncommon", "Concentrate", "Interact", "Samurai"], "prerequisites": "Wielding a melee weapon", "description": "Once per minute, stow your melee weapon to gain a temporary focus point usable only for iaijutsu focus spells (lasts 1 minute or until Striking or removing both hands)." },
+      { "id": "moonlight-blade", "name": "Moonlight Blade", "level": 1, "actionCost": "1", "traits": ["Samurai"], "prerequisites": "Wakatu style", "description": "Make a Strike; on a hit, gain getsu sen. Subject to the shared level-gate rule with Blizzard Slash and Flower Reversal." },
+      { "id": "mr-thou", "name": "Mr. Thou", "level": 1, "actionCost": "1", "traits": ["Auditory", "Concentrate", "Emotion", "Linguistic", "Mental", "Samurai"], "prerequisites": "Trained in Deception, Diplomacy, Intimidation, or Society", "description": "Once per round, use archaic phrasing against a foe within 30 ft (Deception, Diplomacy, Intimidation, or Society vs. Will DC) for a stacking +1 or +2 status bonus to melee damage for 1 minute." },
+      { "id": "nothing-ventured", "name": "Nothing Ventured", "level": 1, "actionCost": "1", "traits": ["Flourish", "Samurai"], "prerequisites": "Kamiizumi Style", "description": "Gain an extra reaction until the end of your next turn usable only for Nothing Gained (take half damage from a Strike within Speed, Stride toward attacker, melee Strike, Slowed 1 next turn)." },
+      { "id": "power-break", "name": "Power Break", "level": 1, "actionCost": "1", "traits": ["Samurai"], "prerequisites": "", "description": "Make a Strike; on a hit, target makes a Will save vs. Class DC (or lowest save with Spiran) or takes a status penalty to weapon/unarmed damage equal to half level (min 1)." },
+      { "id": "precise-as-lightning", "name": "Precise as Lightning", "level": 1, "actionCost": "1", "traits": ["Concentrate", "Furinkazan", "Lightning", "Samurai"], "prerequisites": "Parivir style", "description": "For 1 minute, deal +1d4 lightning damage on melee Strikes (die steps up every 5 levels); spending a second action grants a +2 status bonus to attack rolls." },
+      { "id": "redoubled-effort", "name": "Redoubled Effort", "level": 1, "actionCost": "1", "traits": ["Samurai"], "prerequisites": "", "description": "For 1 minute, Strikes made as part of another action or activity deal extra damage per die equal to the actions spent in that action/activity." },
+      { "id": "shirahadori", "name": "Shirahadori", "level": 1, "actionCost": "1", "traits": ["Monk", "Samurai"], "prerequisites": "Single 1H melee weapon with free hand, 2H melee weapon, or Iaido Stance with stowed weapon and free hands", "description": "Gain a +2 circumstance bonus to AC until the start of your next turn while meeting the requirement." },
+      { "id": "slick-as-ice", "name": "Slick as Ice", "level": 1, "actionCost": "1", "traits": ["Concentrate", "Furinkazan", "Ice", "Samurai"], "prerequisites": "Parivir style", "description": "For 1 minute, deal +1d4 ice damage on melee Strikes (die steps up every 5 levels); spending a second action grants a +1 status bonus to AC." },
+      { "id": "sturdy-as-mountain", "name": "Sturdy as Mountain", "level": 1, "actionCost": "1", "traits": ["Concentrate", "Earth", "Furinkazan", "Samurai"], "prerequisites": "Parivir style", "description": "For 1 minute, deal +1d4 earth damage on melee Strikes (die steps up every 5 levels); spending a second action grants physical damage resistance equal to 1 + half level." },
+      { "id": "swift-as-wind", "name": "Swift as Wind", "level": 1, "actionCost": "1", "traits": ["Concentrate", "Furinkazan", "Samurai", "Wind"], "prerequisites": "Parivir style", "description": "For 1 minute, deal +1d4 wind damage on melee Strikes (die steps up every 5 levels); spending a second action grants a +10-ft status bonus to Speeds." },
+
+      { "id": "before-swine", "name": "Before Swine", "level": 2, "actionCost": "1", "traits": ["Flourish", "Samurai"], "prerequisites": "Kamiizumi Style", "description": "Gain an extra reaction until the end of your next turn usable only for Turn and Rend (take half damage from a spell within Speed, Stride toward caster, melee Strike, Slowed 1 next turn)." },
+      { "id": "enpi", "name": "Enpi", "level": 2, "actionCost": "1", "traits": ["Samurai"], "prerequisites": "Hingashi style; wielding a melee weapon", "description": "Make a melee Strike with 30-foot reach." },
+      { "id": "extract-power", "name": "Extract Power", "level": 2, "actionCost": "passive", "traits": ["Emotion", "Fear", "Mental", "Samurai"], "prerequisites": "Spiran style; trained in Intimidation", "description": "When you Demoralize a foe, allies who hit that foe before your next turn gain a +2 circumstance bonus to damage for 1d4 rounds (1 minute if Legendary)." },
+      { "id": "gale-slash", "name": "Gale Slash", "level": 2, "actionCost": "2", "traits": ["Samurai"], "prerequisites": "Setsu sen", "description": "Melee Strike within 30 ft; on a hit, deal half damage to other creatures in a 15-ft burst around the target (basic Reflex). Spending two setsu sen doubles damage and area." },
+      { "id": "hissatsu-shinten", "name": "Hissatsu: Shinten", "level": 2, "actionCost": "1", "traits": ["Samurai"], "prerequisites": "At least 1 kenki", "description": "Make a Strike; on a hit, expend all kenki for that much additional damage (twice that much with Hingashi style)." },
+      { "id": "iaido-stance", "name": "Iaido Stance", "level": 2, "actionCost": "1", "traits": ["Samurai", "Stance"], "prerequisites": "Wielding a melee weapon", "description": "Designate a stowed melee weapon to draw as part of a Strike; targets who haven't seen this take -2 AC, and Iaijutsu Strikes increase damage die size by one step." },
+      { "id": "iai-strike", "name": "Iai Strike", "level": 2, "actionCost": "1", "traits": ["Samurai"], "prerequisites": "", "description": "Interact to draw a weapon, then Strike with it." },
+      { "id": "quick-stow", "name": "Quick Stow", "level": 2, "actionCost": "1", "traits": ["Flourish", "Monk", "Samurai"], "prerequisites": "", "description": "Stow any number of held items, then draw up to two weapons or a shield and a weapon." },
+      { "id": "style-explorer", "name": "Style Explorer", "level": 2, "actionCost": "passive", "traits": ["Samurai"], "prerequisites": "", "description": "Gain another Bushido Style's free 1st-level feat and count as having that style for prerequisites/effects (repeatable for other styles)." },
+      { "id": "yakei", "name": "Yakei", "level": 2, "actionCost": "passive", "traits": ["Uncommon", "Samurai"], "prerequisites": "Iaido Stance or Iaijutsu", "description": "Gain the iai: yakei focus spell to cut poison out of a willing creature." },
+
+      { "id": "counter-amp", "name": "Counter Amp", "level": 4, "actionCost": "1", "traits": ["Samurai"], "prerequisites": "", "description": "For 1 minute, reaction Strikes deal additional damage equal to your level." },
+      { "id": "cross-deflect", "name": "Cross Deflect", "level": 4, "actionCost": "1", "traits": ["Samurai"], "prerequisites": "Wielding two weapons, each in a different hand", "description": "Gain +1 circumstance bonus to AC until the start of your next turn (+2 if either weapon has parry)." },
+      { "id": "draw-out", "name": "Draw Out", "level": 4, "actionCost": "passive", "traits": ["Uncommon", "Samurai"], "prerequisites": "Iaido Stance or Iaijutsu", "description": "Gain the iai: draw out focus spell, spending 1 sen for elemental burst/line/emanation damage." },
+      { "id": "flow-of-elements", "name": "Flow of Elements", "level": 4, "actionCost": "free", "traits": ["Samurai"], "prerequisites": "Parivir style; at least one furinkazan feat and one Stance", "description": "Activate a furinkazan feat when entering a stance (spend 1 action for its upgraded effect), lasting until leaving the stance or using another furinkazan feat." },
+      { "id": "guard", "name": "Guard", "level": 4, "actionCost": "1", "traits": ["Uncommon", "Samurai"], "prerequisites": "Spiran style; Shirahadori or Iaido Stance", "description": "Grant an adjacent ally a +1 circumstance bonus to AC while adjacent (+2 if your weapon is two-handed or wielded in two hands)." },
+      { "id": "hissatsu-gyoten", "name": "Hissatsu: Gyoten", "level": 4, "actionCost": "2", "traits": ["Flourish", "Samurai"], "prerequisites": "At least 1 kenki", "description": "Expend all kenki to Stride twice (three times with Hingashi) with doubled kenki Speed bonus, then make a melee Strike." },
+      { "id": "hoarfrost-blade-murakumo", "name": "Hoarfrost Blade Murakumo", "level": 4, "actionCost": "2", "traits": ["Ice", "Magical", "Samurai"], "prerequisites": "Parivir style; Slick as Ice or Yukikaze", "description": "End Slick as Ice or spend setsu sen to deal 1d4 ice damage per two levels in a 10-ft burst within 60 ft and leave difficult snow terrain." },
+      { "id": "improved-iai-strike", "name": "Improved Iai Strike", "level": 4, "actionCost": "reaction", "traits": ["Samurai"], "prerequisites": "Iai Strike", "description": "After hitting with Iai Strike, stow the drawn weapon or draw a second weapon." },
+      { "id": "protection-of-sen", "name": "Protection of Sen", "level": 4, "actionCost": "passive", "traits": ["Uncommon", "Samurai"], "prerequisites": "At least 1 sen", "description": "Gain elemental resistance equal to your level for each sen type you hold (physical resistance for mu), doubled until next turn when spending sen." },
+      { "id": "shimmering-blade-nosada", "name": "Shimmering Blade Nosada", "level": 4, "actionCost": "2", "traits": ["Fire", "Magical", "Samurai"], "prerequisites": "Parivir style; Fierce as Flames or Kasha", "description": "End Fierce as Flames or spend ka sen to deal 2d6 + 1d6/2 levels fire damage in a 30-ft cone (basic Reflex; prone on crit fail)." },
+      { "id": "skyfury-blade-kotetsu", "name": "Skyfury Blade Kotetsu", "level": 4, "actionCost": "2", "traits": ["Lightning", "Magical", "Samurai"], "prerequisites": "Parivir style; Precise as Lightning or Gekko", "description": "End Precise as Lightning or spend getsu sen to dash in a 25-ft (+5 ft/3 levels) line dealing 1d12 + 1d12/3 levels electricity damage (basic Reflex)." },
+      { "id": "style-focus", "name": "Style Focus", "level": 4, "actionCost": "passive", "traits": ["Uncommon", "Samurai"], "prerequisites": "Style Explorer", "description": "Gain focus spells and Season's Bounty from a style chosen via Style Explorer." },
+      { "id": "yoshiyuki", "name": "Yoshiyuki", "level": 4, "actionCost": "1", "traits": ["Samurai"], "prerequisites": "Garamonde style", "description": "For 1 minute, melee Strikes deal +1 die per unconscious or dying ally (up to 1/4 level dice, min 1)." },
+
+      { "id": "better-than-one", "name": "Better than One", "level": 6, "actionCost": "passive", "traits": ["Uncommon", "Samurai"], "prerequisites": "Kamiizumi style", "description": "1H weapons gain Two-Handed one die size above normal (or step up an existing Two-Handed die)." },
+      { "id": "fingersnap", "name": "Fingersnap", "level": 6, "actionCost": "reaction", "traits": ["Samurai"], "prerequisites": "Parivir style", "description": "On a critical hit, attempt a counteract check against one positive effect on the target using Class DC - 10." },
+      { "id": "hissatsu-seigan", "name": "Hissatsu: Seigan", "level": 6, "actionCost": "reaction", "traits": ["Samurai"], "prerequisites": "", "description": "Expend all kenki for a circumstance bonus to AC equal to kenki spent against a Strike; Step on a miss or reduce damage by half level on a hit." },
+      { "id": "hissatsu-yaten", "name": "Hissatsu: Yaten", "level": 6, "actionCost": "1", "traits": ["Samurai"], "prerequisites": "Hingashi style", "description": "Expend all kenki for a melee Strike dealing +2 damage per kenki spent, then Stride once (or twice without reactions on a hit)." },
+      { "id": "magic-break", "name": "Magic Break", "level": 6, "actionCost": "1", "traits": ["Samurai"], "prerequisites": "", "description": "Strike; on a hit, target makes a Will save vs. Class DC (lowest save with Spiran) or takes a status penalty to spell damage equal to half level (min 1)." },
+      { "id": "reactive-strike-sam", "name": "Reactive Strike", "level": 6, "actionCost": "reaction", "traits": ["Samurai", "Unchained"], "prerequisites": "", "description": "Make an Unchained melee Strike against a creature within reach that uses a manipulate/move action, makes a ranged attack, or leaves a square." },
+      { "id": "tiger-fang-flurry", "name": "Tiger Fang Flurry", "level": 6, "actionCost": "passive", "traits": ["Uncommon", "Samurai"], "prerequisites": "Iaido Stance or Iaijutsu", "description": "Gain the iai: tiger fang flurry focus spell." },
+      { "id": "zeninage", "name": "Zeninage", "level": 6, "actionCost": "2", "traits": ["Uncommon", "Samurai"], "prerequisites": "", "description": "Spend gp equal to level and any sen to deal 1d4/level bludgeoning damage in a 10-ft cone (basic Reflex), scaling die/cone with gp digits and sen spent." },
+
+      { "id": "blade-bash-ashura", "name": "Blade Bash Ashura", "level": 8, "actionCost": "2", "traits": ["Earth", "Magical", "Samurai"], "prerequisites": "Parivir style; Sturdy as Mountain or Kasha", "description": "End Sturdy as Mountain or spend ka sen for 1d10 + 1d10/2 levels bludgeoning damage in a 10-ft burst within 30 ft (basic Fortitude; prone on crit fail)." },
+      { "id": "hagakure", "name": "Hagakure", "level": 8, "actionCost": "1", "traits": ["Samurai"], "prerequisites": "At least 1 sen", "description": "Expend all sen to gain 1 kenki per sen spent (2 per sen with Hingashi style)." },
+      { "id": "improved-draw-out", "name": "Improved Draw Out", "level": 8, "actionCost": "passive", "traits": ["Samurai"], "prerequisites": "Iaido Stance or Iaijutsu; Draw Out", "description": "Creatures failing the Reflex save vs. iai: draw out take persistent elemental damage equal to dice rolled." },
+      { "id": "know-thine-enemy", "name": "Know Thine Enemy", "level": 8, "actionCost": "1", "traits": ["Flourish", "Samurai"], "prerequisites": "Kamiizumi Style", "description": "Gain an extra reaction until end of next turn for Undefeated (half damage from a Strike or spell within Speed, Stride to foe, melee Strike, Slowed 1 next turn)." },
+      { "id": "mineuchi", "name": "Mineuchi", "level": 8, "actionCost": "1", "traits": ["Nonlethal", "Incapacitation", "Samurai"], "prerequisites": "", "description": "Melee Strike; on a hit against a non-elf living creature, target makes a Fortitude save vs. Class DC or is paralyzed." },
+      { "id": "no-moment", "name": "No Moment", "level": 8, "actionCost": "passive", "traits": ["Samurai"], "prerequisites": "Wakatu style", "description": "When both attacks of Cross Slash or Double Slash hit, deal 1d8 persistent bleed per die of highest-dice weapon (max 4d8), make target flat-footed, and reduce physical resistance by 5." },
+      { "id": "purifying-breeze-kiyomori", "name": "Purifying Breeze Kiyomori", "level": 8, "actionCost": "2", "traits": ["Cure", "Magical", "Samurai", "White", "Wind"], "prerequisites": "Parivir style; Swift as Wind or Yukikaze", "description": "End Swift as Wind or spend setsu sen to heal 1d8/2 levels in a 30-ft cone and grant a new save against one poison or disease." },
+      { "id": "rain-of-wisdom-murasame", "name": "Rain of Wisdom Murasame", "level": 8, "actionCost": "2", "traits": ["Cure", "Magical", "Samurai", "Water", "White"], "prerequisites": "Parivir style; Clear as Water or Gekko", "description": "End Clear as Water or spend getsu sen to heal living allies in a 15-ft burst for 1d8 HP and grant fire resistance 2 for 1 minute." },
+      { "id": "routine-sheathe", "name": "Routine Sheathe", "level": 8, "actionCost": "1", "traits": ["Uncommon", "Samurai"], "prerequisites": "Iaido Stance or Iaijutsu; negative condition and 1+ sen or kenki", "description": "Stow weapon and expend sen/kenki for a new save against one negative condition plus temporary HP." },
+      { "id": "setsuna", "name": "Setsuna", "level": 8, "actionCost": "passive", "traits": ["Uncommon", "Samurai"], "prerequisites": "Iaido Stance", "description": "Gain the iai: setsuna focus spell." },
+      { "id": "threaten", "name": "Threaten", "level": 8, "actionCost": "passive", "traits": ["Uncommon", "Incapacitation", "Samurai"], "prerequisites": "Spiran style; expert in Intimidation", "description": "Once per minute, when you Demoralize a foe, they must make a Will save vs. Class DC at the start of their turn or become stunned equal to their frightened value." },
+      { "id": "twin-gales", "name": "Twin Gales", "level": 8, "actionCost": "2", "traits": ["Samurai"], "prerequisites": "Wakatu style; Gale Slash; two setsu sen and two 1H melee weapons", "description": "Spend two setsu sen to Strike two creatures within 60 ft with different weapons, creating two 30-ft bursts." },
+
+      { "id": "ageha", "name": "Ageha", "level": 10, "actionCost": "passive", "traits": ["Uncommon", "Samurai"], "prerequisites": "", "description": "Gain 1 kenki when reducing a foe (level at least half yours) to 0 or fewer HP." },
+      { "id": "armor-break", "name": "Armor Break", "level": 10, "actionCost": "1", "traits": ["Samurai"], "prerequisites": "", "description": "Strike; on a hit, target makes a Will save vs. Class DC (lowest save with Spiran) or takes a status penalty to AC equal to 1/4 level." },
+      { "id": "confusion-immunity", "name": "Confusion Immunity", "level": 10, "actionCost": "passive", "traits": ["Uncommon", "Samurai"], "prerequisites": "Kamiizumi style", "description": "You are immune to the confused condition." },
+      { "id": "headwind-rush", "name": "Headwind Rush", "level": 10, "actionCost": "2", "traits": ["Samurai"], "prerequisites": "Wakatu style; two 1H melee weapons", "description": "Stride up to Speed and Strike once with each weapon at any point during movement." },
+      { "id": "hissatsu-soten", "name": "Hissatsu: Soten", "level": 10, "actionCost": "1", "traits": ["Samurai"], "prerequisites": "Hingashi style; at least 1 kenki", "description": "Expend all kenki to Stride twice through enemies without reactions, dealing 1d12 slashing damage per kenki spent (basic Reflex)." },
+      { "id": "kasumi", "name": "Kasumi", "level": 10, "actionCost": "reaction", "traits": ["Samurai"], "prerequisites": "Cross Deflect", "description": "When a foe within reach critically fails a Strike against you while benefiting from Cross Deflect, make a melee Strike or Disarm." },
+      { "id": "kiku-ichimonji", "name": "Kiku-Ichimonji", "level": 10, "actionCost": "passive", "traits": ["Uncommon", "Samurai"], "prerequisites": "Iaido Stance or Iaijutsu", "description": "Gain the iai: sanguine blossom focus spell." },
+      { "id": "masamune", "name": "Masamune", "level": 10, "actionCost": "passive", "traits": ["Uncommon", "Samurai"], "prerequisites": "Garamonde style; Iaido Stance or Iaijutsu", "description": "Gain the iai: ethereal embrace focus spell." },
+      { "id": "meikyo-shisui", "name": "Meikyo Shisui", "level": 10, "actionCost": "1", "traits": ["Uncommon", "Samurai"], "prerequisites": "Hingashi style", "description": "Once per minute, gain setsu, getsu, and ka (plus yoiyami at 15th and mu at 20th)." },
+      { "id": "musou", "name": "Musou", "level": 10, "actionCost": "1", "traits": ["Uncommon", "Samurai"], "prerequisites": "Parivir style; at least 3 sen", "description": "Once per minute, gain +1 status bonus to attack and +2 to damage for 1 minute (+1/+2 per sen beyond 3)." },
+
+      { "id": "double-duty", "name": "Double Duty", "level": 12, "actionCost": "free", "traits": ["Uncommon", "Samurai"], "prerequisites": "Kamiizumi style", "description": "On rolling initiative, step up one weapon's damage die by one size while wielding another weapon in your other hand." },
+      { "id": "draw-in", "name": "Draw In", "level": 12, "actionCost": "reaction", "traits": ["Samurai"], "prerequisites": "Iaido Stance or Iaijutsu; Draw Out", "description": "When foes fail Reflex saves vs. iai: draw out, stow your weapon and inflict persistent elemental damage equal to dice rolled." },
+      { "id": "eclipse-dragon", "name": "Eclipse Dragon", "level": 12, "actionCost": "passive", "traits": ["Uncommon", "Samurai"], "prerequisites": "Iaido Stance or Iaijutsu", "description": "Gain the iai: dragon eclipse focus spell." },
+      { "id": "hissatsu-kyuten", "name": "Hissatsu: Kyuten", "level": 12, "actionCost": "1", "traits": ["Samurai"], "prerequisites": "At least 1 kenki", "description": "Expend all kenki for 2d8 bludgeoning damage per kenki spent to enemies within 30 ft (basic Reflex; pushback with Hingashi)." },
+      { "id": "spirit-break", "name": "Spirit Break", "level": 12, "actionCost": "1", "traits": ["Samurai"], "prerequisites": "", "description": "Strike; on a hit, target makes a Will save vs. Class DC (lowest save with Spiran) or takes a status penalty to saving throws equal to 1/4 level." },
+      { "id": "swallow-slice", "name": "Swallow Slice", "level": 12, "actionCost": "1", "traits": ["Press", "Samurai"], "prerequisites": "Wielding two melee weapons, each in a different hand", "description": "Melee Strike; on a failure, deal the other weapon's flat/non-dice hit damage." },
+      { "id": "still-stream", "name": "Still Stream", "level": 12, "actionCost": "2", "traits": ["Samurai"], "prerequisites": "Wakatu style; two Getsu sen", "description": "Spend two getsu sen to Stride twice and make a melee Strike dealing double damage on a hit plus a free Disarm, Shove, or Trip check." },
+      { "id": "meditation-sam", "name": "Meditation", "level": 12, "actionCost": "passive", "traits": ["Monk", "Samurai"], "prerequisites": "", "description": "Refocusing completely refills your focus pool." },
+
+      { "id": "deadly-as-darkness", "name": "Deadly as Darkness", "level": 14, "actionCost": "1", "traits": ["Concentrate", "Fuurinkazan", "Samurai", "Shadow"], "prerequisites": "Parivir style", "description": "For 1 minute, deal +1d4 shadow damage on melee Strikes (die steps up every 5 levels); a second action adds 5 persistent shadow damage." },
+      { "id": "double-vertical", "name": "Double Vertical", "level": 14, "actionCost": "1", "traits": ["Flourish", "Press", "Samurai"], "prerequisites": "Wielding two weapons, each in a different hand", "description": "Strike twice, once with each weapon." },
+      { "id": "eternal-as-light", "name": "Eternal as Light", "level": 14, "actionCost": "1", "traits": ["Concentrate", "Fuurinkazan", "Holy", "Samurai"], "prerequisites": "Parivir style", "description": "For 1 minute, deal +1d4 holy damage on melee Strikes (die steps up every 5 levels); a second action grants fast healing 5." },
+      { "id": "heaven-and-earth", "name": "Heaven and Earth", "level": 14, "actionCost": "passive", "traits": ["Uncommon", "Samurai"], "prerequisites": "Kasumi", "description": "Use Kasumi without Cross Deflect and gain an extra reaction each turn solely for Kasumi." },
+      { "id": "ikishoten", "name": "Ikishoten", "level": 14, "actionCost": "1", "traits": ["Samurai"], "prerequisites": "", "description": "Once per minute, gain kenki equal to half max kenki (+3 additional kenki with Hingashi)." },
+      { "id": "no-rhythm", "name": "No Rhythm", "level": 14, "actionCost": "passive", "traits": ["Uncommon", "Samurai"], "prerequisites": "Cross Slash or Double Slash", "description": "If both Strikes of Cross Slash or Double Slash miss (neither crit-failing), apply one weapon's hit effects." },
+      { "id": "psycho-retort", "name": "Psycho Retort", "level": 14, "actionCost": "passive", "traits": ["Uncommon", "Samurai"], "prerequisites": "Garamonde style; iai: retort", "description": "Once per round, cast iai: retort without a focus point, adding 1/4 of triggering Strike damage (min 1)." },
+      { "id": "sentinel-sam", "name": "Sentinel", "level": 14, "actionCost": "passive", "traits": ["Samurai"], "prerequisites": "Spiran style; Guard", "description": "While Guard is active, squares adjacent to you are difficult terrain for enemies." },
+      { "id": "slow-and-steady", "name": "Slow and Steady", "level": 14, "actionCost": "1", "traits": ["Samurai"], "prerequisites": "Kamiizumi style", "description": "Double Speeds until end of next turn (spend 1 sen to also become quickened for Step, Stride, or Strike)." },
+
+      { "id": "bonecrusher", "name": "Bonecrusher", "level": 16, "actionCost": "reaction", "traits": ["Samurai"], "prerequisites": "", "description": "When a foe within melee reach critically hits you with a melee Strike, make a melee Strike against them." },
+      { "id": "entrust", "name": "Entrust", "level": 16, "actionCost": "1", "traits": ["Rare", "Samurai"], "prerequisites": "Spiran style; at or below 50% max HP", "description": "An ally within 50 ft can immediately use the Limit Break action using your daily uses." },
+      { "id": "hazy-wheel", "name": "Hazy Wheel", "level": 16, "actionCost": "passive", "traits": ["Samurai", "Stance"], "prerequisites": "Cross Deflect", "description": "Constantly gain Cross Deflect benefits while in this stance." },
+      { "id": "hissatsu-senei", "name": "Hissatsu: Senei", "level": 16, "actionCost": "1", "traits": ["Samurai"], "prerequisites": "Kenki at maximum value", "description": "Expend all kenki for a melee Strike dealing maximum damage plus an additional maximized die per kenki spent." },
+      { "id": "oblivion-tempest", "name": "Oblivion Tempest", "level": 16, "actionCost": "passive", "traits": ["Uncommon", "Samurai"], "prerequisites": "Iaido Stance or Iaijutsu", "description": "Gain the iai: oblivion tempest focus spell." },
+      { "id": "rising-nova", "name": "Rising Nova", "level": 16, "actionCost": "2", "traits": ["Samurai"], "prerequisites": "Wakatu style; two Ka sen", "description": "Spend two ka sen to Step/Stride and Strike, triggering a 50-ft burst and secondary 30-ft bursts." },
+      { "id": "the-worm-turns", "name": "The Worm Turns", "level": 16, "actionCost": "reaction", "traits": ["Samurai"], "prerequisites": "Kamiizumi style; wounded condition", "description": "When hit by a melee Strike while wounded, Strike back with extra dice equal to your wounded value." },
+      { "id": "willow-branch", "name": "Willow Branch", "level": 16, "actionCost": "passive", "traits": ["Samurai", "Stance"], "prerequisites": "Double Slash", "description": "In this stance, making the second Strike of Double Slash with an agile weapon treats Double Slash as one attack for MAP." },
+
+      { "id": "eye-for-an-eye", "name": "Eye for an Eye", "level": 18, "actionCost": "1", "traits": ["Flourish", "Samurai"], "prerequisites": "Kamiizumi Style", "description": "Gain an extra reaction until end of next turn for Tooth for a Tooth (ally takes half damage, Stride to foe, melee Strike, Slowed 1 next turn)." },
+      { "id": "full-break", "name": "Full Break", "level": 18, "actionCost": "1", "traits": ["Samurai"], "prerequisites": "Spiran Style; Armor, Magic, Power, and Spirit Break", "description": "Once per minute, Strike and force a save against lowest save vs. Class DC for combined Break penalties." },
+      { "id": "hissatsu-guren", "name": "Hissatsu: Guren", "level": 18, "actionCost": "2", "traits": ["Samurai"], "prerequisites": "At least 1 kenki", "description": "Expend all kenki for a 20-ft (+20 ft/kenki) line dealing 10d6 slashing damage (basic Reflex) that ignores physical obstacles." },
+      { "id": "katana-lore", "name": "Katana Lore", "level": 18, "actionCost": "passive", "traits": ["Rare", "Samurai"], "prerequisites": "Kamiizumi style", "description": "Increase proficiency with doman melee weapons and ancestry-granted melee weapons to Legendary." },
+      { "id": "lifethread-blade-adazakura", "name": "Lifethread Blade Adazakura", "level": 18, "actionCost": "3", "traits": ["Samurai", "Shadow"], "prerequisites": "Parivir style; Deadly as Darkness or yoiyami sen", "description": "End Deadly as Darkness or spend yoiyami sen for a 30-ft cube within 500 ft dealing 13d6 piercing damage (basic Reflex; impaled/immobilized on fail), sustainable for 3d12 shadow damage." },
+      { "id": "triple-thrust", "name": "Triple Thrust", "level": 18, "actionCost": "3", "traits": ["Samurai", "Teleportation"], "prerequisites": "Wielding two melee weapons, each in a different hand", "description": "Make three melee Strikes with each weapon with adjusted MAP." },
+      { "id": "turbid-current", "name": "Turbid Current", "level": 18, "actionCost": "2", "traits": ["Samurai", "Teleportation"], "prerequisites": "Wakatu style; sword arcana: magician; two yoiyami sen and an active copy", "description": "Spend two yoiyami sen to dash through a foe with Strike, have copies dash and Strike for half damage, and teleport to a copy's final space." },
+      { "id": "unburdened-soul-sumihomura", "name": "Unburdened Soul Sumihomura", "level": 18, "actionCost": "2", "traits": ["Earth", "Samurai"], "prerequisites": "Parivir style; Eternal as Light or yoiyami sen", "description": "End Eternal as Light or spend yoiyami sen for 40 temp HP, immunity to crits/precision damage, forced-movement immunity in normal light, and +1d10 holy damage on melee Strikes." },
+
+      { "id": "apathy-sam", "name": "Apathy", "level": 20, "actionCost": "reaction", "traits": ["Samurai", "Unchained"], "prerequisites": "Wakatu style; sword arcana: magician; active copy and two 1H melee weapons", "description": "When targeted by a melee Strike, Strike with each weapon to disrupt; on hits/crit, remaining copies teleport adjacent and Strike." },
+      { "id": "divine-wind", "name": "Divine Wind", "level": 20, "actionCost": "3", "traits": ["Samurai"], "prerequisites": "Spiran style; at least 1 sen and 1 kenki", "description": "Once per day, expend all sen and kenki, drop to 1 HP, and blast enemies within 30 ft/kenki for elemental damage based on max HP (basic Reflex)." },
+      { "id": "free-lunch", "name": "Free Lunch", "level": 20, "actionCost": "free", "traits": ["Samurai"], "prerequisites": "Kamiizumi style", "description": "Once per day, cast spells without expending spell slots or focus points until the end of your next turn." },
+      { "id": "iainuki", "name": "Iainuki", "level": 20, "actionCost": "2", "traits": ["Attack", "Chained", "Emotion", "Fear", "Incapacitation", "Samurai"], "prerequisites": "Scare to Death", "description": "Make a Chained Strike against each foe within Speed + reach and attempt Scare to Death Intimidation checks on hits." },
+      { "id": "infinite-retorts", "name": "Infinite Retorts", "level": 20, "actionCost": "passive", "traits": ["Samurai"], "prerequisites": "Garamonde style", "description": "Gain an extra reaction at the start of each enemy's turn usable only during that turn for iai: retort, Bonecrusher, or Reactive Strike." },
+      { "id": "kaiten", "name": "Kaiten", "level": 20, "actionCost": "passive", "traits": ["Samurai"], "prerequisites": "", "description": "Double maximum kenki; if expending all kenki above 5, choose to expend any amount above 4 instead." },
+      { "id": "namikiri", "name": "Namikiri", "level": 20, "actionCost": "2", "traits": ["Chained", "Samurai"], "prerequisites": "At least 1 sen", "description": "Once per 10 minutes, make a Chained melee Strike against each foe in reach, upgrading success degree for up to one Strike per sen held." },
+      { "id": "oblivion-verse-osafune", "name": "Oblivion Verse Osafune", "level": 20, "actionCost": "3", "traits": ["Samurai"], "prerequisites": "Parivir style; any furinkazan feat; active furinkazan", "description": "End a furinkazan to cycle Spring, Summer, Autumn, and Winter across a 100-ft cube within 1,000 ft over 4 rounds." },
+      { "id": "spray-of-life", "name": "Spray of Life", "level": 20, "actionCost": "3", "traits": ["Samurai"], "prerequisites": "Wakatu style; sword arcana: magician; two mu sen, active copy, and two 1H melee weapons", "description": "Strike once with each weapon, then have copies teleport adjacent and Strike with both weapons." },
+      { "id": "tsubame-gaeshi", "name": "Tsubame-gaeshi", "level": 20, "actionCost": "reaction", "traits": ["Samurai"], "prerequisites": "Hingashi style", "description": "Once per hour, repeat a cast samurai focus spell at no extra action or focus point cost." }
+    ]
+  },
+{
+    "id": "knight",
+    "code": "KNG",
+    "name": "Knight",
+    "source": "FF2E",
+    "rarity": "Common",
+    "keyAttributeOptions": ["STR"],
+    "hpPerLevel": 10,
+    "initialProficiencies": {
+      "perception": "T",
+      "fortitude": "E",
+      "reflex": "T",
+      "will": "E",
+      "trainedSkills": ["Society"],
+      "bonusTrainedSkillsFormula": "3 + INT",
+      "attacks": {
+        "simple": "T",
+        "martial": "T",
+        "unarmed": "T"
+      },
+      "defenses": {
+        "unarmored": "T",
+        "light": "T",
+        "medium": "T",
+        "heavy": "T"
+      },
+      "classDC": "T"
+    },
+    "spellcasting": null,
+    "usesLimitBreaks": true,
+    "limitStylesAvailable": [
+      "Commando",
+      "Medic",
+      "Ravager",
+      "Saboteur",
+      "Sentinel",
+      "Synergist"
+    ],
+    "subclassLabel": "Knight's Oath",
+    "subclasses": [
+      {
+        "id": "crystalsworn-oath",
+        "name": "Crystalsworn Oath",
+        "knightsProwess": "semi-prime (Focus 1)",
+        "consecration": "Chosen element (earth, fire, ice, lightning, water, or wind)",
+        "description": "Sworn to an elemental crystal or spirit. You become consecrated in your chosen element, gain the opposing element as your Disfavored Element, and gain the semi-prime devotion spell."
+      },
+      {
+        "id": "dark-knights-oath",
+        "name": "Dark Knight's Oath",
+        "knightsProwess": "Scarlet Delirium (Reaction)",
+        "consecration": "Shadow (Holy Disfavored)",
+        "description": "An aggressive astral blade consecrated in Shadow with Holy as a Disfavored Element. Gains the Scarlet Delirium reaction to Strike back with bonus Shadow damage after redirecting damage with Cover."
+      },
+      {
+        "id": "judges-oath",
+        "name": "Judge's Oath",
+        "knightsProwess": "Yellow Card (Reaction)",
+        "consecration": "None",
+        "description": "Sworn to uphold the law with iron justice and measured mercy. Gains the Yellow Card reaction to force an enemy damaging an ally to Repent (negating damage) or Refuse (granting resistance and imposing enfeebled 2)."
+      },
+      {
+        "id": "paladins-oath",
+        "name": "Paladin's Oath",
+        "knightsProwess": "clemency (Focus 1)",
+        "consecration": "Holy (Shadow Disfavored)",
+        "description": "A selfless shield consecrated in Holy with Shadow as a Disfavored Element. Gains the clemency devotion spell to heal allies and grant +2 status bonus to AC."
+      },
+      {
+        "id": "squires-oath",
+        "name": "Squire's Oath",
+        "knightsProwess": "Throw Stone (1 Action)",
+        "consecration": "None",
+        "description": "Sworn only to self-improvement, honor, and protection. Gains the Throw Stone action to apply the Taunt status effect to an enemy within 30 feet."
+      }
+    ],
+    "classFeatures": [
+      { "name": "Limit Level & Limit Style", "level": 1, "description": "Gain the Limit Break action, Limit Level 1 (increasing at 5, 10, 15, 20), and choose a Limit Style (a second at 10th level)." },
+      { "name": "Cover", "level": 1, "description": "Gain the Cover reaction: Step (or Stride if Taunted) toward an attacked ally within 10 ft (15 ft if Taunted), swap positions if adjacent, and become the target." },
+      { "name": "Knight's Oath & Knight's Prowess", "level": 1, "description": "Choose Crystalsworn, Dark Knight's, Judge's, Paladin's, or Squire's Oath and gain its associated Knight's Prowess ability or devotion focus spell." },
+      { "name": "Shield Block", "level": 1, "description": "Gain the Shield Block general feat as a bonus feat." },
+      { "name": "Rampart", "level": 3, "description": "Enemies within 5 feet of you cannot willingly move farther away from you (though they can move around you or Shove/Reposition you)." },
+      { "name": "Weapon Expertise", "level": 5, "description": "Simple weapons, martial weapons, and unarmed attacks increase to Expert." },
+      { "name": "Armor Expertise & Weapon Specialization", "level": 7, "description": "All armors and unarmored defense increase to Expert (gaining medium/heavy armor specialization); deal +2 additional damage with Expert weapons (+3 Master, +4 Legendary)." },
+      { "name": "Juggernaut, Knight Expertise & Reflex Expertise", "level": 9, "description": "Fortitude becomes Master (successes become critical successes); Knight class DC and devotion spell attack/DC become Expert; Reflex becomes Expert and you gain an extra Knight reaction each turn." },
+      { "name": "Exalt, Perception Expertise & Stalwart", "level": 11, "description": "Upgrade your Knight's Prowess with your Oath's Exalt bonus; Perception becomes Expert; Will becomes Master (successes become critical successes)." },
+      { "name": "Armor Mastery & Weapon Mastery", "level": 13, "description": "All armors, unarmored defense, simple weapons, martial weapons, and unarmed attacks increase to Master." },
+      { "name": "Greater Weapon Specialization", "level": 15, "description": "Weapon specialization damage increases to +4 Expert, +6 Master, +8 Legendary." },
+      { "name": "Knight's Mastery & Legendary Armor", "level": 17, "description": "Knight class DC and devotion spell attack/DC increase to Master; all armors and unarmored defense increase to Legendary." },
+      { "name": "Hero's Defiance", "level": 19, "description": "Gain the hero's defiance 10th-rank devotion focus spell to heal 10d4+20 HP right before an attack would drop you to 0 HP." }
+    ],
+    "feats": [
+      { "id": "agile-shield-grip", "name": "Agile Shield Grip", "level": 1, "actionCost": "1", "traits": ["Knight"], "prerequisites": "Wielding a shield with shield spikes or shield boss in one hand", "description": "Reduce shield boss/spikes damage die to 1d4 to gain the agile trait (switch back with another 1-action use)." },
+      { "id": "defensive-advance", "name": "Defensive Advance", "level": 1, "actionCost": "2", "traits": ["Flourish", "Knight"], "prerequisites": "", "description": "Raise your Shield and Stride; if you end within melee reach of an enemy, make a melee Strike against it." },
+      { "id": "demon-wall-stance", "name": "Demon Wall Stance", "level": 1, "actionCost": "1", "traits": ["Knight", "Stance"], "prerequisites": "Wielding a shield", "description": "Wield your shield with both hands, stepping up shield boss/spikes die by one step and increasing shield Hardness by 2 when using Shield Block." },
+      { "id": "domain-initiate", "name": "Domain Initiate", "level": 1, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "Sworn to a deity or cause granting domains", "description": "Gain the initial domain spell from one of your deity's or cause's domains as a devotion spell." },
+      { "id": "reactive-shield", "name": "Reactive Shield", "level": 1, "actionCost": "reaction", "traits": ["Fighter", "Knight"], "prerequisites": "Oath of Fealty or Umbral Oath", "trigger": "An enemy hits you with a melee Strike while you are wielding a shield", "description": "Immediately Raise a Shield, applying its circumstance bonus to AC against the triggering attack." },
+      { "id": "shoulder-check", "name": "Shoulder Check", "level": 1, "actionCost": "1", "traits": ["Knight"], "prerequisites": "", "description": "Make a fist or gauntlet Strike (even without a free hand); on a hit, the target is off-guard against your next melee attack this turn (until end of next turn on a crit)." },
+      { "id": "well-of-willpower", "name": "Well of Willpower", "level": 1, "actionCost": "free", "traits": ["Knight"], "prerequisites": "", "frequency": "Once per day", "trigger": "You begin your turn with 0 Focus Points", "description": "Instantly recover 1 Focus Point." },
+
+      { "id": "antagonize", "name": "Antagonize", "level": 2, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "", "description": "When you Demoralize a creature, its frightened condition cannot drop below 1 until it takes a hostile action against you or can no longer sense you for 1 round." },
+      { "id": "armor-skin", "name": "Armor Skin", "level": 2, "actionCost": "passive", "traits": ["Knight", "Skill"], "prerequisites": "Trained in Survival", "description": "Rest normally in medium armor (and heavy armor once Master in heavy armor)." },
+      { "id": "covering-stance", "name": "Covering Stance", "level": 2, "actionCost": "1", "traits": ["Knight", "Stance"], "prerequisites": "", "description": "At the end of your turn, grant an adjacent ally lesser cover until your next turn; if you Cover them, they may Step as a free action." },
+      { "id": "dawntrails-oath", "name": "Dawntrail's Oath", "level": 2, "actionCost": "passive", "traits": ["Knight", "Oath"], "prerequisites": "Squire's Oath", "description": "Gain resistance equal to 2 + your level against attacks from your Taunted enemy." },
+      { "id": "endwalkers-oath", "name": "Endwalker's Oath", "level": 2, "actionCost": "passive", "traits": ["Knight", "Oath"], "prerequisites": "Judge's Oath", "description": "When an enemy refuses repentance on Yellow Card, gain a status bonus to damage against them equal to half your level until they spend an action to shake off their guilt." },
+      { "id": "heavenswards-oath", "name": "Heavensward's Oath", "level": 2, "actionCost": "3", "traits": ["Knight", "Oath"], "prerequisites": "Paladin's Oath", "description": "Spend a Focus Point to Strike an enemy with the shadow trait, dealing bonus holy damage equal to your clemency healing on a hit." },
+      { "id": "raise-haft", "name": "Raise Haft", "level": 2, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "", "description": "Two-handed weapons you wield gain the parry trait (or increase existing parry circumstance bonus to +2)." },
+      { "id": "reliable-squire", "name": "Reliable Squire", "level": 2, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "", "description": "Gain a +2 circumstance bonus to Aid checks, and upgrade critical failures on Aid to failures." },
+      { "id": "resilient-mind", "name": "Resilient Mind", "level": 2, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "", "description": "+1 circumstance bonus to saves against mental effects (+2 against undead)." },
+      { "id": "saving-grace", "name": "Saving Grace", "level": 2, "actionCost": "reaction", "traits": ["Knight"], "prerequisites": "", "trigger": "You attempt to save against a spell, before rolling", "description": "Gain a +2 circumstance bonus to the saving throw." },
+      { "id": "shadowbringers-oath", "name": "Shadowbringer's Oath", "level": 2, "actionCost": "passive", "traits": ["Knight", "Oath"], "prerequisites": "Dark Knight's Oath", "description": "When you use Cover to protect an ally from an enemy with the holy trait, gain resistance equal to 2 + your level against the attack." },
+      { "id": "stormbloods-oath", "name": "Stormblood's Oath", "level": 2, "actionCost": "passive", "traits": ["Knight", "Oath"], "prerequisites": "Crystalsworn Oath", "description": "While under semi-prime, enemies within reach that damage you take consecrated elemental damage equal to semi-prime's spell rank." },
+
+      { "id": "aura-of-courage", "name": "Aura of Courage", "level": 4, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "", "description": "Reduce frightened conditions you gain by 1, and reduce frightened by 1 for allies within 15 ft at the end of your turn." },
+      { "id": "demon-wall-strike", "name": "Demon Wall Strike", "level": 4, "actionCost": "1", "traits": ["Knight", "Press"], "prerequisites": "Demon Wall Stance", "description": "Strike with your two-handed shield; if you hit and deal damage, you also Raise your Shield." },
+      { "id": "elemental-cover", "name": "Elemental Cover", "level": 4, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "", "description": "Use Cover when an ally would take elemental, holy, or shadow damage (gaining resistance equal to level + 2 if consecrated to an element)." },
+      { "id": "knock-sense", "name": "Knock Sense", "level": 4, "actionCost": "1", "traits": ["Knight"], "prerequisites": "", "description": "Make a nonlethal Strike without penalty against a confused ally; on a hit dealing damage, they automatically pass the flat check to remove confused." },
+      { "id": "oath-of-bahamut", "name": "Oath of Bahamut", "level": 4, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "Paladin's Oath or Dark Knight's Oath", "description": "Gain Conjurer Dedication + Basic Conjurer Spellcasting (Paladin) or Thaumaturge Dedication + Basic Thaumaturge Spellcasting (Dark Knight) as bonus feats." },
+      { "id": "ongoing-investigation", "name": "Ongoing Investigation", "level": 4, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "Judge's Oath", "description": "Move at full Speed while Investigating, and use another exploration activity simultaneously." },
+      { "id": "mercy", "name": "Mercy", "level": 4, "actionCost": "1", "traits": ["Concentrate", "Knight", "Spellshape"], "prerequisites": "Clemency", "description": "When casting clemency next, attempt to counteract a fear or paralyzed effect on the target." },
+      { "id": "rage-of-halone", "name": "Rage of Halone", "level": 4, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "", "description": "Gain the rage of halone Focus 2 devotion spell (60-ft ray dealing 1d6 ice damage + bonus opposing elemental damage)." },
+
+      { "id": "interrogate", "name": "Interrogate", "level": 6, "actionCost": "2", "traits": ["Auditory", "Concentrate", "Knight", "Linguistic", "Mental"], "prerequisites": "Judge's Oath", "description": "Roll Intimidation vs. Will DC to compel a direct answer and gain a +2 (+4 on crit) circumstance bonus to Perception DC against Lies." },
+      { "id": "judges-plate", "name": "Judge's Plate", "level": 6, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "Judge's Oath", "description": "Gain a +1 item bonus to Intimidate checks and increase your armor specialization bonus by 1 while wearing your armor." },
+      { "id": "reactive-strike-kng", "name": "Reactive Strike", "level": 6, "actionCost": "reaction", "traits": ["Berserker", "Knight", "Red Mage", "Unchained"], "prerequisites": "", "description": "Make an Unchained melee Strike against a creature within reach that uses a manipulate/move action, makes a ranged attack, or leaves a square." },
+      { "id": "reflexive-shield", "name": "Reflexive Shield", "level": 6, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "", "description": "Add your raised shield's circumstance bonus to Reflex saves and use Shield Block against Reflex save damage." },
+      { "id": "rend-helm", "name": "Rend Helm", "level": 6, "actionCost": "1", "traits": ["Flourish", "Incapacitation", "Knight"], "prerequisites": "Squire's Oath", "description": "Strike your taunted enemy with fist or gauntlet; on a hit dealing damage, target makes a Fortitude save or becomes stunned 1–3." },
+      { "id": "shield-warden", "name": "Shield Warden", "level": 6, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "", "description": "Use Shield Block to protect an adjacent ally when your shield is raised." },
+      { "id": "smite-holy", "name": "Smite Holy", "level": 6, "actionCost": "1", "traits": ["Knight"], "prerequisites": "Dark Knight's Oath", "description": "Select a visible enemy with the holy trait to deal +4 (+6 if Master) shadow damage on Strikes, extending each turn they attack you." },
+      { "id": "smite-shadows", "name": "Smite Shadows", "level": 6, "actionCost": "1", "traits": ["Knight"], "prerequisites": "Paladin's Oath", "description": "Select an enemy with the shadow trait to deal +4 (+6 if Master) holy damage on Strikes, extending each turn they attack your allies." },
+
+      { "id": "armored-rebuff", "name": "Armored Rebuff", "level": 8, "actionCost": "reaction", "traits": ["Knight"], "prerequisites": "Oath of Fealty", "trigger": "Adjacent foe critically fails a melee Strike against you while you wear medium/heavy armor", "description": "Attempt an Athletics check to Shove the triggering foe without needing a free hand." },
+      { "id": "domain-devotion", "name": "Domain Devotion", "level": 8, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "Domain Initiate", "description": "Gain the advanced domain spell from your Domain Initiate domain." },
+      { "id": "flood-of-shadow", "name": "Flood of Shadow", "level": 8, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "Dark Knight's Oath", "description": "Learn the flood of shadow Focus 4 devotion spell (40-ft cone dealing 6d8 shadow damage, optionally sacrificing level HP for +level damage)." },
+      { "id": "greater-mercy", "name": "Greater Mercy", "level": 8, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "Umbral Oath, Mercy", "description": "Mercy can also counteract blinded, deafened, sickened, or slowed." },
+      { "id": "impassible-wall-stance", "name": "Impassible Wall Stance", "level": 8, "actionCost": "1", "traits": ["Knight", "Stance"], "prerequisites": "Reactive Strike", "description": "Critically hitting with a Reactive Strike triggered by a move action disrupts that move action." },
+      { "id": "knightly-education", "name": "Knightly Education", "level": 8, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "", "description": "Become trained in two skills, expert in one trained skill, learn one common language, and gain any 1 general feat you qualify for (repeatable once)." },
+      { "id": "quick-shield-block", "name": "Quick Shield Block", "level": 8, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "Shield Block, Reactive Shield", "description": "Gain an additional reaction each turn usable only to Shield Block." },
+      { "id": "repositioning-block", "name": "Repositioning Block", "level": 8, "actionCost": "free", "traits": ["Knight"], "prerequisites": "Shield Block", "trigger": "You Shield Block an adjacent enemy's attack", "description": "Attempt to Reposition the attacker without needing a free hand (+1/+2/+3 item bonus by shield level)." },
+      { "id": "second-favored-element", "name": "Second Favored Element", "level": 8, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "Crystalsworn Oath", "description": "Choose a second favored element and select which one to consecrate each morning." },
+      { "id": "shield-wallop", "name": "Shield Wallop", "level": 8, "actionCost": "1", "traits": ["Flourish", "Knight"], "prerequisites": "Wearing a shield", "description": "Strike with your shield; on a hit dealing damage, target is stupefied 1 (stupefied 2 on crit or with tower/fortress shield)." },
+      { "id": "ultimatum", "name": "Ultimatum", "level": 8, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "Squire's Oath", "description": "Target up to three enemies with Throw Stone and maintain up to three active Taunts simultaneously." },
+
+      { "id": "avert-your-eyes", "name": "Avert Your Eyes!", "level": 10, "actionCost": "2", "traits": ["Concentrate", "Conjury", "Knight", "White"], "prerequisites": "Umbral Oath", "description": "Create a 30-ft radius, 100-ft high beacon of bright light that forces Disfavored Element creatures to make a Will save or become dazzled." },
+      { "id": "come-to-me-ifrit", "name": "Come To Me, Ifrit!", "level": 10, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "Squire's Oath", "description": "Gain an Esper Archetype dedication and one archetype feat from it, and freely retrain Knight class feats into that Esper archetype." },
+      { "id": "darkness-unto-me", "name": "Darkness, Unto Me!", "level": 10, "actionCost": "2", "traits": ["Concentrate", "Black", "Knight", "Thaumaturgy"], "prerequisites": "Astral Oath", "description": "Unleash a 30-ft radius, 100-ft high burst of darkness forcing Disfavored Element creatures to make a Will save or become blinded for 1 round." },
+      { "id": "devoted-focus", "name": "Devoted Focus", "level": 10, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "Devotion spells", "description": "Refocusing restores all of your Focus Points." },
+      { "id": "mirror-shield", "name": "Mirror Shield", "level": 10, "actionCost": "reaction", "traits": ["Knight"], "prerequisites": "", "trigger": "An opponent critically fails a spell attack against your AC while your shield is raised", "description": "Reflect the spell back at the caster using your highest ranged weapon or spell attack roll." },
+      { "id": "render-judgment", "name": "Render Judgment", "level": 10, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "Judge's Oath", "description": "Learn the render judgment Focus 5 devotion spell (target gains weakness 5/10/15 to your Strikes and damaging spells)." },
+      { "id": "shield-salvation", "name": "Shield Salvation", "level": 10, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "", "description": "Once per shield per day, prevent your shield from being destroyed during Shield Block, leaving it at 1 HP." },
+
+      { "id": "amplifying-touch", "name": "Amplifying Touch", "level": 12, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "Clemency", "description": "Allies healed by your clemency gain +1 status bonus to attack rolls and +1 holy damage on Strikes until the end of their next turn." },
+      { "id": "aura-of-despair", "name": "Aura of Despair", "level": 12, "actionCost": "passive", "traits": ["Aura", "Conjury", "Knight", "Necromancy", "Shadow"], "prerequisites": "Dark Knight's Oath", "description": "Your Strikes and the first Strike each round by allies within 15 ft deal +1 shadow damage against creatures with the holy trait." },
+      { "id": "aura-of-resolve", "name": "Aura of Resolve", "level": 12, "actionCost": "passive", "traits": ["Aura", "Conjury", "Holy", "Knight", "White"], "prerequisites": "Paladin's Oath", "description": "Your Strikes and the first Strike each round by allies within 15 ft deal +1 holy damage against creatures with the shadow trait." },
+      { "id": "bulwark-kng", "name": "Bulwark", "level": 12, "actionCost": "1", "traits": ["Knight", "Stance"], "prerequisites": "Wearing a shield", "description": "While in this stance, you constantly have your shield raised without spending an action." },
+      { "id": "carve-and-spit", "name": "Carve and Spit", "level": 12, "actionCost": "1", "traits": ["Knight"], "prerequisites": "Dark Knight's Oath; hit with Scarlet Delirium last turn", "description": "Strike the triggering target for double bonus damage and force a Fortitude save vs. drained 1." },
+      { "id": "devastating-shield-wallop", "name": "Devastating Shield Wallop", "level": 12, "actionCost": "passive", "traits": ["Flourish", "Knight"], "prerequisites": "Shield Wallop", "description": "Targets hit by Shield Wallop must pass a Fortitude save (-2 with tower/fortress shield) or be knocked prone (and stunned 1 on crit fail)." },
+      { "id": "knights-sacrifice", "name": "Knight's Sacrifice", "level": 12, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "", "description": "Gain the knight's sacrifice Focus 6 devotion spell (+1 Focus Point) to absorb all effects of a hit or failed save for an ally within 30 ft." },
+      { "id": "rend-weapon", "name": "Rend Weapon", "level": 12, "actionCost": "2", "traits": ["Knight"], "prerequisites": "Squire's Oath", "description": "Strike a Taunted enemy twice; if one hits, target is enfeebled 1 (enfeebled 3 if both hit)." },
+      { "id": "smiting-blade", "name": "Smiting Blade", "level": 12, "actionCost": "2", "traits": ["Knight"], "prerequisites": "", "description": "Strike a foe that harmed an ally or innocent for +2 weapon dice against Disfavored Elements and optionally convert all damage to your consecrated element." },
+
+      { "id": "aura-of-light", "name": "Aura of Light", "level": 14, "actionCost": "passive", "traits": ["Aura", "Conjury", "Holy", "Knight", "White"], "prerequisites": "Paladin's Oath", "description": "You and allies within 15 feet gain shadow resistance 5." },
+      { "id": "aura-of-shadow", "name": "Aura of Shadow", "level": 14, "actionCost": "passive", "traits": ["Aura", "Conjury", "Knight", "Necromancy", "Shadow"], "prerequisites": "Dark Knight's Oath", "description": "You and allies within 15 feet gain holy resistance 5." },
+      { "id": "bloody-denial", "name": "Bloody Denial", "level": 14, "actionCost": "1", "traits": ["Flourish", "Knight"], "prerequisites": "", "description": "Make a Strike; on a hit, target makes a Fortitude save (worse by 1 step on crit) or loses reactions (plus stunned 1 on crit fail)." },
+      { "id": "determination", "name": "Determination", "level": 14, "actionCost": "1", "traits": ["Concentrate", "Fighter", "Knight"], "prerequisites": "", "frequency": "Once per day", "description": "End one nonpermanent condition affecting you or attempt to counteract a spell affecting you using a Will save." },
+      { "id": "passage-of-arms", "name": "Passage of Arms", "level": 14, "actionCost": "2", "traits": ["Flourish", "Knight"], "prerequisites": "", "description": "Raise a Shield; allies ending their turn adjacent to you gain your raised shield's AC bonus, can Take Cover behind tower/fortress shields, and can receive your Shield Block." },
+      { "id": "total-eclipse", "name": "Total Eclipse", "level": 14, "actionCost": "3", "traits": ["Chained", "Berserker", "Fighter", "Flourish", "Knight"], "prerequisites": "", "description": "Make a melee Strike against each enemy within your melee reach." },
+
+      { "id": "clang", "name": "Clang!", "level": 16, "actionCost": "reaction", "traits": ["Knight"], "prerequisites": "", "trigger": "An enemy critically misses a Strike or spell attack against your AC", "description": "Strike the triggering foe or Stride up to your Speed toward them (making them off-guard if you end adjacent)." },
+      { "id": "expand-aura", "name": "Expand Aura", "level": 16, "actionCost": "1", "traits": ["Concentrate", "Knight"], "prerequisites": "At least one aura from a Knight feat or feature", "description": "Double the radius of one of your Knight auras until the start of your next turn." },
+      { "id": "red-card", "name": "Red Card", "level": 16, "actionCost": "2", "traits": ["Knight"], "prerequisites": "Judge's Oath", "frequency": "Once per day", "description": "Cast x-zone using your Knight class DC to eject a guilty combatant into a hidden gaol." },
+      { "id": "shield-of-grace", "name": "Shield of Grace", "level": 16, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "Shield Warden", "description": "When using Shield Block to protect an ally, evenly split any remaining damage between you and the ally." },
+      { "id": "third-favored-element", "name": "Third Favored Element", "level": 16, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "Second Favored Element", "description": "Choose a third favored element and pick which of the three to consecrate during daily preparations." },
+
+      { "id": "awareness", "name": "Awareness", "level": 18, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "", "description": "When critically hit in medium or heavy armor, attempt a DC 14 flat check (12 with fortification, 10 with greater fortification) to turn it into a normal hit." },
+      { "id": "hallowed-ground", "name": "Hallowed Ground", "level": 18, "actionCost": "reaction", "traits": ["Knight"], "prerequisites": "Oath of Fealty", "frequency": "Once per day", "trigger": "A Strike or spell would reduce you to 0 HP without killing you directly", "description": "Negate the damage, gain resistance to all damage equal to twice your level until your next turn, and increase wounded by 1." },
+      { "id": "rend-armor", "name": "Rend Armor", "level": 18, "actionCost": "2", "traits": ["Knight"], "prerequisites": "Squire's Oath", "description": "Make a melee Strike (+1 weapon die, or +2 vs. Taunted enemy; counts as 2 attacks for MAP) forcing a Fortitude save vs. off-guard or clumsy 2–3." },
+      { "id": "ultimate-mercy", "name": "Ultimate Mercy", "level": 18, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "Mercy", "description": "When using Mercy, cast clemency on a creature that died since your last turn (not from death/disintegrate) to restore it to life at 1 HP (wounded 1)." },
+      { "id": "void-form", "name": "Void Form", "level": 18, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "Astral Oath, Code of Valor", "description": "Gain a fly Speed equal to your Speed, darkvision, and the fiend and voidsent traits." },
+
+      { "id": "boundless-reprisals", "name": "Boundless Reprisals", "level": 20, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "", "description": "At the start of each enemy's turn, gain an extra reaction usable during that turn for any Knight class feat or feature reaction." },
+      { "id": "expiation", "name": "Expiation", "level": 20, "actionCost": "reaction", "traits": ["Knight"], "prerequisites": "", "trigger": "A creature within 20 ft is targeted by a ranged attack or moves within 20 ft", "description": "Squares within your 20-ft protective aura count as triple distance for that movement or ranged attack." },
+      { "id": "great-shield-mastery", "name": "Great Shield Mastery", "level": 20, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "", "description": "Continuously gain the benefits of Take Cover whenever you have a tower/fortress shield raised." },
+      { "id": "legendary-defender", "name": "Legendary Defender", "level": 20, "actionCost": "passive", "traits": ["Knight"], "prerequisites": "", "description": "Gain resistance 10 to physical damage from Disfavored Element creatures, and natural 20s against you don't upgrade degree of success." }
+    ]
+  },
+  {
+    "id": "arcanist",
+    "code": "ACN",
+    "name": "Arcanist",
+    "source": "FF2E",
+    "rarity": "Common",
+    "keyAttributeOptions": ["INT", "WIS", "CHA"],
+    "hpPerLevel": 6,
+    "initialProficiencies": {
+      "perception": "T",
+      "fortitude": "T",
+      "reflex": "T",
+      "will": "E",
+      "trainedSkills": ["Occultism"],
+      "bonusTrainedSkillsFormula": "3 + INT",
+      "attacks": {
+        "simple": "T",
+        "power": "T",
+        "unarmed": "T"
+      },
+      "defenses": {
+        "unarmored": "T"
+      },
+      "spellAttack": "T",
+      "spellDC": "T",
+      "classDC": "T"
+    },
+    "spellcasting": {
+      "traditions": ["Arcanima"],
+      "castingType": "prepared-spellbook",
+      "slotsByLevel": {
+        "1": { "cantrips": 5, "1": 2 },
+        "2": { "cantrips": 5, "1": 3 },
+        "3": { "cantrips": 5, "1": 3, "2": 2 },
+        "4": { "cantrips": 5, "1": 3, "2": 3 },
+        "5": { "cantrips": 5, "1": 3, "2": 3, "3": 2 },
+        "6": { "cantrips": 5, "1": 3, "2": 3, "3": 3 },
+        "7": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 2 },
+        "8": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3 },
+        "9": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 2 },
+        "10": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 3 },
+        "11": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 2 },
+        "12": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 3 },
+        "13": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 3, "7": 2 },
+        "14": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 3, "7": 3 },
+        "15": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 3, "7": 3, "8": 2 },
+        "16": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 3, "7": 3, "8": 3 },
+        "17": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 3, "7": 3, "8": 3, "9": 2 },
+        "18": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 3, "7": 3, "8": 3, "9": 3 },
+        "19": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 3, "7": 3, "8": 3, "9": 3, "10": 1 },
+        "20": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 3, "7": 3, "8": 3, "9": 3, "10": 1 }
+      }
+    },
+    "usesLimitBreaks": true,
+    "limitStylesAvailable": [
+      "Commando",
+      "Medic",
+      "Ravager",
+      "Saboteur",
+      "Sentinel",
+      "Synergist"
+    ],
+    "subclassLabel": "Arcane Thesis",
+    "subclasses": [
+      {
+        "id": "academician-thesis",
+        "name": "Academician Thesis",
+        "keyAttribute": "INT",
+        "grantedClassFeat": "Carbuncle Geometry",
+        "description": "Formalized study of arcane geometries granting Intelligence as your key attribute and the Carbuncle Geometry feat."
+      },
+      {
+        "id": "nymian-scholar-thesis",
+        "name": "Nymian Scholar Thesis",
+        "keyAttribute": "WIS",
+        "grantedClassFeat": "Faerie Geometry",
+        "description": "Tactical logistics and healing study granting Wisdom as your key attribute and the Faerie Geometry feat for a faerie familiar."
+      },
+      {
+        "id": "summoner-thesis",
+        "name": "Summoner Thesis",
+        "keyAttribute": "CHA",
+        "grantedClassFeat": "Egi Geometry",
+        "description": "Inherent command of elemental aether granting Charisma as your key attribute and the Egi Geometry feat to evoke Astral companions."
+      },
+      {
+        "id": "librarian-thesis",
+        "name": "Librarian Thesis",
+        "keyAttribute": "INT",
+        "grantedClassFeat": "Focused Spellbook",
+        "description": "Mastery of written grimoires granting Intelligence as your key attribute and the Focused Spellbook feat (Drain Tome)."
+      }
+    ],
+    "arcanimaBreakthroughs": [
+      { "id": "advanced-commands", "name": "Advanced Commands", "prerequisites": "Carbuncle or Egi companion", "description": "Gain the Sic and Heel stances so your companion gets an extra Step/Stride/Strike or Support action on turns you don't Command it." },
+      { "id": "faeries-embrace", "name": "Faerie's Embrace", "prerequisites": "Eos or Selene specific familiar", "description": "Your familiar gains 1 reaction per turn for Embrace: heal an ally within 30 ft for the triggering arcanima spell's rank (double rank if non-cantrip)." },
+      { "id": "personal-library", "name": "Personal Library", "prerequisites": "Librarian Thesis", "description": "Begin with a Librarian's Tome acting as a custom staff with 1 cantrip and 1 1st-rank spell, scaling to 2 expended spells at 8th and 3 at 16th." },
+      { "id": "arcanima-summoning", "name": "Arcanima Summoning", "prerequisites": "Librarian Thesis", "description": "Gain 4 extra daily spell slots at your highest arcanima spell rank usable exclusively for summon spells." },
+      { "id": "peep", "name": "Peep", "prerequisites": "", "description": "Gain a 1-point Focus Pool and the peep Focus 1 spell to treat Recall Knowledge DCs as specific Lore DCs (ignoring rarity DC penalties at 5th)." }
+    ],
+    "classFeatures": [
+      { "name": "Limit Level & Limit Style", "level": 1, "description": "Gain the Limit Break action, Limit Level 1 (increasing at 5, 10, 15, 20), and choose a Limit Style (a second at 10th level)." },
+      { "name": "Arcane Thesis & Arcanima Breakthrough", "level": 1, "description": "Select your Arcane Thesis (Academician, Nymian Scholar, Summoner, or Librarian) and an Arcanima Breakthrough." },
+      { "name": "Arcanima Spellcasting & Spellbook", "level": 1, "description": "Cast Arcanima spells from your spellbook (starting with 5 cantrips and two 1st-rank slots)." },
+      { "name": "Attention to Detail, Fortitude Expertise & Signature Spells", "level": 3, "description": "Perception and Fortitude increase to Expert; designate one signature spell per spell rank to heighten freely." },
+      { "name": "Reflex Expertise", "level": 5, "description": "Reflex saves increase to Expert." },
+      { "name": "Expert Spellcaster", "level": 7, "description": "Arcanima spell attack rolls, spell DCs, and Arcanist class DC increase to Expert." },
+      { "name": "Arcanist Weapon Expertise & Resolve", "level": 11, "description": "Simple weapons, power weapons, and unarmed attacks become Expert; Will becomes Master (successes become critical successes)." },
+      { "name": "Arcane Redoubt & Weapon Specialization", "level": 13, "description": "Unarmored defense becomes Expert; deal +2 additional damage with Expert weapons (+3 Master, +4 Legendary)." },
+      { "name": "Master Spellcaster", "level": 15, "description": "Arcanima spell attack rolls and spell DCs increase to Master." },
+      { "name": "Arcane Masterstroke & Legendary Arcanist", "level": 19, "description": "Gain a 10th-rank spell slot; Arcanima spell attack rolls and spell DCs increase to Legendary." }
+    ],
+    "feats": [
+      { "id": "carbuncle-geometry", "name": "Carbuncle Geometry", "level": 1, "actionCost": "passive", "traits": ["Arcanist"], "prerequisites": "Academician thesis", "description": "Summon a Carbuncle companion that travels with you and obeys your commands." },
+      { "id": "counterspell-acn", "name": "Counterspell", "level": 1, "actionCost": "reaction", "traits": ["Arcane", "Arcanist", "Sage", "Thaumaturge"], "prerequisites": "", "trigger": "A creature casts a spell in your spellbook while you have a matching slot", "description": "Expend a spell slot of the triggering spell to attempt to counteract it." },
+      { "id": "egi-geometry", "name": "Egi Geometry", "level": 1, "actionCost": "passive", "traits": ["Arcanist"], "prerequisites": "Summoner Thesis", "description": "Evoke an elemental Astral Egi companion that travels with you and obeys your commands." },
+      { "id": "faerie-geometry", "name": "Faerie Geometry", "level": 1, "actionCost": "passive", "traits": ["Arcanist"], "prerequisites": "Nymian Scholar thesis", "description": "Gain a fey faerie familiar, counting as having 2 extra familiar abilities for qualifying for Eos, Selene, or Mogling." },
+      { "id": "focused-spellbook", "name": "Focused Spellbook", "level": 1, "actionCost": "passive", "traits": ["Arcanist"], "prerequisites": "Librarian Thesis", "description": "Gain the Drain Tome free action (once per day, cast a spell you already cast today without spending a spell slot)." },
+      { "id": "reach-spell-acn", "name": "Reach Spell", "level": 1, "actionCost": "1", "traits": ["Arcanist", "Concentrate", "Conjurer", "Sage", "Spellshape", "Thaumaturge"], "prerequisites": "", "description": "Increase the range of your next spell by 30 feet (touch becomes 30 feet)." },
+
+      { "id": "cantrip-expansion-acn", "name": "Cantrip Expansion", "level": 2, "actionCost": "passive", "traits": ["Arcanist", "Conjurer", "Red Mage", "Sage", "Thaumaturge"], "prerequisites": "", "description": "Add two additional cantrips from your spell list to your spells known." },
+      { "id": "conceal-spell", "name": "Conceal Spell", "level": 2, "actionCost": "1", "traits": ["Arcanist", "Concentrate", "Sage", "Spellshape", "Thaumaturge"], "prerequisites": "", "description": "Your next spell gains the subtle trait, hiding its spellcasting manifestations." },
+      { "id": "enhanced-familiar-acn", "name": "Enhanced Familiar", "level": 2, "actionCost": "passive", "traits": ["Arcanist", "Sage"], "prerequisites": "", "description": "Select four familiar or master abilities each day instead of two." },
+      { "id": "fragment-esoterica", "name": "Fragment Esoterica", "level": 2, "actionCost": "passive", "traits": ["Arcanist"], "prerequisites": "", "description": "Create two temporary materia fragments or talismans (up to half your level) each day during daily preparations." },
+      { "id": "nonlethal-spell", "name": "Nonlethal Spell", "level": 2, "actionCost": "1", "traits": ["Arcanist", "Manipulate", "Spellshape"], "prerequisites": "", "description": "Give your next damage-dealing spell (without death or void traits) the nonlethal trait." },
+      { "id": "raise-a-tome", "name": "Raise a Tome", "level": 2, "actionCost": "1", "traits": ["Arcanist", "Beastmaster", "Sage"], "prerequisites": "Holding a book", "description": "Raise your book for +2 circumstance bonus to AC, +1 to related Recall Knowledge checks, and Shield Block capability (Hardness 3, HP 12, BT 6)." },
+
+      { "id": "mature-companion-acn", "name": "Mature Companion", "level": 4, "actionCost": "passive", "traits": ["Arcanist"], "prerequisites": "Carbuncle or Egi companion", "description": "Your companion becomes mature and can Stride or Strike with 1 action even on turns you don't Command it." },
+      { "id": "spellcasting-stratagem", "name": "Spellcasting Stratagem", "level": 4, "actionCost": "1", "traits": ["Arcanist", "Concentrate", "Fortune"], "prerequisites": "", "frequency": "Once per round", "description": "Pre-roll a d20 for a visible enemy; if you Cast a Spell on them this round, use that d20 for your spell attack or their saving throw." },
+      { "id": "unified-theory-of-summoning", "name": "Unified Theory of Summoning", "level": 4, "actionCost": "exploration", "traits": ["Arcanist"], "prerequisites": "", "description": "Spend 10 minutes reworking sigils to swap one spell in your spellbook for a summon spell of equal or lower rank." },
+      { "id": "watch-and-learn", "name": "Watch and Learn", "level": 4, "actionCost": "reaction", "traits": ["Arcanist"], "prerequisites": "", "frequency": "Once every 10 minutes", "trigger": "An ally makes a Strike against a creature", "description": "On a hit, immediately Recall Knowledge about the target (+2 circumstance bonus on a critical hit)." },
+
+      { "id": "aetherpact", "name": "Aetherpact", "level": 6, "actionCost": "passive", "traits": ["Arcanima", "Arcanist", "Detection", "Summoning"], "prerequisites": "", "description": "Designate a willing ally during daily preparations to sense their direction, distance, and conditions, and cast touch spells on them from 30 ft." },
+      { "id": "irresistible-magic", "name": "Irresistible Magic", "level": 6, "actionCost": "passive", "traits": ["Arcanist", "Thaumaturge"], "prerequisites": "", "description": "Creatures with a status bonus to saves against magic reduce that bonus by 1 against your spells." },
+      { "id": "master-summoner", "name": "Master Summoner", "level": 6, "actionCost": "passive", "traits": ["Arcanist"], "prerequisites": "", "description": "Split one spell slot during daily preparations into two summoning/incarnate slots of the same rank." },
+      { "id": "scroll-esoterica", "name": "Scroll Esoterica", "level": 6, "actionCost": "passive", "traits": ["Arcanist", "Sage"], "prerequisites": "", "description": "Create a temporary 1st-rank scroll of any common spell each day (adding a 2nd-rank scroll at 8th level)." },
+      { "id": "surecast-acn", "name": "Surecast", "level": 6, "actionCost": "passive", "traits": ["Arcanist", "Conjurer", "Red Mage", "Sage", "Thaumaturge"], "prerequisites": "", "description": "Attempt a DC 15 flat check to prevent reactions from disrupting your spellcasting." },
+
+      { "id": "elaborate-fragment-esoterica", "name": "Elaborate Fragment Esoterica", "level": 8, "actionCost": "passive", "traits": ["Arcanist"], "prerequisites": "Fragment Esoterica", "description": "Create four temporary materia fragments or talismans each day (six if taken again at 14th level)." },
+      { "id": "incredible-companion-acn", "name": "Incredible Companion", "level": 8, "actionCost": "passive", "traits": ["Arcanist"], "prerequisites": "Mature Companion", "description": "Your companion becomes nimble or savage." },
+      { "id": "incredible-familiar-acn", "name": "Incredible Familiar", "level": 8, "actionCost": "passive", "traits": ["Arcanist", "Sage"], "prerequisites": "Enhanced Familiar", "description": "Select six familiar or master abilities each day." },
+      { "id": "know-it-all", "name": "Know-it-All", "level": 8, "actionCost": "passive", "traits": ["Arcanist", "Red Mage", "Sage"], "prerequisites": "", "description": "Gain extra information on successful and critically successful Knowledge checks." },
+
+      { "id": "aetherweb", "name": "Aetherweb", "level": 10, "actionCost": "passive", "traits": ["Arcanist"], "prerequisites": "Aetherpact", "description": "Designate a number of Aetherpact charges equal to your key attribute modifier." },
+      { "id": "side-by-side", "name": "Side by Side", "level": 10, "actionCost": "passive", "traits": ["Arcanist"], "prerequisites": "Companion", "description": "Whenever you and your companion are adjacent to the same foe, you both flank that foe." },
+      { "id": "swiftcast-acn", "name": "Swiftcast", "level": 10, "actionCost": "1", "traits": ["Arcanist", "Concentrate", "Red Mage", "Spellshape", "Thaumaturge"], "prerequisites": "", "frequency": "Once per day", "description": "Reduce the action cost of your next cantrip or spell (at least 2 ranks below max) by 1 action." },
+
+      { "id": "aether-sight", "name": "Aether Sight", "level": 12, "actionCost": "passive", "traits": ["Arcanist", "Geomancy", "Red Mage", "Sage", "Thaumaturge"], "prerequisites": "", "description": "Constant 1st-rank detect magic vision (3rd-rank when Seeking)." },
+      { "id": "clever-counterspell", "name": "Clever Counterspell", "level": 12, "actionCost": "passive", "traits": ["Arcanist"], "prerequisites": "Counterspell, Quick Recognition", "description": "Counterspell using any prepared spell that shares a trait (or opposes the trait) with the foe's spell." },
+      { "id": "elaborate-scroll-esoterica", "name": "Elaborate Scroll Esoterica", "level": 12, "actionCost": "passive", "traits": ["Arcanist", "Sage"], "prerequisites": "Scroll Esoterica", "description": "Add a temporary 3rd-rank scroll daily (4th-rank at 14th, 5th-rank at 16th)." },
+      { "id": "familiars-eyes", "name": "Familiar's Eyes", "level": 12, "actionCost": "1", "traits": ["Arcanist", "Concentrate", "Summoning"], "prerequisites": "A familiar", "description": "Project your senses into your familiar until Dismissed and converse telepathically." },
+      { "id": "intensify-investiture", "name": "Intensify Investiture", "level": 12, "actionCost": "1", "traits": ["Arcanist"], "prerequisites": "", "frequency": "Once every 10 minutes", "description": "Substitute your spellcasting DC for an invested item's saving throw DC if higher." },
+
+      { "id": "grand-fragment-esoterica", "name": "Grand Fragment Esoterica", "level": 14, "actionCost": "passive", "traits": ["Arcanist"], "prerequisites": "Elaborate Fragment Esoterica", "description": "Specially treat one item so it can hold two active materia fragments or talismans at once." },
+      { "id": "reflect-spell", "name": "Reflect Spell", "level": 14, "actionCost": "passive", "traits": ["Arcanist", "Sage", "Thaumaturge"], "prerequisites": "Counterspell", "description": "When you successfully Counterspell a targeted or area spell, reflect its effects back onto the original caster." },
+      { "id": "specialized-companion-acn", "name": "Specialized Companion", "level": 14, "actionCost": "passive", "traits": ["Arcanist"], "prerequisites": "", "description": "Your companion gains a specialization (repeatable up to three times)." },
+
+      { "id": "dissipation", "name": "Dissipation", "level": 16, "actionCost": "free", "traits": ["Arcanist"], "prerequisites": "A familiar", "frequency": "Once per day", "description": "Cast a spell at least 1 rank below max without spending a slot (or unravel your familiar until next daily preparations to cast at max rank)." },
+      { "id": "effortless-concentration-acn", "name": "Effortless Concentration", "level": 16, "actionCost": "free", "traits": ["Arcanist", "Conjurer", "Red Mage", "Sage", "Thaumaturge"], "prerequisites": "", "trigger": "Your turn begins", "description": "Immediately gain the effects of Sustain on one active class spell." },
+      { "id": "float-acn", "name": "Float", "level": 16, "actionCost": "passive", "traits": ["Arcanist", "Conjurer", "Thaumaturge"], "prerequisites": "", "description": "You are affected by a constant fly spell." },
+      { "id": "spell-tinker", "name": "Spell Tinker", "level": 16, "actionCost": "1", "traits": ["Arcanist", "Concentrate", "Thaumaturge"], "prerequisites": "", "description": "Alter a choice made when casting a self-only spell (such as resist energy or summon form), halving its remaining duration." },
+
+      { "id": "grand-scroll-esoterica", "name": "Grand Scroll Esoterica", "level": 18, "actionCost": "passive", "traits": ["Arcanist", "Sage"], "prerequisites": "Elaborate Scroll Esoterica", "description": "Add a temporary 6th-rank scroll daily (plus a 7th-rank scroll at 20th level)." },
+      { "id": "prepared-spell", "name": "Prepared Spell", "level": 18, "actionCost": "exploration", "traits": ["Arcanist"], "prerequisites": "", "description": "Spend 10 minutes with your spellbook to restore an expended spell slot of 4th rank or lower with a durationless spell you already cast today." },
+
+      { "id": "arcane-efficiency", "name": "Arcane Efficiency", "level": 20, "actionCost": "passive", "traits": ["Arcanist"], "prerequisites": "Arcane Masterstroke", "description": "Gain an additional 10th-rank spell slot." },
+      { "id": "legendary-summoner", "name": "Legendary Summoner", "level": 20, "actionCost": "passive", "traits": ["Arcanist"], "prerequisites": "", "description": "When sacrificing a 9th-rank slot with Master Summoner, cast those two summoning spells heightened to 10th rank." },
+      { "id": "spellshape-mastery", "name": "Spellshape Mastery", "level": 20, "actionCost": "passive", "traits": ["Arcanist"], "prerequisites": "", "description": "Use 1-action spellshape abilities as free actions." }
+    ]
+  },
+  {
+    "id": "conjurer",
+    "code": "CNJ",
+    "name": "Conjurer",
+    "source": "FF2E",
+    "rarity": "Common",
+    "keyAttributeOptions": ["WIS"],
+    "hpPerLevel": 8,
+    "initialProficiencies": {
+      "perception": "T",
+      "fortitude": "T",
+      "reflex": "T",
+      "will": "E",
+      "trainedSkills": ["Religion"],
+      "bonusTrainedSkillsFormula": "2 + INT",
+      "attacks": {
+        "simple": "T",
+        "power": "T",
+        "unarmed": "T"
+      },
+      "defenses": {
+        "unarmored": "T"
+      },
+      "spellAttack": "T",
+      "spellDC": "T",
+      "classDC": "T"
+    },
+    "spellcasting": {
+      "traditions": ["Conjury"],
+      "castingType": "prepared-teachings",
+      "healingFontSlots": { "1": 4, "5": 5, "15": 6 },
+      "slotsByLevel": {
+        "1": { "cantrips": 5, "1": 2 },
+        "2": { "cantrips": 5, "1": 3 },
+        "3": { "cantrips": 5, "1": 3, "2": 2 },
+        "4": { "cantrips": 5, "1": 3, "2": 3 },
+        "5": { "cantrips": 5, "1": 3, "2": 3, "3": 2 },
+        "6": { "cantrips": 5, "1": 3, "2": 3, "3": 3 },
+        "7": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 2 },
+        "8": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3 },
+        "9": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 2 },
+        "10": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 3 },
+        "11": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 2 },
+        "12": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 3 },
+        "13": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 3, "7": 2 },
+        "14": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 3, "7": 3 },
+        "15": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 3, "7": 3, "8": 2 },
+        "16": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 3, "7": 3, "8": 3 },
+        "17": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 3, "7": 3, "8": 3, "9": 2 },
+        "18": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 3, "7": 3, "8": 3, "9": 3 },
+        "19": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 3, "7": 3, "8": 3, "9": 3, "10": 1 },
+        "20": { "cantrips": 5, "1": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 3, "7": 3, "8": 3, "9": 3, "10": 1 }
+      }
+    },
+    "usesLimitBreaks": true,
+    "limitStylesAvailable": [
+      "Commando",
+      "Medic",
+      "Ravager",
+      "Saboteur",
+      "Sentinel",
+      "Synergist"
+    ],
+    "subclassLabel": "Conjurer's Order",
+    "subclasses": [
+      {
+        "id": "baronian-order",
+        "name": "Baronian Order",
+        "trainedSkill": "Society",
+        "grantedClassFeat": "Archer of Baron",
+        "orderSpell": "shooting star (Focus 1)",
+        "description": "Blends ranged bow prowess with supportive conjury. Grants training in Society, the Archer of Baron feat, and the shooting star order spell."
+      },
+      {
+        "id": "geomancer-order",
+        "name": "Geomancer Order",
+        "trainedSkill": "Nature",
+        "grantedClassFeat": "Steadying Stone",
+        "orderSpell": "elemental wrath (Focus 1)",
+        "description": "Attuned to the terrain and elemental spirits of the planet. Grants training in Nature, the Steadying Stone feat, and the elemental wrath order spell."
+      },
+      {
+        "id": "white-mage-order",
+        "name": "White Mage Order",
+        "trainedSkill": "Medicine",
+        "grantedClassFeat": "Holy Castigation",
+        "orderSpell": "glare (Focus 1)",
+        "description": "Channels life, light, and restoration to push back darkness. Grants training in Medicine, the Holy Castigation feat, and the glare order spell."
+      }
+    ],
+    "classFeatures": [
+      { "name": "Limit Level & Limit Style", "level": 1, "description": "Gain the Limit Break action, Limit Level 1 (increasing at 5, 10, 15, 20), and choose a Limit Style (a second at 10th level)." },
+      { "name": "Conjurer's Order", "level": 1, "description": "Align with Baronian, Geomancer, or White Mage order, gaining an order skill, bonus feat, 1 Focus Point, and order focus spell." },
+      { "name": "Conjury Spellcasting & Elemental Teachings", "level": 1, "description": "Cast Conjury spells from your Elemental Teachings (starting with 5 cantrips and two 1st-rank spell slots)." },
+      { "name": "Healing Font", "level": 1, "description": "Gain 4 extra daily spell slots at your highest Conjurer rank usable exclusively for cure spells (5 slots at 5th level, 6 slots at 15th level)." },
+      { "name": "Fortitude Expertise, Perception Expertise & Signature Spells", "level": 3, "description": "Fortitude and Perception increase to Expert; designate one signature spell per spell rank to heighten freely." },
+      { "name": "Reflex Expertise", "level": 5, "description": "Reflex saves increase to Expert." },
+      { "name": "Expert Spellcaster", "level": 7, "description": "Conjury spell attack rolls, spell DCs, and Conjurer class DC increase to Expert." },
+      { "name": "Conjurer Weapon Expertise & Resolve", "level": 11, "description": "Simple weapons, power weapons, and unarmed attacks become Expert; Will becomes Master (successes become critical successes)." },
+      { "name": "Weapon Specialization & Whirling Robes", "level": 13, "description": "Deal +2 additional damage with Expert weapons (+3 Master, +4 Legendary); unarmored defense becomes Expert." },
+      { "name": "Master Spellcaster", "level": 15, "description": "Conjury spell attack rolls and spell DCs increase to Master." },
+      { "name": "Legendary Conjurer & Will of the Elementals", "level": 19, "description": "Conjury spell attack rolls and spell DCs increase to Legendary; gain a 10th-rank spell slot." }
+    ],
+    "feats": [
+      { "id": "archer-of-baron", "name": "Archer of Baron", "level": 1, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "Baronian order", "description": "Become trained in simple and martial bows, scaling with your Conjurer weapon proficiencies and granting critical specialization at Expert." },
+      { "id": "healing-hands", "name": "Healing Hands", "level": 1, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "Healing Font", "description": "Roll d10s instead of d8s when casting cure." },
+      { "id": "holy-castigation", "name": "Holy Castigation", "level": 1, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "White Mage order", "description": "Your cure spells damage fiends as though they were undead." },
+      { "id": "reach-spell-cnj", "name": "Reach Spell", "level": 1, "actionCost": "1", "traits": ["Arcanist", "Concentrate", "Conjurer", "Sage", "Spellshape", "Thaumaturge"], "prerequisites": "", "description": "Increase the range of your next spell by 30 feet (touch becomes 30 feet)." },
+      { "id": "steadying-stone", "name": "Steadying Stone", "level": 1, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "Geomancer order", "description": "Upgrade successes to Balance on earth/rock to critical successes, and gain +2 circumstance bonus (+3 if dwarf) vs. Shove, Trip, and prone." },
+
+      { "id": "cantrip-expansion-cnj", "name": "Cantrip Expansion", "level": 2, "actionCost": "passive", "traits": ["Arcanist", "Conjurer", "Red Mage", "Sage", "Thaumaturge"], "prerequisites": "", "description": "Add two additional cantrips from your spell list to your spells known." },
+      { "id": "communal-healing", "name": "Communal Healing", "level": 2, "actionCost": "passive", "traits": ["Conjury", "Conjurer", "White"], "prerequisites": "", "description": "When casting cure on a single creature, heal another willing living creature within range for HP equal to the spell's rank." },
+      { "id": "order-explorer", "name": "Order Explorer", "level": 2, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "", "description": "Gain a 1st-level feat from another Conjurer order and count as a member of that order for prerequisites (repeatable)." },
+      { "id": "panic-the-dead", "name": "Panic The Dead", "level": 2, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "", "description": "Undead failing saves against your damaging cure spells become frightened 1 (and fleeing on critical failure), even if mindless." },
+      { "id": "poison-resistance", "name": "Poison Resistance", "level": 2, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "", "description": "Gain poison resistance equal to half your level and a +1 status bonus to saves against poisons." },
+      { "id": "rapid-response", "name": "Rapid Response", "level": 2, "actionCost": "reaction", "traits": ["Conjurer"], "prerequisites": "", "trigger": "An ally is reduced to 0 Hit Points", "description": "Stride toward the triggering ally with a +10-foot circumstance bonus to Speed." },
+
+      { "id": "assisting-shot", "name": "Assisting Shot", "level": 4, "actionCost": "1", "traits": ["Conjurer", "Fighter", "Press"], "prerequisites": "Baronian Order", "description": "Make a ranged Strike; on a hit, the next ally to attack that target before your next turn gains +1 circumstance bonus (+2 on crit)." },
+      { "id": "elemental-summons", "name": "Elemental Summons", "level": 4, "actionCost": "exploration", "traits": ["Conjurer"], "prerequisites": "", "description": "Spend 10 minutes communing with nature to replace one known spell with summon elemental of the same rank for 1 hour." },
+      { "id": "improved-familiar-cnj", "name": "Improved Familiar", "level": 4, "actionCost": "passive", "traits": ["Arcanist", "Sage"], "prerequisites": "A familiar", "description": "Reduce the required abilities for a specific familiar by 2." },
+      { "id": "medica", "name": "Medica", "level": 4, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "", "description": "You can shape area cure spells into a 60-foot cone instead of a 30-foot emanation." },
+      { "id": "natural-swimmer", "name": "Natural Swimmer", "level": 4, "actionCost": "passive", "traits": ["Conjury", "Conjurer", "Green", "Water"], "prerequisites": "Geomancer Order", "description": "Gain a 15-foot swim Speed (or ignore vertical swim difficult terrain if you already have one)." },
+      { "id": "order-magic", "name": "Order Magic", "level": 4, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "Order Explorer", "description": "Gain the initial order spell and +1 Focus Point from an order chosen with Order Explorer (repeatable)." },
+      { "id": "radiant-infusion", "name": "Radiant Infusion", "level": 4, "actionCost": "1", "traits": ["Concentrate", "Conjurer", "Spellshape"], "prerequisites": "White Mage order", "description": "When casting single-target cure next, the healed ally deals +1d6 (+2d6 at 5th rank, +3d6 at 8th rank) holy damage on melee/unarmed Strikes for 1 round." },
+      { "id": "woodland-stride", "name": "Woodland Stride", "level": 4, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "Geomancer order", "description": "Ignore difficult terrain caused by plants and magical foliage." },
+
+      { "id": "afflatus-solace", "name": "Afflatus Solace", "level": 6, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "", "description": "Gain the afflatus solace Focus 3 spell (+1 Focus Point) to heal an ally within 60 ft for 2d8 HP and convert the spent Focus Point into a Lily Point." },
+      { "id": "current-spell", "name": "Current Spell", "level": 6, "actionCost": "1", "traits": ["Concentrate", "Conjurer", "Spellshape"], "prerequisites": "", "description": "When casting an air or water spell next, gain +1 circumstance bonus to AC (+2 vs. ranged) and +1 to saves vs. air/water until your next turn." },
+      { "id": "divine-weapon", "name": "Divine Weapon", "level": 6, "actionCost": "free", "traits": ["Conjurer"], "prerequisites": "Baronian Order", "trigger": "You cast a conjury spell using a Conjurer slot", "description": "Your wielded weapon deals +1d4 non-elemental or +1d6 holy damage until the end of your turn." },
+      { "id": "magic-hands", "name": "Magic Hands", "level": 6, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "Healing Hands", "description": "Roll d10s instead of d8s for Medicine Treat Wounds and add a status bonus equal to your level." },
+      { "id": "surecast-cnj", "name": "Surecast", "level": 6, "actionCost": "passive", "traits": ["Arcanist", "Conjurer", "Red Mage", "Sage", "Thaumaturge"], "prerequisites": "", "description": "Attempt a DC 15 flat check to prevent reactions from disrupting your spellcasting." },
+
+      { "id": "arrow-ace", "name": "Arrow Ace", "level": 8, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "", "description": "Your proficiency with simple and martial bows increases to Expert." },
+      { "id": "channeled-esuna", "name": "Channeled Esuna", "level": 8, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "", "description": "Sacrifice a Healing Font cure slot to cast basuna, cursna, clear, cleanse, esuna, paralyna, restore, or basuna at the same rank." },
+      { "id": "martyr", "name": "Martyr", "level": 8, "actionCost": "1", "traits": ["Conjurer", "Spellshape"], "prerequisites": "", "description": "When casting Healing Font cure on a single ally, sacrifice 1d8 HP per spell rank to heal the ally by that same amount." },
+      { "id": "surging-focus", "name": "Surging Focus", "level": 8, "actionCost": "reaction", "traits": ["Conjurer"], "prerequisites": "", "frequency": "Once per day", "trigger": "An ally falls to 0 Hit Points", "description": "Instantly regain 1 Focus Point." },
+      { "id": "wind-caller", "name": "Wind Caller", "level": 8, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "Geomancer Order", "description": "Gain the stormwind flight Focus 4 order spell (+1 Focus Point) for 1 minute of flight." },
+
+      { "id": "afflatus-misery", "name": "Afflatus Misery", "level": 10, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "Afflatus Solace, Focus spells", "description": "Gain the afflatus misery Focus 5 spell (+1 Focus Point) to blast a 20-ft burst for 4d8 damage plus 4d8 per Lily Point spent." },
+      { "id": "consecrate-spell", "name": "Consecrate Spell", "level": 10, "actionCost": "1", "traits": ["Concentrate", "Conjurer", "Sage", "Spellshape"], "prerequisites": "White Mage order", "description": "Expend 1 Focus Point when casting a single-target spell against undead to deal bonus holy damage equal to your focus spell rank." },
+      { "id": "heroic-recovery", "name": "Heroic Recovery", "level": 10, "actionCost": "1", "traits": ["Concentrate", "Conjurer", "Spellshape"], "prerequisites": "", "description": "Targets healed by your single-target cure gain +5 ft Speed, +1 attack, +1 damage for 1 round, and can Stand as a free action." },
+      { "id": "holy-light", "name": "Holy Light", "level": 10, "actionCost": "2", "traits": ["Concentrate", "Conjurer", "Light", "Manipulate", "White"], "prerequisites": "", "description": "Create a 30-ft radius, 100-ft high beacon of bright light forcing unholy creatures to make a Will save or be dazzled." },
+      { "id": "overwhelming-energy-umbral", "name": "Overwhelming Energy (Umbral)", "level": 10, "actionCost": "1", "traits": ["Conjurer", "Manipulate", "Spellshape"], "prerequisites": "", "description": "Your next spell ignores target resistance to earth, water, or wind damage equal to your spell rank." },
+
+      { "id": "defensive-recovery", "name": "Defensive Recovery", "level": 12, "actionCost": "1", "traits": ["Concentrate", "Conjurer", "Spellshape"], "prerequisites": "", "description": "Targets healed by your single-target cure also gain a +2 status bonus to AC and saving throws for 1 round." },
+      { "id": "mobile-shot-stance", "name": "Mobile Shot Stance", "level": 12, "actionCost": "1", "traits": ["Conjurer", "Fighter", "Stance"], "prerequisites": "Baronian order", "description": "Your ranged Strikes don't trigger reactions, and you can use Reactive Strike with a loaded ranged weapon within 5 ft." },
+      { "id": "purifying-spell", "name": "Purifying Spell", "level": 12, "actionCost": "1", "traits": ["Concentrate", "Conjurer", "Conjury", "Spellshape", "Water"], "prerequisites": "", "description": "When casting single-target cure next, attempt to counteract a disease or poison on the target." },
+      { "id": "wandering-oasis", "name": "Wandering Oasis", "level": 12, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "Geomancer order", "description": "Protect yourself and allies within 60 ft from severe environmental heat and cold (extreme if Legendary in Survival)." },
+      { "id": "white-magic-focus", "name": "White Magic Focus", "level": 12, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "Focus spells", "description": "Regain all Focus Points when you Refocus." },
+
+      { "id": "fast-channel", "name": "Fast Channel", "level": 14, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "", "description": "Gain the 3-action area effect of cure when spending only 2 actions to cast it." },
+      { "id": "friend-of-the-elementals", "name": "Friend of the Elementals", "level": 14, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "", "description": "Cease aging and gain a +2 status bonus to saves against diseases and conjury magic." },
+      { "id": "purifying-breeze", "name": "Purifying Breeze", "level": 14, "actionCost": "1", "traits": ["Conjurer"], "prerequisites": "Most recent action was casting a non-cantrip healing spell", "description": "Counteract airborne diseases/poisons in a 15-ft radius and grant allies +1 status bonus to Fortitude saves." },
+      { "id": "sow-spell", "name": "Sow Spell", "level": 14, "actionCost": "1", "traits": ["Concentrate", "Conjurer", "Spellshape"], "prerequisites": "", "description": "Plant a 1- or 2-action spell into an adjacent square for up to 10 minutes, triggering it as a reaction when a creature enters or moves adjacent." },
+
+      { "id": "afflatus-rapture", "name": "Afflatus Rapture", "level": 16, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "Afflatus Solace, Focus Spells", "description": "Gain the afflatus rapture Focus 8 spell to heal up to six willing allies within 60 ft for 3d8+24 HP and gain a Lily Point." },
+      { "id": "effortless-concentration-cnj", "name": "Effortless Concentration", "level": 16, "actionCost": "free", "traits": ["Arcanist", "Conjurer", "Sage", "Thaumaturge"], "prerequisites": "", "trigger": "Your turn begins", "description": "Immediately gain the effects of Sustain on one active class spell." },
+      { "id": "eternal-blessing", "name": "Eternal Blessing", "level": 16, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "", "description": "Surround yourself with a continuous 15-ft bless aura heightened to half your level." },
+      { "id": "float-cnj", "name": "Float", "level": 16, "actionCost": "passive", "traits": ["Arcanist", "Conjurer", "Thaumaturge"], "prerequisites": "", "description": "You are affected by a constant fly spell." },
+      { "id": "resurrectionist", "name": "Resurrectionist", "level": 16, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "", "description": "Creatures you heal from dying or return to life gain fast healing 5 for 1 minute." },
+
+      { "id": "miraculous-possibility", "name": "Miraculous Possibility", "level": 18, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "", "description": "Set aside one spell slot during daily preparations to cast any conjury spell at least 2 ranks lower, even if unknown." },
+      { "id": "plenary-indulgence", "name": "Plenary Indulgence", "level": 18, "actionCost": "1", "traits": ["Concentrate", "Conjurer", "Spellshape"], "prerequisites": "", "description": "When casting a 2-action single-target cure, also apply a free 1-action cure of the same rank to a creature adjacent to you or the target." },
+      { "id": "umbral-aegis", "name": "Umbral Aegis", "level": 18, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "", "description": "You and allies within 30 feet gain resistance equal to your Wisdom modifier to earth, holy, shadow, water, and wind damage." },
+
+      { "id": "divine-benison", "name": "Divine Benison", "level": 20, "actionCost": "reaction", "traits": ["Conjurer"], "prerequisites": "", "trigger": "An ally within 30 ft would take damage from an observed source while you have a cure spell prepared", "description": "Cast cure on the ally to reduce the triggering damage by the HP a 1-action cure of that rank would restore." },
+      { "id": "one-with-the-planet", "name": "One With the Planet", "level": 20, "actionCost": "passive", "traits": ["Conjurer"], "prerequisites": "Will of the Elementals", "description": "Gain an additional 10th-rank spell slot." }
+    ]
+  },
+  {
+    "id": "monk",
+    "code": "MNK",
+    "name": "Monk",
+    "source": "FF2E",
+    "rarity": "Common",
+    "keyAttributeOptions": ["STR", "DEX"],
+    "hpPerLevel": 10,
+    "initialProficiencies": {
+      "perception": "T",
+      "fortitude": "E",
+      "reflex": "E",
+      "will": "E",
+      "trainedSkills": [],
+      "bonusTrainedSkillsFormula": "4 + INT",
+      "attacks": {
+        "simple": "T",
+        "unarmed": "T"
+      },
+      "defenses": {
+        "unarmored": "E",
+        "light": "U",
+        "medium": "U",
+        "heavy": "U"
+      },
+      "classDC": "T"
+    },
+    "spellcasting": null,
+    "usesLimitBreaks": true,
+    "limitStylesAvailable": [
+      "Commando",
+      "Medic",
+      "Ravager",
+      "Saboteur",
+      "Sentinel",
+      "Synergist"
+    ],
+    "subclassLabel": null,
+    "subclasses": [],
+    "unarmedAttacks": [
+      { "id": "fist", "name": "Fist", "damageDie": "1d6", "damageType": "bludgeoning", "group": "Brawling", "traits": ["Agile", "Finesse", "Nonlethal", "Unarmed"] },
+      { "id": "coeurl-fist", "name": "Coeurl Fist", "damageDie": "1d8", "damageType": "slashing", "group": "Brawling", "traits": ["Agile", "Finesse", "Nonlethal", "Unarmed"] },
+      { "id": "monkey-paw", "name": "Monkey Paw", "damageDie": "1d8", "damageType": "bludgeoning", "group": "Brawling", "traits": ["Agile", "Backstabber", "Finesse", "Nonlethal", "Unarmed"] },
+      { "id": "raptor-claw", "name": "Raptor Claw", "damageDie": "1d8", "damageType": "piercing", "group": "Brawling", "traits": ["Agile", "Finesse", "Forceful", "Nonlethal", "Unarmed"] },
+      { "id": "dolphin-tail", "name": "Dolphin Tail", "damageDie": "1d6", "damageType": "bludgeoning", "group": "Brawling", "traits": ["Disarm", "Finesse", "Nonlethal", "Sweep", "Trip", "Unarmed", "Water"] },
+      { "id": "doom-fist", "name": "Doom Fist", "damageDie": "1d4", "damageType": "poison", "group": "Brawling", "traits": ["Agile", "Deadly d10", "Finesse", "Nonlethal", "Poison", "Unarmed"] },
+      { "id": "blitz-beatdown", "name": "Blitz Beatdown", "damageDie": "1d8", "damageType": "bludgeoning", "group": "Brawling", "traits": ["Backswing", "Forceful", "Grapple", "Nonlethal", "Unarmed"] },
+      { "id": "leidan-kick", "name": "Leidan Kick", "damageDie": "1d6", "damageType": "bludgeoning", "group": "Brawling", "traits": ["Finesse", "Nonlethal", "Reach", "Sweep", "Unarmed"] },
+      { "id": "kigan-art", "name": "Kigan Art", "damageDie": "1d6", "damageType": "bludgeoning", "group": "Brawling", "traits": ["Agile", "Finesse", "Nonlethal", "Unarmed", "Water"] },
+      { "id": "earthen-fist", "name": "Earthen Fist", "damageDie": "1d8", "damageType": "bludgeoning", "group": "Brawling", "traits": ["Nonlethal", "Parry", "Sweep", "Unarmed"] },
+      { "id": "armored-bastion", "name": "Armored Bastion", "damageDie": "1d8", "damageType": "bludgeoning", "group": "Brawling", "traits": ["Forceful", "Nonlethal", "Unarmed"] }
+    ],
+    "classFeatures": [
+      { "name": "Limit Level & Limit Style", "level": 1, "description": "Gain the Limit Break action, Limit Level 1 (increasing at 5, 10, 15, 20), and choose a Limit Style (a second at 10th level)." },
+      { "name": "Flurry of Blows", "level": 1, "actionCost": "1", "description": "Flourish: Make two unarmed Strikes against one or more targets, combining damage against resistances/weaknesses if both hit the same foe." },
+      { "name": "Powerful Fist", "level": 1, "description": "Fist damage die increases from 1d4 to 1d6, and you take no -2 penalty for making lethal attacks with unarmed strikes." },
+      { "name": "Incredible Movement", "level": 3, "description": "+10-ft status bonus to Speed when unarmored, increasing by +5 ft every 4 levels beyond 3rd (+15 ft at 7th, +20 ft at 11th, +25 ft at 15th, +30 ft at 19th)." },
+      { "name": "Mystic Strikes", "level": 3, "description": "Your unarmed attacks become magical to bypass non-magical resistances." },
+      { "name": "Expert Strikes & Perception Expertise", "level": 5, "description": "Unarmed attacks and simple weapons increase to Expert (with brawling critical specialization); Perception increases to Expert." },
+      { "name": "Path to Perfection & Weapon Specialization", "level": 7, "description": "Choose Fortitude, Reflex, or Will to become Master (successes become critical successes); deal +2 additional damage with Expert weapons/unarmed (+3 Master, +4 Legendary)." },
+      { "name": "Metal Strikes & Monk Expertise", "level": 9, "description": "Unarmed attacks count as cold iron and silver; Monk class DC (and ki spell attack/DC if applicable) becomes Expert." },
+      { "name": "Second Path to Perfection", "level": 11, "description": "Choose a second saving throw to become Master (successes become critical successes)." },
+      { "name": "Graceful Mastery & Master Strikes", "level": 13, "description": "Unarmored defense and unarmed attacks/simple weapons increase to Master." },
+      { "name": "Greater Weapon Specialization & Third Path to Perfection", "level": 15, "description": "Weapon specialization increases to +4/+6/+8; choose one Master save to become Legendary (crit fails become fails; fails against damage deal half damage)." },
+      { "name": "Adamantine Strikes & Graceful Legend", "level": 17, "description": "Unarmed attacks count as adamantine; unarmored defense becomes Legendary and Monk class DC (and ki spell attack/DC) becomes Master." },
+      { "name": "Perfected Form", "level": 19, "description": "Fortune: On your first Strike of your turn, if you roll below 10, you can treat the d20 roll as 10." }
+    ],
+    "feats": [
+      { "id": "blitz-stance", "name": "Blitz Stance", "level": 1, "actionCost": "1", "traits": ["Monk", "Stance"], "prerequisites": "", "description": "Enter Blitz Stance to make 1d8 bludgeoning blitz beatdown Strikes (backswing, forceful, grapple, nonlethal, unarmed) and gain +2 circumstance bonus to Grapple." },
+      { "id": "coeurl-stance", "name": "Coeurl Stance", "level": 1, "actionCost": "1", "traits": ["Monk", "Stance"], "prerequisites": "Unarmored", "description": "Enter Coeurl Stance to make 1d8 slashing coeurl fist Strikes (agile, finesse, nonlethal, unarmed; 1d4 persistent bleed on crit), and Step 10 ft if Speed is at least 20 ft." },
+      { "id": "dolphin-stance", "name": "Dolphin Stance", "level": 1, "actionCost": "1", "traits": ["Monk", "Stance"], "prerequisites": "Unarmored", "description": "Enter Dolphin Stance for 1d6 bludgeoning dolphin tail Strikes (disarm, finesse, nonlethal, sweep, trip, unarmed, water), +1 to Disarm/Swim/Trip, and +2 Reflex DC vs. Disarm/Trip." },
+      { "id": "ki-rush", "name": "Ki Rush", "level": 1, "actionCost": "passive", "traits": ["Monk"], "prerequisites": "", "description": "Gain a 1-point Focus Pool and the ki rush Focus 1 spell (1 action: move twice via Stride/Step and gain concealed during movement and until start of next turn)." },
+      { "id": "raging-fist", "name": "Raging Fist", "level": 1, "actionCost": "passive", "traits": ["Monk"], "prerequisites": "", "description": "Gain a 1-point Focus Pool and the raging fist Focus 1 spell (1 action: unarmed Strike or Flurry of Blows with +1 status bonus to attack and +1d6 holy, shadow, or unaspected damage)." },
+      { "id": "kigan-stance", "name": "Kigan Stance", "level": 1, "actionCost": "1", "traits": ["Monk", "Stance"], "prerequisites": "Unarmored", "description": "Gain +1 circumstance bonus to AC and make 1d6 bludgeoning kigan art Strikes (agile, finesse, nonlethal, unarmed, water), with +1 to Disarm/Swim/Trip and +2 Reflex DC vs. Disarm/Trip." },
+      { "id": "nora-stance", "name": "NORA Stance", "level": 1, "actionCost": "1", "traits": ["Monk", "Stance"], "prerequisites": "Unarmored and touching ground", "description": "Gain +4 item bonus to AC and +2 circumstance bonus vs. Shove/Trip, with DEX cap +0 on AC and -5 ft Speeds; make 1d8 bludgeoning armored bastion Strikes." },
+      { "id": "opo-opo-stance", "name": "Opo-opo Stance", "level": 1, "actionCost": "1", "traits": ["Monk", "Stance"], "prerequisites": "Trained in Deception", "description": "Gain +1 circumstance bonus to Feint and make 1d8 bludgeoning monkey paw Strikes (agile, backstabber, finesse, nonlethal, unarmed); foes hitting you in melee are off-guard to your next monkey paw Strike." },
+      { "id": "raptor-stance", "name": "Raptor Stance", "level": 1, "actionCost": "1", "traits": ["Monk", "Stance"], "prerequisites": "Unarmored", "description": "Make 1d8 piercing raptor claw Strikes (agile, finesse, forceful, nonlethal, unarmed), gaining the trip trait while flanking." },
+      { "id": "way-of-bushido", "name": "Way of Bushido", "level": 1, "actionCost": "passive", "traits": ["Monk"], "prerequisites": "", "description": "Gain access and familiarity with melee doman weapons, and use melee samurai weapons with Monk feats/abilities that normally require unarmed attacks." },
+
+      { "id": "crushing-grab", "name": "Crushing Grab", "level": 2, "actionCost": "passive", "traits": ["Monk"], "prerequisites": "", "description": "When you successfully Grapple a creature, deal bludgeoning damage equal to your Strength modifier (nonlethal with no penalty)." },
+      { "id": "dancing-leaf", "name": "Dancing Leaf", "level": 2, "actionCost": "passive", "traits": ["Monk"], "prerequisites": "", "description": "Increase Leap, High Jump, and Long Jump distance by 5 ft, and ignore fall distance next to a wall when calculating falling damage." },
+      { "id": "stunning-fist", "name": "Stunning Fist", "level": 2, "actionCost": "passive", "traits": ["Monk"], "prerequisites": "Flurry of Blows", "description": "When hitting the same creature with two Flurry of Blows Strikes, force a Fortitude save vs. Class DC or inflict stunned 1 (stunned 3 on crit fail; incapacitation)." },
+      { "id": "zeninage-stance", "name": "Zeninage Stance", "level": 2, "actionCost": "1", "traits": ["Monk", "Stance"], "prerequisites": "Way of Bushido", "description": "Use Monk unarmed-attack feats/abilities with thrown gil pieces acting like shuriken." },
+
+      { "id": "chakra", "name": "Chakra", "level": 4, "actionCost": "passive", "traits": ["Monk"], "prerequisites": "Ki spells", "description": "Gain +1 Focus Point and the chakra Focus 2 spell (2 actions: heal 8 HP +8/rank or attempt to counteract one poison or disease on yourself)." },
+      { "id": "deflect-arrow", "name": "Deflect Arrow", "level": 4, "actionCost": "reaction", "traits": ["Monk"], "prerequisites": "", "trigger": "Targeted by a ranged attack while aware, not off-guard, and with a free hand", "description": "Gain +4 circumstance bonus to AC against the triggering ranged attack." },
+      { "id": "duncans-doom-fist-stance", "name": "Duncan’s Doom Fist Stance", "level": 4, "actionCost": "1", "traits": ["Arcane", "Conjury", "Monk", "Poison", "Stance"], "prerequisites": "Unarmored", "description": "Make 1d4 poison doom fist Strikes (agile, deadly d10, finesse, nonlethal, poison, unarmed), gain +1 circumstance bonus to Fortitude saves/DC, and gain shadow resistance equal to half level." },
+      { "id": "flurry-of-maneuvers", "name": "Flurry of Maneuvers", "level": 4, "actionCost": "passive", "traits": ["Monk"], "prerequisites": "Expert in Athletics", "description": "Replace one or both attacks in a Flurry of Blows with Grapple, Shove, or Trip." },
+      { "id": "flying-kick", "name": "Flying Kick", "level": 4, "actionCost": "2", "traits": ["Monk"], "prerequisites": "", "description": "Leap, High Jump, or Long Jump and make an unarmed Strike at the end of the jump (even against mid-air foes), landing upright without damage if fall is within jump height." },
+      { "id": "guarded-movement", "name": "Guarded Movement", "level": 4, "actionCost": "passive", "traits": ["Monk"], "prerequisites": "", "description": "Gain a +4 circumstance bonus to AC against reactions triggered by your movement." },
+      { "id": "shirahadori-mnk", "name": "Shirahadori", "level": 4, "actionCost": "1", "traits": ["Monk", "Samurai"], "prerequisites": "Way of Bushido; wielding a melee samurai weapon with nothing else in hands", "description": "Gain +2 circumstance bonus to AC until the start of your next turn while meeting the requirements." },
+      { "id": "stand-still", "name": "Stand Still", "level": 4, "actionCost": "reaction", "traits": ["Monk"], "prerequisites": "", "trigger": "A creature within reach uses a move action or leaves a square during a move action", "description": "Make a melee Strike against the triggering creature; a critical hit on a move action disrupts it." },
+
+      { "id": "aura-cannon", "name": "Aura Cannon", "level": 6, "actionCost": "passive", "traits": ["Monk"], "prerequisites": "Ki spells", "description": "Gain +1 Focus Point and the aura cannon Focus 3 spell (1–3 actions: 15-ft/30-ft/60-ft cone dealing 2d6/3d6/4d6 unaspected damage; basic/push Fortitude save)." },
+      { "id": "bootshine", "name": "Bootshine", "level": 6, "actionCost": "passive", "traits": ["Monk"], "prerequisites": "Expert in Deception; Opo-opo Stance", "description": "While in Opo-opo Stance, Feint as a free action before Flurry of Blows so a success makes the foe off-guard to both flurry Strikes." },
+      { "id": "demolition", "name": "Demolition", "level": 6, "actionCost": "1", "traits": ["Monk"], "prerequisites": "Coeurl Stance", "description": "Make a coeurl claw Strike with +2 weapon dice (+3 at 14th level), Shove 5 ft on hit, and add STR modifier to persistent bleed on a crit." },
+      { "id": "kigan-reprisal", "name": "Kigan Reprisal", "level": 6, "actionCost": "reaction", "traits": ["Monk"], "prerequisites": "Kigan Stance; targeted by a visible melee attack while in Kigan Stance", "description": "Increase Kigan Stance AC bonus to +3 against the attack, and make a kigan strike at -2 if it misses." },
+      { "id": "leidan-style", "name": "Leidan Style", "level": 6, "actionCost": "1", "traits": ["Monk", "Stance"], "prerequisites": "Unarmored", "description": "Make 1d6 bludgeoning leidan kick Strikes (finesse, nonlethal, reach, sweep, unarmed)." },
+      { "id": "one-ilm-punch", "name": "One-Ilm Punch", "level": 6, "actionCost": "2", "traits": ["Monk"], "prerequisites": "Expert strikes", "description": "Unarmed Strike dealing +1 weapon die (2 actions) or +2 weapon dice (3 actions), doubling at 10th level and tripling at 18th level." },
+      { "id": "twin-snakes", "name": "Twin Snakes", "level": 6, "actionCost": "1", "traits": ["Monk"], "prerequisites": "Raptor Stance", "description": "Make a raptor claw Strike with fatal d12 that leaves the target flat-footed until the start of their next turn on a hit." },
+      { "id": "water-step", "name": "Water Step", "level": 6, "actionCost": "passive", "traits": ["Monk"], "prerequisites": "", "description": "Stride across liquid and surfaces that don't support your weight during movement." },
+
+      { "id": "arrow-snatching", "name": "Arrow Snatching", "level": 8, "actionCost": "passive", "traits": ["Monk"], "prerequisites": "Deflect Arrow", "description": "When deflecting a ranged attack with Deflect Arrow, make a ranged Strike back with the deflected projectile as part of the reaction." },
+      { "id": "dolphin-tail-feat", "name": "Dolphin Tail", "level": 8, "actionCost": "reaction", "traits": ["Monk"], "prerequisites": "Dolphin Stance; hit by a visible melee attack within reach in Dolphin Stance", "description": "Step within the attacker's reach after the attack and attempt an Athletics check to Shove or Trip." },
+      { "id": "fists-of-earth", "name": "Fists of Earth", "level": 8, "actionCost": "1", "traits": ["Monk", "Stance"], "prerequisites": "Unarmored", "description": "Make 1d8 bludgeoning earthen fist Strikes (nonlethal, parry, sweep, unarmed) and gain resistance 2 to all damage (3 at 12th, 4 at 16th, 5 at 20th)." },
+      { "id": "quick-stow-mnk", "name": "Quick Stow", "level": 8, "actionCost": "1", "traits": ["Manipulate", "Monk"], "prerequisites": "", "description": "Interact to stow a weapon and Interact to draw a readied item or weapon." },
+      { "id": "wall-run", "name": "Wall Run", "level": 8, "actionCost": "1", "traits": ["Monk"], "prerequisites": "", "description": "Stride up to Speed and run across vertical surfaces at full Speed during the movement." },
+
+      { "id": "knockback-strike", "name": "Knockback Strike", "level": 10, "actionCost": "1", "traits": ["Concentrate", "Monk"], "prerequisites": "", "description": "Make an unarmed Strike and, on a hit, attempt an Athletics Shove using the same MAP without increasing MAP." },
+      { "id": "perfect-balance", "name": "Perfect Balance", "level": 10, "actionCost": "reaction", "traits": ["Monk"], "prerequisites": "At least one Stance feat; in a stance when targeted or making a Reflex save vs. damage", "description": "Leave your stance for a +4 circumstance bonus to AC against the attack or to the Reflex save." },
+      { "id": "sleeper-hold", "name": "Sleeper Hold", "level": 10, "actionCost": "1", "traits": ["Incapacitate", "Monk"], "prerequisites": "Creature grabbed or restrained", "description": "Attempt a special Grapple check: target is clumsy 1 until next turn on success, or falls unconscious for 1 minute on critical success." },
+      { "id": "winding-flow", "name": "Winding Flow", "level": 10, "actionCost": "1", "traits": ["Monk"], "prerequisites": "", "frequency": "Once per round", "description": "Use two different actions from Stand, Step, and Stride in either order." },
+
+      { "id": "diamond-soul", "name": "Diamond Soul", "level": 12, "actionCost": "passive", "traits": ["Monk"], "prerequisites": "", "description": "Gain a +1 status bonus to saving throws against magic." },
+      { "id": "dodge-roll", "name": "Dodge Roll", "level": 12, "actionCost": "reaction", "traits": ["Monk"], "prerequisites": "Master in Acrobatics; taking Reflex-save area damage", "description": "Step and gain resistance to all damage equal to your level against the effect (level + DEX modifier if your Step exits the area)." },
+      { "id": "dolphin-blow", "name": "Dolphin Blow", "level": 12, "actionCost": "2", "traits": ["Chained", "Monk", "Water"], "prerequisites": "Dolphin Stance", "frequency": "Once per minute", "description": "Make a Chained melee Strike against a foe in reach and attempt an Athletics Trip against each grounded creature in a 10-ft emanation." },
+      { "id": "improved-knockback", "name": "Improved Knockback", "level": 12, "actionCost": "passive", "traits": ["Monk"], "prerequisites": "Master in Athletics", "description": "Increase Shove push and follow-up distances by 5 ft (10 ft on crit), and deal 6 + STR bludgeoning damage (8 + STR if Legendary) when pushing into an obstacle." },
+      { "id": "meditation-mnk", "name": "Meditation", "level": 12, "actionCost": "passive", "traits": ["Monk", "Samurai"], "prerequisites": "Ki spells", "description": "Recover all Focus Points when you Refocus instead of 1." },
+      { "id": "opening-stance", "name": "Opening Stance", "level": 12, "actionCost": "free", "traits": ["Monk"], "prerequisites": "", "trigger": "You roll initiative", "description": "Use an action with the stance trait." },
+
+      { "id": "enpi-stance", "name": "Enpi Stance", "level": 14, "actionCost": "1", "traits": ["Monk", "Stance"], "prerequisites": "Way of Bushido", "description": "Melee samurai weapons you wield gain a 20-ft range increment and the propulsive trait." },
+      { "id": "form-lock", "name": "Form Lock", "level": 14, "actionCost": "1", "traits": ["Attack", "Monk"], "prerequisites": "Foe grabbed or restrained", "description": "Attempt an Athletics check to counteract a polymorph effect on the grabbed/restrained target." },
+      { "id": "riddle-of-earth", "name": "Riddle of Earth", "level": 14, "actionCost": "1", "traits": ["Earth", "Monk"], "prerequisites": "Fists of Earth Stance", "description": "Gain +1 circumstance bonus to AC from parry and set Fists of Earth resistance to your STR modifier if higher until your next turn." },
+      { "id": "timeless-body", "name": "Timeless Body", "level": 14, "actionCost": "passive", "traits": ["Monk"], "prerequisites": "", "description": "Cease aging, gain +2 status bonus to saves vs. poison and disease, and gain poison resistance equal to half your level." },
+      { "id": "tongue-of-the-sun-and-moon", "name": "Tongue of the Sun and Moon", "level": 14, "actionCost": "passive", "traits": ["Monk"], "prerequisites": "", "description": "Speak and understand all spoken languages." },
+
+      { "id": "enlightened-presence", "name": "Enlightened Presence", "level": 16, "actionCost": "passive", "traits": ["Aura", "Emotion", "Mental", "Monk"], "prerequisites": "", "description": "You and allies within 15 ft gain a +2 status bonus to Will saving throws against mental effects." },
+      { "id": "formless-fist", "name": "Formless Fist", "level": 16, "actionCost": "free", "traits": ["Monk"], "prerequisites": "Stance Savant", "trigger": "Your turn begins", "description": "Use an action with the stance trait." },
+      { "id": "fuse-stance", "name": "Fuse Stance", "level": 16, "actionCost": "passive", "traits": ["Monk"], "prerequisites": "At least two Stances", "description": "Combine two compatible known stances into a single fused stance granting both stances' effects when entered." },
+      { "id": "shattering-strike", "name": "Shattering Strike", "level": 16, "actionCost": "1", "traits": ["Monk"], "prerequisites": "", "description": "Unarmed Strike that bypasses target resistances and treats Hardness as half its value." },
+      { "id": "suplex", "name": "Suplex", "level": 16, "actionCost": "1", "traits": ["Monk"], "prerequisites": "", "description": "Unarmed Strike forcing a Fortitude save vs. Class DC or pushing 10 ft (20 ft on crit fail) and knocking prone, with collision damage if blocked." },
+      { "id": "the-forbidden-chakra", "name": "The Forbidden Chakra", "level": 16, "actionCost": "passive", "traits": ["Monk"], "prerequisites": "Ki spells", "description": "Gain +1 Focus Point and the forbidden chakra Focus 8 spell (or samurai weapon Strike if you have Way of Bushido)." },
+
+      { "id": "diamond-fists", "name": "Diamond Fists", "level": 18, "actionCost": "passive", "traits": ["Monk"], "prerequisites": "", "description": "Unarmed attacks gain forceful (or step up forceful die by one step if already forceful)." },
+      { "id": "phantom-rush", "name": "Phantom Rush", "level": 18, "actionCost": "2", "traits": ["Flourish", "Monk"], "prerequisites": "", "frequency": "Once per minute", "description": "Stride without triggering reactions and make up to three Strikes against different enemies along the path with batched MAP." },
+      { "id": "swift-river", "name": "Swift River", "level": 18, "actionCost": "reaction", "traits": ["Monk"], "prerequisites": "", "trigger": "Your turn ends while you have a Speed status penalty or are immobilized/slowed", "description": "End one Speed status penalty, immobilized condition, or slowed condition." },
+
+      { "id": "deadly-strikes", "name": "Deadly Strikes", "level": 20, "actionCost": "passive", "traits": ["Monk"], "prerequisites": "", "description": "Unarmed attacks gain deadly d10 (or increase deadly die to d10 if smaller)." },
+      { "id": "fuka", "name": "Fuka", "level": 20, "actionCost": "passive", "traits": ["Monk"], "prerequisites": "", "description": "You are permanently quickened (extra action for Stride, Leap, or High/Long Jump)." },
+      { "id": "impossible-technique", "name": "Impossible Technique", "level": 20, "actionCost": "reaction", "traits": ["Fortune", "Monk"], "prerequisites": "Unarmored and not fatigued", "trigger": "An enemy hits you with an attack or you fail a saving throw vs. an enemy ability", "description": "Force the enemy to reroll the attack taking the lower result, or reroll your failed saving throw taking the higher result." }
+    ]
+  }
+]

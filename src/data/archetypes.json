@@ -1,0 +1,100 @@
+[
+  {
+    "id": "samurai-dedication-archetype",
+    "name": "Samurai",
+    "source": "FF2E Class: Samurai v6.8",
+    "type": "Multiclass",
+    "dedicationFeat": {
+      "id": "samurai-dedication",
+      "name": "Samurai Dedication",
+      "level": 2,
+      "actionCost": "passive",
+      "traits": ["Archetype", "Dedication", "Multiclass"],
+      "prerequisites": "Strength +2",
+      "description": "You become trained in martial weapons and gain access to simple and martial doman weapons. You become trained in samurai class DC, focus spell attacks, and focus spell DC. You gain the student of sen class feature and are bound by a bushido code. Choose a style (Garamonde, Hingashi, Kamiizumi, Parivir, Spiran, or Wakatu) to gain its bushido tenets and seasons' bounty effects."
+    },
+    "feats": [
+      {
+        "id": "basic-bushido",
+        "name": "Basic Bushido",
+        "level": 4,
+        "actionCost": "passive",
+        "traits": ["Archetype", "Samurai"],
+        "prerequisites": "Samurai Dedication",
+        "description": "You gain a 1st- or 2nd-level samurai feat."
+      },
+      {
+        "id": "flow-of-kenki",
+        "name": "Flow of Kenki",
+        "level": 4,
+        "actionCost": "passive",
+        "traits": ["Archetype", "Samurai"],
+        "prerequisites": "Samurai Dedication",
+        "description": "You gain the kenki class feature. At 7th level, you also gain the third eye class feature."
+      },
+      {
+        "id": "archetype-style-focus",
+        "name": "Style Focus",
+        "level": 4,
+        "actionCost": "passive",
+        "traits": ["Archetype", "Samurai"],
+        "prerequisites": "Samurai Dedication",
+        "description": "You gain your chosen style's first focus spell, granting you a focus pool or expanding that pool."
+      },
+      {
+        "id": "advanced-bushido",
+        "name": "Advanced Bushido",
+        "level": 6,
+        "actionCost": "passive",
+        "traits": ["Archetype", "Samurai"],
+        "prerequisites": "Samurai Dedication; Basic Bushido",
+        "description": "You gain one samurai feat. For the purpose of meeting its prerequisites, your samurai level is equal to half your character level."
+      },
+      {
+        "id": "style-specialization",
+        "name": "Style Specialization",
+        "level": 6,
+        "actionCost": "passive",
+        "traits": ["Archetype", "Samurai"],
+        "prerequisites": "Samurai Dedication, Style Focus",
+        "description": "You gain your style's second focus spell, from the style ability class feature at 3rd level."
+      },
+      {
+        "id": "bushi-promotion",
+        "name": "Bushi Promotion",
+        "level": 12,
+        "actionCost": "passive",
+        "traits": ["Archetype", "Samurai"],
+        "prerequisites": "Samurai Dedication",
+        "description": "Your proficiency rank for samurai class DC, focus spell attacks, and focus spell DC increase to expert."
+      },
+      {
+        "id": "style-mastery",
+        "name": "Style Mastery",
+        "level": 16,
+        "actionCost": "passive",
+        "traits": ["Archetype", "Samurai"],
+        "prerequisites": "Samurai Dedication; Style Specialization",
+        "description": "You gain your style's third focus spell, from the style ability class feature at 11th level."
+      },
+      {
+        "id": "duality-of-sen",
+        "name": "Duality of Sen",
+        "level": 18,
+        "actionCost": "passive",
+        "traits": ["Archetype", "Samurai"],
+        "prerequisites": "Samurai Dedication",
+        "description": "You gain the keeper of sen class feature."
+      },
+      {
+        "id": "emptiness-of-sen",
+        "name": "Emptiness of Sen",
+        "level": 20,
+        "actionCost": "passive",
+        "traits": ["Archetype", "Samurai"],
+        "prerequisites": "Samurai Dedication; Duality of Sen",
+        "description": "You gain the master of sen class feature."
+      }
+    ]
+  }
+]
