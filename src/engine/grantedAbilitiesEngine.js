@@ -3,10 +3,12 @@
  * ---------------------------------------------------------------------------
  * Collects automatic / free abilities granted by Ancestry, Heritage,
  * Background, Class, and Subclass per level, classifies them into:
- *   - "feat"    -> Feats tab (and Actions if it has an action cost)
+ *   - "feat"    -> Feats tab (and Actions if it has an action cost!)
  *   - "action"  -> Actions tab
  *   - "passive" -> Notes tab (Granted Passives & Features section)
- * Also computes whether a character has a Focus Point pool.
+ * Also detects subclass-granted bonus feats (e.g., Summoner Thesis -> Egi Geometry),
+ * free class features that offer a player choice (e.g., Arcanima Breakthrough),
+ * and computes whether a character has a Focus Point pool.
  * ---------------------------------------------------------------------------
  */
 
@@ -28,15 +30,206 @@ function detectActionCostFromText(text = "") {
   return "passive";
 }
 
-function lookupFeatByName(featName, skillFeats = [], generalFeats = []) {
+function lookupFeatByName(
+  featName,
+  skillFeats = [],
+  generalFeats = [],
+  classFeats = []
+) {
   const target = normalizeKey(featName);
   if (!target) return null;
-  const all = [...(skillFeats || []), ...(generalFeats || [])];
+  const all = [
+    ...(classFeats || []),
+    ...(skillFeats || []),
+    ...(generalFeats || [])
+  ];
   return (
     all.find(
       (f) => normalizeKey(f.name) === target || normalizeKey(f.id) === target
     ) || null
   );
+}
+
+/**
+ * Returns free class features that actually grant a player CHOICE on the Build
+ * page (styled in red like Class / Subclass / Class Feat).
+ */
+export function getClassChoiceSlotsForLevel(activeClass, level = 1, character = null) {
+  if (!activeClass) return [];
+  const lvl = Number(level) || 1;
+  const slots = [];
+  const clsId = String(activeClass.id || "").toLowerCase();
+
+  // 1. Arcanist Level 1: Arcanima Breakthrough
+  if (
+    lvl === 1 &&
+    Array.isArray(activeClass.arcanimaBreakthroughs) &&
+    activeClass.arcanimaBreakthroughs.length > 0
+  ) {
+    slots.push({
+      key: "class-choice-arcanima-breakthrough",
+      featureMatchName: "arcanima breakthrough",
+      label: "Arcanima Breakthrough",
+      level: 1,
+      pickerMode: "class-feature-choice",
+      options: activeClass.arcanimaBreakthroughs.map((b) => ({
+        id: b.id || normalizeKey(b.name),
+        name: b.name,
+        level: 1,
+        actionCost: detectActionCostFromText(b.description),
+        traits: [activeClass.name, "Arcanima Breakthrough"],
+        description: b.description || ""
+      }))
+    });
+  }
+
+  // 2. Samurai Level 1: Bushido Code
+  if (
+    lvl === 1 &&
+    Array.isArray(activeClass.bushidoCodes) &&
+    activeClass.bushidoCodes.length > 0
+  ) {
+    slots.push({
+      key: "class-choice-bushido-code",
+      featureMatchName: "bushido code",
+      label: "Bushido Code",
+      level: 1,
+      pickerMode: "class-feature-choice",
+      options: activeClass.bushidoCodes.map((b) => ({
+        id: b.id || normalizeKey(b.name),
+        name: b.name,
+        level: 1,
+        actionCost: detectActionCostFromText(b.description),
+        traits: [activeClass.name, "Bushido Code"],
+        description: b.description || ""
+      }))
+    });
+  }
+
+  // 3. Monk: Path to Perfection (Lv 7, 11, 15) — upgrades Fortitude, Reflex, or Will
+  if (clsId === "monk" && (lvl === 7 || lvl === 11 || lvl === 15)) {
+    const saveField =
+      lvl === 7
+        ? "perfectionSave"
+        : lvl === 11
+        ? "secondPerfectionSave"
+        : "thirdPerfectionSave";
+    slots.push({
+      key: `class-choice-perfection-${lvl}`,
+      featureMatchName: "path to perfection",
+      saveCharacterField: saveField,
+      label:
+        lvl === 7
+          ? "Path to Perfection"
+          : lvl === 11
+          ? "Second Path to Perfection"
+          : "Third Path to Perfection",
+      level: lvl,
+      pickerMode: "class-feature-choice",
+      options: ["Fortitude", "Reflex", "Will"].map((save) => ({
+        id: save.toLowerCase(),
+        name: save,
+        level: lvl,
+        actionCost: "passive",
+        traits: ["Monk", "Path to Perfection"],
+        description: `Increase your proficiency rank in ${save} saving throws to Master (or Legendary at 15th level if already Master).`
+      }))
+    });
+  }
+
+  // 4. General class choice detector: any class grantedFeature explicitly asking
+  // the player to choose between named options that isn't already covered above
+  // (e.g., Arcane Thesis is already Subclass; companion choices live on Pets tab!)
+  return slots;
+}
+
+/**
+ * Extracts bonus feats explicitly granted by a Subclass description
+ * (e.g., Summoner Thesis -> Egi Geometry, Knight Squire's Oath -> Shield Block,
+ * Ranger Mystical Expertise -> Prepared Cantrips / Assault Spellcasting / etc.).
+ */
+function extractSubclassGrantedFeats(
+  subclass,
+  activeClass,
+  skillFeats = [],
+  generalFeats = []
+) {
+  if (!subclass || !subclass.description) return [];
+  const desc = String(subclass.description);
+  const classFeats = Array.isArray(activeClass?.feats) ? activeClass.feats : [];
+  const found = [];
+  const seen = new Set();
+
+  // Pattern 1: "gain the <Feat Name> [class|arcanist|general|skill|ranger] feat"
+  const pat =
+    /(?:you\s+)?(?:gain|receive|get|are\s+granted)\s+(?:the\s+)?([A-Z][A-Za-z0-9'’ -]{2,42}?)\s+(?:[a-z]+\s+)?feat\b/g;
+  let m;
+  while ((m = pat.exec(desc)) !== null) {
+    let rawName = m[1].trim();
+    // Strip trailing class/type qualifier words if captured inside group 1
+    rawName = rawName
+      .replace(
+        /\s+(?:arcanist|ranger|class|general|skill|ancestry|bonus|as a bonus)$/i,
+        ""
+      )
+      .replace(/^(?:the|a|an)\s+/i, "")
+      .trim();
+    if (!rawName || rawName.length < 3) continue;
+    // Strip possessive class prefix like "Thief's Sneak Attack" -> try exact then stripped
+    const strippedPoss = rawName.replace(/^[A-Za-z]+'s\s+/i, "").replace(/^[A-Za-z]+’s\s+/i, "");
+
+    const matched =
+      lookupFeatByName(rawName, skillFeats, generalFeats, classFeats) ||
+      lookupFeatByName(strippedPoss, skillFeats, generalFeats, classFeats);
+
+    const featKey = normalizeKey(matched?.name || rawName);
+    if (seen.has(featKey)) continue;
+    seen.add(featKey);
+
+    // Determine level: check if preceded by "at Nth level" in nearby sentence, else matched feat level, else 1
+    const before = desc.slice(Math.max(0, m.index - 45), m.index);
+    const lvlMatch = before.match(/at\s+(\d+)(?:st|nd|rd|th)\s+level/i);
+    const grantLevel = lvlMatch
+      ? Number(lvlMatch[1])
+      : matched?.level
+      ? Number(matched.level)
+      : 1;
+
+    const isClassFeat = classFeats.some(
+      (cf) => normalizeKey(cf.name) === featKey
+    );
+    const isSkillFeat =
+      !isClassFeat &&
+      skillFeats.some((sf) => normalizeKey(sf.name) === featKey);
+
+    let act =
+      matched?.actionCost ||
+      detectActionCostFromText(matched?.description || "");
+    if (featKey === "shield-block") {
+      act = "reaction";
+    }
+
+    found.push({
+      id: `sub-feat-${subclass.id || normalizeKey(subclass.name)}-${featKey}`,
+      name: matched?.name || rawName,
+      level: grantLevel,
+      source: "Subclass",
+      sourceName: subclass.name,
+      kind: "feat",
+      featCategory: isClassFeat
+        ? "CLASS FEAT"
+        : isSkillFeat
+        ? "SKILL FEAT"
+        : "GENERAL FEAT",
+      actionCost: act || "passive",
+      traits: matched?.traits || [activeClass?.name, subclass.name].filter(Boolean),
+      description:
+        matched?.description ||
+        `Granted automatically at Level ${grantLevel} by ${subclass.name}.`
+    });
+  }
+
+  return found;
 }
 
 /**
@@ -55,12 +248,27 @@ export function getGrantedAbilitiesForCharacter({
 }) {
   const list = [];
   const seenIds = new Set();
+  const seenNameLevel = new Set();
+
+  // Gather class feature names that have dedicated interactive choice slots so we don't duplicate them in the read-only granted list
+  const choiceSlotNames = new Set();
+  for (let l = 1; l <= 20; l += 1) {
+    for (const cs of getClassChoiceSlotsForLevel(activeClass, l, character)) {
+      if (cs.featureMatchName) choiceSlotNames.add(cs.featureMatchName.toLowerCase());
+    }
+  }
+  // Subclass slot already handles Arcane Thesis / Hunter's Path / etc.
+  if (activeClass?.subclassLabel) {
+    choiceSlotNames.add(String(activeClass.subclassLabel).trim().toLowerCase());
+  }
 
   const pushUnique = (item) => {
     if (!item || !item.name) return;
     const key = item.id || `${item.source}-${item.level}-${normalizeKey(item.name)}`;
-    if (seenIds.has(key)) return;
+    const nlKey = `${item.level}::${normalizeKey(item.name)}`;
+    if (seenIds.has(key) || seenNameLevel.has(nlKey)) return;
     seenIds.add(key);
+    seenNameLevel.add(nlKey);
     list.push({ ...item, id: key });
   };
 
@@ -85,7 +293,6 @@ export function getGrantedAbilitiesForCharacter({
       });
     }
 
-    // Add senses if not already represented in ancestryFeatures
     for (const sense of ancestry.senses || []) {
       const sNorm = normalizeKey(sense);
       const already = ancFeatures.some((f) => normalizeKey(f.name) === sNorm);
@@ -151,22 +358,41 @@ export function getGrantedAbilitiesForCharacter({
   // 4. Class Automatic / Granted Features (Levels 1–20)
   if (activeClass && Array.isArray(activeClass.grantedFeatures)) {
     for (const cf of activeClass.grantedFeatures) {
+      const cfNameLower = String(cf.name || "").trim().toLowerCase();
+      // Skip features that have their own interactive choice card on Build page
+      if (choiceSlotNames.has(cfNameLower)) continue;
+
       let desc = cf.description || "";
       let act = cf.actionCost || "passive";
       let kind = cf.kind || "passive";
       let traits = Array.isArray(cf.traits) ? [...cf.traits] : [activeClass.name];
-      let featCategory = "CLASS FEATURE";
+      let featCategory = "GENERAL FEAT";
 
-      // If this class feature grants a known general/skill feat (e.g., Shield Block, Virtuosic Performer), enrich it!
+      if (cfNameLower === "shield block") {
+        kind = "feat";
+        act = "reaction";
+        featCategory = "GENERAL FEAT";
+      }
+
       if (kind === "feat") {
-        const directMatch = lookupFeatByName(cf.name, skillFeats, generalFeats);
+        const directMatch = lookupFeatByName(
+          cf.name,
+          skillFeats,
+          generalFeats,
+          activeClass.feats
+        );
         const featNameInDesc = desc.match(
           /you gain the ([A-Z][A-Za-z'’ -]{2,35}) (?:general |skill |ancestry )?feat/i
         );
         const matched =
           directMatch ||
           (featNameInDesc
-            ? lookupFeatByName(featNameInDesc[1], skillFeats, generalFeats)
+            ? lookupFeatByName(
+                featNameInDesc[1],
+                skillFeats,
+                generalFeats,
+                activeClass.feats
+              )
             : null);
         if (matched) {
           if (matched.actionCost && matched.actionCost !== "passive") {
@@ -198,7 +424,7 @@ export function getGrantedAbilitiesForCharacter({
     }
   }
 
-  // 5. Subclass Feature (Level 1)
+  // 5. Subclass Feature + Any Additional Feats Granted by the Subclass (e.g., Summoner Thesis -> Egi Geometry)
   if (subclass && subclass.name) {
     const sDesc = subclass.description || "";
     const act = subclass.actionCost || detectActionCostFromText(sDesc);
@@ -215,6 +441,16 @@ export function getGrantedAbilitiesForCharacter({
         sDesc ||
         `Specialization features for ${subclass.name} (${activeClass?.name || "Class"}).`
     });
+
+    const subGrantedFeats = extractSubclassGrantedFeats(
+      subclass,
+      activeClass,
+      skillFeats,
+      generalFeats
+    );
+    for (const sgf of subGrantedFeats) {
+      pushUnique(sgf);
+    }
   }
 
   return list.sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
@@ -229,6 +465,22 @@ export function getActiveGrantedAbilities(allGranted = [], activeLevel = 1) {
 }
 
 /**
+ * Returns a clean destination label for a granted ability on the Build page.
+ * If a granted feat ALSO has an action cost (e.g. Shield Block), it routes to
+ * both Feats & Actions!
+ */
+export function getGrantedRouteLabel(ability) {
+  if (!ability) return "Notes";
+  const hasAction = Boolean(
+    ability.actionCost && ability.actionCost !== "passive"
+  );
+  if (ability.kind === "feat" && hasAction) return "Feats & Actions";
+  if (ability.kind === "feat") return "Feats";
+  if (ability.kind === "action" || hasAction) return "Actions";
+  return "Notes";
+}
+
+/**
  * Determines whether the character has a Focus Point system, how many max
  * Focus Points they have (1..3), and which class Focus Spells they can access.
  */
@@ -236,7 +488,6 @@ export function computeFocusPoolStats(character = {}, activeClass = null, spells
   const activeLevel = Number(character?.level) || 1;
   const classHasBaseFocus = Boolean(activeClass?.hasFocusPool);
 
-  // Check if any active selected feat grants a focus spell or focus pool
   const selectedFeats = Object.entries(character?.selectedFeats || {})
     .filter(([slotKey, val]) => {
       if (!val || typeof val !== "object") return false;
@@ -281,7 +532,6 @@ export function computeFocusPoolStats(character = {}, activeClass = null, spells
     ? allFocusSpells.filter((s) => s.classId === classId)
     : [];
 
-  // PF2E/FF2E Remaster rule: max Focus Points = number of focus spells/sources, capped at 3
   const baseCount =
     (classHasBaseFocus ? 1 : 0) + focusGrantingFeats.length;
   const maxFocusPoints = Math.max(

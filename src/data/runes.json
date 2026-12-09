@@ -3986,19 +3986,6 @@
   ],
   "materia": [
     {
-      "id": "heavens-eye-i",
-      "name": "Heaven’s Eye I (Item 2)",
-      "level": 2,
-      "priceGil": 350,
-      "price": "350 gil",
-      "traits": [
-        "Black",
-        "Magical"
-      ],
-      "system": "FF2E",
-      "description": "Usage slotted into a weapon\n\nThis foundation materia makes this weapon strike true and allows the weapon to support the energy of additional materia. Weapons that have a heaven’s eye materia increase the item bonus to attack rolls and may be slotted with additional materia. Removing this materia from the weapon causes all other materia applied to the weapon to become unslotted.\n\nYou can upgrade a heaven’s eye materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 350 gil\nCraft Requirements You are an expert in Crafting.\nAttack rolls with this weapon gain a +1 item bonus, and the weapon can be slotted with a single additional property materia."
-    },
-    {
       "id": "aero",
       "name": "Aero (Item 3)",
       "level": 3,
@@ -4457,19 +4444,6 @@
       "description": "Usage slotted into a shield\n\nThis foundation materia fortifies mundane and magical shields with enhanced durability. A shield that is slotted with a reinforcing materia gains the listed additional Hardness and HP. A shield may carry a single property materia at most, whether it has a reinforcing materia slotted or not.\n\nYou can upgrade a reinforcing materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 1,000 gil\nCraft Requirements You are an expert in Crafting.\nThe shield’s Hardness increases by 3, it gains an additional 44 Hit Points, and its BT increases by 22 (maximum 8 Hardness, 64 HP, and 32 BT)."
     },
     {
-      "id": "savage-aim-i",
-      "name": "Savage Aim I (Item 4)",
-      "level": 4,
-      "priceGil": 650,
-      "price": "650 gil",
-      "traits": [
-        "Black",
-        "Magical"
-      ],
-      "system": "FF2E",
-      "description": "Usage slotted into a weapon\n\nThis foundation materia contains destructive energy and makes this weapon strike with deadly force. Weapons slotted with a savage aim materia deal additional weapon damage dice. For instance, a normal dagger deals 1d4 damage and a dagger with a savage aim II materia deals 3d4 damage.\n\nYou can upgrade a savage aim materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 650 gil\nCraft Requirements You are an expert in Crafting.\nThe weapon deals two weapon damage dice."
-    },
-    {
       "id": "aero-shield",
       "name": "Aero Shield (Item 5)",
       "level": 5,
@@ -4482,19 +4456,6 @@
       ],
       "system": "FF2E",
       "description": "Usage affixed to shield\n\nThis green materia covers a shield in a thin layer of wind.\n\nThe slotted shield (and its attachment, if any) gains the Versatile Wind trait. While you have the shield Raised, you can use the Shield Block reaction when you would take fire damage in addition to the reaction's usual trigger. When you fully prevent damage with Shield Block, the attacking creature takes 1d6 wind damage per rank of reinforcing materia on the shield, with a basic Fortitude save. (For example, an aero shield with a reinforcing II materia attached deals 2d6 damage.)\n\nPrice 1,400 gil\nThe Fortitude DC is 20.\nCraft Requirements Supply one casting of aero"
-    },
-    {
-      "id": "battledance-i",
-      "name": "Battledance I (Item 5)",
-      "level": 5,
-      "priceGil": 1600,
-      "price": "1,600 gil",
-      "traits": [
-        "Green",
-        "Magical"
-      ],
-      "system": "FF2E",
-      "description": "Usage slotted into armor\n\nThis foundation materia contains fortifying energy and envelops its user with additional protection. Armor that has a battledance materia increases the item bonus to AC and may be slotted with additional materia. Removing this materia from the armor causes all other materia applied to the armor to become unslotted.\n\nYou can upgrade a battledance materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 1,600 gil\nCraft Requirements You are an expert in Crafting.\nIncrease the armor’s item bonus to AC by +1 and the armor may be slotted with a single additional property materia."
     },
     {
       "id": "blizzard-shield",
@@ -5143,19 +5104,6 @@
       "description": "Usage affixed to shield\n\nThis yellow materia causes a shield to become highly reflective.\n\nActivate  ◆  envision; Requirements You’re in at least dim light; Frequency once per hour; Effect You reflect a bright flash of light in an area, depending on the current light level. If you’re in dim light, this affects creatures within a 10-foot line. If you’re in normal light, this affects areas in a 15-foot cone, or 30-foot in bright light.\n\nPrice 5,000 gil\nCreatures within the area must make a Fortitude save (DC 24).\nFailure The creature is dazzled until the end of your next turn.\nCritical Failure The creature is blinded until the end of your next turn.\nCraft Requirements Supply one casting of glare"
     },
     {
-      "id": "savage-might-i",
-      "name": "Savage Might I (Item 8)",
-      "level": 8,
-      "priceGil": 3400,
-      "price": "3,400 gil",
-      "traits": [
-        "Green",
-        "Magical"
-      ],
-      "system": "FF2E",
-      "description": "Usage slotted into armor\n\nThis foundation materia contains magicks that enhance the user’s ability to avoid danger and shrug off effects. Armor that has a savage might materia increases the item bonus to saving throws.\n\nYou can upgrade a savage might materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 3,400 gil\nCraft Requirements You are an expert in Crafting.\nIncrease the armor’s item bonus to saving throws to +1."
-    },
-    {
       "id": "stonera",
       "name": "Stonera (Item 8)",
       "level": 8,
@@ -5348,19 +5296,6 @@
       "description": "Usage affixed to shield\n\nThis green materia covers a shield in a thin layer of fire.\n\nThe slotted shield (and its attachment, if any) gains the Versatile Fire trait. While you have the shield Raised, you can use the Shield Block reaction when you would take ice damage in addition to the reaction's usual trigger. When you fully prevent damage with Shield Block, the attacking creature takes 1d6 fire damage per rank of reinforcing materia on the shield, with a basic Reflex save. (For example, a fire shield with a reinforcing II materia attached deals 2d6 damage.)\n\nPrice 10,000 gil\nThe Reflex DC is 27. A creature that fails its Reflex save is enfeebled 1 for 1 round, or 1 minute on a critical failure.\nCraft Requirements Supply one casting of fira"
     },
     {
-      "id": "heavens-eye-ii",
-      "name": "Heaven’s Eye II (Item 10)",
-      "level": 10,
-      "priceGil": 9350,
-      "price": "9,350 gil",
-      "traits": [
-        "Black",
-        "Magical"
-      ],
-      "system": "FF2E",
-      "description": "Usage slotted into a weapon\n\nThis foundation materia makes this weapon strike true and allows the weapon to support the energy of additional materia. Weapons that have a heaven’s eye materia increase the item bonus to attack rolls and may be slotted with additional materia. Removing this materia from the weapon causes all other materia applied to the weapon to become unslotted.\n\nYou can upgrade a heaven’s eye materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 9,350 gil\nCraft Requirements You are a master in Crafting.\nAttack rolls with this weapon gain a +2 item bonus, and the weapon can be slotted with two additional property materia."
-    },
-    {
       "id": "holyra-shield",
       "name": "Holyra Shield (Item 10)",
       "level": 10,
@@ -5442,19 +5377,6 @@
       ],
       "system": "FF2E",
       "description": "Usage affixed to shield\n\nThis green materia covers a shield in a thin layer of water.\n\nThe slotted shield (and its attachment, if any) gains the Versatile Water trait. While you have the shield Raised, you can use the Shield Block reaction when you would take earth damage in addition to the reaction's usual trigger. When you fully prevent damage with Shield Block, the attacking creature takes 1d6 water damage per rank of reinforcing materia on the shield, with a basic Fortitude save. (For example, a water shield with a reinforcing II materia attached deals 2d6 damage.)\n\nPrice 10,000 gil\nThe Fortitude DC is 27. A creature that fails its Fortitude save is sickened 1 for 1 round, or 1 minute on a critical failure.\nCraft Requirements Supply one casting of watera"
-    },
-    {
-      "id": "battledance-ii",
-      "name": "Battledance II (Item 11)",
-      "level": 11,
-      "priceGil": 10600,
-      "price": "10,600 gil",
-      "traits": [
-        "Green",
-        "Magical"
-      ],
-      "system": "FF2E",
-      "description": "Usage slotted into armor\n\nThis foundation materia contains fortifying energy and envelops its user with additional protection. Armor that has a battledance materia increases the item bonus to AC and may be slotted with additional materia. Removing this materia from the armor causes all other materia applied to the armor to become unslotted.\n\nYou can upgrade a battledance materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 10,600 gil\nCraft Requirements You are a master in Crafting.\nIncrease the armor’s item bonus to AC by +2 and the armor may be slotted with two additional property materia."
     },
     {
       "id": "bunker",
@@ -5786,19 +5708,6 @@
       "description": "Usage affixed to armor or a weapon\n\nThis red materia orb makes its owner feel more stable. Items affixed with this materia change their apparent weight in very subtle ways.\n\nPrice 17,500 gil\n* Armor You gain a +2 item bonus to saving throws against forced movement effects.\n* Weapon You gain a +2 item bonus to Athletics checks to Trip.\n* Activate Cast a Spell; Frequency once per day; Effect You summon a sandworm’s quicksand pits to cast gravity tether at 4th-rank.\n* Activate Cast a Spell; Frequency once per day; Effect You summon a sandworm to cast reverse gravity.\n* The spell attack roll of any spell cast by Activating this item is +19, and the spell DC is 29."
     },
     {
-      "id": "savage-aim-ii",
-      "name": "Savage Aim II (Item 12)",
-      "level": 12,
-      "priceGil": 10650,
-      "price": "10,650 gil",
-      "traits": [
-        "Black",
-        "Magical"
-      ],
-      "system": "FF2E",
-      "description": "Usage slotted into a weapon\n\nThis foundation materia contains destructive energy and makes this weapon strike with deadly force. Weapons slotted with a savage aim materia deal additional weapon damage dice. For instance, a normal dagger deals 1d4 damage and a dagger with a savage aim II materia deals 3d4 damage.\n\nYou can upgrade a savage aim materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 10,650 gil\nCraft Requirements You are a master in Crafting.\nThe weapon deals three weapon damage dice."
-    },
-    {
       "id": "seraph",
       "name": "Seraph (Item 12)",
       "level": 12,
@@ -5962,19 +5871,6 @@
       ],
       "system": "FF2E",
       "description": "Usage affixed to a weapon without the holy trait\n\nA weapon slotted with this green materia pulses with the energy of undeath, dealing an extra 1d6 persistent shadow damage to celestials and creatures with the holy trait.\n\nPrice 43,000 gil\nIncrease the persistent shadow damage to 2d6. On a critical hit, such a creature is enfeebled 1 and stupefied 1 as long as it has the persistent damage from this materia."
-    },
-    {
-      "id": "savage-might-ii",
-      "name": "Savage Might II (Item 14)",
-      "level": 14,
-      "priceGil": 34400,
-      "price": "34,400 gil",
-      "traits": [
-        "Green",
-        "Magical"
-      ],
-      "system": "FF2E",
-      "description": "Usage slotted into armor\n\nThis foundation materia contains magicks that enhance the user’s ability to avoid danger and shrug off effects. Armor that has a savage might materia increases the item bonus to saving throws.\n\nYou can upgrade a savage might materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 34,400 gil\nCraft Requirements You are a master in Crafting.\nIncrease the armor’s item bonus to saving throws to +2."
     },
     {
       "id": "vitalizing-greater",
@@ -6411,19 +6307,6 @@
       "description": "Usage affixed to armor\n\nThis yellow materia resonates with the surrounding terrain. When you activate the slotted armor, choose an element associated with the current terrain, subject to GM approval. In most man-made structures or locations, such as a city or labyrinth, you may choose holy or shadow, or another element based on the surrounding features, such as fire near a blacksmith’s forge. You can usually also select holy in areas of bright or magical light, and shadow while in darkness or within entirely shaded areas.\n\nAquatic ice, lightning, shadow, water\n\nArctic ice, water, wind\n\nDesert earth, fire, wind (plus ice at night)\n\nForest earth, holy, shadow, wind\n\nMountain earth, fire, holy, ice, lightning\n\nPlains/Sky fire, holy, lightning, wind\n\nSpace fire, holy, ice, lightning, shadow\n\nSwamp earth, shadow, water\n\nUnderground earth, ice, shadow, water\n\nActivate  ◆  (envision) Frequency once per minute; Effect You gain resistance 1 to each element associated with the surrounding terrain for 1 minute.\n\nActivate  ◆  (envision) Frequency once per hour; Effect You Stride. Each square you pass through this turn becomes hazardous terrain for 1 minute, dealing 1 damage of the chosen element to creatures who enter them. You're immune to this hazardous terrain.\n\nActivate  ◆◆  (concentrate, manipulate) Frequency once per day; Effect Creatures within a 10-foot emanation take 2d6 damage of the chosen element, with a basic Reflex save.\n\nPrice 90,000 gil\nThe resistance and the damage of the hazardous terrain increases to 5. The damage of the two-action activation increases to 6d6, and creatures that critically fail their Reflex save are inflicted with that element's minor condition (for 1 minute, if applicable)."
     },
     {
-      "id": "heavens-eye-iii",
-      "name": "Heaven’s Eye III (Item 16)",
-      "level": 16,
-      "priceGil": 89350,
-      "price": "89,350 gil",
-      "traits": [
-        "Black",
-        "Magical"
-      ],
-      "system": "FF2E",
-      "description": "Usage slotted into a weapon\n\nThis foundation materia makes this weapon strike true and allows the weapon to support the energy of additional materia. Weapons that have a heaven’s eye materia increase the item bonus to attack rolls and may be slotted with additional materia. Removing this materia from the weapon causes all other materia applied to the weapon to become unslotted.\n\nYou can upgrade a heaven’s eye materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 89,350 gil\nCraft Requirements You are legendary in Crafting.\nAttack rolls with this weapon gain a +3 item bonus, and the weapon can be slotted with three additional property materia."
-    },
-    {
       "id": "hecatoncheir",
       "name": "Hecatoncheir (Item 16)",
       "level": 16,
@@ -6639,19 +6522,6 @@
       "description": "Usage affixed to shield\n\nThis blue materia causes a shield to glow with elemental energy.\n\nThis materia is aligned to a particular element, chosen at creation. It gains the trait of the chosen element.\n\nActivate  ◇  envision (concentrate, spellshape); Requirements You're receiving a bonus to AC from your amplifier shield; Effect If your next action is to Cast a Spell with an area of effect that deals damage of the chosen element, choose one of the following:\n\n• The spell gains the effect of Reach Spell.\n\n• The spell gains the effect of Widen Spell.\n\n• The spell deals 1 additional damage of that element per die of damage.\n\nEach amplifier materia can only affect spells of a specific rank or lower.\n\nPrice 240,000 gil\nThis materia can affect spells up to 8th-rank."
     },
     {
-      "id": "battledance-iii",
-      "name": "Battledance III (Item 18)",
-      "level": 18,
-      "priceGil": 205560,
-      "price": "205,560 gil",
-      "traits": [
-        "Green",
-        "Magical"
-      ],
-      "system": "FF2E",
-      "description": "Usage slotted into armor\n\nThis foundation materia contains fortifying energy and envelops its user with additional protection. Armor that has a battledance materia increases the item bonus to AC and may be slotted with additional materia. Removing this materia from the armor causes all other materia applied to the armor to become unslotted.\n\nYou can upgrade a battledance materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 205,560 gil\nCraft Requirements You are legendary in Crafting.\nIncrease the armor’s item bonus to AC by +3 and the armor may be slotted with three additional property materia."
-    },
-    {
       "id": "dampening-true",
       "name": "Dampening (True) (Item 18)",
       "level": 18,
@@ -6730,19 +6600,6 @@
       ],
       "system": "FF2E",
       "description": "Usage slotted into a shield\n\nThis foundation materia fortifies mundane and magical shields with enhanced durability. A shield that is slotted with a reinforcing materia gains the listed additional Hardness and HP. A shield may carry a single property materia at most, whether it has a reinforcing materia slotted or not.\n\nYou can upgrade a reinforcing materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 400,000 gil\nCraft Requirements You are legendary in Crafting.\nThe shield’s Hardness increases by 7, it gains an additional 108 Hit Points, and its BT increases by 54 (maximum 20 Hardness, 160 HP, and 80 BT)."
-    },
-    {
-      "id": "savage-aim-iii",
-      "name": "Savage Aim III (Item 19)",
-      "level": 19,
-      "priceGil": 310650,
-      "price": "310,650 gil",
-      "traits": [
-        "Black",
-        "Magical"
-      ],
-      "system": "FF2E",
-      "description": "Usage slotted into a weapon\n\nThis foundation materia contains destructive energy and makes this weapon strike with deadly force. Weapons slotted with a savage aim materia deal additional weapon damage dice. For instance, a normal dagger deals 1d4 damage and a dagger with a savage aim II materia deals 3d4 damage.\n\nYou can upgrade a savage aim materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 310,650 gil\nCraft Requirements You are legendary in Crafting.\nThe weapon deals four weapon damage dice."
     },
     {
       "id": "aeroja-shield",
@@ -7050,19 +6907,6 @@
       "description": "Usage affixed to armor or a weapon\n\nThis red materia orb makes its owner feel a small charge flowing through them. Items affixed with this materia can sometimes give off a harmless spark.\n\nPrice 640,000 gil\n* Armor You gain resistance 20 to lightning.\n* Weapon After you cast a spell by Activating the materia, your Strikes with the weapon deal an additional 1d12 lightning damage until the end of your next turn.\n* Activate Cast a Spell; Frequency once per day; Effect You summon a vestige of Ramuh to cast chain thundaga.\n* Activate Cast a Spell; Frequency once per day; Effect You cast summon black eikon, choosing Ramuh.\n* The spell attack roll of any spell cast by Activating this item is +33, and the spell DC is 43."
     },
     {
-      "id": "savage-might-iii",
-      "name": "Savage Might III (Item 20)",
-      "level": 20,
-      "priceGil": 494400,
-      "price": "494,400 gil",
-      "traits": [
-        "Green",
-        "Magical"
-      ],
-      "system": "FF2E",
-      "description": "Usage slotted into armor\n\nThis foundation materia contains magicks that enhance the user’s ability to avoid danger and shrug off effects. Armor that has a savage might materia increases the item bonus to saving throws.\n\nYou can upgrade a savage might materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 494,400 gil\nCraft Requirements You are legendary in Crafting.\nIncrease the armor’s item bonus to saving throws to +3.\nSummon Materia\nSummon materia are special materia that hold the power of summoning magic. Summon materia give effects when slotted into weapons and armor in addition to allowing its owner to perform the Cast a Spell action to draw the magic from the materia. Every weapon and armor may be slotted with a single summon materia or materia fragment, but not both simultaneously. While materia fragments can be of any color, summon materia are colored red.\nThough summon materia technically call another creature to perform their imbued spells, you are still considered the caster in every respect, as these creatures don’t fully manifest in reality when called this way. All spells cast this way count as being of the summoning school if it would be beneficial for others when identifying, counteracting, or otherwise interacting with the spell. This ignores the normal rule of spells having only one school.\nUnlike materia fragments, summon materia do not burn out after a single use. When casting a cantrip from a summon materia, you can use your own spell attack roll or spell DC if it is higher. As usual, cantrips automatically cast at half of the caster’s level, rounded up. Higher levels of summon materia automatically contain all of the spells of its lower level iterations. You may choose to summon the highest entity available to the summon to cast the materia’s lower spells instead of their listed creature, as a cosmetic effect. Crafting a summon materia requires the crafter to know all of the spells the materia contains."
-    },
-    {
       "id": "shiva",
       "name": "Shiva (Item 20)",
       "level": 20,
@@ -7173,6 +7017,198 @@
       ],
       "system": "FF2E",
       "description": "Usage affixed to armor or a weapon\n\nThis red materia orb makes its owner feel fortified against danger. Items affixed with this materia can feel more resilient than they would be otherwise.\n\nPrice 640,000 gil\n* Armor After you cast a spell by Activating the materia,you gain resistance 10 to physical damage (except adamantine) until the end of your next turn, or double the resistance for a non-cantrip spell.\n* Weapon When you hit with a Strike using the affixed weapon you can choose a creature adjacent to the creature that was hit. That creature gains a +4 status bonus to AC until the start of your next turn. No more than one creature can benefit from this each turn.\n* Activate Cast a Spell; Frequency once per day; Effect You summon a vestige of Yojimbo to cast protector tree VIII.\n* Activate Cast a Spell; Frequency once per day; Effect You cast summon white eikon, choosing Yojimbo.\n* The spell attack roll of any spell cast by Activating this item is +33, and the spell DC is 43."
+    }
+  ],
+  "weaponMateriaPotency": [
+    {
+      "id": "none",
+      "name": "No Attack Materia",
+      "level": 0,
+      "priceGil": 0,
+      "attackBonus": 0,
+      "materiaSlots": 0,
+      "description": "Standard weapon with no foundation attack materia slotted."
+    },
+    {
+      "id": "weapon-potency-1",
+      "name": "Heaven’s Eye I (+1 Attack)",
+      "level": 2,
+      "priceGil": 350,
+      "attackBonus": 1,
+      "materiaSlots": 1,
+      "traits": [
+        "Magical",
+        "Materia"
+      ],
+      "description": "Usage slotted into a weapon\n\nThis foundation materia makes this weapon strike true and allows the weapon to support the energy of additional materia. Weapons that have a heaven’s eye materia increase the item bonus to attack rolls and may be slotted with additional materia. Removing this materia from the weapon causes all other materia applied to the weapon to become unslotted.\n\nYou can upgrade a heaven’s eye materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 350 gil\nCraft Requirements You are an expert in Crafting.\nAttack rolls with this weapon gain a +1 item bonus, and the weapon can be slotted with a single additional property materia."
+    },
+    {
+      "id": "weapon-potency-2",
+      "name": "Heaven’s Eye II (+2 Attack)",
+      "level": 10,
+      "priceGil": 9350,
+      "attackBonus": 2,
+      "materiaSlots": 2,
+      "traits": [
+        "Magical",
+        "Materia"
+      ],
+      "description": "Usage slotted into a weapon\n\nThis foundation materia makes this weapon strike true and allows the weapon to support the energy of additional materia. Weapons that have a heaven’s eye materia increase the item bonus to attack rolls and may be slotted with additional materia. Removing this materia from the weapon causes all other materia applied to the weapon to become unslotted.\n\nYou can upgrade a heaven’s eye materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 9,350 gil\nCraft Requirements You are a master in Crafting.\nAttack rolls with this weapon gain a +2 item bonus, and the weapon can be slotted with two additional property materia."
+    },
+    {
+      "id": "weapon-potency-3",
+      "name": "Heaven’s Eye III (+3 Attack)",
+      "level": 16,
+      "priceGil": 89350,
+      "attackBonus": 3,
+      "materiaSlots": 3,
+      "traits": [
+        "Magical",
+        "Materia"
+      ],
+      "description": "Usage slotted into a weapon\n\nThis foundation materia makes this weapon strike true and allows the weapon to support the energy of additional materia. Weapons that have a heaven’s eye materia increase the item bonus to attack rolls and may be slotted with additional materia. Removing this materia from the weapon causes all other materia applied to the weapon to become unslotted.\n\nYou can upgrade a heaven’s eye materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 89,350 gil\nCraft Requirements You are legendary in Crafting.\nAttack rolls with this weapon gain a +3 item bonus, and the weapon can be slotted with three additional property materia."
+    }
+  ],
+  "weaponMateriaStriking": [
+    {
+      "id": "none",
+      "name": "No Damage Materia",
+      "level": 0,
+      "priceGil": 0,
+      "extraDice": 0,
+      "description": "Standard weapon damage dice (1 die)."
+    },
+    {
+      "id": "striking",
+      "name": "Savage Aim I (+1 Die)",
+      "level": 4,
+      "priceGil": 650,
+      "extraDice": 1,
+      "traits": [
+        "Magical",
+        "Materia"
+      ],
+      "description": "Usage slotted into a weapon\n\nThis foundation materia contains destructive energy and makes this weapon strike with deadly force. Weapons slotted with a savage aim materia deal additional weapon damage dice. For instance, a normal dagger deals 1d4 damage and a dagger with a savage aim II materia deals 3d4 damage.\n\nYou can upgrade a savage aim materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 650 gil\nCraft Requirements You are an expert in Crafting.\nThe weapon deals two weapon damage dice."
+    },
+    {
+      "id": "striking-greater",
+      "name": "Savage Aim II (+2 Dice)",
+      "level": 12,
+      "priceGil": 10650,
+      "extraDice": 2,
+      "traits": [
+        "Magical",
+        "Materia"
+      ],
+      "description": "Usage slotted into a weapon\n\nThis foundation materia contains destructive energy and makes this weapon strike with deadly force. Weapons slotted with a savage aim materia deal additional weapon damage dice. For instance, a normal dagger deals 1d4 damage and a dagger with a savage aim II materia deals 3d4 damage.\n\nYou can upgrade a savage aim materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 10,650 gil\nCraft Requirements You are a master in Crafting.\nThe weapon deals three weapon damage dice."
+    },
+    {
+      "id": "striking-major",
+      "name": "Savage Aim III (+3 Dice)",
+      "level": 19,
+      "priceGil": 310650,
+      "extraDice": 3,
+      "traits": [
+        "Magical",
+        "Materia"
+      ],
+      "description": "Usage slotted into a weapon\n\nThis foundation materia contains destructive energy and makes this weapon strike with deadly force. Weapons slotted with a savage aim materia deal additional weapon damage dice. For instance, a normal dagger deals 1d4 damage and a dagger with a savage aim II materia deals 3d4 damage.\n\nYou can upgrade a savage aim materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 310,650 gil\nCraft Requirements You are legendary in Crafting.\nThe weapon deals four weapon damage dice."
+    }
+  ],
+  "armorMateriaPotency": [
+    {
+      "id": "none",
+      "name": "No Defense Materia",
+      "level": 0,
+      "priceGil": 0,
+      "acBonus": 0,
+      "materiaSlots": 0,
+      "description": "Standard armor with no foundation defense materia slotted."
+    },
+    {
+      "id": "armor-potency-1",
+      "name": "Battledance I (+1 AC)",
+      "level": 5,
+      "priceGil": 1600,
+      "acBonus": 1,
+      "materiaSlots": 1,
+      "traits": [
+        "Magical",
+        "Materia"
+      ],
+      "description": "Usage slotted into armor\n\nThis foundation materia contains fortifying energy and envelops its user with additional protection. Armor that has a battledance materia increases the item bonus to AC and may be slotted with additional materia. Removing this materia from the armor causes all other materia applied to the armor to become unslotted.\n\nYou can upgrade a battledance materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 1,600 gil\nCraft Requirements You are an expert in Crafting.\nIncrease the armor’s item bonus to AC by +1 and the armor may be slotted with a single additional property materia."
+    },
+    {
+      "id": "armor-potency-2",
+      "name": "Battledance II (+2 AC)",
+      "level": 11,
+      "priceGil": 10600,
+      "acBonus": 2,
+      "materiaSlots": 2,
+      "traits": [
+        "Magical",
+        "Materia"
+      ],
+      "description": "Usage slotted into armor\n\nThis foundation materia contains fortifying energy and envelops its user with additional protection. Armor that has a battledance materia increases the item bonus to AC and may be slotted with additional materia. Removing this materia from the armor causes all other materia applied to the armor to become unslotted.\n\nYou can upgrade a battledance materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 10,600 gil\nCraft Requirements You are a master in Crafting.\nIncrease the armor’s item bonus to AC by +2 and the armor may be slotted with two additional property materia."
+    },
+    {
+      "id": "armor-potency-3",
+      "name": "Battledance III (+3 AC)",
+      "level": 18,
+      "priceGil": 205560,
+      "acBonus": 3,
+      "materiaSlots": 3,
+      "traits": [
+        "Magical",
+        "Materia"
+      ],
+      "description": "Usage slotted into armor\n\nThis foundation materia contains fortifying energy and envelops its user with additional protection. Armor that has a battledance materia increases the item bonus to AC and may be slotted with additional materia. Removing this materia from the armor causes all other materia applied to the armor to become unslotted.\n\nYou can upgrade a battledance materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 205,560 gil\nCraft Requirements You are legendary in Crafting.\nIncrease the armor’s item bonus to AC by +3 and the armor may be slotted with three additional property materia."
+    }
+  ],
+  "armorMateriaResilient": [
+    {
+      "id": "none",
+      "name": "No Resilience Materia",
+      "level": 0,
+      "priceGil": 0,
+      "saveBonus": 0,
+      "description": "No item bonus to saving throws from armor materia."
+    },
+    {
+      "id": "resilient",
+      "name": "Savage Might I (+1 Saves)",
+      "level": 8,
+      "priceGil": 3400,
+      "saveBonus": 1,
+      "traits": [
+        "Magical",
+        "Materia"
+      ],
+      "description": "Usage slotted into armor\n\nThis foundation materia contains magicks that enhance the user’s ability to avoid danger and shrug off effects. Armor that has a savage might materia increases the item bonus to saving throws.\n\nYou can upgrade a savage might materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 3,400 gil\nCraft Requirements You are an expert in Crafting.\nIncrease the armor’s item bonus to saving throws to +1."
+    },
+    {
+      "id": "resilient-greater",
+      "name": "Savage Might II (+2 Saves)",
+      "level": 14,
+      "priceGil": 34400,
+      "saveBonus": 2,
+      "traits": [
+        "Magical",
+        "Materia"
+      ],
+      "description": "Usage slotted into armor\n\nThis foundation materia contains magicks that enhance the user’s ability to avoid danger and shrug off effects. Armor that has a savage might materia increases the item bonus to saving throws.\n\nYou can upgrade a savage might materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 34,400 gil\nCraft Requirements You are a master in Crafting.\nIncrease the armor’s item bonus to saving throws to +2."
+    },
+    {
+      "id": "resilient-major",
+      "name": "Savage Might III (+3 Saves)",
+      "level": 20,
+      "priceGil": 494400,
+      "saveBonus": 3,
+      "traits": [
+        "Magical",
+        "Materia"
+      ],
+      "description": "Usage slotted into armor\n\nThis foundation materia contains magicks that enhance the user’s ability to avoid danger and shrug off effects. Armor that has a savage might materia increases the item bonus to saving throws.\n\nYou can upgrade a savage might materia and increase its values to the appropriate level. You must have the formula of the stronger materia to do so and the price of the upgrade is the difference between the two materia’s prices.\n\nPrice 494,400 gil\nCraft Requirements You are legendary in Crafting.\nIncrease the armor’s item bonus to saving throws to +3.\nSummon Materia\nSummon materia are special materia that hold the power of summoning magic. Summon materia give effects when slotted into weapons and armor in addition to allowing its owner to perform the Cast a Spell action to draw the magic from the materia. Every weapon and armor may be slotted with a single summon materia or materia fragment, but not both simultaneously. While materia fragments can be of any color, summon materia are colored red.\nThough summon materia technically call another creature to perform their imbued spells, you are still considered the caster in every respect, as these creatures don’t fully manifest in reality when called this way. All spells cast this way count as being of the summoning school if it would be beneficial for others when identifying, counteracting, or otherwise interacting with the spell. This ignores the normal rule of spells having only one school.\nUnlike materia fragments, summon materia do not burn out after a single use. When casting a cantrip from a summon materia, you can use your own spell attack roll or spell DC if it is higher. As usual, cantrips automatically cast at half of the caster’s level, rounded up. Higher levels of summon materia automatically contain all of the spells of its lower level iterations. You may choose to summon the highest entity available to the summon to cast the materia’s lower spells instead of their listed creature, as a cosmetic effect. Crafting a summon materia requires the crafter to know all of the spells the materia contains."
     }
   ]
 }

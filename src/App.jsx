@@ -826,6 +826,14 @@ export default function App() {
       };
     }
 
+    if (slot.pickerMode === "class-feature-choice") {
+      return {
+        title: slot.label || "Select Class Feature",
+        mode: "feat",
+        options: slot.options || []
+      };
+    }
+
     if (slot.pickerMode === "ability-boosts") {
       const currentBoosts = character.attributeBoostsByLevel?.[slot.level] || [];
       return {
@@ -1198,6 +1206,19 @@ export default function App() {
             }
           }
         };
+      }
+      if (slot.pickerMode === "class-feature-choice") {
+        const next = {
+          ...prev,
+          selectedFeats: {
+            ...(prev.selectedFeats || {}),
+            [slot.key]: chosen
+          }
+        };
+        if (slot.saveCharacterField) {
+          next[slot.saveCharacterField] = chosen.id || chosen.name;
+        }
+        return next;
       }
       if (slot.pickerMode === "ancestry") {
         return {
@@ -1620,6 +1641,9 @@ export default function App() {
           <PetsTab
             character={effectiveCharacter}
             onUpdateCharacter={setCharacter}
+            activeClass={activeClass}
+            subclass={activeSubclass}
+            grantedAbilities={activeGrantedAbilities}
           />
         )}
 

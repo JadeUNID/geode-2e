@@ -12,7 +12,11 @@ import {
   doesWeaponProficiencyNeedAdvancedChoice,
   getAdoptedAncestryId
 } from "../engine/featEffectsEngine";
-import { getGrantedAbilitiesAtLevel } from "../engine/grantedAbilitiesEngine";
+import {
+  getGrantedAbilitiesAtLevel,
+  getClassChoiceSlotsForLevel,
+  getGrantedRouteLabel
+} from "../engine/grantedAbilitiesEngine";
 
 const ABILITY_BOOST_LEVELS = new Set([5, 10, 15, 20]);
 const ANCESTRY_FEAT_LEVELS = new Set([5, 9, 13, 17]);
@@ -523,6 +527,11 @@ export default function BuildSidebar({
     [grantedAbilities, selectedLevel]
   );
 
+  const classChoiceSlots = useMemo(
+    () => getClassChoiceSlotsForLevel(activeClass, selectedLevel, character),
+    [activeClass, selectedLevel, character]
+  );
+
   const levels = useMemo(() => Array.from({ length: 20 }, (_, i) => i + 1), []);
   const activeSlots = useMemo(
     () =>
@@ -583,7 +592,8 @@ export default function BuildSidebar({
   );
 
   const totalSlotCount =
-    selectedLevel === 1 ? activeSlots.length + 8 : activeSlots.length;
+    (selectedLevel === 1 ? activeSlots.length + 8 : activeSlots.length) +
+    classChoiceSlots.length;
 
   return (
     <aside className="flex flex-col gap-4 rounded-xl border border-slate-800 bg-slate-900/90 p-4 text-slate-100">
@@ -1077,10 +1087,13 @@ export default function BuildSidebar({
             }
 
             if (slot.pickerMode === "ability-boosts") {
-              const pickedBoosts = Array.isArray(
-                character?.levelBoosts?.[String(slot.level)]
-              )
-                ? character.levelBoosts[String(slot.level)].filter(Boolean)
+              const rawBoosts =
+                character?.attributeBoostsByLevel?.[slot.level] ||
+                character?.attributeBoostsByLevel?.[String(slot.level)] ||
+                character?.levelBoosts?.[String(slot.level)] ||
+                [];
+              const pickedBoosts = Array.isArray(rawBoosts)
+                ? rawBoosts.filter(Boolean)
                 : [];
               const boostSummary =
                 pickedBoosts.length > 0
@@ -1139,6 +1152,36 @@ export default function BuildSidebar({
               </button>
             );
           })}
+
+          {/* Free Class Feature Choices (e.g. Arcanima Breakthrough, Bushido Code, Path to Perfection) — Styled Red like Class UI */}
+          {classChoiceSlots.map((cSlot) => {
+            const chosenObj = character?.selectedFeats?.[cSlot.key];
+            const chosenName =
+              (typeof chosenObj === "object" && chosenObj?.name) ||
+              (cSlot.saveCharacterField &&
+                character?.[cSlot.saveCharacterField]) ||
+              "Not Selected";
+            return (
+              <button
+                key={cSlot.key}
+                type="button"
+                onClick={() => onOpenPicker?.(cSlot)}
+                className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-left transition hover:border-rose-400/70"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-rose-500/40 bg-rose-500/15 text-rose-300">
+                  <ClassCombatIcon className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-slate-200">
+                    {cSlot.label}
+                  </div>
+                  <div className="truncate text-xs text-slate-400">
+                    {chosenName}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
         </div>
 
         {/* Automatic / Free Granted Abilities for this Level */}
@@ -1155,12 +1198,7 @@ export default function BuildSidebar({
 
             <div className="space-y-1.5">
               {levelGrantedAbilities.map((ability) => {
-                const routeLabel =
-                  ability.kind === "feat"
-                    ? "Feats"
-                    : ability.kind === "action"
-                    ? "Actions"
-                    : "Notes";
+                const routeLabel = getGrantedRouteLabel(ability);
                 return (
                   <button
                     key={ability.id}
@@ -1218,13 +1256,7 @@ export default function BuildSidebar({
                   </span>
                   <span>•</span>
                   <span className="font-semibold text-emerald-300">
-                    Shown on{" "}
-                    {inspectingGranted.kind === "feat"
-                      ? "Feats"
-                      : inspectingGranted.kind === "action"
-                      ? "Actions"
-                      : "Notes"}{" "}
-                    tab
+                    Added to {getGrantedRouteLabel(inspectingGranted)}
                   </span>
                 </div>
               </div>

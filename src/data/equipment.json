@@ -29625,7 +29625,7 @@
       "pbSubcategory": "Armor",
       "system": "PF2E",
       "source": "PF2E",
-      "description": "Granted by Reinforced Chassis"
+      "description": "Granted by Reinforced Chassis\n\nYour body is designed to be particularly resilient. Your chassis is made from reinforced armor plating that grants a +3 item bonus to AC with a Dexterity cap of +1. If you are at least 5th level, the item bonus increases to +4 and at 10th level it increases to +5. You can never wear other armor or remove your chassis; however, you still don't become Fatigued from sleeping. You can etch armor runes onto your chassis. Your chassis is medium armor in the plate group for abilities and for etching runes.\n\nEnhancement Your chassis becomes difficult to overcome. You gain the Chassis Deflection reaction."
     },
     {
       "id": "sankeit",
@@ -33280,7 +33280,7 @@
       "pbSubcategory": "Armor",
       "system": "PF2E",
       "source": "PF2E",
-      "description": "To better spread their faith among humans, sekmin Yiggites disguise themselves in these enchanted serpentfolk snakeskins. The snakeskin functions as a set of Moderate Cloister Robes with the following additional activation.\n\nActivate—Change Shape [2-actions] (concentrate, manipulate)\n\nFrequency once per day\n\nEffect You cast a 3rd-rank Humanoid Form on yourself. The spell lasts for 8 hours, until you fall Unconscious, or until you Dismiss the effect, whichever comes first.\n\nCloister Robe (Moderate): The most devoted, cloistered clerics wear a cloister robe. Decorations symbolic of a specific deity adorn the robe, and the robe's colors and the complexity of its construction fit the deity's outlook. The robe serves as a religious symbol of that deity, and it doesn't need to be wielded to provide that benefit.\n\nThe robe is +2 resilient explorer's clothing and grants a +2 item bonus to Religion checks. The robe doesn't grant any benefits to a wearer who doesn't worship the deity tied to the robe. In addition, when you cast a domain spell from one of the deity's domains, you gain resistance to damage from divine spells until the end of your next turn. This resistance is equal to half the robe's level.\n\nEffect: Cloister Robe\n\nCraft Requirements You are a cleric who worships the deity tied to the robe."
+      "description": "To better spread their faith among humans, sekmin Yiggites disguise themselves in these enchanted serpentfolk snakeskins. The snakeskin functions as a set of Moderate Cloister Robes with the following additional activation.\n\nActivate—Change Shape [2-actions] (concentrate, manipulate)\n\nFrequency once per day\n\nEffect You cast a 3rd-rank Humanoid Form on yourself. The spell lasts for 8 hours, until you fall Unconscious, or until you Dismiss the effect, whichever comes first.\n\nThe most devoted, cloistered clerics wear a cloister robe. Decorations symbolic of a specific deity adorn the robe, and the robe's colors and the complexity of its construction fit the deity's outlook. The robe serves as a religious symbol of that deity, and it doesn't need to be wielded to provide that benefit.\n\nThe robe is +2 resilient explorer's clothing and grants a +2 item bonus to Religion checks. The robe doesn't grant any benefits to a wearer who doesn't worship the deity tied to the robe. In addition, when you cast a domain spell from one of the deity's domains, you gain resistance to damage from divine spells until the end of your next turn. This resistance is equal to half the robe's level.\n\nEffect: Cloister Robe\n\nCraft Requirements You are a cleric who worships the deity tied to the robe."
     },
     {
       "id": "assassins-skin",
@@ -84874,7 +84874,7 @@
       "pbSubcategory": "Adventuring",
       "system": "PF2E",
       "source": "PF2E",
-      "description": ""
+      "description": "Amulets are items carried for good luck and protection. Your amulet might be a magical diagram, a religious symbol, a preserved body part such as a rabbit's foot, or a lucky coin. Amulet implements are associated with the harrow suit of shields and the astrological signs of the bridge and the ogre.\n\nInitiate Benefit\n\nThe protective aspects of your amulet can shield you and your allies from harm. You gain the Amulet's Abeyance reaction.\n\nAdept Benefit\n\nYour amulet offers continued protection. When you use Amulet's Abeyance, you or your ally chooses one type of damage dealt by the triggering attack and gains resistance 5 against that damage type until the start of your next turn. At 15th level, this lingering resistance increases from 5 to 10.\n\nIntensify Vulnerability\n\nYour amulet repels the creature's attempts to harm you. You gain a +2 status bonus to AC and saves against the target of your Exploit Vulnerability.\n\nParagon Benefit\n\nYour amulet offers continued protection. When you use Amulet's Abeyance, you or your ally chooses one type of damage dealt by the triggering attack and gains resistance 5 against that damage type until the start of your next turn. At 15th level, this lingering resistance increases from 5 to 10."
     },
     {
       "id": "ancient-dragon-skull-etched-with-mystic-sigils",
@@ -85132,7 +85132,7 @@
       "pbSubcategory": "Adventuring",
       "system": "PF2E",
       "source": "PF2E",
-      "description": ""
+      "description": "Bells symbolize the power that sounds and emotions hold over others, soothing with one tone and startling with another. Bells, drums, finger cymbals, and other percussion instruments are most typical, but these implements can be any type of portable musical instrument that is played with one hand. Bell implements are associated with the astrological signs of the daughter and the blossom.\n\nInitiate Benefit\n\nYou can use your bell implement to create three different kinds of music, each of which weakens a foe in a different way. You gain the Ring Bell activity.\n\nAdept Benefit\n\nYour bell resonates powerfully, causing the effect to last longer. The conditions from Ring Bell last 3 rounds instead of 1 round.\n\nIntensify Vulnerability\n\nYour reinforced bell can reach into the most basal part of the target's mind, priming it to be vulnerable to the bell's effects. When you successfully Strike the target of your Exploit Vulnerability, your bell implement plays a haunting tone and the creature takes a -2 status penalty on saves against your Ring Bell for 1 round, or a -3 status penalty on a critical hit. This effect has the auditory trait.\n\nParagon Benefit\n\nWith your mastery of your bell, you can affect many foes with ease. All the condition values from Ring Bell increase to 2 (or 3 on a critical failure). Ring Bell can trigger off the Strike or spell of any enemy, not just the target of your Exploit Vulnerability; however, in that case, the condition lasts only until the start of your next turn."
     },
     {
       "id": "blocks",
@@ -85464,7 +85464,7 @@
       "pbSubcategory": "Adventuring",
       "system": "PF2E",
       "source": "PF2E",
-      "description": ""
+      "description": "Chalice implements are vessels that fill with liquid, associating them with healing, nourishment, and life. Your chalice might be a traditional cup or goblet, but it could also be a small amphora, a polished gourd, or even a hollowed-out skull. Chalice implements are associated with the astrological signs of the mother and the newlyweds, as well as the sea dragon.\n\nInitiate Benefit\n\nWhile holding your chalice, you can drink from it or feed its liquid to an ally to improve their health. You gain the Drink from the Chalice action.\n\nAdept Benefit\n\nThe life essence shed from blood empowers your chalice. If you or an ally within 30 feet takes piercing or slashing damage from a foe's critical hit or takes persistent bleed damage, Drinking from the Chalice before the end of your next turn grants that injured creature greater restoration to make up for its lost vitality.\n\nOn a sip, the temporary Hit Points granted to the creature increase to twice your level. When drained, the chalice heals the creature 5 Hit Points for each level you have.\n\nIntensify Vulnerability\n\nYour reinforced chalice can collect a creature's life force from a distance to become empowered. While you're within 30 feet of the target of your Exploit Vulnerability, you increase the effect if someone Drinks from the Chalice. Add additional temporary Hit Points equal to your level if the drinker sips, or add twice your level to the Hit Points regained if the drinker drains the chalice.\n\nParagon Benefit\n\nWhen you or an ally drain the chalice, the overwhelming vitality it's collected helps you overcome many ailments. Reduce the drinker's Clumsy, Enfeebled, Frightened, Stupefied, and Stunned values by 1. (This reduces the stunned condition only if it has a condition value, not when it has a duration.) The drinker also reduces its Drained value by 1, but it can reduce its drained condition by Drinking from the Chalice only once per day.\n\nIn addition, the chalice attempts to counteract all poisons, diseases, and curses afflicting the drinker, using half your level rounded up as the counteract rank and your class DC - 10 as the counteract modifier. If the chalice fails to counteract a given affliction for a drinker, it can't attempt to counteract that affliction again until midnight."
     },
     {
       "id": "chandelier-crafted-from-dreams",
@@ -87492,7 +87492,7 @@
       "pbSubcategory": "Adventuring",
       "system": "PF2E",
       "source": "PF2E",
-      "description": ""
+      "description": "Lantern implements shine the light of revelation to part shadows and expose truth. You might use a common glass lantern, torch, paper lantern, or other similar light source. Lantern implements are associated with the harrow suit of stars and the astrological signs of the lantern bearer and the archer.\n\nInitiate Benefit\n\nWhile you hold your lantern, its burning light leaves secrets no place to hide. You can light or extinguish your lantern with nothing but a thought, as a free action that has the concentrate trait. While lit, the lantern emits an aura of light in a 20-foot emanation; the aura has the light and magical traits. Everything in the aura is magically lit with bright light regardless of cover, and dim light extends beyond the aura an additional distance equal to the size of the aura. The aura's counteract rank against magical darkness is equal to half your level rounded up.\n\nThe lantern's aura attempts to reveal the unseen. You and your allies in the lantern's aura gain a +1 status bonus to visual Perception checks to notice anything that is also within the aura and a +1 status bonus to checks to Recall Knowledge against creatures within the aura, as the light exposes their true natures. During exploration, even if you aren't Searching, the GM rolls a secret check for you to find traps, environmental hazards, haunts, and secrets (such as secret doors). The GM rolls each time a given hazard or secret comes within the lantern's aura. These effects have the magical and revelation traits.\n\nAdept Benefit\n\nIn addition to the initiate benefits, when you hold your lantern, its light reveals the invisible and the ethereal. The lantern's aura of light increases to a type emanation distance 30. While you're holding your lantern, Invisible and ethereal creatures within the aura become visible as rippling distortions, though they're still Concealed. This doesn't give you any special ability to affect a creature on the Ethereal Plane, but it ensures you're aware of the creatures' presence.\n\nIntensify Vulnerability\n\nYour lantern's light flares and burns bright, leaving no shadows in which secrets and enemies can hide. The emanation of your lantern's aura doubles in size. Against the target of your Exploit Vulnerability, the status bonuses from the lantern's initiate benefit increase to +2. The creature takes a –2 status penalty to Deception checks and Stealth checks as long as it's within the aura. Additionally, the target of your Exploit Vulnerability can't be Concealed while it's in the lantern's aura, though it still can potentially become hidden or undetected using cover or means other than the concealed condition.\n\nParagon Benefit\n\nIn addition to the other benefits, your lantern reveals all things as they truly are. The lantern's aura of light increases to a type emanation distance 40. While you're holding your lantern, the GM rolls a secret counteract check against any illusion, morph, or polymorph effects that come within the lantern's aura, but only for the purpose of determining whether you and others can see through it (for instance, if the check succeeds against a polymorph spell, you can see the creature's true form, but you don't end the spell). Use half your level rounded up as the counteract rank and your class DC – 10 as the counteract modifier. On a failed counteract check, the lantern can't attempt to counteract that illusion, morph, or polymorph effect again until midnight. You can choose to leave any effect you discover intact instead of counteracting it."
     },
     {
       "id": "lapis-lazuli",
@@ -87779,7 +87779,7 @@
       "pbSubcategory": "Adventuring",
       "system": "PF2E",
       "source": "PF2E",
-      "description": ""
+      "description": "Mirror implements represent misdirection, illusion, and sleight of hand, bending and shifting a perspective and the way you look at things. While larger mirrors hold the same mystic connotations, thaumaturges always choose small, portable, handheld mirrors as implements so they can use them easily while adventuring. Mirror implements are associated with the harrow suit of keys, and the astrological signs of the stranger and the swallow.\n\nInitiate Benefit\n\nYou learn how to use your mirror to project another version of yourself whose realness is a matter of perspective. You gain the Mirror's Reflection action.\n\nAdept Benefit\n\nYour mirror self shatters into punishing shards when damaged. When an enemy adjacent to one of your spaces damages you while your Mirror's Reflection is in effect, you can, as a free action, cause that version of you to explode into mirror shards. This ends Mirror's Reflection (establishing the remaining version of you as the real one) and deals slashing damage to all creatures in a type emanation distance 5 around where your mirror self was. The damage is equal to 2 + half your level or the damage of the triggering attack, whichever is lower. You're immune to this damage.\n\nIntensify Vulnerability\n\nReinforcing your mirror lets it play tricks on your enemy's senses as it bends light this way or that. You become Concealed to the target of your Exploit Vulnerability as your mirror warps its perceptions. As normal for concealment where your overall location is still obvious, you can't use this concealment to Hide or Sneak.\n\nParagon Benefit\n\nYou've become so skilled at reflecting yourself that you can combine making a reflection with your other movements to act right away. When you use Mirror's Reflection, you can have one of your selves immediately Interact, Seek, or Strike."
     },
     {
       "id": "moonstone",
@@ -88534,7 +88534,7 @@
       "pbSubcategory": "Adventuring",
       "system": "PF2E",
       "source": "PF2E",
-      "description": ""
+      "description": "Regalia implements represent rulership, leadership, and social connections. While they differ in shape depending on regional customs and markers used to signify authority, common regalia implements are scepters, jeweled orbs, and heraldic banners. Regalia implements are associated with the harrow suit of crowns and the astrological signs of the patriarch and the sovereign dragon.\n\nInitiate Benefit\n\nWhile you hold your regalia, you gain an air of authority and bolster the courage of allies who believe in you. Your regalia aids you when you attempt to convince others. You gain a +1 circumstance bonus to Deception, Diplomacy, and Intimidation checks. Allies who can see you can use Follow the Expert to follow you even if you're only trained in a skill and not an expert, due to the competence you clearly exude. When they do, the circumstance bonus they gain from Following the Expert is +1.\n\nYou stoke courage even against impossible odds. While holding your regalia, you gain an inspiring aura affecting you and all allies in a 15-foot emanation who can see you, granting them a +1 status bonus to saving throws against fear. At the end of your turn, at the same time you would reduce your frightened value by 1, you reduce the frightened value of all allies within your inspiring aura by 1. Your aura has the emotion, mental, and visual traits.\n\nAdept Benefit\n\nYour regalia's power increases, and so do the abilities it grants. The circumstance bonus you gain to Deception, Diplomacy, and Intimidation increases to +2, as long as you have master proficiency in each skill. When others use Follow the Expert to follow you, you grant them a +2 circumstance bonus if you are trained, +3 if you have expert proficiency, or +4 if you have master or legendary proficiency.\n\nThe courage your aura instills grows stronger. The +1 status bonus now applies to all saving throws against mental effects, rather than only against fear, and you and allies in your aura gain a +2 status bonus to damage rolls. At 11th level, this increases to a +3 status bonus to damage rolls, and at 17th level, this increases to a +4 status bonus to damage rolls.\n\nIntensify Vulnerability\n\nYour regalia implement makes you seem more confident and inspiring with each success. Whenever you successfully Strike the target of your Exploit Vulnerability, choose an ally that you can see. That ally gains a +1 circumstance bonus to its attack rolls against the creature until the beginning of your next turn. If the attack roll was a critical hit, the circumstance bonus increases to +2.\n\nParagon Benefit\n\nYour regalia grants you the true gravitas of rulership, tying together the hearts and minds of your allies and making it impossible for you to leave a bad impression. If you roll a critical failure on a check to Coerce, Make an Impression, or Request, you get a failure instead. When others use Follow the Expert to follow you, you grant them a +3 circumstance bonus if you are trained or +4 if you are an expert or above.\n\nAllies in your inspiring aura aren't Off-Guard from being flanked unless you too are flanked. If one of your allies in the aura is Clumsy, Enfeebled, Frightened, Sickened, or Stupefied, the status penalty your ally takes from the condition is 1 lower than the condition's value as long as the ally remains in the aura, unless you too are affected by the same condition."
     },
     {
       "id": "reinforced-surcoat",
@@ -89790,7 +89790,7 @@
       "pbSubcategory": "Adventuring",
       "system": "PF2E",
       "source": "PF2E",
-      "description": ""
+      "description": "Tome implements embody lost knowledge and otherworldly insights. While a weathered book is most common, tome implements can have as many different form factors as there are ways to store knowledge, from carved clay tablets to bundles of knotted cords. Tome implements are associated with the harrow suit of books and the astrological signs of the stargazer and the underworld dragon.\n\nInitiate Benefit\n\nWhile you hold your tome, lines of text appear on the open pages, revealing useful information. While you hold your tome, you gain a +1 circumstance bonus to all skill checks to Recall Knowledge.\n\nDuring your daily preparations, you can gain the trained proficiency rank in two skills of your choice until you prepare again. You retain the benefit as long as the tome is on your person, even if you aren't holding it. At 3rd level, you're an expert in one of the skills and trained in the other, and at 5th level, you're an expert in both skills. Since these proficiencies are temporary, you can't use them as a prerequisite for a skill increase or a permanent character option like a feat.\n\nAdept Benefit\n\nIn addition to the initiate benefits, your tome inscribes insights into creatures that you can use to strike them down. While holding your tome, at the start of your turn each round, attempt a check to Recall Knowledge about a creature of your choice that you're observing. If this check succeeds, you gain a +1 circumstance bonus to your next attack roll against that creature before the start of your next turn.\n\nEffect: Tome Adept Benefit\n\nWhen you gain temporary skill proficiencies during your daily preparations, one is at expert proficiency and the other at master proficiency. At 9th level, you have master proficiency in both.\n\nIntensify Vulnerability\n\nYour tome's power not only reads a creature's present but even records its future actions. When you use Intensify Vulnerability, roll a d20 and set the result aside. At any time until the start of your next turn, you can use the d20 result you set aside for an attack roll to Strike the target of your Exploit Vulnerability, instead of rolling a new d20; this is a fortune effect.\n\nParagon Benefit\n\nIn addition to the other benefits, your tome's information alerts you to ambushes and attacks from your foes. While holding your tome, you can always roll a skill check for initiative against creatures or haunts using Esoteric Lore. If you do, you gain a +3 circumstance bonus to your initiative roll.\n\nThe initiate benefit's circumstance bonus to Recall Knowledge from holding your tome increases from +1 to +2. When you succeed at the Recall Knowledge check granted by the tome's adept benefit, the bonus applies to all attack rolls you make before the start of your next turn, not just your next one. Lastly, when you gain temporary skill proficiencies, both are legendary."
     },
     {
       "id": "tool-long",
@@ -90054,7 +90054,7 @@
       "pbSubcategory": "Adventuring",
       "system": "PF2E",
       "source": "PF2E",
-      "description": ""
+      "description": "Wand implements are short, lightweight batons, usually made of wood but often incorporating other materials. Due to their association with spellcasters, wand implements are connected to magic and its practice, as well as the direction and manipulation of energy. Wand implements are associated with the astrological signs of the thrush and the sky dragon.\n\nInitiate Benefit\n\nYour wand slowly collects ambient magic, which you can project at a foe in a barely controlled display of charged energy. When you gain this implement, choose whether your wand is attuned to cold, electricity, or fire. You gain the Fling Magic activity.\n\nAdept Benefit\n\nYou gain versatility and additional benefits when you fire your wand. The range of Fling Magic increases to 120 feet. Choose a second damage type from the list; whenever you Fling Magic, you can select between either of the two damage types you have chosen. Fling Magic has an additional effect if the target fails its save and takes damage, depending on the type.\n\n• Cold: The target becomes chilled, taking a –10-foot status penalty to its Speeds for 1 round. Effect: Fling Magic (Adept Cold)\n\n• Electricity: The target is shocked, becoming Off-Guard until the end of your next turn.\n\n• Fire: The target catches flame, taking 1d10 persistent,fire (or 2d10 persistent,fire on a critical failure). If you have the wand paragon benefit, this increases to 2d10 persistent,fire (or 4d10 persistent,fire on a critical failure).\n\nIntensify Vulnerability\n\nYour empowered wand surges with ever-more-powerful magic. When you Fling Magic to damage the target of your Exploit Vulnerability, Fling Magic gains a status bonus to its damage roll equal to your level.\n\nParagon Benefit\n\nYour mastery of your wand grants you increased versatility, range, and area. The range of Fling Magic increases to 180 feet. You gain the ability to choose between all three damage types (cold, electricity, and fire) each time you use Fling Magic. When you Fling Magic, you can choose to target a single creature or to affect all creatures in a burst distance 20."
     },
     {
       "id": "war-saddle",
@@ -98186,14 +98186,15 @@
       "bulk": "—",
       "traits": [
         "Rare",
-        "Divine"
+        "Divine",
+        "Ikon"
       ],
       "category": "Worn Items",
       "pbGroup": "Magic Items",
-      "pbSubcategory": "Worn Items",
+      "pbSubcategory": "Ikons",
       "system": "PF2E",
       "source": "PF2E",
-      "description": ""
+      "description": "Usage worn anklets, bracers, or circlet (often a headband)\n\nThese weighted bands don't enhance your power—rather, they keep your strength in check, honing your discipline.\n\nImmanence The bands of imprisonment tighten, keeping your mind sharp. You gain a +1 status bonus to Will saving throws and resistance to mental damage equal to half your level.\n\nTranscendence—Break Free [2-actions] (transcendence)"
     },
     {
       "id": "fetching-bangles",
@@ -98204,14 +98205,15 @@
       "bulk": "—",
       "traits": [
         "Rare",
-        "Divine"
+        "Divine",
+        "Ikon"
       ],
       "category": "Worn Items",
       "pbGroup": "Magic Items",
-      "pbSubcategory": "Worn Items",
+      "pbSubcategory": "Ikons",
       "system": "PF2E",
       "source": "PF2E",
-      "description": ""
+      "description": "Usage worn bracers\n\nThese lovely armbands sparkle and gleam, reflecting your own incredible magnetism.\n\nImmanence (aura, mental) Others find it hard to leave your captivating presence. An aura surrounds you in a type emanation distance 10. An enemy in the aura that attempts to move away from you must succeed at a Will save against your class DC or its move action is disrupted.\n\nTranscendence—Embrace of Destiny [1-action] (mental, spirit, transcendence)"
     },
     {
       "id": "horn-of-plenty",
@@ -98223,14 +98225,15 @@
       "traits": [
         "Rare",
         "Divine",
-        "Extradimensional"
+        "Extradimensional",
+        "Ikon"
       ],
       "category": "Held Items",
       "pbGroup": "Magic Items",
-      "pbSubcategory": "Held Items",
+      "pbSubcategory": "Ikons",
       "system": "PF2E",
       "source": "PF2E",
-      "description": ""
+      "description": "Usage a wallet, bag, or similar container of 1 Bulk you can wear on your body\n\nWhether a bag, gourd, wallet, cornucopia, or similar food receptacle, this ikon recalls the harvest and hearth. The receptacle can store up to 1 Bulk of potions and elixirs, but no other items. The receptacle can't be opened except by the ikon's immanence and transcendence abilities. Each day during your daily preparations, the ikon produces one temporary Elixir of Life. You can choose to have it make a different elixir or potion you know the formula for. The level of any elixir or potion created by the horn must be your level or lower. The number of elixirs the horn creates increases to two at 8th level and three at 16th level, and you can choose each item individually. These temporary items vanish the next time you make your daily preparations, and any remaining effects of the temporary items end. A temporary elixir or potion has no value.\n\nImmanence The horn of plenty shimmers, allowing access to the stored consumables inside. You can Interact to draw a consumable and drink it in a single action while your divine spark rests within the horn. Other creatures can't access the contents unless you allow them to.\n\nTranscendence—Feed the Masses [1-action] (transcendence)"
     },
     {
       "id": "ka-stone",
@@ -98278,14 +98281,15 @@
       "bulk": "—",
       "traits": [
         "Rare",
-        "Divine"
+        "Divine",
+        "Ikon"
       ],
       "category": "Worn Items",
       "pbGroup": "Magic Items",
-      "pbSubcategory": "Worn Items",
+      "pbSubcategory": "Ikons",
       "system": "PF2E",
       "source": "PF2E",
-      "description": ""
+      "description": "Usage worn cloak or belt\n\nThis animal hide, whether worn about the shoulders or waist, is all you need to survive even the harshest elements. When you make your daily preparations, choose cold, electricity, fire, poison, or sonic damage. The pelt attunes to that damage type.\n\nImmanence You gain resistance equal to half your level to the damage type the pelt is attuned to. You also treat environmental cold and heat effects as one step less severe.\n\nTranscendence—Survive the Wilds [1-action] (aura, manipulate, transcendence)"
     },
     {
       "id": "skybearers-belt",
@@ -98296,14 +98300,15 @@
       "bulk": "—",
       "traits": [
         "Rare",
-        "Divine"
+        "Divine",
+        "Ikon"
       ],
       "category": "Worn Items",
       "pbGroup": "Magic Items",
-      "pbSubcategory": "Worn Items",
+      "pbSubcategory": "Ikons",
       "system": "PF2E",
       "source": "PF2E",
-      "description": ""
+      "description": "Usage worn belt\n\nThis girdle wraps around your waist, magnifying your strength to the point you feel you could carry the sky itself.\n\nImmanence Strength flows forth. You can attempt to Disarm, Grapple, Shove, or Trip creatures up to two sizes larger than you, and you gain a +1 circumstance bonus to checks for these actions and to your saving throws to resist these actions.\n\nTranscendence—Bear Allies' Burdens [2-actions] (transcendence)"
     },
     {
       "id": "thousand-league-sandals",
@@ -98314,14 +98319,15 @@
       "bulk": "—",
       "traits": [
         "Rare",
-        "Divine"
+        "Divine",
+        "Ikon"
       ],
       "category": "Worn Items",
       "pbGroup": "Magic Items",
-      "pbSubcategory": "Worn Items",
+      "pbSubcategory": "Ikons",
       "system": "PF2E",
       "source": "PF2E",
-      "description": ""
+      "description": "Usage worn shoes\n\nThreadbare but trustworthy, your sandals have carried you this far, and they'll carry you much further still.\n\nImmanence Your sandals ease your travels on the path ahead, granting you a +10-foot status bonus to your Speed.\n\nTranscendence—Marathon Dash [1-action] (transcendence)"
     },
     {
       "id": "victors-wreath",
@@ -98332,14 +98338,15 @@
       "bulk": "—",
       "traits": [
         "Rare",
-        "Divine"
+        "Divine",
+        "Ikon"
       ],
       "category": "Worn Items",
       "pbGroup": "Magic Items",
-      "pbSubcategory": "Worn Items",
+      "pbSubcategory": "Ikons",
       "system": "PF2E",
       "source": "PF2E",
-      "description": ""
+      "description": "Usage worn headwear or belt (typically a sash)\n\nThis symbol of victory—whether a laurel worn around the head or a medal that hangs from your neck—reminds you and your allies that victory is the only acceptable outcome.\n\nImmanence (aura, emotion, mental) You inspire your allies to greater glory. You and all your allies in a 15-foot emanation gain a +1 status bonus to attack rolls.\n\nTranscendence—One Moment till Glory [1-action] (concentrate, emotion, mental, transcendence)"
     },
     {
       "id": "voicebox",
@@ -104373,6 +104380,24 @@
       "description": "When you move this delicately carved poplar wand, it looks indistinct, leaving a trail of afterimages in its wake.\n\nActivate Cast a Spell\n\nFrequency once per day, plus overcharge\n\nEffect You cast Fleet Step. For the duration of the spell, you're also Concealed while you Stride.\n\nCraft Requirements Supply a casting of fleet step."
     },
     {
+      "id": "wand-of-widening-1st-rank-spell",
+      "name": "Wand of Widening (1st-Rank Spell)",
+      "level": 4,
+      "price": "1,000 gil",
+      "priceGil": 1000,
+      "bulk": "L",
+      "traits": [
+        "Magical",
+        "Wand"
+      ],
+      "category": "Held Items",
+      "pbGroup": "Magic Items",
+      "pbSubcategory": "Held Items",
+      "system": "PF2E",
+      "source": "PF2E",
+      "description": "The end of this wand is forked with a peridot setting.\n\nActivate Cast a Spell; The activation takes [2-actions] if the spell normally takes [1-action] to cast, or [3-actions] if the spell normally take [2-actions]\n\nFrequency Once per day, plus overcharge\n\nEffect You Cast the Spell, and increase its area. Add 5 feet to the radius of a burst that normally has a radius of at least 10 feet; add 5 feet to the length of a cone or line that is normally 15 feet long or smaller; or add 10 feet to the length of a larger cone or line.\n\nCraft Requirements Supply a casting of a spell of the appropriate rank. The spell must have a casting time of [1-action] or [2-actions], can't have a duration, and must have an area of burst (10 feet or more), cone, or line."
+    },
+    {
       "id": "wand-of-the-pampered-pet",
       "name": "Wand of the Pampered Pet",
       "level": 4,
@@ -104390,24 +104415,6 @@
       "system": "PF2E",
       "source": "PF2E",
       "description": "This extravagant wand is made of gold and capped with a large, sparkling gemstone. Its handle is wrapped in plush, padded fabric.\n\nActivate Cast a Spell\n\nFrequency once per day, plus overcharge\n\nEffect You cast Pet Cache but the accommodations inside the extradimensional space are luxurious and spacious. The food is delicious gourmet cuisine tailored to the pet's palate, the habitat is the perfect temperature and environment for the pet, complete with comfortable bed or lounging area. A pair of phantom hands pamper the pet, patting, grooming, or playing with it at the creature's whim.\n\nCraft Requirements Supply a casting of Pet Cache."
-    },
-    {
-      "id": "wand-of-widening-1st-rank-spell",
-      "name": "Wand of Widening (1st-Rank Spell)",
-      "level": 4,
-      "price": "1,000 gil",
-      "priceGil": 1000,
-      "bulk": "L",
-      "traits": [
-        "Magical",
-        "Wand"
-      ],
-      "category": "Held Items",
-      "pbGroup": "Magic Items",
-      "pbSubcategory": "Held Items",
-      "system": "PF2E",
-      "source": "PF2E",
-      "description": "The end of this wand is forked with a peridot setting.\n\nActivate Cast a Spell; The activation takes [2-actions] if the spell normally takes [1-action] to cast, or [3-actions] if the spell normally take [2-actions]\n\nFrequency Once per day, plus overcharge\n\nEffect You Cast the Spell, and increase its area. Add 5 feet to the radius of a burst that normally has a radius of at least 10 feet; add 5 feet to the length of a cone or line that is normally 15 feet long or smaller; or add 10 feet to the length of a larger cone or line.\n\nCraft Requirements Supply a casting of a spell of the appropriate rank. The spell must have a casting time of [1-action] or [2-actions], can't have a duration, and must have an area of burst (10 feet or more), cone, or line."
     },
     {
       "id": "warcallers-chime-of-destruction",
@@ -108673,6 +108680,29 @@
       "description": "When empty, the vortex pouch's net seems too loose to hold much. However, when used to catch the wind, it stretches to hold the air. With nowhere for the wind to go, the air inside it swirls violently. If the caught wind includes a storm, clouds, fog, or similar effect, it's visible among the whirlwind.\n\nActivate—Catch Wind [2-actions] (air, manipulate)\n\nRequirements The vortex pouch is empty\n\nEffect You gather the nearby air and wind within the vortex pouch. Creatures within a type emanation distance 20 must attempt a DC 20 Fortitude save or be moved 5 feet closer toward you as the air rushes into the pouch. Targets that critically fail the save are moved 10 feet. You can Sustain the activation once per round, up to 1 minute, to continue Catching Wind. If you spend a Mythic Point when Catching Wind, the vortex pouch gathers air in a 10-mile radius; though the vortex is only strong..."
     },
     {
+      "id": "wand-of-splintered-sorrows-rank-2",
+      "name": "Wand Of Splintered Sorrows (Rank 2)",
+      "level": 6,
+      "price": "2,500 gil",
+      "priceGil": 2500,
+      "bulk": "L",
+      "traits": [
+        "Uncommon",
+        "Attack",
+        "Concentrate",
+        "Magical",
+        "Manipulate",
+        "Wand",
+        "Wood"
+      ],
+      "category": "Wands",
+      "pbGroup": "Magic Items",
+      "pbSubcategory": "Wands",
+      "system": "PF2E",
+      "source": "PF2E",
+      "description": "This wooden wand is roughly cut, as if it had been crudely chopped from a tree and left forgotten. When held, the wand imparts feelings of deep sorrow.\n\nActivate Cast a Spell\n\nFrequency once per day, plus overcharge\n\nEffect You cast Splinter Volley of the indicated rank. Each splinter contains some of the despair felt by cruelly harvested trees, causing any creature damaged by this spell to become Stupefied 2 for a number of rounds equal to the spell rank. On a critical success on the attack roll, the target also weeps, becoming Slowed 1 for the same duration.\n\nCraft Requirements Supply a casting of splinter volley of the appropriate rank."
+    },
+    {
       "id": "wand-of-choking-mist-2nd-rank",
       "name": "Wand of Choking Mist (2nd-Rank)",
       "level": 6,
@@ -108918,29 +108948,6 @@
       "system": "PF2E",
       "source": "PF2E",
       "description": "Thin, shiny wires crisscross the surface of this smooth, black wand. The pommel is capped with a polished metal sphere, which sometimes emits small electric sparks.\n\nActivate Cast a Spell\n\nFrequency once per day, plus overcharge\n\nEffect You cast Blur, and the wand creates faint orbs of electricity Concealed in the haze around you. Each time a creature that's adjacent to you fails a flat check against the concealment from blur, they explode one of the orbs, causing them to take 5 electricity damage.\n\nCraft Requirements Supply a casting of blur."
-    },
-    {
-      "id": "wand-of-splintered-sorrows-rank-2",
-      "name": "Wand Of Splintered Sorrows (Rank 2)",
-      "level": 6,
-      "price": "2,500 gil",
-      "priceGil": 2500,
-      "bulk": "L",
-      "traits": [
-        "Uncommon",
-        "Attack",
-        "Concentrate",
-        "Magical",
-        "Manipulate",
-        "Wand",
-        "Wood"
-      ],
-      "category": "Wands",
-      "pbGroup": "Magic Items",
-      "pbSubcategory": "Wands",
-      "system": "PF2E",
-      "source": "PF2E",
-      "description": "This wooden wand is roughly cut, as if it had been crudely chopped from a tree and left forgotten. When held, the wand imparts feelings of deep sorrow.\n\nActivate Cast a Spell\n\nFrequency once per day, plus overcharge\n\nEffect You cast Splinter Volley of the indicated rank. Each splinter contains some of the despair felt by cruelly harvested trees, causing any creature damaged by this spell to become Stupefied 2 for a number of rounds equal to the spell rank. On a critical success on the attack roll, the target also weeps, becoming Slowed 1 for the same duration.\n\nCraft Requirements Supply a casting of splinter volley of the appropriate rank."
     },
     {
       "id": "wand-of-teeming-ghosts-2nd-rank",
@@ -114479,25 +114486,6 @@
       "description": "Resembling frozen lava, an eternal eruption is made with the same type of time magic, but is built to loop through time, reforming itself after it's used. Determining the difference between the two requires a close examination to see a faint, repeating pattern of red runes.\n\nActivate—Lava Bomb [2-actions] (concentrate, manipulate)\n\nEffect You fling the eternal eruption, with the effect of Frozen Lava of Pale Mountain. After 2d4 hours, the eternal eruption reforms itself in a container on your person, typically the one you most recently stored it in.\n\nEternal Eruption of Pale Mountain deals 9d6 fire |options:area-damage on a DC 27 Reflex."
     },
     {
-      "id": "eye-of-the-moonwarden",
-      "name": "Eye of the Moonwarden",
-      "level": 9,
-      "price": "6,200 gil",
-      "priceGil": 6200,
-      "bulk": "L",
-      "traits": [
-        "Uncommon",
-        "Invested",
-        "Magical"
-      ],
-      "category": "Worn Items",
-      "pbGroup": "Magic Items",
-      "pbSubcategory": "Worn Items",
-      "system": "PF2E",
-      "source": "PF2E",
-      "description": "This beaded pendant crafted by Lyrune-Quah shamans features an uncut moonstone that warns the wearer of danger. When a hostile creature comes within 30 feet of you, the stone glows with moonlight only you can see.\n\nActivate—Lunar Illumination [1-action] (concentrate)\n\nFrequency once per hour\n\nEffect Bright moonlight shines out of the gem in a type emanation distance 30, forcing hostile creatures in the area to make a DC 26 Fortitude save or be Blinded for 1 round."
-    },
-    {
       "id": "eye-slash-major",
       "name": "Eye Slash (Major)",
       "level": 9,
@@ -114515,6 +114503,25 @@
       "system": "PF2E",
       "source": "PF2E",
       "description": "Small scars or marks around your eye improve your distant vision. These scars are especially common among orc scouts, who favor scars shaped like eagle talons. You can see four times farther than normal. If you have darkvision, you can see blood in color. Higher-level versions of an eye slash are larger and more elaborate scars or marks, radiating out around the eye.\n\nThe tattoo also grants you a +2 item bonus to Perception checks that involve sight."
+    },
+    {
+      "id": "eye-of-the-moonwarden",
+      "name": "Eye of the Moonwarden",
+      "level": 9,
+      "price": "6,200 gil",
+      "priceGil": 6200,
+      "bulk": "L",
+      "traits": [
+        "Uncommon",
+        "Invested",
+        "Magical"
+      ],
+      "category": "Worn Items",
+      "pbGroup": "Magic Items",
+      "pbSubcategory": "Worn Items",
+      "system": "PF2E",
+      "source": "PF2E",
+      "description": "This beaded pendant crafted by Lyrune-Quah shamans features an uncut moonstone that warns the wearer of danger. When a hostile creature comes within 30 feet of you, the stone glows with moonlight only you can see.\n\nActivate—Lunar Illumination [1-action] (concentrate)\n\nFrequency once per hour\n\nEffect Bright moonlight shines out of the gem in a type emanation distance 30, forcing hostile creatures in the area to make a DC 26 Fortitude save or be Blinded for 1 round."
     },
     {
       "id": "eyes-of-the-cat",
@@ -117909,26 +117916,6 @@
       "description": "This simple gold ring is engraved with eyes and is inlaid with a single amber-colored cat-eye gemstone. While the gemstone itself isn't magical, it gives off the eerie impression that it's watching you. A Firebrand makes use of this ring to determine if they've drawn the attention of locals and guards without the owner giving away the fact that they know others are watching. More powerful versions of the ring help Firebrands escape the sight of others when necessary. The ring can cast either a 2nd- or 4th-rank Invisibility on you once per day.\n\nActivate [1-action] envision\n\nFrequency once per day\n\nEffect The watchful eye of the cat-eye gemstone remains unmoving but feels as if it's surveying your surroundings. The eye continues this uncanny surveying for 1 hour. During this time, you can use a single action, which has the concentrate trait, to focus on the ring. When you focus on the..."
     },
     {
-      "id": "ring-of-the-tiger-greater",
-      "name": "Ring of the Tiger (Greater)",
-      "level": 10,
-      "price": "10,000 gil",
-      "priceGil": 10000,
-      "bulk": "—",
-      "traits": [
-        "Uncommon",
-        "Invested",
-        "Magical",
-        "Primal"
-      ],
-      "category": "Worn Items",
-      "pbGroup": "Magic Items",
-      "pbSubcategory": "Worn Items",
-      "system": "PF2E",
-      "source": "PF2E",
-      "description": "This ring, carved from green wood, bears carvings of tigers chasing each other through grasslands and forests. Rings of the tiger are traditionally crafted by Kellids in northeastern Avistan, and are often worn by scouts or explorers. Many barbarians in these regions react poorly to anyone obviously not part of their people who dare to wear such a ring, but ironically have been known to gift these rings to outsiders who have proven their worth-potentially setting up a further clash in the future should that character encounter another group of Kellids who aren't familiar with how the wearer earned the right to wear the ring. A ring of the tiger grants a +2 item bonus on Stealth checks and Perception checks made in outdoor wilderness areas, and it can be activated to momentarily transform the wearer's hand into a tiger's claw.\n\nActivate [1-action] Interact\n\nRequirement You aren't..."
-    },
-    {
       "id": "ring-of-truth",
       "name": "Ring of Truth",
       "level": 10,
@@ -117966,6 +117953,26 @@
       "system": "PF2E",
       "source": "PF2E",
       "description": "This ring is made from the purest platinum and is covered in esoteric arcane symbols. It does nothing unless you have a spellcasting class feature with the arcane tradition. While wearing the ring of wizardry, you gain a +2 item bonus to Arcana checks and have two additional 2nd-rank and one additional 1st-rank arcane spell slot each day. You prepare spells in these slots or cast from them spontaneously, just as you normally cast your spells.\n\nIf you take off the ring for any reason, you lose the additional spell slots. You can't gain spell slots from more than one ring of wizardry per day, nor can a single ring of wizardry grant spell slots more than once per day.\n\nIf you can cast arcane spells in a variety of different ways (such as if you are a draconic bloodline sorcerer with the wizard multiclass archetype), you can divide the spell slots as you wish among your various sources..."
+    },
+    {
+      "id": "ring-of-the-tiger-greater",
+      "name": "Ring of the Tiger (Greater)",
+      "level": 10,
+      "price": "10,000 gil",
+      "priceGil": 10000,
+      "bulk": "—",
+      "traits": [
+        "Uncommon",
+        "Invested",
+        "Magical",
+        "Primal"
+      ],
+      "category": "Worn Items",
+      "pbGroup": "Magic Items",
+      "pbSubcategory": "Worn Items",
+      "system": "PF2E",
+      "source": "PF2E",
+      "description": "This ring, carved from green wood, bears carvings of tigers chasing each other through grasslands and forests. Rings of the tiger are traditionally crafted by Kellids in northeastern Avistan, and are often worn by scouts or explorers. Many barbarians in these regions react poorly to anyone obviously not part of their people who dare to wear such a ring, but ironically have been known to gift these rings to outsiders who have proven their worth-potentially setting up a further clash in the future should that character encounter another group of Kellids who aren't familiar with how the wearer earned the right to wear the ring. A ring of the tiger grants a +2 item bonus on Stealth checks and Perception checks made in outdoor wilderness areas, and it can be activated to momentarily transform the wearer's hand into a tiger's claw.\n\nActivate [1-action] Interact\n\nRequirement You aren't..."
     },
     {
       "id": "sailors-collar-greater",
@@ -118610,6 +118617,29 @@
       "description": "This tattoo takes the shape of a muscular orc, with molten flesh and hollow eye sockets that seep smoke. You don't take damage from extreme heat or severe heat.\n\nActivate [2-actions] command\n\nFrequency once per day\n\nEffect You stomp on the ground, causing a 5-foot radius, 30- foot tall cylinder of lava to erupt from the ground within a range of 30 feet. The cylinder deals 7d6 fire |options:area-damage damage. All creatures in the area must attempt a DC 27 Reflex save."
     },
     {
+      "id": "wand-of-splintered-sorrows-rank-4",
+      "name": "Wand Of Splintered Sorrows (Rank 4)",
+      "level": 10,
+      "price": "10,000 gil",
+      "priceGil": 10000,
+      "bulk": "L",
+      "traits": [
+        "Uncommon",
+        "Attack",
+        "Concentrate",
+        "Magical",
+        "Manipulate",
+        "Wand",
+        "Wood"
+      ],
+      "category": "Wands",
+      "pbGroup": "Magic Items",
+      "pbSubcategory": "Wands",
+      "system": "PF2E",
+      "source": "PF2E",
+      "description": "This wooden wand is roughly cut, as if it had been crudely chopped from a tree and left forgotten. When held, the wand imparts feelings of deep sorrow.\n\nActivate Cast a Spell\n\nFrequency once per day, plus overcharge\n\nEffect You cast Splinter Volley of the indicated rank. Each splinter contains some of the despair felt by cruelly harvested trees, causing any creature damaged by this spell to become Stupefied 2 for a number of rounds equal to the spell rank. On a critical success on the attack roll, the target also weeps, becoming Slowed 1 for the same duration.\n\nCraft Requirements Supply a casting of splinter volley of the appropriate rank."
+    },
+    {
       "id": "wand-of-choking-mist-4th-rank",
       "name": "Wand of Choking Mist (4th-Rank)",
       "level": 10,
@@ -118900,29 +118930,6 @@
       "system": "PF2E",
       "source": "PF2E",
       "description": "The luminous design of red-orange cracks on this black obsidian wand suggests cooling lava.\n\nActivate Cast a Spell\n\nFrequency once per day, plus overcharge\n\nEffect You cast 4th-rank Floating Flame. If you create the flame on the ground, the ground in the sphere's square and all adjacent squares are coated in rolling flames until the start of your next turn. These are difficult terrain and hazardous terrain. A creature that moves on the ground takes 3 fire damage for every square of rolling flames it moves into. If a creature in the flames doesn't move on its turn, it takes the damage for each of the squares it's in at the end of its turn. The first time you Sustain the Spell each round, the sphere creates rolling flames again in its new location (or the same location if you chose not to move it), provided it's on the ground.\n\nCraft Requirements Supply a casting of floating flame of..."
-    },
-    {
-      "id": "wand-of-splintered-sorrows-rank-4",
-      "name": "Wand Of Splintered Sorrows (Rank 4)",
-      "level": 10,
-      "price": "10,000 gil",
-      "priceGil": 10000,
-      "bulk": "L",
-      "traits": [
-        "Uncommon",
-        "Attack",
-        "Concentrate",
-        "Magical",
-        "Manipulate",
-        "Wand",
-        "Wood"
-      ],
-      "category": "Wands",
-      "pbGroup": "Magic Items",
-      "pbSubcategory": "Wands",
-      "system": "PF2E",
-      "source": "PF2E",
-      "description": "This wooden wand is roughly cut, as if it had been crudely chopped from a tree and left forgotten. When held, the wand imparts feelings of deep sorrow.\n\nActivate Cast a Spell\n\nFrequency once per day, plus overcharge\n\nEffect You cast Splinter Volley of the indicated rank. Each splinter contains some of the despair felt by cruelly harvested trees, causing any creature damaged by this spell to become Stupefied 2 for a number of rounds equal to the spell rank. On a critical success on the attack roll, the target also weeps, becoming Slowed 1 for the same duration.\n\nCraft Requirements Supply a casting of splinter volley of the appropriate rank."
     },
     {
       "id": "wand-of-teeming-ghosts-4th-rank",
@@ -120169,24 +120176,6 @@
       "description": "The Heart Bloodstone of Arazni represents protection. While holding the Heart Bloodstone, you can feel the gentle rhythm of a beating heart within the jar.\n\nActivate—Raise Jar [1-action] (manipulate)\n\nEffect You hold the jar aloft, and a nimbus of crimson energy surrounds your body. You gain a +2 circumstance bonus to AC until the start of your next turn.\n\nEffect: Raise Jar\n\nActivate—Proclaim Resilience [2-actions] (concentrate)\n\nFrequency once per day\n\nRequirements You worship Arazni or are favored by her\n\nEffect You make a loud and clear proclamation of your resilience (such as \"I will not fall to the hands of my enemies!\"). You gain resistance to void damage equal to your level until the beginning of your next turn.\n\nEffect: Proclaim Resilience\n\nDestruction The Heart Bloodstone turns to dust if a worshipper of Arazni is slain while holding the Bloodstone and cursing her name. Any..."
     },
     {
-      "id": "helm-of-the-tides",
-      "name": "Helm of the Tides",
-      "level": 11,
-      "price": "12,000 gil",
-      "priceGil": 12000,
-      "bulk": "L",
-      "traits": [
-        "Invested",
-        "Magical"
-      ],
-      "category": "Worn Items",
-      "pbGroup": "Magic Items",
-      "pbSubcategory": "Worn Items",
-      "system": "PF2E",
-      "source": "PF2E",
-      "description": "This silvery, hydrodynamic helm features curling waves inscribed along its surface. You gain a +2 item bonus to Athletics checks to swim.\n\nActivate—Raise the Tide [2-actions] (manipulate)\n\nFrequency once per day\n\nEffect You cast Control Water. If you cast it at night, the spell's area becomes 100 feet long by 100 feet wide."
-    },
-    {
       "id": "helm-of-zeal",
       "name": "Helm Of Zeal",
       "level": 11,
@@ -120204,6 +120193,24 @@
       "system": "PF2E",
       "source": "PF2E",
       "description": "This elaborate helmet is emblazoned with the divine symbols of a deity chosen when the helmet was crafted. You gain a +2 item bonus to that deity's Divine Skill.\n\nActivate—Rally to the Cause [free-action] (concentrate)\n\nFrequency once per day\n\nEffect You gain 1 Focus Point, which you can spend only to cast a devotion spell. If you don't spend this Focus Point by the end of this turn, it's lost.\n\nActivate—Divine Fervor [free-action] (concentrate)\n\nFrequency once per day\n\nTrigger You've just used your champion's reaction\n\nEffect You gain an additional reaction you can use only for your champion's reaction. You lose this reaction if you don't use it by the start of your next turn.\n\nCraft Requirements You're a champion of the deity represented by the helmet."
+    },
+    {
+      "id": "helm-of-the-tides",
+      "name": "Helm of the Tides",
+      "level": 11,
+      "price": "12,000 gil",
+      "priceGil": 12000,
+      "bulk": "L",
+      "traits": [
+        "Invested",
+        "Magical"
+      ],
+      "category": "Worn Items",
+      "pbGroup": "Magic Items",
+      "pbSubcategory": "Worn Items",
+      "system": "PF2E",
+      "source": "PF2E",
+      "description": "This silvery, hydrodynamic helm features curling waves inscribed along its surface. You gain a +2 item bonus to Athletics checks to swim.\n\nActivate—Raise the Tide [2-actions] (manipulate)\n\nFrequency once per day\n\nEffect You cast Control Water. If you cast it at night, the spell's area becomes 100 feet long by 100 feet wide."
     },
     {
       "id": "hexing-jar",
@@ -120526,25 +120533,6 @@
       "description": "This magic mirror is the conduit between the mirror seer and the source of their power. Any creature who looks in this silver mirror can speak with the entity the mirror is linked to, but only a creature who has made a pact with the entity can activate the malefic mirror. If the mirror is shattered, any spells created by the mirror end (it has AC 5, object immunities, Hardness 5, HP 20, and BT 10).\n\nActivate—Peer Beyond 10 minutes (concentrate, occult)\n\nEffect The mirror casts a DC 28 Scrying spell for the benefit of the creature activating it. The target must be within the owner's domain (typically within 20 miles of the mirror). The viewer's familiarity with the target doesn't affect the spell's DC.\n\nActivate—Mirror Mimicry 10 minutes (concentrate, manipulate, occult)\n\nEffect The mirror transforms its owner's appearance into an exact copy of any humanoid the owner desires, with a..."
     },
     {
-      "id": "mask-of-the-mantis-greater",
-      "name": "Mask of the Mantis (Greater)",
-      "level": 11,
-      "price": "13,500 gil",
-      "priceGil": 13500,
-      "bulk": "1",
-      "traits": [
-        "Uncommon",
-        "Invested",
-        "Magical"
-      ],
-      "category": "Worn Items",
-      "pbGroup": "Magic Items",
-      "pbSubcategory": "Worn Items",
-      "system": "PF2E",
-      "source": "PF2E",
-      "description": "The traditional headwear for the Red Mantis assassin is the mask of the mantis. Most of these masks are constructed from hard leather helmets that serve to obscure the assassin's identity and give them the appearance of possessing a mantis's head. Some variants, however, consist only of the mask itself, and are meant to be worn over the face. Regardless of the shape and style, all masks of the mantis function the same.\n\nMembers of the Vernai can use any mask of the mantis to enhance their frightening presence—something they often do simply to reveal their standing in the society without speaking a word, as detailed fully in the entry for Vernai's Ire activation below.\n\nWhile wearing a mask of the mantis, you gain a +2 item bonus to Perception checks.\n\nActivate—Enhance Vision [2-actions] (concentrate, manipulate)\n\nFrequency once per day\n\nEffect You cast either a 5th-rank Darkvision or..."
-    },
-    {
       "id": "mask-of-uncanny-breath",
       "name": "Mask of Uncanny Breath",
       "level": 11,
@@ -120562,6 +120550,25 @@
       "system": "PF2E",
       "source": "PF2E",
       "description": "A thin wooden mask carved in the shape of a skull, monstrous face, or eerily featureless visage, a mask of uncanny breath fully covers your face. While wearing it, each breath you take feels cool and pure, perfectly flowing to feed your qi. You gain resistance 10 to inhaled poisons and can breathe in an airless or toxic environment. When you breathe in, fragments of bizarre knowledge flow through you, granting you a +2 item bonus to Occultism checks.\n\nActivate [free-action] (concentrate)\n\nFrequency once per day\n\nEffect You gain 1 Focus Point, which you can use only to cast an occult monk qi spell. If not used by the end of your turn, this Focus Point is lost.\n\nActivate [reaction] (concentrate)\n\nFrequency once per day\n\nTrigger Your unarmed Strike damages a creature that breathes\n\nEffect The mask contorts and inhales, sucking breath from your target's lungs. The target falls..."
+    },
+    {
+      "id": "mask-of-the-mantis-greater",
+      "name": "Mask of the Mantis (Greater)",
+      "level": 11,
+      "price": "13,500 gil",
+      "priceGil": 13500,
+      "bulk": "1",
+      "traits": [
+        "Uncommon",
+        "Invested",
+        "Magical"
+      ],
+      "category": "Worn Items",
+      "pbGroup": "Magic Items",
+      "pbSubcategory": "Worn Items",
+      "system": "PF2E",
+      "source": "PF2E",
+      "description": "The traditional headwear for the Red Mantis assassin is the mask of the mantis. Most of these masks are constructed from hard leather helmets that serve to obscure the assassin's identity and give them the appearance of possessing a mantis's head. Some variants, however, consist only of the mask itself, and are meant to be worn over the face. Regardless of the shape and style, all masks of the mantis function the same.\n\nMembers of the Vernai can use any mask of the mantis to enhance their frightening presence—something they often do simply to reveal their standing in the society without speaking a word, as detailed fully in the entry for Vernai's Ire activation below.\n\nWhile wearing a mask of the mantis, you gain a +2 item bonus to Perception checks.\n\nActivate—Enhance Vision [2-actions] (concentrate, manipulate)\n\nFrequency once per day\n\nEffect You cast either a 5th-rank Darkvision or..."
     },
     {
       "id": "master-magus-ring",
@@ -121274,25 +121281,6 @@
       "description": "This wand juts from an ornate hilt like a short, wooden dagger blade.\n\nActivate Cast a Spell\n\nFrequency once per day, plus overcharge\n\nEffect You cast Spiritual Weapon at 4th-rank. When you critically hit, you apply the weapon's critical specialization effect. In addition, you can etch one of the following property runes onto the wand: corrosive, flaming, frost, shock, thundering, or their respective greater versions. The spiritual weapon's Strikes gain the effects of this rune.\n\nCraft Requirements Supply a casting of spiritual weapon of 4th-rank."
     },
     {
-      "id": "wand-of-the-spider-4th-rank-spell",
-      "name": "Wand of the Spider (4th-Rank Spell)",
-      "level": 11,
-      "price": "14,000 gil",
-      "priceGil": 14000,
-      "bulk": "L",
-      "traits": [
-        "Magical",
-        "Poison",
-        "Wand"
-      ],
-      "category": "Wands",
-      "pbGroup": "Magic Items",
-      "pbSubcategory": "Wands",
-      "system": "PF2E",
-      "source": "PF2E",
-      "description": "The length of this wand is a pair of twisted giant spider legs.\n\nActivate Cast a Spell\n\nFrequency once per day, plus overcharge\n\nEffect You cast Web at 4th-rank, but the strands of webbing are toxic. Any creature that fails its Athletics check or Reflex save to navigate the web takes 2d6 poison damage plus 1d6 persistent poison damage.\n\nCraft Requirements Supply a casting of web at 4th-rank."
-    },
-    {
       "id": "wand-of-thundering-echoes-4th-rank-spell",
       "name": "Wand of Thundering Echoes (4th-Rank Spell)",
       "level": 11,
@@ -121311,6 +121299,25 @@
       "system": "PF2E",
       "source": "PF2E",
       "description": "A forked, lightning-like crack runs down the length of this ornate stone wand, which rumbles slightly with the peals of distant thunder.\n\nActivate Cast a Spell\n\nFrequency once per day, plus overcharge\n\nEffect You cast Noise Blast of the indicated level. After you Cast the Spell, at the start of each of your turns, the sound echoes in the same area as if you had cast it again, though it deals one fewer d10. This effect lasts until the damage is reduced to below 2d10. The echoes don't affect structures or other items.\n\nCraft Requirements Supply a casting of sound burst of the appropriate rank."
+    },
+    {
+      "id": "wand-of-the-spider-4th-rank-spell",
+      "name": "Wand of the Spider (4th-Rank Spell)",
+      "level": 11,
+      "price": "14,000 gil",
+      "priceGil": 14000,
+      "bulk": "L",
+      "traits": [
+        "Magical",
+        "Poison",
+        "Wand"
+      ],
+      "category": "Wands",
+      "pbGroup": "Magic Items",
+      "pbSubcategory": "Wands",
+      "system": "PF2E",
+      "source": "PF2E",
+      "description": "The length of this wand is a pair of twisted giant spider legs.\n\nActivate Cast a Spell\n\nFrequency once per day, plus overcharge\n\nEffect You cast Web at 4th-rank, but the strands of webbing are toxic. Any creature that fails its Athletics check or Reflex save to navigate the web takes 2d6 poison damage plus 1d6 persistent poison damage.\n\nCraft Requirements Supply a casting of web at 4th-rank."
     },
     {
       "id": "wandering-pipe",
@@ -126032,6 +126039,29 @@
       "description": "The pages of this book are dried leaves in all colors of the seasons, their delicate veins spelling out incantations. It carries the earthy scent of a forest floor.\n\nActivate—Nature's Resilience [1-action] (concentrate, plant, wood)\n\nFrequency once per day\n\nEffect If your last action was to Cast a prepared Spell with the plant or wood trait, you imbue yourself with the strength of the natural world and obtain the effect of a 6th-rank Oaken Resilience spell."
     },
     {
+      "id": "wand-of-splintered-sorrows-rank-6",
+      "name": "Wand Of Splintered Sorrows (Rank 6)",
+      "level": 14,
+      "price": "45,000 gil",
+      "priceGil": 45000,
+      "bulk": "L",
+      "traits": [
+        "Uncommon",
+        "Attack",
+        "Concentrate",
+        "Magical",
+        "Manipulate",
+        "Wand",
+        "Wood"
+      ],
+      "category": "Wands",
+      "pbGroup": "Magic Items",
+      "pbSubcategory": "Wands",
+      "system": "PF2E",
+      "source": "PF2E",
+      "description": "This wooden wand is roughly cut, as if it had been crudely chopped from a tree and left forgotten. When held, the wand imparts feelings of deep sorrow.\n\nActivate Cast a Spell\n\nFrequency once per day, plus overcharge\n\nEffect You cast Splinter Volley of the indicated rank. Each splinter contains some of the despair felt by cruelly harvested trees, causing any creature damaged by this spell to become Stupefied 2 for a number of rounds equal to the spell rank. On a critical success on the attack roll, the target also weeps, becoming Slowed 1 for the same duration.\n\nCraft Requirements Supply a casting of splinter volley of the appropriate rank."
+    },
+    {
       "id": "wand-of-crackling-lightning-6th-rank-spell",
       "name": "Wand of Crackling Lightning (6th-Rank Spell)",
       "level": 14,
@@ -126284,29 +126314,6 @@
       "description": "The luminous design of red-orange cracks on this black obsidian wand suggests cooling lava.\n\nActivate Cast a Spell\n\nFrequency once per day, plus overcharge\n\nEffect You cast 6th-rank Floating Flame. If you create the flame on the ground, the ground in the sphere's square and all adjacent squares are coated in rolling flames until the start of your next turn. These are difficult terrain and hazardous terrain. A creature that moves on the ground takes 5 fire damage for every square of rolling flames it moves into. If a creature in the flames doesn't move on its turn, it takes the damage for each of the squares it's in at the end of its turn. The first time you Sustain the Spell each round, the sphere creates rolling flames again in its new location (or the same location if you chose not to move it), provided it's on the ground.\n\nCraft Requirements Supply a casting of floating flame of..."
     },
     {
-      "id": "wand-of-splintered-sorrows-rank-6",
-      "name": "Wand Of Splintered Sorrows (Rank 6)",
-      "level": 14,
-      "price": "45,000 gil",
-      "priceGil": 45000,
-      "bulk": "L",
-      "traits": [
-        "Uncommon",
-        "Attack",
-        "Concentrate",
-        "Magical",
-        "Manipulate",
-        "Wand",
-        "Wood"
-      ],
-      "category": "Wands",
-      "pbGroup": "Magic Items",
-      "pbSubcategory": "Wands",
-      "system": "PF2E",
-      "source": "PF2E",
-      "description": "This wooden wand is roughly cut, as if it had been crudely chopped from a tree and left forgotten. When held, the wand imparts feelings of deep sorrow.\n\nActivate Cast a Spell\n\nFrequency once per day, plus overcharge\n\nEffect You cast Splinter Volley of the indicated rank. Each splinter contains some of the despair felt by cruelly harvested trees, causing any creature damaged by this spell to become Stupefied 2 for a number of rounds equal to the spell rank. On a critical success on the attack roll, the target also weeps, becoming Slowed 1 for the same duration.\n\nCraft Requirements Supply a casting of splinter volley of the appropriate rank."
-    },
-    {
       "id": "wand-of-teeming-ghosts-6th-rank",
       "name": "Wand of Teeming Ghosts (6th-Rank)",
       "level": 14,
@@ -126324,6 +126331,24 @@
       "system": "PF2E",
       "source": "PF2E",
       "description": "This pale wooden wand is carved to resemble a thigh bone with metal caps at each end. Ghostly tendrils seem to swirl around it every so often.\n\nActivate Cast a Spell\n\nFrequency once per day, plus overcharge\n\nEffect You cast False Vitality at 6th-rank. During the duration of the spell, wisps that resemble spirits flit around you as long as you have any temporary Hit Points from false vitality, and you can use the following action.\n\nActivation [free-action] (concentrate)\n\nTrigger You successfully impart the Frightened 1 condition to a creature\n\nRequirements You have at least 1 temporary Hit Point from false vitality\n\nEffect You end false vitality and increase the creature's frightened condition value to 2.\n\nCraft Requirements Supply a casting of false vitality at 6th-rank"
+    },
+    {
+      "id": "wand-of-widening-6th-rank-spell",
+      "name": "Wand of Widening (6th-Rank Spell)",
+      "level": 14,
+      "price": "45,000 gil",
+      "priceGil": 45000,
+      "bulk": "L",
+      "traits": [
+        "Magical",
+        "Wand"
+      ],
+      "category": "Held Items",
+      "pbGroup": "Magic Items",
+      "pbSubcategory": "Held Items",
+      "system": "PF2E",
+      "source": "PF2E",
+      "description": "The end of this wand is forked with a peridot setting.\n\nActivate Cast a Spell; The activation takes [2-actions] if the spell normally takes [1-action] to cast, or [3-actions] if the spell normally take [2-actions]\n\nFrequency Once per day, plus overcharge\n\nEffect You Cast the Spell, and increase its area. Add 5 feet to the radius of a burst that normally has a radius of at least 10 feet; add 5 feet to the length of a cone or line that is normally 15 feet long or smaller; or add 10 feet to the length of a larger cone or line.\n\nCraft Requirements Supply a casting of a spell of the appropriate rank. The spell must have a casting time of [1-action] or [2-actions], can't have a duration, and must have an area of burst (10 feet or more), cone, or line."
     },
     {
       "id": "wand-of-the-ash-puppet",
@@ -126361,24 +126386,6 @@
       "system": "PF2E",
       "source": "PF2E",
       "description": "This wand is a slender length of ice-blue glass.\n\nActivate Cast a Spell\n\nFrequency once per day, plus overcharge\n\nEffect You cast Howling Blizzard at 5th-rank. Snow lingers in the spell's area, remaining as difficult terrain for 1 minute.\n\nCraft Requirements Supply a casting of howling blizzard at 5th-rank."
-    },
-    {
-      "id": "wand-of-widening-6th-rank-spell",
-      "name": "Wand of Widening (6th-Rank Spell)",
-      "level": 14,
-      "price": "45,000 gil",
-      "priceGil": 45000,
-      "bulk": "L",
-      "traits": [
-        "Magical",
-        "Wand"
-      ],
-      "category": "Held Items",
-      "pbGroup": "Magic Items",
-      "pbSubcategory": "Held Items",
-      "system": "PF2E",
-      "source": "PF2E",
-      "description": "The end of this wand is forked with a peridot setting.\n\nActivate Cast a Spell; The activation takes [2-actions] if the spell normally takes [1-action] to cast, or [3-actions] if the spell normally take [2-actions]\n\nFrequency Once per day, plus overcharge\n\nEffect You Cast the Spell, and increase its area. Add 5 feet to the radius of a burst that normally has a radius of at least 10 feet; add 5 feet to the length of a cone or line that is normally 15 feet long or smaller; or add 10 feet to the length of a larger cone or line.\n\nCraft Requirements Supply a casting of a spell of the appropriate rank. The spell must have a casting time of [1-action] or [2-actions], can't have a duration, and must have an area of burst (10 feet or more), cone, or line."
     },
     {
       "id": "what-doors-we-open",
@@ -131640,6 +131647,29 @@
       "description": "This elegant hooded lantern is made from onyx-black metal. In dim light, flecks of white metal speckled within the lantern's housing resemble stars in a night sky. The lantern uses oil as a standard hooded lantern, except that any light the lantern emits is converted into magical light similar to moonlight. This magical moonlight is always dim light.\n\nActivate [1-action] envision\n\nEffect You concentrate on the lantern's light and reduce or increase its radius. The light can have a minimum radius of 5 feet and a maximum radius equal to quadruple the light's standard radius.\n\nActivate [2-actions] envision, Interact\n\nFrequency once per day\n\nEffect You raise the lantern and unleash a beam of powerful moonlight, targeting a darkness effect within 60 feet. The lantern attempts to counteract the effect with a counteract modifier of +28."
     },
     {
+      "id": "wand-of-splintered-sorrows-rank-8",
+      "name": "Wand Of Splintered Sorrows (Rank 8)",
+      "level": 18,
+      "price": "240,000 gil",
+      "priceGil": 240000,
+      "bulk": "L",
+      "traits": [
+        "Uncommon",
+        "Attack",
+        "Concentrate",
+        "Magical",
+        "Manipulate",
+        "Wand",
+        "Wood"
+      ],
+      "category": "Wands",
+      "pbGroup": "Magic Items",
+      "pbSubcategory": "Wands",
+      "system": "PF2E",
+      "source": "PF2E",
+      "description": "This wooden wand is roughly cut, as if it had been crudely chopped from a tree and left forgotten. When held, the wand imparts feelings of deep sorrow.\n\nActivate Cast a Spell\n\nFrequency once per day, plus overcharge\n\nEffect You cast Splinter Volley of the indicated rank. Each splinter contains some of the despair felt by cruelly harvested trees, causing any creature damaged by this spell to become Stupefied 2 for a number of rounds equal to the spell rank. On a critical success on the attack roll, the target also weeps, becoming Slowed 1 for the same duration.\n\nCraft Requirements Supply a casting of splinter volley of the appropriate rank."
+    },
+    {
       "id": "wand-of-clinging-rime-8th-rank",
       "name": "Wand of Clinging Rime (8th-rank)",
       "level": 18,
@@ -131912,29 +131942,6 @@
       "description": "This polished black wand has a green gem at the tip, and anyone who looks into it sees a reflection of a grinning skull.\n\nActivate Cast a Spell\n\nFrequency once per day, plus overcharge\n\nEffect You cast Execute at 8th-rank. If the spell slays a living target, the corpse releases grim energy in a emanation distance 20, dealing 16 void damage.\n\nCraft Requirements Supply a casting of execute at 8th-rank."
     },
     {
-      "id": "wand-of-splintered-sorrows-rank-8",
-      "name": "Wand Of Splintered Sorrows (Rank 8)",
-      "level": 18,
-      "price": "240,000 gil",
-      "priceGil": 240000,
-      "bulk": "L",
-      "traits": [
-        "Uncommon",
-        "Attack",
-        "Concentrate",
-        "Magical",
-        "Manipulate",
-        "Wand",
-        "Wood"
-      ],
-      "category": "Wands",
-      "pbGroup": "Magic Items",
-      "pbSubcategory": "Wands",
-      "system": "PF2E",
-      "source": "PF2E",
-      "description": "This wooden wand is roughly cut, as if it had been crudely chopped from a tree and left forgotten. When held, the wand imparts feelings of deep sorrow.\n\nActivate Cast a Spell\n\nFrequency once per day, plus overcharge\n\nEffect You cast Splinter Volley of the indicated rank. Each splinter contains some of the despair felt by cruelly harvested trees, causing any creature damaged by this spell to become Stupefied 2 for a number of rounds equal to the spell rank. On a critical success on the attack roll, the target also weeps, becoming Slowed 1 for the same duration.\n\nCraft Requirements Supply a casting of splinter volley of the appropriate rank."
-    },
-    {
       "id": "wand-of-teeming-ghosts-8th-rank",
       "name": "Wand of Teeming Ghosts (8th-Rank)",
       "level": 18,
@@ -131952,25 +131959,6 @@
       "system": "PF2E",
       "source": "PF2E",
       "description": "This pale wooden wand is carved to resemble a thigh bone with metal caps at each end. Ghostly tendrils seem to swirl around it every so often.\n\nActivate Cast a Spell\n\nFrequency once per day, plus overcharge\n\nEffect You cast False Vitality at 8th-rank. During the duration of the spell, wisps that resemble spirits flit around you as long as you have any temporary Hit Points from false vitality, and you can use the following action.\n\nActivation [free-action] (concentrate)\n\nTrigger You successfully impart the Frightened 1 condition to a creature\n\nRequirements You have at least 1 temporary Hit Point from false vitality\n\nEffect You end false vitality and increase the creature's frightened condition value to 2.\n\nCraft Requirements Supply a casting of false vitality at 8th-rank."
-    },
-    {
-      "id": "wand-of-the-snowfields-7th-rank-spell",
-      "name": "Wand of the Snowfields (7th-Rank Spell)",
-      "level": 18,
-      "price": "240,000 gil",
-      "priceGil": 240000,
-      "bulk": "L",
-      "traits": [
-        "Cold",
-        "Magical",
-        "Wand"
-      ],
-      "category": "Wands",
-      "pbGroup": "Magic Items",
-      "pbSubcategory": "Wands",
-      "system": "PF2E",
-      "source": "PF2E",
-      "description": "This wand is a slender length of ice-blue glass.\n\nActivate Cast a Spell\n\nFrequency once per day, plus overcharge\n\nEffect You cast Howling Blizzard at 7th-rank. Snow lingers in the spell's area, remaining as difficult terrain for 1 minute.\n\nCraft Requirements Supply a casting of howling blizzard at 7th-rank."
     },
     {
       "id": "wand-of-wearying-dance",
@@ -132008,6 +131996,25 @@
       "system": "PF2E",
       "source": "PF2E",
       "description": "The end of this wand is forked with a peridot setting.\n\nActivate Cast a Spell; The activation takes [2-actions] if the spell normally takes [1-action] to cast, or [3-actions] if the spell normally take [2-actions]\n\nFrequency Once per day, plus overcharge\n\nEffect You Cast the Spell, and increase its area. Add 5 feet to the radius of a burst that normally has a radius of at least 10 feet; add 5 feet to the length of a cone or line that is normally 15 feet long or smaller; or add 10 feet to the length of a larger cone or line.\n\nCraft Requirements Supply a casting of a spell of the appropriate rank. The spell must have a casting time of [1-action] or [2-actions], can't have a duration, and must have an area of burst (10 feet or more), cone, or line."
+    },
+    {
+      "id": "wand-of-the-snowfields-7th-rank-spell",
+      "name": "Wand of the Snowfields (7th-Rank Spell)",
+      "level": 18,
+      "price": "240,000 gil",
+      "priceGil": 240000,
+      "bulk": "L",
+      "traits": [
+        "Cold",
+        "Magical",
+        "Wand"
+      ],
+      "category": "Wands",
+      "pbGroup": "Magic Items",
+      "pbSubcategory": "Wands",
+      "system": "PF2E",
+      "source": "PF2E",
+      "description": "This wand is a slender length of ice-blue glass.\n\nActivate Cast a Spell\n\nFrequency once per day, plus overcharge\n\nEffect You cast Howling Blizzard at 7th-rank. Snow lingers in the spell's area, remaining as difficult terrain for 1 minute.\n\nCraft Requirements Supply a casting of howling blizzard at 7th-rank."
     },
     {
       "id": "words-of-wisdom-greater",

@@ -30,6 +30,7 @@ const PB_SUBTABS = {
     "Wands",
     "Scrolls",
     "Artifacts",
+    "Ikons",
     "Materia"
   ]
 };

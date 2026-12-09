@@ -617,12 +617,20 @@ export default function OffenseTab({
             (wep.runeId === "striking-1" || wep.runeId === "potency-1-striking"
               ? "striking"
               : "none");
+          const potencyList =
+            upgradeMode === "materia"
+              ? runesData.weaponMateriaPotency || runesData.weaponPotency
+              : runesData.weaponPotency;
+          const strikingList =
+            upgradeMode === "materia"
+              ? runesData.weaponMateriaStriking || runesData.weaponStriking
+              : runesData.weaponStriking;
           const potencyObj =
-            runesData.weaponPotency.find((r) => r.id === resolvedPotencyId) ||
-            runesData.weaponPotency[0];
+            potencyList.find((r) => r.id === resolvedPotencyId) ||
+            potencyList[0];
           const strikingObj =
-            runesData.weaponStriking.find((r) => r.id === resolvedStrikingId) ||
-            runesData.weaponStriking[0];
+            strikingList.find((r) => r.id === resolvedStrikingId) ||
+            strikingList[0];
           const propRuneObjs = (rawUp.propertyRuneIds || [])
             .map((rid) => runesData.weaponPropertyRunes.find((r) => r.id === rid))
             .filter(Boolean);

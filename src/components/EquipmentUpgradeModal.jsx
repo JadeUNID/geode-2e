@@ -30,6 +30,7 @@ export default function EquipmentUpgradeModal({
 
   const isWeapon = itemType === "weapon";
   const upgradeMode = config.upgradeMode || "pf2e"; // "pf2e" | "materia"
+  const isMateriaMode = upgradeMode === "materia";
   const potencyId = config.potencyId || "none";
   const secondaryFundId = isWeapon
     ? config.strikingId || "none"
@@ -41,10 +42,18 @@ export default function EquipmentUpgradeModal({
   const materiaIds = Array.isArray(config.materiaIds) ? config.materiaIds : [];
 
   const potencyList = isWeapon
-    ? runesData.weaponPotency
+    ? isMateriaMode
+      ? runesData.weaponMateriaPotency || runesData.weaponPotency
+      : runesData.weaponPotency
+    : isMateriaMode
+    ? runesData.armorMateriaPotency || runesData.armorPotency
     : runesData.armorPotency;
   const secondaryList = isWeapon
-    ? runesData.weaponStriking
+    ? isMateriaMode
+      ? runesData.weaponMateriaStriking || runesData.weaponStriking
+      : runesData.weaponStriking
+    : isMateriaMode
+    ? runesData.armorMateriaResilient || runesData.armorResilient
     : runesData.armorResilient;
   const propertyCatalog = isWeapon
     ? runesData.weaponPropertyRunes
@@ -333,15 +342,31 @@ export default function EquipmentUpgradeModal({
           </div>
         ) : (
           <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
-            {/* Fundamental Runes (Always available for math; labeled clearly in both modes) */}
-            <div className="rounded-xl border border-slate-800 bg-slate-950/90 p-4 space-y-3">
+            {/* Fundamental Runes (PF2E Mode) OR Foundation Materia (FF2E Mode) */}
+            <div
+              className={`rounded-xl border p-4 space-y-3 ${
+                isMateriaMode
+                  ? "border-fuchsia-500/35 bg-slate-950/90"
+                  : "border-slate-800 bg-slate-950/90"
+              }`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h4 className="text-sm font-extrabold text-amber-300">
-                    Fundamental {isWeapon ? "Weapon" : "Armor"} Runes
+                  <h4
+                    className={`text-sm font-extrabold ${
+                      isMateriaMode ? "text-fuchsia-300" : "text-amber-300"
+                    }`}
+                  >
+                    {isMateriaMode
+                      ? `FF2E Foundation ${isWeapon ? "Weapon" : "Armor"} Materia`
+                      : `Fundamental ${isWeapon ? "Weapon" : "Armor"} Runes`}
                   </h4>
                   <p className="text-xs text-slate-400">
-                    {isWeapon
+                    {isMateriaMode
+                      ? isWeapon
+                        ? "Heaven’s Eye applies item bonuses to Attack rolls; Savage Aim increases weapon Damage dice."
+                        : "Battledance applies item bonuses to AC; Savage Might applies item bonuses to Saving Throws."
+                      : isWeapon
                       ? "Automatically applies Potency item bonus to Attack rolls and Striking extra dice to Damage."
                       : "Automatically applies Potency item bonus to AC and Resilient item bonus to Saving Throws."}
                   </p>
@@ -351,7 +376,13 @@ export default function EquipmentUpgradeModal({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    {isWeapon ? "Weapon Potency" : "Armor Potency"}
+                    {isMateriaMode
+                      ? isWeapon
+                        ? "Heaven’s Eye (Attack)"
+                        : "Battledance (AC)"
+                      : isWeapon
+                      ? "Weapon Potency"
+                      : "Armor Potency"}
                   </label>
                   <select
                     value={potencyId}
@@ -371,7 +402,13 @@ export default function EquipmentUpgradeModal({
 
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    {isWeapon ? "Striking Rune" : "Resilient Rune"}
+                    {isMateriaMode
+                      ? isWeapon
+                        ? "Savage Aim (Damage Dice)"
+                        : "Savage Might (Saves)"
+                      : isWeapon
+                      ? "Striking Rune"
+                      : "Resilient Rune"}
                   </label>
                   <select
                     value={secondaryFundId}

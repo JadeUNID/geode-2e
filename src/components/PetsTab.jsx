@@ -1,5 +1,8 @@
 import React, { useMemo, useState } from "react";
+import ActionGlyph from "./ActionGlyph";
+import TraitList from "./TraitBadge";
 import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
+import companionsData from "../data/companions.json";
 import { hasPetFeat, formatSigned } from "../engine/featEffectsEngine";
 
 const PET_ABILITIES = [
@@ -55,12 +58,202 @@ const PET_ABILITIES = [
   }
 ];
 
-export default function PetsTab({ character, onUpdateCharacter }) {
+const ELEMENT_CHOICES = ["Fire", "Ice", "Lightning", "Earth", "Water", "Wind"];
+
+const COMPANION_KEYWORDS = [
+  "avatar",
+  "adaptation",
+  "beast",
+  "companion",
+  "familiar",
+  "carbuncle",
+  "egi",
+  "faerie",
+  "construct",
+  "autoturret",
+  "turret",
+  "machine",
+  "eidolon",
+  "phantasm",
+  "dragon"
+];
+
+function isCompanionFeat(feat) {
+  if (!feat) return false;
+  const txt = `${feat.name || ""} ${(feat.traits || []).join(" ")} ${feat.description || ""}`.toLowerCase();
+  return COMPANION_KEYWORDS.some((kw) => txt.includes(kw));
+}
+
+export default function PetsTab({
+  character,
+  onUpdateCharacter,
+  activeClass = null,
+  subclass = null,
+  grantedAbilities = []
+}) {
   const [showPetHpMath, setShowPetHpMath] = useState(false);
+  const [showCompanionFeatPicker, setShowCompanionFeatPicker] = useState(false);
+  const [compFeatSearch, setCompFeatSearch] = useState("");
+  const [expandedAbilityId, setExpandedAbilityId] = useState(null);
+  const [customAbilityName, setCustomAbilityName] = useState("");
+  const [customAbilityDesc, setCustomAbilityDesc] = useState("");
+  const [showCustomForm, setShowCustomForm] = useState(false);
 
   const level = Number(character?.level) || 1;
   const hasPet = useMemo(() => hasPetFeat(character), [character]);
 
+  // Detect Class Companion definition (Reaper Avatar, Beastmaster Beast, Arcanist Carbuncle/Egi/Faerie, etc.)
+  const classId = String(activeClass?.id || "").toLowerCase();
+  const classCompanionDef = useMemo(() => {
+    if (!classId || !companionsData[classId]) return null;
+    // For Arcanist, unlock automatically if Academician, Summoner, or Nymian Scholar Thesis is chosen (or any companion feat)
+    if (classId === "arcanist") {
+      const subName = String(subclass?.name || "").toLowerCase();
+      const hasThesisPet =
+        subName.includes("academician") ||
+        subName.includes("summoner") ||
+        subName.includes("nymian");
+      const hasCompFeat = Object.values(character?.selectedFeats || {}).some(
+        (f) => isCompanionFeat(f)
+      );
+      if (!hasThesisPet && !hasCompFeat) return null;
+    }
+    return companionsData[classId];
+  }, [classId, subclass, character?.selectedFeats]);
+
+  // Default companion type (auto-matches Arcanist thesis if applicable)
+  const defaultCompanionTypeId = useMemo(() => {
+    if (!classCompanionDef) return null;
+    if (classId === "arcanist") {
+      const subName = String(subclass?.name || "").toLowerCase();
+      if (subName.includes("summoner")) return "egi";
+      if (subName.includes("nymian")) return "faerie";
+      return "carbuncle";
+    }
+    return classCompanionDef.types?.[0]?.id || null;
+  }, [classCompanionDef, classId, subclass]);
+
+  const classCompanionState = character?.classCompanion || {};
+  const activeType = useMemo(() => {
+    if (!classCompanionDef) return null;
+    return (
+      classCompanionDef.types.find((t) => t.id === classCompanionState.typeId) ||
+      classCompanionDef.types.find((t) => t.id === defaultCompanionTypeId) ||
+      classCompanionDef.types[0] ||
+      null
+    );
+  }, [classCompanionDef, classCompanionState.typeId, defaultCompanionTypeId]);
+
+  const activeVariant = useMemo(() => {
+    if (!activeType || !Array.isArray(activeType.variants)) return null;
+    return (
+      activeType.variants.find((v) => v.id === classCompanionState.variantId) ||
+      activeType.variants[0] ||
+      null
+    );
+  }, [activeType, classCompanionState.variantId]);
+
+  const updateClassCompanion = (patch) => {
+    onUpdateCharacter?.((prev) => ({
+      ...prev,
+      classCompanion: {
+        ...(prev.classCompanion || {}),
+        ...patch
+      }
+    }));
+  };
+
+  // Class companion stats scaled cleanly to character level
+  const compStats = useMemo(() => {
+    if (!activeVariant) return null;
+    const prof = level + (level >= 15 ? 6 : level >= 7 ? 4 : 2);
+    const acProf = level + (level >= 13 ? 4 : 2);
+    const cappedDex = Math.min(activeVariant.dex ?? 2, activeVariant.dexCap ?? 4);
+    const ac = 10 + cappedDex + (activeVariant.acBonus ?? 1) + acProf;
+    const attack = Math.max(activeVariant.str ?? 2, activeVariant.dex ?? 2) + prof;
+    const maxHp = 6 + (6 + (activeVariant.con ?? 2)) * level;
+    return {
+      ac,
+      attack,
+      maxHp,
+      fort: (activeVariant.con ?? 2) + prof,
+      ref: (activeVariant.dex ?? 2) + prof,
+      will: (activeVariant.wis ?? 1) + prof
+    };
+  }, [activeVariant, level]);
+
+  // Companion-relevant feats from activeClass (for assigning on Pets page)
+  const assignableClassCompanionFeats = useMemo(() => {
+    const classFeats = Array.isArray(activeClass?.feats) ? activeClass.feats : [];
+    const relevant = classFeats.filter((f) => isCompanionFeat(f));
+    const q = compFeatSearch.trim().toLowerCase();
+    return relevant
+      .filter((f) => {
+        if (!q) return true;
+        return (
+          String(f.name || "").toLowerCase().includes(q) ||
+          String(f.description || "").toLowerCase().includes(q) ||
+          (f.traits || []).some((t) => String(t).toLowerCase().includes(q))
+        );
+      })
+      .sort((a, b) => (a.level ?? 1) - (b.level ?? 1) || a.name.localeCompare(b.name));
+  }, [activeClass, compFeatSearch]);
+
+  // Feats selected on Build page that affect the companion + feats assigned directly on Pets page
+  const buildCompanionFeats = useMemo(() => {
+    return Object.values(character?.selectedFeats || {}).filter(
+      (f) => f && typeof f === "object" && isCompanionFeat(f) && String(f.id || "").toLowerCase() !== "pet"
+    );
+  }, [character?.selectedFeats]);
+
+  const assignedCompanionFeats = Array.isArray(classCompanionState.assignedFeats)
+    ? classCompanionState.assignedFeats
+    : [];
+
+  const toggleAssignCompanionFeat = (feat) => {
+    const exists = assignedCompanionFeats.some((f) => f.id === feat.id);
+    const next = exists
+      ? assignedCompanionFeats.filter((f) => f.id !== feat.id)
+      : [
+          ...assignedCompanionFeats,
+          {
+            id: feat.id,
+            name: feat.name,
+            level: feat.level ?? 1,
+            actionCost: feat.actionCost || "passive",
+            traits: feat.traits || [],
+            description: feat.description || ""
+          }
+        ];
+    updateClassCompanion({ assignedFeats: next });
+  };
+
+  const handleAddCustomAbility = (e) => {
+    e.preventDefault();
+    const nm = customAbilityName.trim();
+    if (!nm) return;
+    const entry = {
+      id: `custom-comp-${Date.now()}`,
+      name: nm,
+      level,
+      actionCost: "passive",
+      traits: ["Custom"],
+      description: customAbilityDesc.trim() || "Custom companion ability."
+    };
+    updateClassCompanion({
+      assignedFeats: [...assignedCompanionFeats, entry]
+    });
+    setCustomAbilityName("");
+    setCustomAbilityDesc("");
+    setShowCustomForm(false);
+  };
+
+  // Class granted features that relate to the companion (e.g., Reaper Avatar, Beastmaster Beast, Shared Vigilance, etc.)
+  const grantedCompanionFeatures = useMemo(() => {
+    return (grantedAbilities || []).filter((g) => isCompanionFeat(g));
+  }, [grantedAbilities]);
+
+  // --- Loyal Pet General Feat State ---
   const petProfile = character?.petProfile || {
     name: "Loyal Pet",
     species: "Chocobo Chick",
@@ -164,46 +357,34 @@ export default function PetsTab({ character, onUpdateCharacter }) {
     return senses;
   }, [selectedAbilities]);
 
-  // Other non-Pet-feat companions (Familiars, Animal Companions, Eidolons, Constructs)
-  const otherCompanions = useMemo(() => {
-    if (Array.isArray(character?.companions) && character.companions.length > 0) {
-      return character.companions;
-    }
-    const feats = Object.values(character?.selectedFeats || {}).filter(
-      (f) => f && typeof f === "object" && String(f.id || "").toLowerCase() !== "pet"
-    );
-    return feats
-      .filter((f) => {
-        const text = `${f.name || ""} ${(f.traits || []).join(" ")}`.toLowerCase();
-        return (
-          text.includes("familiar") ||
-          text.includes("companion") ||
-          text.includes("eidolon") ||
-          text.includes("construct")
-        );
-      })
-      .map((m, idx) => ({
-        id: m.id || `comp-${idx}`,
-        name: m.name,
-        kind: "Companion / Familiar",
-        hp: 10 + level * 4,
-        ac: 14 + level,
-        summary: m.description || "Granted by active feat or class feature."
-      }));
-  }, [character?.selectedFeats, character?.companions, level]);
+  // Non-class companions from feats (if not already covered by classCompanionDef)
+  const extraFeatCompanions = useMemo(() => {
+    if (classCompanionDef) return [];
+    return buildCompanionFeats.map((m, idx) => ({
+      id: m.id || `comp-${idx}`,
+      name: m.name,
+      kind: "Companion / Familiar",
+      hp: 10 + level * 4,
+      ac: 14 + level,
+      summary: m.description || "Granted by active feat or class feature."
+    }));
+  }, [classCompanionDef, buildCompanionFeats, level]);
 
-  if (!hasPet && otherCompanions.length === 0) {
+  if (!classCompanionDef && !hasPet && extraFeatCompanions.length === 0) {
     return (
       <section className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/90 p-5">
-        <h2 className="text-base font-bold text-white">Pets & Companions</h2>
-        <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs leading-relaxed text-slate-300">
+        <h2 className="text-base font-bold text-white">Pets &amp; Companions</h2>
+        <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs leading-relaxed text-slate-300 space-y-2">
           <p>
-            Animal Companions, Eidolons, Constructs, Familiars, and Pets are
-            gained from feats and class features.
+            Reaper Avatars, Beastmaster Beasts, Arcanist Carbuncles/Egis/Faeries,
+            Engineer Constructs, Machinist Autoturrets, Animal Companions, Familiars,
+            and Loyal Pets are customized and tracked here.
           </p>
-          <p className="mt-2 text-amber-300/90">
-            Tip: Select the <strong>Pet</strong> General Feat (Level 1) in a
-            General Feat slot to unlock and customize your Loyal Pet here!
+          <p className="text-amber-300/90">
+            Tip: Choose a companion class (such as <strong>Reaper</strong>,{" "}
+            <strong>Beastmaster</strong>, or <strong>Arcanist</strong> with a Summoner /
+            Academician / Nymian Thesis) or select the <strong>Pet</strong> General Feat
+            to unlock your companion sheet here!
           </p>
         </div>
       </section>
@@ -214,15 +395,475 @@ export default function PetsTab({ character, onUpdateCharacter }) {
     <section className="space-y-5 rounded-xl border border-slate-800 bg-slate-900/90 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
         <div>
-          <h2 className="text-base font-bold text-white">Pets & Companions</h2>
+          <h2 className="text-base font-bold text-white">Pets &amp; Companions</h2>
           <p className="text-xs text-slate-400">
-            Active Level {level} • Minions gain 2 actions when you Command an Animal
+            Active Level {level} • Customize your Avatar, Beast, Construct, or Loyal Pet
           </p>
         </div>
-        {hasPet && <BuffBadge label="General Feat: Pet" type="feat" />}
+        <div className="flex flex-wrap gap-2">
+          {classCompanionDef && (
+            <BuffBadge label={classCompanionDef.title} type="feat" />
+          )}
+          {hasPet && <BuffBadge label="General Feat: Pet" type="feat" />}
+        </div>
       </div>
 
-      {/* Loyal Pet Sheet (from Pet General Feat) */}
+      {/* ===================================================================== */}
+      {/* CLASS COMPANION / AVATAR / BEAST WORKSPACE                            */}
+      {/* ===================================================================== */}
+      {classCompanionDef && activeType && activeVariant && compStats && (
+        <div className="space-y-4 rounded-xl border border-rose-500/35 bg-slate-950 p-5">
+          {/* Header & Customization Controls */}
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-4">
+            <div>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-rose-300">
+                {classCompanionDef.title}
+              </div>
+              <p className="text-xs text-slate-400">{classCompanionDef.subtitle}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setCompFeatSearch("");
+                  setShowCompanionFeatPicker(true);
+                }}
+                className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
+              >
+                + Assign Companion Feat / Ability
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowCustomForm((p) => !p)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-amber-400"
+              >
+                {showCustomForm ? "Cancel Custom" : "+ Custom Ability"}
+              </button>
+            </div>
+          </div>
+
+          {/* Companion Identity & Type/Variant Pickers */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Companion Name
+              </label>
+              <input
+                type="text"
+                placeholder={activeType.name}
+                value={classCompanionState.name || ""}
+                onChange={(e) => updateClassCompanion({ name: e.target.value })}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-bold text-amber-300 placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                {classCompanionDef.typeLabel || "Type"}
+              </label>
+              <select
+                value={activeType.id}
+                onChange={(e) => {
+                  const nextType = classCompanionDef.types.find(
+                    (t) => t.id === e.target.value
+                  );
+                  updateClassCompanion({
+                    typeId: e.target.value,
+                    variantId: nextType?.variants?.[0]?.id || ""
+                  });
+                }}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:border-amber-400 focus:outline-none"
+              >
+                {classCompanionDef.types.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                {classCompanionDef.variantLabel || "Form"}
+              </label>
+              <select
+                value={activeVariant.id}
+                onChange={(e) => updateClassCompanion({ variantId: e.target.value })}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:border-amber-400 focus:outline-none"
+              >
+                {activeType.variants.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {activeType.hasElementChoice ? (
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Elemental Affinity
+                </label>
+                <select
+                  value={classCompanionState.element || "Fire"}
+                  onChange={(e) =>
+                    updateClassCompanion({ element: e.target.value })
+                  }
+                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-amber-200 focus:border-amber-400 focus:outline-none"
+                >
+                  {ELEMENT_CHOICES.map((el) => (
+                    <option key={el} value={el}>
+                      {el}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div className="rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2">
+                <div className="text-[10px] font-bold uppercase text-slate-400">
+                  Size &amp; Tradition
+                </div>
+                <div className="mt-0.5 text-xs font-semibold text-sky-300">
+                  {activeType.size} • {activeType.tradition || "None"}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Companion Traits */}
+          {Array.isArray(activeType.traits) && activeType.traits.length > 0 && (
+            <TraitList
+              traits={[
+                ...activeType.traits,
+                ...(activeType.hasElementChoice
+                  ? [classCompanionState.element || "Fire"]
+                  : [])
+              ]}
+              size="xs"
+            />
+          )}
+
+          {/* Combat Stat Strip + Ability Modifiers */}
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+            <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
+              <div className="text-[10px] font-bold uppercase text-slate-400">
+                AC
+              </div>
+              <div className="mt-0.5 font-mono text-xl font-extrabold text-amber-300">
+                {compStats.ac}
+              </div>
+              <div className="text-[10px] text-slate-400">
+                Item +{activeVariant.acBonus} (Dex Cap +{activeVariant.dexCap})
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
+              <div className="text-[10px] font-bold uppercase text-slate-400">
+                Strike Attack
+              </div>
+              <div className="mt-0.5 font-mono text-xl font-extrabold text-emerald-300">
+                {formatSigned(compStats.attack)}
+              </div>
+              <div className="text-[10px] text-slate-400">Level {level} scaling</div>
+            </div>
+
+            <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
+              <div className="text-[10px] font-bold uppercase text-slate-400">
+                HP (Est.)
+              </div>
+              <div className="mt-0.5 font-mono text-xl font-extrabold text-white">
+                {compStats.maxHp}
+              </div>
+              <div className="text-[10px] text-slate-400">
+                {classId === "reaper" ? "Shares HP with Reaper" : `6 + (${6 + activeVariant.con}×Lv)`}
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
+              <div className="text-[10px] font-bold uppercase text-slate-400">
+                Saves (F / R / W)
+              </div>
+              <div className="mt-1 font-mono text-sm font-extrabold text-sky-300">
+                {formatSigned(compStats.fort)} / {formatSigned(compStats.ref)} /{" "}
+                {formatSigned(compStats.will)}
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
+              <div className="text-[10px] font-bold uppercase text-slate-400">
+                Speed &amp; Senses
+              </div>
+              <div className="mt-0.5 text-xs font-bold text-white">
+                {activeType.speed}
+              </div>
+              <div className="text-[10px] text-slate-400">{activeType.senses}</div>
+            </div>
+          </div>
+
+          {/* 6 Companion Attributes */}
+          <div className="grid grid-cols-6 gap-2">
+            {[
+              ["STR", activeVariant.str],
+              ["DEX", activeVariant.dex],
+              ["CON", activeVariant.con],
+              ["INT", activeVariant.int],
+              ["WIS", activeVariant.wis],
+              ["CHA", activeVariant.cha]
+            ].map(([lbl, val]) => (
+              <div
+                key={lbl}
+                className="rounded-lg border border-slate-800 bg-slate-900/60 p-2 text-center"
+              >
+                <div className="text-[10px] font-bold text-slate-400">{lbl}</div>
+                <div className="font-mono text-sm font-extrabold text-amber-300">
+                  {formatSigned(val)}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Skills & Suggested Attacks */}
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 text-xs">
+            <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-3">
+              <span className="text-[10px] font-bold uppercase text-slate-400">
+                Trained Skills:{" "}
+              </span>
+              <span className="font-semibold text-white">
+                {(activeType.skills || []).join(", ") || "Athletics, Acrobatics"}
+              </span>
+            </div>
+            <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-3">
+              <span className="text-[10px] font-bold uppercase text-slate-400">
+                Attacks:{" "}
+              </span>
+              <span className="font-semibold text-white">
+                {activeType.suggestedAttacks}
+              </span>
+            </div>
+          </div>
+
+          {/* Custom Ability Form */}
+          {showCustomForm && (
+            <form
+              onSubmit={handleAddCustomAbility}
+              className="space-y-2.5 rounded-xl border border-amber-500/40 bg-slate-900/80 p-3.5"
+            >
+              <div className="text-xs font-bold text-amber-300">
+                Add Custom Companion Ability / Feat
+              </div>
+              <input
+                type="text"
+                value={customAbilityName}
+                onChange={(e) => setCustomAbilityName(e.target.value)}
+                placeholder="Ability name (e.g., Mature Companion, Glide, Specialized Trick)..."
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+              />
+              <textarea
+                rows={2}
+                value={customAbilityDesc}
+                onChange={(e) => setCustomAbilityDesc(e.target.value)}
+                placeholder="Rules text or notes..."
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="submit"
+                  className="rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-200 hover:bg-emerald-500/30"
+                >
+                  Save Ability
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Core Type Abilities (Auto-unlocked by Level) */}
+          <div className="space-y-2">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+              {activeType.name} Abilities
+            </div>
+            <div className="space-y-2">
+              {(activeType.abilities || []).map((ab) => {
+                const unlocked = level >= (ab.level || 1);
+                const abKey = `type-${activeType.id}-${ab.name}`;
+                const isOpen = expandedAbilityId === abKey;
+                return (
+                  <div
+                    key={abKey}
+                    className={`rounded-lg border p-3 transition ${
+                      unlocked
+                        ? "border-slate-800 bg-slate-900/80"
+                        : "border-slate-800/60 bg-slate-900/35 opacity-60"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setExpandedAbilityId(isOpen ? null : abKey)}
+                      className="flex w-full items-center justify-between gap-2 text-left"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                          Lv {ab.level || 1}
+                        </span>
+                        <span className="text-sm font-bold text-white">
+                          {ab.name}
+                        </span>
+                        {ab.actionCost && ab.actionCost !== "passive" && (
+                          <ActionGlyph cost={ab.actionCost} />
+                        )}
+                        {!unlocked && (
+                          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">
+                            Unlocks at Lv {ab.level}
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-xs text-slate-400">
+                        {isOpen ? "Hide" : "Details"}
+                      </span>
+                    </button>
+                    {isOpen && (
+                      <p className="mt-2 border-t border-slate-800 pt-2 text-xs leading-relaxed text-slate-300 whitespace-pre-line">
+                        {ab.description}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Assigned Companion Feats & Build Companion Feats */}
+          <div className="space-y-2 border-t border-slate-800 pt-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-sky-300">
+                Companion Feats &amp; Specializations (
+                {assignedCompanionFeats.length + buildCompanionFeats.length})
+              </span>
+            </div>
+
+            {assignedCompanionFeats.length === 0 &&
+            buildCompanionFeats.length === 0 &&
+            grantedCompanionFeatures.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-slate-800 bg-slate-900/40 p-3 text-center text-xs text-slate-500">
+                No companion feats assigned yet. Click{" "}
+                <strong>+ Assign Companion Feat / Ability</strong> above to customize
+                your {classCompanionDef.title.toLowerCase()}.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {assignedCompanionFeats.map((feat) => {
+                  const key = `assigned-${feat.id}`;
+                  const isOpen = expandedAbilityId === key;
+                  return (
+                    <div
+                      key={key}
+                      className="rounded-lg border border-sky-500/30 bg-slate-900/80 p-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedAbilityId(isOpen ? null : key)
+                          }
+                          className="flex flex-1 flex-wrap items-center gap-2 text-left"
+                        >
+                          <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                            Lv {feat.level ?? 1}
+                          </span>
+                          <span className="text-sm font-bold text-white">
+                            {feat.name}
+                          </span>
+                          {feat.actionCost && feat.actionCost !== "passive" && (
+                            <ActionGlyph cost={feat.actionCost} />
+                          )}
+                          <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-sky-200">
+                            Assigned on Pets
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleAssignCompanionFeat(feat)}
+                          className="rounded border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 text-[11px] font-semibold text-rose-200 hover:bg-rose-500/20"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                      {isOpen && (
+                        <div className="mt-2 space-y-1.5 border-t border-slate-800 pt-2 text-xs text-slate-300 whitespace-pre-line">
+                          {feat.traits?.length > 0 && (
+                            <TraitList traits={feat.traits} size="xs" />
+                          )}
+                          <p>{feat.description}</p>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
+                {buildCompanionFeats.map((feat) => {
+                  const key = `build-${feat.id}`;
+                  const isOpen = expandedAbilityId === key;
+                  return (
+                    <div
+                      key={key}
+                      className="rounded-lg border border-emerald-500/30 bg-slate-900/80 p-3"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setExpandedAbilityId(isOpen ? null : key)}
+                        className="flex w-full items-center justify-between gap-2 text-left"
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                            Lv {feat.level ?? 1}
+                          </span>
+                          <span className="text-sm font-bold text-white">
+                            {feat.name}
+                          </span>
+                          {feat.actionCost && feat.actionCost !== "passive" && (
+                            <ActionGlyph cost={feat.actionCost} />
+                          )}
+                          <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200">
+                            From Build
+                          </span>
+                        </div>
+                        <span className="text-xs text-slate-400">
+                          {isOpen ? "Hide" : "Details"}
+                        </span>
+                      </button>
+                      {isOpen && (
+                        <div className="mt-2 space-y-1.5 border-t border-slate-800 pt-2 text-xs text-slate-300 whitespace-pre-line">
+                          {feat.traits?.length > 0 && (
+                            <TraitList traits={feat.traits} size="xs" />
+                          )}
+                          <p>{feat.description}</p>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Companion Notes */}
+          <div>
+            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Appearance, Tactics &amp; Companion Notes
+            </label>
+            <textarea
+              rows={2}
+              value={classCompanionState.notes || ""}
+              onChange={(e) => updateClassCompanion({ notes: e.target.value })}
+              placeholder="Describe your companion's appearance, Bestiary entries, equipped companion items, or battle tactics..."
+              className="mt-1 w-full rounded-lg border border-slate-800 bg-slate-900 p-2.5 text-xs text-slate-100 placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* LOYAL PET SHEET (from Pet General Feat)                               */}
+      {/* ===================================================================== */}
       {hasPet && (
         <div className="space-y-4 rounded-xl border border-emerald-500/40 bg-slate-950 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -306,10 +947,10 @@ export default function PetsTab({ character, onUpdateCharacter }) {
 
             <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
               <div className="text-[10px] font-bold uppercase text-slate-400">
-                AC & Saves
+                AC &amp; Saves
               </div>
               <div className="mt-1 text-xs font-bold text-sky-300">
-                Uses Master&apos;s AC & Saves
+                Uses Master&apos;s AC &amp; Saves
               </div>
               <div className="mt-0.5 text-[10px] text-slate-400">
                 Before circumstance/status mods
@@ -407,10 +1048,10 @@ export default function PetsTab({ character, onUpdateCharacter }) {
         </div>
       )}
 
-      {/* Other Companions / Familiars */}
-      {otherCompanions.length > 0 && (
+      {/* Extra Feat-Granted Companions (for non-companion classes with Familiar/Companion feats) */}
+      {extraFeatCompanions.length > 0 && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {otherCompanions.map((pet) => (
+          {extraFeatCompanions.map((pet) => (
             <div
               key={pet.id}
               className="space-y-2 rounded-xl border border-slate-800 bg-slate-950 p-4"
@@ -430,6 +1071,108 @@ export default function PetsTab({ character, onUpdateCharacter }) {
               <p className="text-xs text-slate-400">{pet.summary}</p>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Assign Companion Feat / Ability Modal */}
+      {showCompanionFeatPicker && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 sm:p-6">
+          <div className="flex h-[84vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-800 bg-slate-950 px-6 py-4">
+              <div>
+                <h3 className="text-base font-extrabold text-white">
+                  Assign {classCompanionDef?.title || "Companion"} Feats &amp; Abilities
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Browse companion, avatar, beast, and adaptation feats for{" "}
+                  {activeClass?.name || "your class"} ({assignableClassCompanionFeats.length} available)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCompanionFeatPicker(false)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-4 py-1.5 text-xs font-bold text-slate-200 hover:border-amber-400"
+              >
+                Done
+              </button>
+            </div>
+
+            <div className="shrink-0 border-b border-slate-800 bg-slate-950/50 px-6 py-3">
+              <input
+                type="text"
+                placeholder="Search companion feats by name, trait, or effect..."
+                value={compFeatSearch}
+                onChange={(e) => setCompFeatSearch(e.target.value)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+              />
+            </div>
+
+            <div className="flex-1 space-y-2.5 overflow-y-auto px-6 py-4">
+              {assignableClassCompanionFeats.map((feat) => {
+                const assigned = assignedCompanionFeats.some(
+                  (f) => f.id === feat.id
+                );
+                const overLevel = (feat.level ?? 1) > level;
+                return (
+                  <div
+                    key={feat.id}
+                    className={`rounded-xl border p-3.5 transition ${
+                      assigned
+                        ? "border-amber-400/60 bg-amber-500/10"
+                        : "border-slate-800 bg-slate-950 hover:border-slate-700"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`rounded px-2 py-0.5 font-mono text-[11px] font-bold ${
+                              overLevel
+                                ? "bg-slate-800 text-slate-400"
+                                : "bg-amber-500/20 text-amber-300"
+                            }`}
+                          >
+                            Lv {feat.level ?? 1}
+                          </span>
+                          <span className="text-sm font-bold text-white">
+                            {feat.name}
+                          </span>
+                          {feat.actionCost && feat.actionCost !== "passive" && (
+                            <ActionGlyph cost={feat.actionCost} />
+                          )}
+                        </div>
+                        {feat.traits?.length > 0 && (
+                          <TraitList traits={feat.traits} size="xs" />
+                        )}
+                        {feat.description && (
+                          <p className="line-clamp-3 whitespace-pre-line text-xs leading-relaxed text-slate-400">
+                            {feat.description}
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => toggleAssignCompanionFeat(feat)}
+                        className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+                          assigned
+                            ? "border-rose-500/40 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25"
+                            : "border-emerald-500/40 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30"
+                        }`}
+                      >
+                        {assigned ? "Remove" : "+ Assign"}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {assignableClassCompanionFeats.length === 0 && (
+                <div className="py-10 text-center text-xs text-slate-500">
+                  No companion feats match your search.
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       )}
 

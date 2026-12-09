@@ -449,12 +449,20 @@ export default function DefenseTab({
       : "none");
   const resolvedArmorResilientId = rawArmorUp.resilientId || "none";
 
+  const armorPotencyList =
+    armorUpgradeMode === "materia"
+      ? runesData.armorMateriaPotency || runesData.armorPotency
+      : runesData.armorPotency;
+  const armorResilientList =
+    armorUpgradeMode === "materia"
+      ? runesData.armorMateriaResilient || runesData.armorResilient
+      : runesData.armorResilient;
   const armorPotencyObj =
-    runesData.armorPotency.find((r) => r.id === resolvedArmorPotencyId) ||
-    runesData.armorPotency[0];
+    armorPotencyList.find((r) => r.id === resolvedArmorPotencyId) ||
+    armorPotencyList[0];
   const armorResilientObj =
-    runesData.armorResilient.find((r) => r.id === resolvedArmorResilientId) ||
-    runesData.armorResilient[0];
+    armorResilientList.find((r) => r.id === resolvedArmorResilientId) ||
+    armorResilientList[0];
   const armorPropRuneObjs = (rawArmorUp.propertyRuneIds || [])
     .map((id) => runesData.armorPropertyRunes.find((r) => r.id === id))
     .filter(Boolean);

@@ -1,0 +1,960 @@
+{
+  "reaper": {
+    "title": "Reaper Avatar",
+    "subtitle": "Bonded Avatar companion (shared HP pool & Tandem actions)",
+    "typeLabel": "Avatar Type",
+    "variantLabel": "Avatar Form",
+    "types": [
+      {
+        "id": "voidsent",
+        "name": "Voidsent Avatar",
+        "traits": [
+          "Avatar",
+          "Fiend",
+          "Shadow"
+        ],
+        "size": "Medium or Small",
+        "speed": "25 ft",
+        "senses": "Darkvision",
+        "skills": [
+          "Arcana",
+          "Intimidation"
+        ],
+        "languages": "Abyssal",
+        "tradition": "Thaumaturgy",
+        "suggestedAttacks": "Claw (slashing), Jaws (piercing), Horn (piercing), Tail (bludgeoning), Tentacle (bludgeoning), Wing (bludgeoning)",
+        "variants": [
+          {
+            "id": "marauding",
+            "name": "Marauding Voidsent",
+            "str": 4,
+            "dex": 2,
+            "con": 3,
+            "int": 0,
+            "wis": -1,
+            "cha": 1,
+            "acBonus": 2,
+            "dexCap": 3
+          },
+          {
+            "id": "scheming",
+            "name": "Scheming Voidsent",
+            "str": 1,
+            "dex": 4,
+            "con": 1,
+            "int": 0,
+            "wis": 0,
+            "cha": 3,
+            "acBonus": 1,
+            "dexCap": 4
+          }
+        ],
+        "abilities": [
+          {
+            "level": 1,
+            "name": "Shadow Strike",
+            "actionCost": "passive",
+            "description": "Your Avatar's strikes are corrupted by the dark energies of the Void. All your Avatar's unarmed Strikes deal an extra 1 shadow damage. Choose one of your Avatar's unarmed attacks that deals physical damage; it gains the versatile trait for a different physical damage type."
+          },
+          {
+            "level": 7,
+            "name": "Call of the Void",
+            "actionCost": "2",
+            "description": "Your Avatar summons images of the Void into the mind of a creature within 30 feet (Will save vs. Class DC). Success: can't use reactions. Failure: slowed 1 and can't use reactions. Critical Failure: also confused for 1 round. Sustainable up to 1 minute."
+          },
+          {
+            "level": 17,
+            "name": "Pactbound Strength",
+            "actionCost": "passive",
+            "description": "Your Avatar can cast Voidsent Pact once per day as a 9th-rank Thaumaturgy spell (10th-rank at 19th level). You are unaffected by this spell."
+          }
+        ]
+      },
+      {
+        "id": "sin-eater",
+        "name": "Sin Eater Avatar",
+        "traits": [
+          "Avatar",
+          "Celestial",
+          "Holy"
+        ],
+        "size": "Medium or Small",
+        "speed": "25 ft",
+        "senses": "Darkvision",
+        "skills": [
+          "Diplomacy",
+          "Religion"
+        ],
+        "languages": "Celestial",
+        "tradition": "Conjury",
+        "suggestedAttacks": "Claw (slashing), Fist (bludgeoning), Wing (bludgeoning), Weapon-shaped unarmed attacks",
+        "variants": [
+          {
+            "id": "unforgiven",
+            "name": "Unforgiven",
+            "str": 4,
+            "dex": 2,
+            "con": 3,
+            "int": -1,
+            "wis": 1,
+            "cha": 0,
+            "acBonus": 2,
+            "dexCap": 3
+          },
+          {
+            "id": "forgiven",
+            "name": "Forgiven",
+            "str": 1,
+            "dex": 4,
+            "con": 1,
+            "int": 0,
+            "wis": 1,
+            "cha": 2,
+            "acBonus": 1,
+            "dexCap": 4
+          }
+        ],
+        "abilities": [
+          {
+            "level": 1,
+            "name": "Hallowed Strikes",
+            "actionCost": "passive",
+            "description": "Your Avatar's strikes are twisted by primordial light. All of your Avatar's unarmed Strikes gain the holy trait and deal 1 additional holy damage."
+          },
+          {
+            "level": 7,
+            "name": "Aethersup",
+            "actionCost": "2",
+            "description": "Your Avatar drains life force from a struck foe (Fortitude save vs. Class DC), dealing extra holy damage equal to half your level, inflicting Drained 1 (Drained 2 on critical failure), and gaining Temporary HP equal to the enemy's level (10-minute cooldown after gaining temp HP)."
+          },
+          {
+            "level": 17,
+            "name": "Path of Light",
+            "actionCost": "2",
+            "description": "Your Avatar melts into primordial light and Strides (or Climbs/Flies/Swims), attempting a chained Strike against each enemy within its reach along its path (once per enemy)."
+          }
+        ]
+      },
+      {
+        "id": "wyvern",
+        "name": "Wyvern Avatar",
+        "traits": [
+          "Avatar",
+          "Dragon"
+        ],
+        "size": "Medium or Small",
+        "speed": "25 ft",
+        "senses": "Darkvision",
+        "skills": [
+          "Arcana",
+          "Intimidation"
+        ],
+        "languages": "Draconic",
+        "tradition": "Blue",
+        "hasElementChoice": true,
+        "suggestedAttacks": "Claw (slashing), Jaws (piercing), Horn (piercing), Tail (bludgeoning), Wing (bludgeoning)",
+        "variants": [
+          {
+            "id": "offensive",
+            "name": "Offensive Wyvern",
+            "str": 4,
+            "dex": 2,
+            "con": 3,
+            "int": 1,
+            "wis": 0,
+            "cha": 0,
+            "acBonus": 2,
+            "dexCap": 3
+          },
+          {
+            "id": "defensive",
+            "name": "Defensive Wyvern",
+            "str": 1,
+            "dex": 4,
+            "con": 2,
+            "int": 1,
+            "wis": 0,
+            "cha": 1,
+            "acBonus": 1,
+            "dexCap": 4
+          }
+        ],
+        "abilities": [
+          {
+            "level": 1,
+            "name": "Breath Weapon",
+            "actionCost": "2",
+            "description": "Choose an element (Earth, Fire, Ice, Lightning, Water, or Wind) and area (60-ft line, 30-ft cone, or 10-ft burst within 30 ft). Deals 1d6 elemental damage (+1d6 at 3rd level and every 2 levels thereafter), basic Reflex save vs. Class DC. Recharges in 1d4 rounds."
+          },
+          {
+            "level": 7,
+            "name": "Draconic Frenzy",
+            "actionCost": "2",
+            "description": "Your Avatar makes one Strike with its primary unarmed attack and two Strikes with its secondary unarmed attack. If any critically hits, your Avatar instantly recharges its Breath Weapon."
+          },
+          {
+            "level": 17,
+            "name": "Wyrm's Breath",
+            "actionCost": "free",
+            "description": "Frequency: Once per minute. If your Avatar's next action is Breath Weapon, double both the number of damage dice and the area."
+          }
+        ]
+      }
+    ]
+  },
+  "beastmaster": {
+    "title": "Beastmaster's Beast",
+    "subtitle": "Arcane Gourd companion bound to your Bestiary",
+    "typeLabel": "Beast Type",
+    "variantLabel": "Beast Build",
+    "types": [
+      {
+        "id": "chocobo",
+        "name": "Chocobo",
+        "traits": [
+          "Beast",
+          "Mount"
+        ],
+        "size": "Medium",
+        "speed": "40 ft",
+        "senses": "Low-Light Vision",
+        "skills": [
+          "Acrobatics",
+          "Athletics"
+        ],
+        "tradition": "Conjury",
+        "suggestedAttacks": "Beak (1d8 piercing), Talons (1d6 slashing, agile, finesse)",
+        "variants": [
+          {
+            "id": "runner",
+            "name": "Swift Runner",
+            "str": 2,
+            "dex": 4,
+            "con": 2,
+            "int": -2,
+            "wis": 2,
+            "cha": 0,
+            "acBonus": 1,
+            "dexCap": 4
+          },
+          {
+            "id": "destrier",
+            "name": "War Chocobo",
+            "str": 4,
+            "dex": 2,
+            "con": 3,
+            "int": -2,
+            "wis": 1,
+            "cha": 0,
+            "acBonus": 2,
+            "dexCap": 3
+          }
+        ],
+        "abilities": [
+          {
+            "level": 1,
+            "name": "Arcane Gourd",
+            "actionCost": "3",
+            "description": "Unleash your Beast from its Arcane Gourd into an adjacent open space, where it immediately takes a single action (or return it to the gourd)."
+          },
+          {
+            "level": 1,
+            "name": "Galloping Charge",
+            "actionCost": "1",
+            "description": "Your Chocobo excels at battlefield mobility, granting +5 ft Speed when moving in a straight line and ignoring difficult terrain from natural foliage."
+          },
+          {
+            "level": 7,
+            "name": "Choco Dash",
+            "actionCost": "2",
+            "description": "Stride twice with a +10-foot status bonus to Speed and make a Beak Strike at the end of the movement."
+          }
+        ]
+      },
+      {
+        "id": "coeurl",
+        "name": "Coeurl",
+        "traits": [
+          "Beast",
+          "Cat"
+        ],
+        "size": "Medium",
+        "speed": "35 ft",
+        "senses": "Low-Light Vision, Scent (imprecise 30 ft)",
+        "skills": [
+          "Acrobatics",
+          "Stealth"
+        ],
+        "tradition": "Blue",
+        "suggestedAttacks": "Jaws (1d8 piercing), Whisker Lash (1d6 slashing + 1 lightning, agile, finesse)",
+        "variants": [
+          {
+            "id": "stalker",
+            "name": "Prowling Stalker",
+            "str": 2,
+            "dex": 4,
+            "con": 2,
+            "int": -2,
+            "wis": 2,
+            "cha": 0,
+            "acBonus": 1,
+            "dexCap": 4
+          },
+          {
+            "id": "pouncer",
+            "name": "Alpha Pouncer",
+            "str": 4,
+            "dex": 3,
+            "con": 2,
+            "int": -2,
+            "wis": 1,
+            "cha": 0,
+            "acBonus": 2,
+            "dexCap": 3
+          }
+        ],
+        "abilities": [
+          {
+            "level": 1,
+            "name": "Arcane Gourd",
+            "actionCost": "3",
+            "description": "Unleash your Beast from its Arcane Gourd into an adjacent open space, where it immediately takes a single action."
+          },
+          {
+            "level": 1,
+            "name": "Whisker Spark",
+            "actionCost": "passive",
+            "description": "Your Coeurl's whiskers crackle with static electricity, adding 1 lightning damage to its strikes and granting resistance 2 to lightning (scales with level)."
+          },
+          {
+            "level": 7,
+            "name": "Blaster",
+            "actionCost": "2",
+            "description": "Fires an electric arc at a creature within 30 ft (Fortitude save vs. Class DC), dealing 3d6 lightning damage and potentially inflicting Stunned 1 on failure."
+          }
+        ]
+      },
+      {
+        "id": "behemoth-kin",
+        "name": "Behemoth / Brute",
+        "traits": [
+          "Beast"
+        ],
+        "size": "Medium (Large at 7th)",
+        "speed": "30 ft",
+        "senses": "Low-Light Vision, Scent (imprecise 30 ft)",
+        "skills": [
+          "Athletics",
+          "Intimidation"
+        ],
+        "tradition": "Thaumaturgy",
+        "suggestedAttacks": "Horns (1d8 piercing), Claw (1d6 slashing, agile)",
+        "variants": [
+          {
+            "id": "juggernaut",
+            "name": "Horned Juggernaut",
+            "str": 4,
+            "dex": 2,
+            "con": 3,
+            "int": -3,
+            "wis": 1,
+            "cha": 0,
+            "acBonus": 2,
+            "dexCap": 3
+          },
+          {
+            "id": "ravager",
+            "name": "Savage Ravager",
+            "str": 4,
+            "dex": 3,
+            "con": 2,
+            "int": -3,
+            "wis": 1,
+            "cha": 0,
+            "acBonus": 1,
+            "dexCap": 4
+          }
+        ],
+        "abilities": [
+          {
+            "level": 1,
+            "name": "Arcane Gourd",
+            "actionCost": "3",
+            "description": "Unleash your Beast from its Arcane Gourd into an adjacent open space, where it immediately takes a single action."
+          },
+          {
+            "level": 1,
+            "name": "Savage Gore",
+            "actionCost": "passive",
+            "description": "When your Beast hits with a Horns Strike after Striding at least 10 feet, it deals 2 additional damage (+2 per damage die)."
+          },
+          {
+            "level": 7,
+            "name": "Heave",
+            "actionCost": "2",
+            "description": "Your Beast makes a Horns Strike; on a hit, it can automatically attempt an Athletics check to Shove or Trip the target without increasing MAP."
+          }
+        ]
+      },
+      {
+        "id": "drake-wyvern",
+        "name": "Drake / Raptor",
+        "traits": [
+          "Beast",
+          "Dragon"
+        ],
+        "size": "Medium",
+        "speed": "30 ft",
+        "senses": "Darkvision, Scent (imprecise 30 ft)",
+        "skills": [
+          "Athletics",
+          "Survival"
+        ],
+        "tradition": "Blue",
+        "hasElementChoice": true,
+        "suggestedAttacks": "Jaws (1d8 piercing), Tail (1d6 bludgeoning, sweep)",
+        "variants": [
+          {
+            "id": "scalehide",
+            "name": "Scalehide Drake",
+            "str": 4,
+            "dex": 2,
+            "con": 3,
+            "int": -2,
+            "wis": 1,
+            "cha": 0,
+            "acBonus": 2,
+            "dexCap": 3
+          },
+          {
+            "id": "wingstrider",
+            "name": "Wingstrider",
+            "str": 2,
+            "dex": 4,
+            "con": 2,
+            "int": -2,
+            "wis": 2,
+            "cha": 0,
+            "acBonus": 1,
+            "dexCap": 4
+          }
+        ],
+        "abilities": [
+          {
+            "level": 1,
+            "name": "Arcane Gourd",
+            "actionCost": "3",
+            "description": "Unleash your Beast from its Arcane Gourd into an adjacent open space, where it immediately takes a single action."
+          },
+          {
+            "level": 1,
+            "name": "Elemental Scales",
+            "actionCost": "passive",
+            "description": "Your Drake has scales attuned to its chosen element, granting resistance equal to half your level (minimum 1) against that damage type."
+          }
+        ]
+      },
+      {
+        "id": "wolf-hound",
+        "name": "Wolf / Hound",
+        "traits": [
+          "Beast",
+          "Animal"
+        ],
+        "size": "Medium",
+        "speed": "40 ft",
+        "senses": "Low-Light Vision, Scent (imprecise 30 ft)",
+        "skills": [
+          "Athletics",
+          "Survival"
+        ],
+        "tradition": "Conjury",
+        "suggestedAttacks": "Jaws (1d8 piercing, trip)",
+        "variants": [
+          {
+            "id": "pack-hunter",
+            "name": "Pack Hunter",
+            "str": 3,
+            "dex": 3,
+            "con": 2,
+            "int": -3,
+            "wis": 2,
+            "cha": 0,
+            "acBonus": 1,
+            "dexCap": 4
+          },
+          {
+            "id": "dire-hound",
+            "name": "Dire Hound",
+            "str": 4,
+            "dex": 2,
+            "con": 3,
+            "int": -3,
+            "wis": 1,
+            "cha": 0,
+            "acBonus": 2,
+            "dexCap": 3
+          }
+        ],
+        "abilities": [
+          {
+            "level": 1,
+            "name": "Arcane Gourd",
+            "actionCost": "3",
+            "description": "Unleash your Beast from its Arcane Gourd into an adjacent open space, where it immediately takes a single action."
+          },
+          {
+            "level": 1,
+            "name": "Pack Takedown",
+            "actionCost": "passive",
+            "description": "When your Beast flanks an enemy with you, its Jaws Strikes deal 1d4 extra precision damage."
+          }
+        ]
+      }
+    ]
+  },
+  "arcanist": {
+    "title": "Arcanist Aether Construct",
+    "subtitle": "Carbuncle, Egi, or Faerie summoned via your Arcane Thesis",
+    "typeLabel": "Construct Type",
+    "variantLabel": "Aetheric Aspect",
+    "types": [
+      {
+        "id": "carbuncle",
+        "name": "Carbuncle (Academician Thesis)",
+        "traits": [
+          "Minion",
+          "Arcanima",
+          "Construct"
+        ],
+        "size": "Small",
+        "speed": "30 ft",
+        "senses": "Darkvision",
+        "skills": [
+          "Acrobatics",
+          "Arcana"
+        ],
+        "tradition": "Arcanima",
+        "suggestedAttacks": "Ruby Gouge (1d6 piercing, finesse), Gem Bolt (ranged 30 ft, 1d4 force)",
+        "variants": [
+          {
+            "id": "emerald",
+            "name": "Emerald Carbuncle (Ranged / Wind)",
+            "str": 1,
+            "dex": 3,
+            "con": 2,
+            "int": 0,
+            "wis": 2,
+            "cha": 1,
+            "acBonus": 1,
+            "dexCap": 4
+          },
+          {
+            "id": "topaz",
+            "name": "Topaz Carbuncle (Defender / Earth)",
+            "str": 3,
+            "dex": 2,
+            "con": 3,
+            "int": 0,
+            "wis": 1,
+            "cha": 1,
+            "acBonus": 2,
+            "dexCap": 3
+          },
+          {
+            "id": "ruby",
+            "name": "Ruby Carbuncle (Striker / Fire)",
+            "str": 3,
+            "dex": 3,
+            "con": 2,
+            "int": 0,
+            "wis": 1,
+            "cha": 1,
+            "acBonus": 1,
+            "dexCap": 4
+          }
+        ],
+        "abilities": [
+          {
+            "level": 1,
+            "name": "Carbuncle Geometry",
+            "actionCost": "passive",
+            "description": "You summon a loyal aetheric Carbuncle that obeys your Command an Animal actions and can channel your Arcanima geometries."
+          },
+          {
+            "level": 1,
+            "name": "Radiant Aegis",
+            "actionCost": "1",
+            "description": "Support Benefit: Your Carbuncle weaves a shimmering ward, granting you a +1 circumstance bonus to AC or temporary HP until the start of your next turn."
+          }
+        ]
+      },
+      {
+        "id": "egi",
+        "name": "Egi (Summoner Thesis)",
+        "traits": [
+          "Minion",
+          "Arcanima",
+          "Eikon"
+        ],
+        "size": "Small or Medium",
+        "speed": "25 ft (Fly 25 ft for Garuda)",
+        "senses": "Darkvision",
+        "skills": [
+          "Arcana",
+          "Intimidation"
+        ],
+        "tradition": "Arcanima",
+        "hasElementChoice": true,
+        "suggestedAttacks": "Elemental Strike (1d8 elemental, finesse)",
+        "variants": [
+          {
+            "id": "ifrit-egi",
+            "name": "Ifrit-Egi (Fire Striker)",
+            "str": 3,
+            "dex": 3,
+            "con": 2,
+            "int": 0,
+            "wis": 1,
+            "cha": 2,
+            "acBonus": 1,
+            "dexCap": 4
+          },
+          {
+            "id": "titan-egi",
+            "name": "Titan-Egi (Earth Defender)",
+            "str": 4,
+            "dex": 1,
+            "con": 3,
+            "int": 0,
+            "wis": 1,
+            "cha": 1,
+            "acBonus": 2,
+            "dexCap": 3
+          },
+          {
+            "id": "garuda-egi",
+            "name": "Garuda-Egi (Wind Caster)",
+            "str": 1,
+            "dex": 4,
+            "con": 1,
+            "int": 1,
+            "wis": 2,
+            "cha": 2,
+            "acBonus": 1,
+            "dexCap": 4
+          }
+        ],
+        "abilities": [
+          {
+            "level": 1,
+            "name": "Egi Geometry",
+            "actionCost": "passive",
+            "description": "You shape aetheric echoes of Primals into an Egi companion attuned to Fire, Earth, or Wind that strikes with elemental force."
+          },
+          {
+            "level": 1,
+            "name": "Enkindle",
+            "actionCost": "2",
+            "description": "Command your Egi to unleash a signature elemental burst matching its Primal aspect."
+          }
+        ]
+      },
+      {
+        "id": "faerie",
+        "name": "Faerie (Nymian Scholar Thesis)",
+        "traits": [
+          "Minion",
+          "Arcanima",
+          "Familiar"
+        ],
+        "size": "Tiny",
+        "speed": "Fly 25 ft",
+        "senses": "Darkvision",
+        "skills": [
+          "Arcana",
+          "Medicine"
+        ],
+        "tradition": "Conjury",
+        "suggestedAttacks": "Non-combat support familiar",
+        "variants": [
+          {
+            "id": "eos",
+            "name": "Eos (Dawn / Healing)",
+            "str": -2,
+            "dex": 3,
+            "con": 1,
+            "int": 1,
+            "wis": 3,
+            "cha": 3,
+            "acBonus": 1,
+            "dexCap": 4
+          },
+          {
+            "id": "selene",
+            "name": "Selene (Moonlight / Warding)",
+            "str": -2,
+            "dex": 3,
+            "con": 1,
+            "int": 2,
+            "wis": 2,
+            "cha": 3,
+            "acBonus": 1,
+            "dexCap": 4
+          }
+        ],
+        "abilities": [
+          {
+            "level": 1,
+            "name": "Faerie Geometry",
+            "actionCost": "passive",
+            "description": "You summon a Nymian Faerie familiar (Eos or Selene) that assists allies with restorative aether and familiar abilities."
+          },
+          {
+            "level": 1,
+            "name": "Embrace",
+            "actionCost": "1",
+            "description": "Your Faerie heals an adjacent or nearby ally with soothing aether."
+          }
+        ]
+      }
+    ]
+  },
+  "engineer": {
+    "title": "Engineer Construct Companion",
+    "subtitle": "Magitek / Clockwork Prototype Companion",
+    "typeLabel": "Construct Chassis",
+    "variantLabel": "Frame Build",
+    "types": [
+      {
+        "id": "prototype-construct",
+        "name": "Prototype Construct",
+        "traits": [
+          "Construct",
+          "Minion"
+        ],
+        "size": "Medium",
+        "speed": "25 ft",
+        "senses": "Darkvision",
+        "skills": [
+          "Athletics",
+          "Crafting"
+        ],
+        "tradition": "Tech",
+        "suggestedAttacks": "Slam (1d8 bludgeoning), Integrated Blade (1d6 slashing, agile)",
+        "variants": [
+          {
+            "id": "armored-frame",
+            "name": "Armored Vanguard",
+            "str": 4,
+            "dex": 2,
+            "con": 3,
+            "int": -2,
+            "wis": 0,
+            "cha": -2,
+            "acBonus": 2,
+            "dexCap": 3
+          },
+          {
+            "id": "agile-frame",
+            "name": "Agile Scout",
+            "str": 2,
+            "dex": 4,
+            "con": 2,
+            "int": -2,
+            "wis": 1,
+            "cha": -2,
+            "acBonus": 1,
+            "dexCap": 4
+          }
+        ],
+        "abilities": [
+          {
+            "level": 1,
+            "name": "Prototype Companion",
+            "actionCost": "passive",
+            "description": "Your customized construct companion follows your Command actions and can be repaired with Crafting."
+          }
+        ]
+      }
+    ]
+  },
+  "machinist": {
+    "title": "Machinist Automaton / Turret",
+    "subtitle": "Deployable Magitek Machine or Familiar",
+    "typeLabel": "Machine Type",
+    "variantLabel": "Configuration",
+    "types": [
+      {
+        "id": "autoturret",
+        "name": "Rook / Bishop Autoturret",
+        "traits": [
+          "Construct",
+          "Minion",
+          "Tech"
+        ],
+        "size": "Small",
+        "speed": "Fly 20 ft",
+        "senses": "Darkvision",
+        "skills": [
+          "Acrobatics",
+          "Crafting"
+        ],
+        "tradition": "Tech",
+        "suggestedAttacks": "Volley Fire (ranged 40 ft, 1d6 piercing)",
+        "variants": [
+          {
+            "id": "rook",
+            "name": "Rook Autoturret (Single Target)",
+            "str": 1,
+            "dex": 4,
+            "con": 2,
+            "int": -2,
+            "wis": 1,
+            "cha": -2,
+            "acBonus": 1,
+            "dexCap": 4
+          },
+          {
+            "id": "bishop",
+            "name": "Bishop Autoturret (Area Pulse)",
+            "str": 1,
+            "dex": 3,
+            "con": 3,
+            "int": -2,
+            "wis": 1,
+            "cha": -2,
+            "acBonus": 2,
+            "dexCap": 3
+          }
+        ],
+        "abilities": [
+          {
+            "level": 1,
+            "name": "Deploy Machine",
+            "actionCost": "2",
+            "description": "Deploy your Magitek machine to provide fire support or field utility."
+          }
+        ]
+      }
+    ]
+  },
+  "ranger": {
+    "title": "Ranger Animal Companion",
+    "subtitle": "Loyal Hunting Companion",
+    "typeLabel": "Animal Type",
+    "variantLabel": "Training",
+    "types": [
+      {
+        "id": "hunting-companion",
+        "name": "Hunting Animal Companion",
+        "traits": [
+          "Animal",
+          "Minion"
+        ],
+        "size": "Small or Medium",
+        "speed": "35 ft",
+        "senses": "Low-Light Vision, Scent (imprecise 30 ft)",
+        "skills": [
+          "Athletics",
+          "Survival"
+        ],
+        "tradition": "Primal",
+        "suggestedAttacks": "Jaws (1d8 piercing), Claw (1d6 slashing, agile, finesse)",
+        "variants": [
+          {
+            "id": "swift",
+            "name": "Swift Tracker",
+            "str": 2,
+            "dex": 4,
+            "con": 2,
+            "int": -3,
+            "wis": 2,
+            "cha": 0,
+            "acBonus": 1,
+            "dexCap": 4
+          },
+          {
+            "id": "savage",
+            "name": "Savage Bruiser",
+            "str": 4,
+            "dex": 2,
+            "con": 3,
+            "int": -3,
+            "wis": 1,
+            "cha": 0,
+            "acBonus": 2,
+            "dexCap": 3
+          }
+        ],
+        "abilities": [
+          {
+            "level": 1,
+            "name": "Hunt Prey Synergy",
+            "actionCost": "passive",
+            "description": "Your Animal Companion shares the benefits of your Hunt Prey feature against your hunted target."
+          }
+        ]
+      }
+    ]
+  },
+  "illusionist": {
+    "title": "Phantasmal Companion",
+    "subtitle": "Illusory projection shaped from Arcanima",
+    "typeLabel": "Phantasm Type",
+    "variantLabel": "Manifestation",
+    "types": [
+      {
+        "id": "phantasm",
+        "name": "Phantasmal Companion",
+        "traits": [
+          "Illusion",
+          "Minion"
+        ],
+        "size": "Medium",
+        "speed": "30 ft",
+        "senses": "Darkvision",
+        "skills": [
+          "Deception",
+          "Stealth"
+        ],
+        "tradition": "Arcanima",
+        "suggestedAttacks": "Phantasmal Strike (1d6 mental, finesse)",
+        "variants": [
+          {
+            "id": "decoy",
+            "name": "Mirage Decoy",
+            "str": 1,
+            "dex": 4,
+            "con": 2,
+            "int": 0,
+            "wis": 1,
+            "cha": 3,
+            "acBonus": 1,
+            "dexCap": 4
+          },
+          {
+            "id": "nightmare",
+            "name": "Looming Phantasm",
+            "str": 3,
+            "dex": 3,
+            "con": 2,
+            "int": 0,
+            "wis": 1,
+            "cha": 2,
+            "acBonus": 2,
+            "dexCap": 3
+          }
+        ],
+        "abilities": [
+          {
+            "level": 1,
+            "name": "Phantasmal Form",
+            "actionCost": "passive",
+            "description": "Your illusory companion can flank, distract, and deliver mental strikes against creatures that fail to disbelieve it."
+          }
+        ]
+      }
+    ]
+  }
+}
