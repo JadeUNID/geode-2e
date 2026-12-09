@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import ActionGlyph from "./ActionGlyph";
 
-const TRADITIONS = ["All", "Arcanima", "Conjury", "Thaumaturgy", "Blue"];
+const TRADITIONS = ["All", "Arcanima", "Conjury", "Thaumaturgy", "Blue", "Bard Song"];
 const RARITIES = ["All", "Common", "Uncommon", "Rare"];
 const ACTION_FILTERS = ["All", "1", "2", "3", "reaction", "free"];
 

@@ -89,6 +89,26 @@ const CATALOG_GEAR = [
   ...CATALOG_ARMOR.map((a) => ({ ...a, category: a.category || "Armor" })),
   ...CATALOG_SHIELDS.map((s) => ({ ...s, category: s.category || "Shield" })),
   ...CATALOG_WEAPONS.map((w) => ({ ...w, category: w.category || "Weapon" })),
+  ...(equipmentData.consumables || []).map((c) => ({
+    ...c,
+    category: "Consumable",
+    priceGil: c.priceGil ?? 50
+  })),
+  ...(equipmentData.materia || []).map((m) => ({
+    ...m,
+    category: "Materia",
+    priceGil: m.priceGil ?? 200
+  })),
+  ...(equipmentData.stellazio || []).map((st) => ({
+    ...st,
+    category: "Stellazio",
+    priceGil: st.priceGil ?? 150
+  })),
+  ...(equipmentData.ammunition || []).map((am) => ({
+    ...am,
+    category: "Ammunition",
+    priceGil: am.priceGil ?? 40
+  })),
   ...(equipmentData.gear || equipmentData.items || []).map((g) => ({
     ...g,
     category: g.category || "Adventuring",

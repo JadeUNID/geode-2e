@@ -137,20 +137,25 @@ export default function WikiTab({
     }
 
     const eqGroups = [
-      ...(equipment.weapons || []).map((w) => ({ ...w, _cat: "Equipment" })),
-      ...(equipment.armor || []).map((a) => ({ ...a, _cat: "Equipment" })),
-      ...(equipment.shields || []).map((s) => ({ ...s, _cat: "Equipment" }))
+      ...(equipment.weapons || []).map((w) => ({ ...w, _cat: "Weapon" })),
+      ...(equipment.armor || []).map((a) => ({ ...a, _cat: "Armor" })),
+      ...(equipment.shields || []).map((s) => ({ ...s, _cat: "Shield" })),
+      ...(equipment.consumables || []).map((c) => ({ ...c, _cat: "Consumable" })),
+      ...(equipment.materia || []).map((m) => ({ ...m, _cat: "Materia" })),
+      ...(equipment.stellazio || []).map((st) => ({ ...st, _cat: "Stellazio" })),
+      ...(equipment.ammunition || []).map((am) => ({ ...am, _cat: "Ammunition" })),
+      ...(equipment.gear || []).map((g) => ({ ...g, _cat: "Gear" }))
     ];
     for (const eq of eqGroups) {
       items.push({
         id: `eq-${eq._cat}-${eq.id || eq.name}`,
         title: eq.name,
         category: "Equipment",
-        system: eq.system || "PF2E",
-        traits: eq.traits || ["Equipment"],
+        system: eq.system || "FF2E",
+        traits: [eq._cat, ...(eq.traits || [])],
         body:
           eq.description ||
-          `Bulk: ${eq.bulk ?? "—"} • Damage/AC: ${eq.damage || eq.acBonus || "—"}`
+          `Price: ${eq.price || `${eq.priceGil ?? 0} gil`} • Bulk: ${eq.bulk ?? "—"}`
       });
     }
 
