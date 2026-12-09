@@ -607,34 +607,34 @@ export default function GearTab({
         )}
       </div>
 
-      {/* Add Gear Modal (Pathbuilder 2E Category Style) */}
+      {/* Add Gear Modal (Pathbuilder 2E Categories • Cohesive Amber/Slate Theme) */}
       {showAddGearModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
-          <div className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 sm:p-6">
+          <div className="flex h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900 shadow-2xl">
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950 px-5 py-3">
+            <div className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-800 bg-slate-950 px-6 py-4">
               <div>
-                <h3 className="text-base font-extrabold text-white">
+                <h3 className="text-lg font-extrabold text-white">
                   Add Gear • Wallet:{" "}
                   <span className="font-mono text-amber-300">
                     {formatGil(gil)} Gil
                   </span>
                 </h3>
-                <p className="text-[11px] text-slate-400">
-                  FF2E + PF2E Equipment (1 Gil = 1 sp • 10 Gil = 1 gp • 0.1 Gil = 1 cp)
+                <p className="mt-0.5 text-xs text-slate-400">
+                  FF2E &amp; PF2E Equipment Catalog (1 Gil = 1 sp • 10 Gil = 1 gp • 0.1 Gil = 1 cp)
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAddGearModal(false)}
-                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-200 hover:border-amber-400"
+                className="rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-bold text-slate-200 transition hover:border-amber-400 hover:text-white"
               >
                 Finished
               </button>
             </div>
 
-            {/* Row 1: Pathbuilder Primary Tabs (Orange Underline) */}
-            <div className="flex items-center gap-5 overflow-x-auto border-b-2 border-orange-500/80 bg-slate-950/90 px-5 pt-2.5">
+            {/* Row 1: Primary Category Tabs */}
+            <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-800 bg-slate-950/80 px-6 py-3">
               {PB_PRIMARY_TABS.map((tab) => {
                 const active = primaryTab === tab;
                 return (
@@ -642,10 +642,10 @@ export default function GearTab({
                     key={tab}
                     type="button"
                     onClick={() => handleSelectPrimaryTab(tab)}
-                    className={`shrink-0 pb-2 text-sm font-bold transition ${
+                    className={`rounded-lg border px-3.5 py-1.5 text-xs font-bold transition ${
                       active
-                        ? "border-b-2 border-orange-500 text-orange-400"
-                        : "text-slate-400 hover:text-slate-200"
+                        ? "border-amber-400/70 bg-amber-500/20 text-amber-200 shadow-sm"
+                        : "border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-600 hover:text-white"
                     }`}
                   >
                     {tab}
@@ -654,9 +654,9 @@ export default function GearTab({
               })}
             </div>
 
-            {/* Row 2: Pathbuilder Subcategory Tabs */}
+            {/* Row 2: Subcategory Pills */}
             {PB_SUBTABS[primaryTab] && (
-              <div className="flex items-center gap-4 overflow-x-auto border-b border-orange-500/40 bg-slate-950/60 px-5 pt-2">
+              <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-800/80 bg-slate-900/90 px-6 py-2.5">
                 {PB_SUBTABS[primaryTab].map((sub) => {
                   const active = subTab === sub;
                   return (
@@ -667,10 +667,10 @@ export default function GearTab({
                         setSubTab(sub);
                         setVisibleLimit(80);
                       }}
-                      className={`shrink-0 pb-1.5 text-xs font-bold transition ${
+                      className={`rounded-md border px-3 py-1 text-xs font-semibold transition ${
                         active
-                          ? "border-b-2 border-orange-400 text-orange-400"
-                          : "text-slate-400 hover:text-slate-200"
+                          ? "border-amber-500/50 bg-amber-500/15 text-amber-300"
+                          : "border-transparent bg-slate-950/60 text-slate-400 hover:border-slate-700 hover:text-slate-200"
                       }`}
                     >
                       {sub}
@@ -680,16 +680,66 @@ export default function GearTab({
               </div>
             )}
 
+            {/* Search & System Dropdown Bar (for catalog tabs) */}
+            {primaryTab !== "Custom" && (
+              <div className="shrink-0 space-y-2 border-b border-slate-800 bg-slate-950/40 px-6 py-3.5">
+                <div className="flex flex-wrap items-center gap-3">
+                  <input
+                    type="text"
+                    placeholder="Search by item name, trait, or rules text..."
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setVisibleLimit(80);
+                    }}
+                    className="min-w-[220px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+                  />
+                  <div className="flex items-center gap-2">
+                    <label
+                      htmlFor="gear-system-filter"
+                      className="text-xs font-bold uppercase tracking-wider text-slate-400"
+                    >
+                      System
+                    </label>
+                    <select
+                      id="gear-system-filter"
+                      value={systemFilter}
+                      onChange={(e) => {
+                        setSystemFilter(e.target.value);
+                        setVisibleLimit(80);
+                      }}
+                      className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-bold text-slate-100 focus:border-amber-400 focus:outline-none"
+                    >
+                      <option value="ALL">Both (FF2E &amp; PF2E)</option>
+                      <option value="FF2E">FF2E Only</option>
+                      <option value="PF2E">PF2E Only</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="text-xs text-slate-400">
+                  Showing{" "}
+                  <strong className="text-slate-100">
+                    {Math.min(visibleLimit, filteredCatalog.length)}
+                  </strong>{" "}
+                  of{" "}
+                  <strong className="text-slate-100">
+                    {filteredCatalog.length.toLocaleString()}
+                  </strong>{" "}
+                  matching items
+                </div>
+              </div>
+            )}
+
             {/* Modal Body */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
               {primaryTab === "Custom" ? (
-                <div className="mx-auto max-w-xl space-y-3 rounded-xl border border-slate-800 bg-slate-950 p-4">
-                  <h4 className="text-sm font-extrabold text-amber-300">
+                <div className="mx-auto max-w-2xl space-y-4 rounded-xl border border-slate-800 bg-slate-950 p-5">
+                  <h4 className="text-base font-extrabold text-amber-300">
                     Create Custom Item
                   </h4>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="sm:col-span-2">
-                      <label className="text-[11px] font-bold text-slate-400">
+                      <label className="text-xs font-bold text-slate-400">
                         Item Name
                       </label>
                       <input
@@ -699,11 +749,11 @@ export default function GearTab({
                         onChange={(e) =>
                           setCustomItem((p) => ({ ...p, name: e.target.value }))
                         }
-                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-slate-400">
+                      <label className="text-xs font-bold text-slate-400">
                         Category Group
                       </label>
                       <select
@@ -716,7 +766,7 @@ export default function GearTab({
                             pbSubcategory: PB_SUBTABS[grp]?.[0] || "Misc"
                           }));
                         }}
-                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
                       >
                         <option value="Gear">Gear</option>
                         <option value="Consumables">Consumables</option>
@@ -724,7 +774,7 @@ export default function GearTab({
                       </select>
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-slate-400">
+                      <label className="text-xs font-bold text-slate-400">
                         Subcategory
                       </label>
                       <select
@@ -735,7 +785,7 @@ export default function GearTab({
                             pbSubcategory: e.target.value
                           }))
                         }
-                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
                       >
                         {(PB_SUBTABS[customItem.pbGroup] || ["Misc"]).map((sub) => (
                           <option key={sub} value={sub}>
@@ -745,7 +795,7 @@ export default function GearTab({
                       </select>
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-slate-400">
+                      <label className="text-xs font-bold text-slate-400">
                         Price (Gil — decimals like 0.1 supported)
                       </label>
                       <input
@@ -759,12 +809,12 @@ export default function GearTab({
                             priceGil: e.target.value
                           }))
                         }
-                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="text-[11px] font-bold text-slate-400">
+                        <label className="text-xs font-bold text-slate-400">
                           Level
                         </label>
                         <input
@@ -778,11 +828,11 @@ export default function GearTab({
                               level: e.target.value
                             }))
                           }
-                          className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+                          className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] font-bold text-slate-400">
+                        <label className="text-xs font-bold text-slate-400">
                           Bulk (—, L, 1, 2)
                         </label>
                         <input
@@ -791,12 +841,12 @@ export default function GearTab({
                           onChange={(e) =>
                             setCustomItem((p) => ({ ...p, bulk: e.target.value }))
                           }
-                          className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+                          className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
                         />
                       </div>
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="text-[11px] font-bold text-slate-400">
+                      <label className="text-xs font-bold text-slate-400">
                         Traits (comma-separated)
                       </label>
                       <input
@@ -809,11 +859,11 @@ export default function GearTab({
                             traitsText: e.target.value
                           }))
                         }
-                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
                       />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="text-[11px] font-bold text-slate-400">
+                      <label className="text-xs font-bold text-slate-400">
                         Description
                       </label>
                       <textarea
@@ -826,16 +876,16 @@ export default function GearTab({
                             description: e.target.value
                           }))
                         }
-                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
                       />
                     </div>
                   </div>
-                  <div className="flex justify-end gap-2 pt-1">
+                  <div className="flex justify-end gap-2.5 pt-2">
                     <button
                       type="button"
                       disabled={!customItem.name.trim()}
                       onClick={() => handleAddCustomItem("give")}
-                      className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-200 hover:border-amber-400 disabled:opacity-40"
+                      className="rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-bold text-slate-200 hover:border-amber-400 disabled:opacity-40"
                     >
                       Give Free
                     </button>
@@ -846,149 +896,99 @@ export default function GearTab({
                         gil + 1e-6 < roundGil(customItem.priceGil)
                       }
                       onClick={() => handleAddCustomItem("buy")}
-                      className="rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-3 py-1.5 text-xs font-bold text-emerald-200 hover:bg-emerald-500/30 disabled:opacity-40"
+                      className="rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-4 py-2 text-xs font-bold text-emerald-200 hover:bg-emerald-500/30 disabled:opacity-40"
                     >
                       Buy ({formatGil(customItem.priceGil)} Gil)
                     </button>
                   </div>
                 </div>
               ) : (
-                <>
-                  {/* Search + System Filter Bar */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      type="text"
-                      placeholder="Search by item name, trait, or rules text..."
-                      value={searchQuery}
-                      onChange={(e) => {
-                        setSearchQuery(e.target.value);
-                        setVisibleLimit(80);
-                      }}
-                      className="min-w-[200px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-orange-400 focus:outline-none"
-                    />
-                    <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-950 p-1">
-                      {["ALL", "FF2E", "PF2E"].map((sys) => (
-                        <button
-                          key={sys}
-                          type="button"
-                          onClick={() => {
-                            setSystemFilter(sys);
-                            setVisibleLimit(80);
-                          }}
-                          className={`rounded px-2.5 py-1 text-[11px] font-bold transition ${
-                            systemFilter === sys
-                              ? sys === "FF2E"
-                                ? "bg-fuchsia-500 text-white"
-                                : "bg-orange-500 text-slate-950"
-                              : "text-slate-400 hover:text-white"
-                          }`}
-                        >
-                          {sys === "ALL" ? "All Systems" : sys}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="text-[11px] text-slate-400">
-                    Showing{" "}
-                    <strong className="text-slate-200">
-                      {Math.min(visibleLimit, filteredCatalog.length)}
-                    </strong>{" "}
-                    of{" "}
-                    <strong className="text-slate-200">
-                      {filteredCatalog.length.toLocaleString()}
-                    </strong>{" "}
-                    matching items
-                  </div>
-
-                  {/* Item Rows */}
-                  <div className="space-y-2">
-                    {filteredCatalog.slice(0, visibleLimit).map((item) => {
-                      const price = roundGil(item.priceGil);
-                      const isFF2E = String(item.system || "").toUpperCase() === "FF2E";
-                      return (
-                        <div
-                          key={`${item.pbSubcategory}-${item.id}`}
-                          className="flex flex-col justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950 p-3 sm:flex-row sm:items-start"
-                        >
-                          <div className="min-w-0 flex-1 space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
-                                Lv {item.level ?? 0}
-                              </span>
-                              <span className="text-sm font-bold text-white">
-                                {item.name}
-                              </span>
-                              <span
-                                className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold uppercase ${
-                                  isFF2E
-                                    ? "border border-fuchsia-500/40 bg-fuchsia-500/15 text-fuchsia-200"
-                                    : "border border-slate-700 bg-slate-800/80 text-slate-300"
-                                }`}
-                              >
-                                {isFF2E ? "FF2E" : "PF2E"}
-                              </span>
-                            </div>
-
-                            <div className="text-[11px] text-slate-400">
-                              {item.pbSubcategory || item.category || "Gear"} • Bulk:{" "}
-                              {item.bulk ?? "—"} • Cost:{" "}
-                              <span className="font-mono font-semibold text-amber-300">
-                                {formatGil(price)} Gil
-                              </span>
-                            </div>
-
-                            {Array.isArray(item.traits) && item.traits.length > 0 && (
-                              <TraitList traits={item.traits} size="xs" />
-                            )}
-
-                            {item.description && (
-                              <p className="line-clamp-3 whitespace-pre-line text-xs leading-relaxed text-slate-300">
-                                {item.description}
-                              </p>
-                            )}
+                <div className="space-y-3">
+                  {filteredCatalog.slice(0, visibleLimit).map((item) => {
+                    const price = roundGil(item.priceGil);
+                    const isFF2E = String(item.system || "").toUpperCase() === "FF2E";
+                    return (
+                      <div
+                        key={`${item.pbSubcategory}-${item.id}`}
+                        className="flex flex-col justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/90 p-4 transition hover:border-slate-700 sm:flex-row sm:items-start"
+                      >
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-300">
+                              Lv {item.level ?? 0}
+                            </span>
+                            <span className="text-sm font-bold text-white">
+                              {item.name}
+                            </span>
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                                isFF2E
+                                  ? "border border-fuchsia-500/40 bg-fuchsia-500/15 text-fuchsia-200"
+                                  : "border border-slate-700 bg-slate-800/80 text-slate-300"
+                              }`}
+                            >
+                              {isFF2E ? "FF2E" : "PF2E"}
+                            </span>
                           </div>
 
-                          <div className="flex shrink-0 gap-2 self-end sm:self-start">
-                            <button
-                              type="button"
-                              onClick={() => handleAddItem(item, "give")}
-                              className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:border-amber-400"
-                            >
-                              Give
-                            </button>
-                            <button
-                              type="button"
-                              disabled={gil + 1e-6 < price}
-                              onClick={() => handleAddItem(item, "buy")}
-                              className="rounded border border-emerald-500/40 bg-emerald-500/20 px-2.5 py-1 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30 disabled:opacity-40"
-                            >
-                              Buy ({formatGil(price)} Gil)
-                            </button>
+                          <div className="text-xs text-slate-400">
+                            {item.pbSubcategory || item.category || "Gear"} • Bulk:{" "}
+                            {item.bulk ?? "—"} • Cost:{" "}
+                            <span className="font-mono font-semibold text-amber-300">
+                              {formatGil(price)} Gil
+                            </span>
                           </div>
+
+                          {Array.isArray(item.traits) && item.traits.length > 0 && (
+                            <TraitList traits={item.traits} size="xs" />
+                          )}
+
+                          {item.description && (
+                            <p className="line-clamp-3 whitespace-pre-line text-xs leading-relaxed text-slate-300">
+                              {item.description}
+                            </p>
+                          )}
                         </div>
-                      );
-                    })}
 
-                    {filteredCatalog.length > visibleLimit && (
-                      <div className="pt-2 text-center">
-                        <button
-                          type="button"
-                          onClick={() => setVisibleLimit((n) => n + 80)}
-                          className="rounded-lg border border-orange-500/50 bg-orange-500/15 px-4 py-2 text-xs font-bold text-orange-200 hover:bg-orange-500/25"
-                        >
-                          Load More ({filteredCatalog.length - visibleLimit} remaining)
-                        </button>
+                        <div className="flex shrink-0 gap-2 self-end sm:self-start">
+                          <button
+                            type="button"
+                            onClick={() => handleAddItem(item, "give")}
+                            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-amber-400 hover:text-white"
+                          >
+                            Give
+                          </button>
+                          <button
+                            type="button"
+                            disabled={gil + 1e-6 < price}
+                            onClick={() => handleAddItem(item, "buy")}
+                            className="rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30 disabled:opacity-40"
+                          >
+                            Buy ({formatGil(price)} Gil)
+                          </button>
+                        </div>
                       </div>
-                    )}
+                    );
+                  })}
 
-                    {filteredCatalog.length === 0 && (
-                      <div className="py-8 text-center text-xs text-slate-500">
-                        No items match this filter/search.
-                      </div>
-                    )}
-                  </div>
-                </>
+                  {filteredCatalog.length > visibleLimit && (
+                    <div className="pt-2 text-center">
+                      <button
+                        type="button"
+                        onClick={() => setVisibleLimit((n) => n + 80)}
+                        className="rounded-lg border border-amber-500/50 bg-amber-500/15 px-5 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
+                      >
+                        Load More ({filteredCatalog.length - visibleLimit} remaining)
+                      </button>
+                    </div>
+                  )}
+
+                  {filteredCatalog.length === 0 && (
+                    <div className="py-10 text-center text-sm text-slate-500">
+                      No items match this filter or search.
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           </div>

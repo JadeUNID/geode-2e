@@ -10,6 +10,23 @@ import {
   hasShieldBlockFeat,
   formatSigned
 } from "../engine/featEffectsEngine";
+import {
+  RARITY_OPTIONS,
+  getItemRarity,
+  isMagicItem,
+  formatGilAmount
+} from "../utils/equipmentFilters";
+
+const ARMOR_PRIMARY_CATEGORIES = [
+  "All",
+  "Light",
+  "Medium",
+  "Heavy",
+  "Unarmored",
+  "Proficient"
+];
+
+const ARMOR_SUBCATEGORIES = ["All", "Standard", "Magic"];
 
 const PROF_BONUS = {
   U: 0,
@@ -239,6 +256,16 @@ export default function DefenseTab({
   const [conditionSearch, setConditionSearch] = useState("");
   const [showArmorModal, setShowArmorModal] = useState(false);
   const [armorSearch, setArmorSearch] = useState("");
+  const [armorSysFilter, setArmorSysFilter] = useState("BOTH"); // "BOTH" | "FF2E" | "PF2E"
+  const [armorCategoryTab, setArmorCategoryTab] = useState("All");
+  const [armorSubTab, setArmorSubTab] = useState("All");
+  const [showArmorFilters, setShowArmorFilters] = useState(false);
+  const [armorRarityFilter, setArmorRarityFilter] = useState("ALL");
+  const [armorGroupFilter, setArmorGroupFilter] = useState("ALL");
+  const [armorAcFilter, setArmorAcFilter] = useState("ALL");
+  const [armorDexCapFilter, setArmorDexCapFilter] = useState("ALL");
+  const [armorTraitFilter, setArmorTraitFilter] = useState("ALL");
+  const [armorVisibleLimit, setArmorVisibleLimit] = useState(80);
   const [showShieldModal, setShowShieldModal] = useState(false);
   const [shieldSearch, setShieldSearch] = useState("");
   const [showRunesModal, setShowRunesModal] = useState(false);
@@ -258,6 +285,126 @@ export default function DefenseTab({
     () => computeArmorProficiencies(character, activeClass),
     [character, activeClass]
   );
+
+  const isArmorProficient = (arm) => {
+    const rawCat = String(arm?.category || "unarmored").toLowerCase();
+    const normCat = rawCat.startsWith("light")
+      ? "light"
+      : rawCat.startsWith("heavy")
+      ? "heavy"
+      : rawCat;
+    return (armorProfs[normCat]?.rankNum ?? 0) >= 1;
+  };
+
+  const armorFilterOptions = useMemo(() => {
+    const groups = new Set();
+    const acBonuses = new Set();
+    const dexCaps = new Set();
+    const traits = new Set();
+    for (const a of armorList) {
+      if (a.group) groups.add(String(a.group));
+      const ac = a.itemBonus ?? a.acBonus;
+      if (ac !== undefined && ac !== null) acBonuses.add(Number(ac));
+      if (a.dexCap !== undefined && a.dexCap !== null) dexCaps.add(Number(a.dexCap));
+      if (Array.isArray(a.traits)) {
+        for (const t of a.traits) {
+          const clean = String(t || "").trim();
+          if (clean) traits.add(clean);
+        }
+      }
+    }
+    return {
+      groups: Array.from(groups).sort((a, b) => a.localeCompare(b)),
+      acBonuses: Array.from(acBonuses).sort((a, b) => a - b),
+      dexCaps: Array.from(dexCaps).sort((a, b) => a - b),
+      traits: Array.from(traits).sort((a, b) => a.localeCompare(b))
+    };
+  }, [armorList]);
+
+  const activeArmorFilterCount = [
+    armorRarityFilter,
+    armorGroupFilter,
+    armorAcFilter,
+    armorDexCapFilter,
+    armorTraitFilter
+  ].filter((v) => v !== "ALL").length;
+
+  const resetArmorFilters = () => {
+    setArmorRarityFilter("ALL");
+    setArmorGroupFilter("ALL");
+    setArmorAcFilter("ALL");
+    setArmorDexCapFilter("ALL");
+    setArmorTraitFilter("ALL");
+    setArmorVisibleLimit(80);
+  };
+
+  const filteredArmorList = useMemo(() => {
+    const q = armorSearch.trim().toLowerCase();
+    return armorList.filter((arm) => {
+      if (armorSysFilter !== "BOTH") {
+        const sys = String(arm.system || "PF2E").toUpperCase();
+        if (sys !== armorSysFilter) return false;
+      }
+      if (armorCategoryTab !== "All") {
+        if (armorCategoryTab === "Proficient") {
+          if (!isArmorProficient(arm)) return false;
+        } else {
+          const rawCat = String(arm.category || "unarmored").toLowerCase();
+          const want = armorCategoryTab.toLowerCase();
+          if (want === "light") {
+            if (rawCat !== "light" && rawCat !== "light-barding") return false;
+          } else if (want === "heavy") {
+            if (rawCat !== "heavy" && rawCat !== "heavy-barding") return false;
+          } else if (rawCat !== want) {
+            return false;
+          }
+        }
+      }
+      if (armorSubTab === "Magic" && !isMagicItem(arm)) return false;
+      if (armorSubTab === "Standard" && isMagicItem(arm)) return false;
+
+      if (armorRarityFilter !== "ALL" && getItemRarity(arm) !== armorRarityFilter) {
+        return false;
+      }
+      if (armorGroupFilter !== "ALL" && String(arm.group || "") !== armorGroupFilter) {
+        return false;
+      }
+      if (armorAcFilter !== "ALL") {
+        const acVal = arm.itemBonus ?? arm.acBonus ?? 0;
+        if (String(acVal) !== armorAcFilter) return false;
+      }
+      if (armorDexCapFilter !== "ALL") {
+        const dcVal = arm.dexCap ?? 5;
+        if (String(dcVal) !== armorDexCapFilter) return false;
+      }
+      if (armorTraitFilter !== "ALL") {
+        const matchTrait = (arm.traits || []).some(
+          (t) => String(t).trim().toLowerCase() === armorTraitFilter.toLowerCase()
+        );
+        if (!matchTrait) return false;
+      }
+      if (!q) return true;
+      return (
+        String(arm.name || "").toLowerCase().includes(q) ||
+        String(arm.category || "").toLowerCase().includes(q) ||
+        String(arm.group || "").toLowerCase().includes(q) ||
+        String(arm.description || "").toLowerCase().includes(q) ||
+        (arm.traits || []).some((t) => String(t).toLowerCase().includes(q))
+      );
+    });
+  }, [
+    armorList,
+    armorSearch,
+    armorSysFilter,
+    armorCategoryTab,
+    armorSubTab,
+    armorRarityFilter,
+    armorGroupFilter,
+    armorAcFilter,
+    armorDexCapFilter,
+    armorTraitFilter,
+    armorProfs
+  ]);
 
   const equippedArmor =
     armorList.find((a) => a.id === character.equippedArmorId) ||
@@ -1358,87 +1505,365 @@ export default function DefenseTab({
         </div>
       )}
 
-      {/* Armor Picker Modal (Buy vs Give with Gil) */}
+      {/* Armor Picker Modal (Cohesive Amber/Slate Theme • Categories & Collapsible Filters) */}
       {showArmorModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950 px-5 py-3">
-              <h3 className="text-base font-bold text-white">
-                Select Armor ({armorList.length}) • Gil: {gil}
-              </h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 sm:p-6">
+          <div className="flex h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900 shadow-2xl">
+            {/* Header */}
+            <div className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-800 bg-slate-950 px-6 py-4">
+              <div>
+                <h3 className="text-lg font-extrabold text-white">
+                  Select Armor • Wallet:{" "}
+                  <span className="font-mono text-amber-300">
+                    {formatGilAmount(gil)} Gil
+                  </span>
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-400">
+                  {armorList.length.toLocaleString()} FF2E &amp; PF2E armors available
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowArmorModal(false)}
-                className="rounded border border-slate-700 px-2.5 py-1 text-xs text-slate-300"
+                className="rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-bold text-slate-200 transition hover:border-amber-400 hover:text-white"
               >
-                Cancel
+                Close
               </button>
             </div>
-            <div className="border-b border-slate-800 p-3">
-              <input
-                type="text"
-                placeholder="Search armor by name, category (light/medium/heavy), or trait..."
-                value={armorSearch}
-                onChange={(e) => setArmorSearch(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
-              />
+
+            {/* Row 1: Primary Armor Categories */}
+            <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-800 bg-slate-950/80 px-6 py-3">
+              {ARMOR_PRIMARY_CATEGORIES.map((cat) => {
+                const active = armorCategoryTab === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => {
+                      setArmorCategoryTab(cat);
+                      setArmorVisibleLimit(80);
+                    }}
+                    className={`rounded-lg border px-3.5 py-1.5 text-xs font-bold transition ${
+                      active
+                        ? "border-amber-400/70 bg-amber-500/20 text-amber-200 shadow-sm"
+                        : "border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-600 hover:text-white"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
             </div>
-            <div className="flex-1 space-y-2 overflow-y-auto p-4">
-              {armorList
-                .filter((arm) => {
-                  const q = armorSearch.trim().toLowerCase();
-                  if (!q) return true;
-                  return (
-                    String(arm.name || "").toLowerCase().includes(q) ||
-                    String(arm.category || "").toLowerCase().includes(q) ||
-                    (arm.traits || []).some((t) => String(t).toLowerCase().includes(q))
-                  );
-                })
-                .slice(0, 80)
-                .map((arm) => {
-                  const price = Number(arm.priceGil) || 0;
-                  const canAfford = gil + 1e-6 >= price;
-                  const acVal = arm.itemBonus ?? arm.acBonus ?? 0;
-                  return (
-                    <div
-                      key={arm.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950 p-3"
+
+            {/* Row 2: Subcategory Pills (All / Standard / Magic) */}
+            <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-800/80 bg-slate-900/90 px-6 py-2.5">
+              <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Subcategory:
+              </span>
+              {ARMOR_SUBCATEGORIES.map((sub) => {
+                const active = armorSubTab === sub;
+                return (
+                  <button
+                    key={sub}
+                    type="button"
+                    onClick={() => {
+                      setArmorSubTab(sub);
+                      setArmorVisibleLimit(80);
+                    }}
+                    className={`rounded-md border px-3 py-1 text-xs font-semibold transition ${
+                      active
+                        ? "border-amber-500/50 bg-amber-500/15 text-amber-300"
+                        : "border-transparent bg-slate-950/60 text-slate-400 hover:border-slate-700 hover:text-slate-200"
+                    }`}
+                  >
+                    {sub}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Search, System Dropdown & Filters Toggle */}
+            <div className="shrink-0 space-y-3 border-b border-slate-800 bg-slate-950/40 px-6 py-3.5">
+              <div className="flex flex-wrap items-center gap-3">
+                <input
+                  type="text"
+                  placeholder="Search armor by name, category, group, or trait..."
+                  value={armorSearch}
+                  onChange={(e) => {
+                    setArmorSearch(e.target.value);
+                    setArmorVisibleLimit(80);
+                  }}
+                  className="min-w-[220px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+                />
+
+                <div className="flex items-center gap-2">
+                  <label
+                    htmlFor="armor-system-select"
+                    className="text-xs font-bold uppercase tracking-wider text-slate-400"
+                  >
+                    System
+                  </label>
+                  <select
+                    id="armor-system-select"
+                    value={armorSysFilter}
+                    onChange={(e) => {
+                      setArmorSysFilter(e.target.value);
+                      setArmorVisibleLimit(80);
+                    }}
+                    className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-bold text-slate-100 focus:border-amber-400 focus:outline-none"
+                  >
+                    <option value="BOTH">Both (FF2E &amp; PF2E)</option>
+                    <option value="FF2E">FF2E</option>
+                    <option value="PF2E">PF2E</option>
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowArmorFilters((prev) => !prev)}
+                  className={`flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-bold transition ${
+                    showArmorFilters || activeArmorFilterCount > 0
+                      ? "border-amber-400/70 bg-amber-500/20 text-amber-200"
+                      : "border-slate-700 bg-slate-950 text-slate-200 hover:border-amber-400"
+                  }`}
+                >
+                  <span>Filters</span>
+                  {activeArmorFilterCount > 0 && (
+                    <span className="rounded-full bg-amber-400 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-slate-950">
+                      {activeArmorFilterCount}
+                    </span>
+                  )}
+                  <span className="text-[10px]">{showArmorFilters ? "▲" : "▼"}</span>
+                </button>
+
+                {activeArmorFilterCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={resetArmorFilters}
+                    className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-rose-400 hover:text-rose-200"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+
+              {/* Collapsible Filters Drawer */}
+              {showArmorFilters && (
+                <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-800 bg-slate-950/90 p-3.5 sm:grid-cols-3 lg:grid-cols-5">
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Rarity
+                    </label>
+                    <select
+                      value={armorRarityFilter}
+                      onChange={(e) => {
+                        setArmorRarityFilter(e.target.value);
+                        setArmorVisibleLimit(80);
+                      }}
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none"
                     >
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-bold text-white">{arm.name}</span>
-                          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-300">
-                            {arm.system || "PF2E"}
+                      <option value="ALL">All Rarities</option>
+                      {RARITY_OPTIONS.map((r) => (
+                        <option key={r} value={r}>
+                          {r}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Group
+                    </label>
+                    <select
+                      value={armorGroupFilter}
+                      onChange={(e) => {
+                        setArmorGroupFilter(e.target.value);
+                        setArmorVisibleLimit(80);
+                      }}
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+                    >
+                      <option value="ALL">All Groups</option>
+                      {armorFilterOptions.groups.map((grp) => (
+                        <option key={grp} value={grp}>
+                          {grp}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      AC Bonus
+                    </label>
+                    <select
+                      value={armorAcFilter}
+                      onChange={(e) => {
+                        setArmorAcFilter(e.target.value);
+                        setArmorVisibleLimit(80);
+                      }}
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+                    >
+                      <option value="ALL">Any AC Bonus</option>
+                      {armorFilterOptions.acBonuses.map((ac) => (
+                        <option key={ac} value={String(ac)}>
+                          +{ac} AC
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Dex Cap
+                    </label>
+                    <select
+                      value={armorDexCapFilter}
+                      onChange={(e) => {
+                        setArmorDexCapFilter(e.target.value);
+                        setArmorVisibleLimit(80);
+                      }}
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+                    >
+                      <option value="ALL">Any Dex Cap</option>
+                      {armorFilterOptions.dexCaps.map((dc) => (
+                        <option key={dc} value={String(dc)}>
+                          +{dc} Dex Cap
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Traits
+                    </label>
+                    <select
+                      value={armorTraitFilter}
+                      onChange={(e) => {
+                        setArmorTraitFilter(e.target.value);
+                        setArmorVisibleLimit(80);
+                      }}
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+                    >
+                      <option value="ALL">All Traits</option>
+                      {armorFilterOptions.traits.map((tr) => (
+                        <option key={tr} value={tr}>
+                          {tr}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              <div className="text-xs text-slate-400">
+                Showing{" "}
+                <strong className="text-slate-100">
+                  {Math.min(armorVisibleLimit, filteredArmorList.length)}
+                </strong>{" "}
+                of{" "}
+                <strong className="text-slate-100">
+                  {filteredArmorList.length.toLocaleString()}
+                </strong>{" "}
+                matching armors
+              </div>
+            </div>
+
+            {/* Armor Results List */}
+            <div className="flex-1 space-y-3 overflow-y-auto px-6 py-4">
+              {filteredArmorList.slice(0, armorVisibleLimit).map((arm) => {
+                const price = Math.round((Number(arm.priceGil) || 0) * 10) / 10;
+                const canAfford = gil + 1e-6 >= price;
+                const acVal = arm.itemBonus ?? arm.acBonus ?? 0;
+                const isFF2E = String(arm.system || "PF2E").toUpperCase() === "FF2E";
+                const proficient = isArmorProficient(arm);
+                return (
+                  <div
+                    key={arm.id}
+                    className="flex flex-col justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/90 p-4 transition hover:border-slate-700 sm:flex-row sm:items-start"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-300">
+                          Lv {arm.level ?? 0}
+                        </span>
+                        <span className="text-sm font-bold text-white">{arm.name}</span>
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                            isFF2E
+                              ? "border border-fuchsia-500/40 bg-fuchsia-500/15 text-fuchsia-200"
+                              : "border border-slate-700 bg-slate-800 text-slate-300"
+                          }`}
+                        >
+                          {isFF2E ? "FF2E" : "PF2E"}
+                        </span>
+                        {proficient && (
+                          <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                            Proficient
                           </span>
-                        </div>
-                        <div className="text-xs text-slate-400">
-                          {arm.category || "Light"} • AC +{acVal} • Dex Cap{" "}
-                          {arm.dexCap ?? 5} • Cost: {price} Gil
-                        </div>
-                        {Array.isArray(arm.traits) && arm.traits.length > 0 && (
-                          <TraitList traits={arm.traits} size="xs" />
                         )}
                       </div>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleSelectArmor(arm, "give")}
-                          className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:border-amber-400"
-                        >
-                          Give
-                        </button>
-                        <button
-                          type="button"
-                          disabled={!canAfford}
-                          onClick={() => handleSelectArmor(arm, "buy")}
-                          className="rounded border border-emerald-500/40 bg-emerald-500/20 px-2.5 py-1 text-xs font-semibold text-emerald-200 disabled:opacity-40"
-                        >
-                          Buy ({price} Gil)
-                        </button>
+                      <div className="text-xs text-slate-400">
+                        <span className="capitalize">{arm.category || "Light"}</span>
+                        {arm.group ? ` • ${arm.group}` : ""} •{" "}
+                        <span className="font-mono font-semibold text-slate-200">
+                          AC +{acVal}
+                        </span>{" "}
+                        • Dex Cap +{arm.dexCap ?? 5}
+                        {arm.checkPenalty ? ` • Check ${arm.checkPenalty}` : ""} • Bulk{" "}
+                        {arm.bulk ?? "—"} • Cost:{" "}
+                        <span className="font-mono font-semibold text-amber-300">
+                          {formatGilAmount(price)} Gil
+                        </span>
                       </div>
+                      {Array.isArray(arm.traits) && arm.traits.length > 0 && (
+                        <TraitList traits={arm.traits} size="xs" />
+                      )}
+                      {arm.description && (
+                        <p className="line-clamp-2 whitespace-pre-line text-xs leading-relaxed text-slate-400">
+                          {arm.description}
+                        </p>
+                      )}
                     </div>
-                  );
-                })}
+                    <div className="flex shrink-0 gap-2 self-end sm:self-start">
+                      <button
+                        type="button"
+                        onClick={() => handleSelectArmor(arm, "give")}
+                        className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-amber-400 hover:text-white"
+                      >
+                        Give
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!canAfford}
+                        onClick={() => handleSelectArmor(arm, "buy")}
+                        className="rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30 disabled:opacity-40"
+                      >
+                        Buy ({formatGilAmount(price)} Gil)
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {filteredArmorList.length > armorVisibleLimit && (
+                <div className="pt-2 text-center">
+                  <button
+                    type="button"
+                    onClick={() => setArmorVisibleLimit((n) => n + 80)}
+                    className="rounded-lg border border-amber-500/50 bg-amber-500/15 px-5 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
+                  >
+                    Load More ({filteredArmorList.length - armorVisibleLimit} remaining)
+                  </button>
+                </div>
+              )}
+
+              {filteredArmorList.length === 0 && (
+                <div className="py-10 text-center text-sm text-slate-500">
+                  No armor matches these filters. Try adjusting or resetting your filters.
+                </div>
+              )}
             </div>
           </div>
         </div>

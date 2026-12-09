@@ -9,6 +9,26 @@ import {
   RANK_NUM_TO_LABEL,
   formatSigned
 } from "../engine/featEffectsEngine";
+import {
+  RARITY_OPTIONS,
+  getItemRarity,
+  isMagicItem,
+  getWeaponType,
+  getWeaponDice,
+  sortDiceList,
+  formatGilAmount
+} from "../utils/equipmentFilters";
+
+const WEAPON_PRIMARY_CATEGORIES = [
+  "All",
+  "Simple",
+  "Martial",
+  "Advanced",
+  "Unarmed",
+  "Proficient"
+];
+
+const WEAPON_SUBCATEGORIES = ["All", "Standard", "Magic"];
 
 const WEAPON_RUNES = [
   { id: "none", name: "No Weapon Potency", attackBonus: 0, extraDice: "" },
@@ -163,7 +183,17 @@ export default function OffenseTab({
 }) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [weaponSearch, setWeaponSearch] = useState("");
-  const [weaponSysFilter, setWeaponSysFilter] = useState("ALL");
+  const [weaponSysFilter, setWeaponSysFilter] = useState("BOTH"); // "BOTH" | "FF2E" | "PF2E"
+  const [weaponCategoryTab, setWeaponCategoryTab] = useState("All");
+  const [weaponSubTab, setWeaponSubTab] = useState("All");
+  const [showWeaponFilters, setShowWeaponFilters] = useState(false);
+  const [weaponRarityFilter, setWeaponRarityFilter] = useState("ALL");
+  const [weaponTypeFilter, setWeaponTypeFilter] = useState("ALL");
+  const [weaponGroupFilter, setWeaponGroupFilter] = useState("ALL");
+  const [weaponHandsFilter, setWeaponHandsFilter] = useState("ALL");
+  const [weaponTraitFilter, setWeaponTraitFilter] = useState("ALL");
+  const [weaponDiceFilter, setWeaponDiceFilter] = useState("ALL");
+  const [weaponVisibleLimit, setWeaponVisibleLimit] = useState(80);
   const [editingWeaponUid, setEditingWeaponUid] = useState(null);
   const [activeTraitModal, setActiveTraitModal] = useState(null);
   const [inspectingStat, setInspectingStat] = useState(null); // "perception" | "initiative" | null
@@ -210,8 +240,8 @@ export default function OffenseTab({
   };
 
   const handleAddWeapon = (wep, mode) => {
-    const price = Number(wep.priceGil) || 0;
-    if (mode === "buy" && gil < price) return;
+    const price = Math.round((Number(wep.priceGil) || 0) * 10) / 10;
+    if (mode === "buy" && gil + 1e-6 < price) return;
 
     const newWep = {
       ...wep,
@@ -237,7 +267,10 @@ export default function OffenseTab({
 
       return {
         ...prev,
-        gil: mode === "buy" ? (Number(prev.gil) || 0) - price : Number(prev.gil) || 0,
+        gil:
+          mode === "buy"
+            ? Math.max(0, Math.round(((Number(prev.gil) || 0) - price) * 10) / 10)
+            : Number(prev.gil) || 0,
         weapons: [...existingWeapons, newWep]
       };
     });
@@ -265,6 +298,127 @@ export default function OffenseTab({
     () => computeWeaponProficiencies(character, activeClass),
     [character, activeClass]
   );
+
+  const isWeaponProficient = (wep) => {
+    const cat = String(wep?.category || "martial").toLowerCase();
+    if ((weaponProfs.categories?.[cat]?.rankNum ?? 0) >= 1) return true;
+    const wepId = String(wep?.id || "").toLowerCase();
+    const wepName = String(wep?.name || "").toLowerCase();
+    return (weaponProfs.specificWeapons || []).some(
+      (sw) =>
+        String(sw.id || "").toLowerCase() === wepId ||
+        String(sw.name || "").toLowerCase() === wepName
+    );
+  };
+
+  const weaponFilterOptions = useMemo(() => {
+    const groups = new Set();
+    const traits = new Set();
+    const dice = new Set();
+    for (const w of catalogWeapons) {
+      if (w.group) groups.add(String(w.group));
+      dice.add(getWeaponDice(w));
+      if (Array.isArray(w.traits)) {
+        for (const t of w.traits) {
+          const clean = String(t || "").trim();
+          if (clean) traits.add(clean);
+        }
+      }
+    }
+    return {
+      groups: Array.from(groups).sort((a, b) => a.localeCompare(b)),
+      traits: Array.from(traits).sort((a, b) => a.localeCompare(b)),
+      dice: sortDiceList(dice)
+    };
+  }, [catalogWeapons]);
+
+  const activeWeaponFilterCount = [
+    weaponRarityFilter,
+    weaponTypeFilter,
+    weaponGroupFilter,
+    weaponHandsFilter,
+    weaponTraitFilter,
+    weaponDiceFilter
+  ].filter((v) => v !== "ALL").length;
+
+  const resetWeaponFilters = () => {
+    setWeaponRarityFilter("ALL");
+    setWeaponTypeFilter("ALL");
+    setWeaponGroupFilter("ALL");
+    setWeaponHandsFilter("ALL");
+    setWeaponTraitFilter("ALL");
+    setWeaponDiceFilter("ALL");
+    setWeaponVisibleLimit(80);
+  };
+
+  const filteredCatalogWeapons = useMemo(() => {
+    const q = weaponSearch.trim().toLowerCase();
+    return catalogWeapons.filter((wep) => {
+      if (weaponSysFilter !== "BOTH") {
+        const sys = String(wep.system || "FF2E").toUpperCase();
+        if (sys !== weaponSysFilter) return false;
+      }
+      if (weaponCategoryTab !== "All") {
+        if (weaponCategoryTab === "Proficient") {
+          if (!isWeaponProficient(wep)) return false;
+        } else {
+          const cat = String(wep.category || "martial").toLowerCase();
+          if (cat !== weaponCategoryTab.toLowerCase()) return false;
+        }
+      }
+      if (weaponSubTab === "Magic" && !isMagicItem(wep)) return false;
+      if (weaponSubTab === "Standard" && isMagicItem(wep)) return false;
+
+      if (weaponRarityFilter !== "ALL" && getItemRarity(wep) !== weaponRarityFilter) {
+        return false;
+      }
+      if (weaponTypeFilter !== "ALL" && getWeaponType(wep) !== weaponTypeFilter) {
+        return false;
+      }
+      if (
+        weaponGroupFilter !== "ALL" &&
+        String(wep.group || "") !== weaponGroupFilter
+      ) {
+        return false;
+      }
+      if (
+        weaponHandsFilter !== "ALL" &&
+        String(wep.hands ?? 1) !== weaponHandsFilter
+      ) {
+        return false;
+      }
+      if (weaponTraitFilter !== "ALL") {
+        const matchTrait = (wep.traits || []).some(
+          (t) => String(t).trim().toLowerCase() === weaponTraitFilter.toLowerCase()
+        );
+        if (!matchTrait) return false;
+      }
+      if (weaponDiceFilter !== "ALL" && getWeaponDice(wep) !== weaponDiceFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        String(wep.name || "").toLowerCase().includes(q) ||
+        String(wep.group || "").toLowerCase().includes(q) ||
+        String(wep.category || "").toLowerCase().includes(q) ||
+        String(wep.description || "").toLowerCase().includes(q) ||
+        (wep.traits || []).some((t) => String(t).toLowerCase().includes(q))
+      );
+    });
+  }, [
+    catalogWeapons,
+    weaponSearch,
+    weaponSysFilter,
+    weaponCategoryTab,
+    weaponSubTab,
+    weaponRarityFilter,
+    weaponTypeFilter,
+    weaponGroupFilter,
+    weaponHandsFilter,
+    weaponTraitFilter,
+    weaponDiceFilter,
+    weaponProfs
+  ]);
 
   const hasPercBuff = perceptionStats.activeBadges.length > 0;
   const hasInitBuff = initiativeStats.activeBadges.length > 0;
@@ -852,119 +1006,379 @@ export default function OffenseTab({
         </div>
       )}
 
-      {/* Add Weapon Modal (Buy vs Give with Gil) */}
+      {/* Add Weapon Modal (Cohesive Amber/Slate Theme • Categories & Collapsible Filters) */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950 px-5 py-3">
-              <h3 className="text-base font-bold text-white">
-                Add Weapon ({catalogWeapons.length.toLocaleString()}) • Gil: {gil}
-              </h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 sm:p-6">
+          <div className="flex h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900 shadow-2xl">
+            {/* Header */}
+            <div className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-800 bg-slate-950 px-6 py-4">
+              <div>
+                <h3 className="text-lg font-extrabold text-white">
+                  Add Weapon • Wallet:{" "}
+                  <span className="font-mono text-amber-300">
+                    {formatGilAmount(gil)} Gil
+                  </span>
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-400">
+                  {catalogWeapons.length.toLocaleString()} FF2E &amp; PF2E weapons available
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className="rounded border border-slate-700 px-2.5 py-1 text-xs text-slate-300"
+                className="rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-bold text-slate-200 transition hover:border-amber-400 hover:text-white"
               >
                 Close
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 p-3">
-              <input
-                type="text"
-                placeholder="Search 1,100+ FF2E & PF2E weapons by name, group, category, or trait..."
-                value={weaponSearch}
-                onChange={(e) => setWeaponSearch(e.target.value)}
-                className="min-w-[180px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
-              />
-              <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-950 p-1">
-                {["ALL", "FF2E", "PF2E"].map((sys) => (
+
+            {/* Row 1: Primary Weapon Categories */}
+            <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-800 bg-slate-950/80 px-6 py-3">
+              {WEAPON_PRIMARY_CATEGORIES.map((cat) => {
+                const active = weaponCategoryTab === cat;
+                return (
                   <button
-                    key={sys}
+                    key={cat}
                     type="button"
-                    onClick={() => setWeaponSysFilter(sys)}
-                    className={`rounded px-2 py-1 text-[11px] font-bold ${
-                      weaponSysFilter === sys
-                        ? sys === "FF2E"
-                          ? "bg-fuchsia-500 text-white"
-                          : "bg-amber-500 text-slate-950"
-                        : "text-slate-400 hover:text-white"
+                    onClick={() => {
+                      setWeaponCategoryTab(cat);
+                      setWeaponVisibleLimit(80);
+                    }}
+                    className={`rounded-lg border px-3.5 py-1.5 text-xs font-bold transition ${
+                      active
+                        ? "border-amber-400/70 bg-amber-500/20 text-amber-200 shadow-sm"
+                        : "border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-600 hover:text-white"
                     }`}
                   >
-                    {sys === "ALL" ? "All" : sys}
+                    {cat}
                   </button>
-                ))}
+                );
+              })}
+            </div>
+
+            {/* Row 2: Subcategory Pills (All / Standard / Magic) */}
+            <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-800/80 bg-slate-900/90 px-6 py-2.5">
+              <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Subcategory:
+              </span>
+              {WEAPON_SUBCATEGORIES.map((sub) => {
+                const active = weaponSubTab === sub;
+                return (
+                  <button
+                    key={sub}
+                    type="button"
+                    onClick={() => {
+                      setWeaponSubTab(sub);
+                      setWeaponVisibleLimit(80);
+                    }}
+                    className={`rounded-md border px-3 py-1 text-xs font-semibold transition ${
+                      active
+                        ? "border-amber-500/50 bg-amber-500/15 text-amber-300"
+                        : "border-transparent bg-slate-950/60 text-slate-400 hover:border-slate-700 hover:text-slate-200"
+                    }`}
+                  >
+                    {sub}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Search, System Dropdown & Filters Toggle */}
+            <div className="shrink-0 space-y-3 border-b border-slate-800 bg-slate-950/40 px-6 py-3.5">
+              <div className="flex flex-wrap items-center gap-3">
+                <input
+                  type="text"
+                  placeholder="Search weapons by name, group, category, or trait..."
+                  value={weaponSearch}
+                  onChange={(e) => {
+                    setWeaponSearch(e.target.value);
+                    setWeaponVisibleLimit(80);
+                  }}
+                  className="min-w-[220px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+                />
+
+                <div className="flex items-center gap-2">
+                  <label
+                    htmlFor="weapon-system-select"
+                    className="text-xs font-bold uppercase tracking-wider text-slate-400"
+                  >
+                    System
+                  </label>
+                  <select
+                    id="weapon-system-select"
+                    value={weaponSysFilter}
+                    onChange={(e) => {
+                      setWeaponSysFilter(e.target.value);
+                      setWeaponVisibleLimit(80);
+                    }}
+                    className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-bold text-slate-100 focus:border-amber-400 focus:outline-none"
+                  >
+                    <option value="BOTH">Both (FF2E &amp; PF2E)</option>
+                    <option value="FF2E">FF2E</option>
+                    <option value="PF2E">PF2E</option>
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowWeaponFilters((prev) => !prev)}
+                  className={`flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-bold transition ${
+                    showWeaponFilters || activeWeaponFilterCount > 0
+                      ? "border-amber-400/70 bg-amber-500/20 text-amber-200"
+                      : "border-slate-700 bg-slate-950 text-slate-200 hover:border-amber-400"
+                  }`}
+                >
+                  <span>Filters</span>
+                  {activeWeaponFilterCount > 0 && (
+                    <span className="rounded-full bg-amber-400 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-slate-950">
+                      {activeWeaponFilterCount}
+                    </span>
+                  )}
+                  <span className="text-[10px]">{showWeaponFilters ? "▲" : "▼"}</span>
+                </button>
+
+                {activeWeaponFilterCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={resetWeaponFilters}
+                    className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-rose-400 hover:text-rose-200"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+
+              {/* Collapsible Filters Drawer */}
+              {showWeaponFilters && (
+                <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-800 bg-slate-950/90 p-3.5 sm:grid-cols-3 lg:grid-cols-6">
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Rarity
+                    </label>
+                    <select
+                      value={weaponRarityFilter}
+                      onChange={(e) => {
+                        setWeaponRarityFilter(e.target.value);
+                        setWeaponVisibleLimit(80);
+                      }}
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+                    >
+                      <option value="ALL">All Rarities</option>
+                      {RARITY_OPTIONS.map((r) => (
+                        <option key={r} value={r}>
+                          {r}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Type
+                    </label>
+                    <select
+                      value={weaponTypeFilter}
+                      onChange={(e) => {
+                        setWeaponTypeFilter(e.target.value);
+                        setWeaponVisibleLimit(80);
+                      }}
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+                    >
+                      <option value="ALL">All Types</option>
+                      <option value="Melee">Melee</option>
+                      <option value="Ranged">Ranged</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Group
+                    </label>
+                    <select
+                      value={weaponGroupFilter}
+                      onChange={(e) => {
+                        setWeaponGroupFilter(e.target.value);
+                        setWeaponVisibleLimit(80);
+                      }}
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+                    >
+                      <option value="ALL">All Groups</option>
+                      {weaponFilterOptions.groups.map((grp) => (
+                        <option key={grp} value={grp}>
+                          {grp}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Hands
+                    </label>
+                    <select
+                      value={weaponHandsFilter}
+                      onChange={(e) => {
+                        setWeaponHandsFilter(e.target.value);
+                        setWeaponVisibleLimit(80);
+                      }}
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+                    >
+                      <option value="ALL">Any Hands</option>
+                      <option value="1">1 Hand</option>
+                      <option value="2">2 Hands</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Traits
+                    </label>
+                    <select
+                      value={weaponTraitFilter}
+                      onChange={(e) => {
+                        setWeaponTraitFilter(e.target.value);
+                        setWeaponVisibleLimit(80);
+                      }}
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+                    >
+                      <option value="ALL">All Traits</option>
+                      {weaponFilterOptions.traits.map((tr) => (
+                        <option key={tr} value={tr}>
+                          {tr}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Dice
+                    </label>
+                    <select
+                      value={weaponDiceFilter}
+                      onChange={(e) => {
+                        setWeaponDiceFilter(e.target.value);
+                        setWeaponVisibleLimit(80);
+                      }}
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+                    >
+                      <option value="ALL">All Dice</option>
+                      {weaponFilterOptions.dice.map((die) => (
+                        <option key={die} value={die}>
+                          {die}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              <div className="text-xs text-slate-400">
+                Showing{" "}
+                <strong className="text-slate-100">
+                  {Math.min(weaponVisibleLimit, filteredCatalogWeapons.length)}
+                </strong>{" "}
+                of{" "}
+                <strong className="text-slate-100">
+                  {filteredCatalogWeapons.length.toLocaleString()}
+                </strong>{" "}
+                matching weapons
               </div>
             </div>
-            <div className="flex-1 space-y-2 overflow-y-auto p-4">
-              {catalogWeapons
-                .filter((wep) => {
-                  if (
-                    weaponSysFilter !== "ALL" &&
-                    String(wep.system || "FF2E").toUpperCase() !== weaponSysFilter
-                  ) {
-                    return false;
-                  }
-                  const q = weaponSearch.trim().toLowerCase();
-                  if (!q) return true;
-                  return (
-                    String(wep.name || "").toLowerCase().includes(q) ||
-                    String(wep.group || "").toLowerCase().includes(q) ||
-                    String(wep.category || "").toLowerCase().includes(q) ||
-                    (wep.traits || []).some((t) => String(t).toLowerCase().includes(q))
-                  );
-                })
-                .slice(0, 80)
-                .map((wep) => {
-                  const price = Number(wep.priceGil) || 0;
-                  const isFF2E = String(wep.system || "FF2E").toUpperCase() === "FF2E";
-                  return (
-                    <div
-                      key={wep.id}
-                      className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950 p-3"
-                    >
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-bold text-white">{wep.name}</span>
-                          <span
-                            className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold uppercase ${
-                              isFF2E
-                                ? "border border-fuchsia-500/40 bg-fuchsia-500/15 text-fuchsia-200"
-                                : "border border-slate-700 bg-slate-800 text-slate-300"
-                            }`}
-                          >
-                            {isFF2E ? "FF2E" : "PF2E"}
+
+            {/* Weapon Results List */}
+            <div className="flex-1 space-y-3 overflow-y-auto px-6 py-4">
+              {filteredCatalogWeapons.slice(0, weaponVisibleLimit).map((wep) => {
+                const price = Math.round((Number(wep.priceGil) || 0) * 10) / 10;
+                const isFF2E = String(wep.system || "FF2E").toUpperCase() === "FF2E";
+                const proficient = isWeaponProficient(wep);
+                const wepType = getWeaponType(wep);
+                const wepDie = getWeaponDice(wep);
+                return (
+                  <div
+                    key={wep.id}
+                    className="flex flex-col justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/90 p-4 transition hover:border-slate-700 sm:flex-row sm:items-start"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-300">
+                          Lv {wep.level ?? 0}
+                        </span>
+                        <span className="text-sm font-bold text-white">{wep.name}</span>
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                            isFF2E
+                              ? "border border-fuchsia-500/40 bg-fuchsia-500/15 text-fuchsia-200"
+                              : "border border-slate-700 bg-slate-800 text-slate-300"
+                          }`}
+                        >
+                          {isFF2E ? "FF2E" : "PF2E"}
+                        </span>
+                        {proficient && (
+                          <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                            Proficient
                           </span>
-                        </div>
-                        <div className="text-xs text-slate-400">
-                          {(wep.category || "martial").toUpperCase()} •{" "}
-                          {wep.damageDie || wep.damage || "1d6"}{" "}
-                          {wep.damageType || "P"} • {wep.hands || 1}H • Cost:{" "}
-                          {price} Gil
-                        </div>
-                        {Array.isArray(wep.traits) && wep.traits.length > 0 && (
-                          <TraitList traits={wep.traits} size="xs" />
                         )}
                       </div>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleAddWeapon(wep, "give")}
-                          className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:border-amber-400"
-                        >
-                          Give
-                        </button>
-                        <button
-                          type="button"
-                          disabled={gil + 1e-6 < price}
-                          onClick={() => handleAddWeapon(wep, "buy")}
-                          className="rounded border border-emerald-500/40 bg-emerald-500/20 px-2.5 py-1 text-xs font-semibold text-emerald-200 disabled:opacity-40"
-                        >
-                          Buy ({price} Gil)
-                        </button>
+                      <div className="text-xs text-slate-400">
+                        <span className="uppercase">{wep.category || "martial"}</span> •{" "}
+                        {wepType}
+                        {wep.group ? ` • ${wep.group}` : ""} •{" "}
+                        <span className="font-mono font-semibold text-slate-200">
+                          {wepDie} {wep.damageType || "P"}
+                        </span>{" "}
+                        • {wep.hands || 1}H • Bulk {wep.bulk ?? "—"} • Cost:{" "}
+                        <span className="font-mono font-semibold text-amber-300">
+                          {formatGilAmount(price)} Gil
+                        </span>
                       </div>
+                      {Array.isArray(wep.traits) && wep.traits.length > 0 && (
+                        <TraitList traits={wep.traits} size="xs" />
+                      )}
+                      {wep.description && (
+                        <p className="line-clamp-2 whitespace-pre-line text-xs leading-relaxed text-slate-400">
+                          {wep.description}
+                        </p>
+                      )}
                     </div>
-                  );
-                })}
+                    <div className="flex shrink-0 gap-2 self-end sm:self-start">
+                      <button
+                        type="button"
+                        onClick={() => handleAddWeapon(wep, "give")}
+                        className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-amber-400 hover:text-white"
+                      >
+                        Give
+                      </button>
+                      <button
+                        type="button"
+                        disabled={gil + 1e-6 < price}
+                        onClick={() => handleAddWeapon(wep, "buy")}
+                        className="rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30 disabled:opacity-40"
+                      >
+                        Buy ({formatGilAmount(price)} Gil)
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {filteredCatalogWeapons.length > weaponVisibleLimit && (
+                <div className="pt-2 text-center">
+                  <button
+                    type="button"
+                    onClick={() => setWeaponVisibleLimit((n) => n + 80)}
+                    className="rounded-lg border border-amber-500/50 bg-amber-500/15 px-5 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
+                  >
+                    Load More ({filteredCatalogWeapons.length - weaponVisibleLimit} remaining)
+                  </button>
+                </div>
+              )}
+
+              {filteredCatalogWeapons.length === 0 && (
+                <div className="py-10 text-center text-sm text-slate-500">
+                  No weapons match these filters. Try adjusting or resetting your filters.
+                </div>
+              )}
             </div>
           </div>
         </div>

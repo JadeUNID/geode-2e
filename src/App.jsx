@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import packageJson from "../package.json";
 
 // 1. Data imports
 import ancestriesData from "./data/ancestries.json";
@@ -1747,7 +1748,7 @@ export default function App() {
 
       {/* Footer Utilities */}
       <footer className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6 pb-8 text-xs text-slate-400">
-        <span>FF2E Character Builder • Blueprint v1.1 (Complete)</span>
+        <span>FF2E Character Builder • v{packageJson.version}</span>
         <div className="flex items-center gap-2">
           <button
             type="button"
