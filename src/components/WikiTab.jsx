@@ -74,9 +74,16 @@ export default function WikiTab({
         id: `arch-${arch.id}`,
         title: arch.name,
         category: "Archetypes",
-        system: arch.system || "PF2E",
-        traits: ["Archetype"],
-        body: arch.description || "Archetype dedication and feats."
+        system: arch.system || "FF2E",
+        traits: ["Archetype", arch.type].filter(Boolean),
+        body: [
+          arch.description || "Archetype dedication and feats.",
+          arch.dedicationFeat
+            ? `Dedication (Lv ${arch.dedicationFeat.level ?? 2}): ${arch.dedicationFeat.name} — ${arch.feats?.length || 0} follow-up feats`
+            : null
+        ]
+          .filter(Boolean)
+          .join("\n\n")
       });
     }
 

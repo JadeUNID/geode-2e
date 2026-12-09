@@ -974,19 +974,16 @@ export default function App() {
           arch.dedicationFeat &&
           (arch.dedicationFeat.level ?? 2) <= slot.level
         ) {
-          const isSamuraiDedication = String(arch.dedicationFeat.name || "")
-            .toLowerCase()
-            .includes("samurai dedication");
-          const bucket = isSamuraiDedication ? dedicationFeats : archetypeFeats;
-          bucket.push({
+          dedicationFeats.push({
             ...arch.dedicationFeat,
-            category: isSamuraiDedication ? "dedication" : "archetype",
-            tab: isSamuraiDedication ? "dedication" : "archetype",
+            category: "dedication",
+            tab: "dedication",
             traits: Array.from(
               new Set(
                 [
                   ...(arch.dedicationFeat.traits || []),
-                  isSamuraiDedication ? "Dedication" : "Archetype",
+                  "Dedication",
+                  arch.type,
                   arch.name
                 ].filter(Boolean)
               )
