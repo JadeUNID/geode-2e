@@ -15,6 +15,7 @@ import TraitList from "./TraitBadge";
 import FormattedRulesText from "./FormattedRulesText";
 
 export const ACTION_CATEGORIES = [
+  "All",
   "Class",
   "Skill",
   "Gear",
@@ -132,7 +133,7 @@ export default function ActionsPage({
   grantedAbilities = [],
   itemActions = []
 }) {
-  const [activeCategory, setActiveCategory] = useState("Class");
+  const [activeCategory, setActiveCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedId, setExpandedId] = useState(null);
 
@@ -221,12 +222,14 @@ export default function ActionsPage({
     const q = searchQuery.trim().toLowerCase();
     return allActions.filter((action) => {
       const matchesCat =
+        activeCategory === "All" ||
         (action.category || "Basic").toLowerCase() === activeCategory.toLowerCase();
       if (!matchesCat) return false;
       if (!q) return true;
       return (
         (action.name || "").toLowerCase().includes(q) ||
         (action.sourceLabel || "").toLowerCase().includes(q) ||
+        (action.category || "").toLowerCase().includes(q) ||
         (action.description || "").toLowerCase().includes(q) ||
         (action.traits || []).join(" ").toLowerCase().includes(q)
       );
@@ -235,13 +238,16 @@ export default function ActionsPage({
 
   return (
     <div className="space-y-4 text-slate-100">
-      {/* 6-Category Tabs */}
+      {/* Category Tabs (All + 6 Core Categories) */}
       <div className="flex flex-wrap gap-2 rounded-xl border border-slate-800 bg-slate-900/90 p-3">
         {ACTION_CATEGORIES.map((category) => {
           const isActive = activeCategory === category;
-          const catCount = allActions.filter(
-            (a) => (a.category || "Basic").toLowerCase() === category.toLowerCase()
-          ).length;
+          const catCount =
+            category === "All"
+              ? allActions.length
+              : allActions.filter(
+                  (a) => (a.category || "Basic").toLowerCase() === category.toLowerCase()
+                ).length;
           return (
             <button
               key={category}
@@ -275,7 +281,11 @@ export default function ActionsPage({
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder={`Search ${activeCategory} actions...`}
+          placeholder={
+            activeCategory === "All"
+              ? "Search all actions..."
+              : `Search ${activeCategory} actions...`
+          }
           className="w-full rounded-lg border border-slate-800 bg-slate-900 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-amber-400 focus:outline-none"
         />
       </div>
@@ -283,7 +293,7 @@ export default function ActionsPage({
       {/* Collapsible Compact Action Cards */}
       {visibleActions.length === 0 ? (
         <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 text-center text-sm text-slate-400">
-          No {activeCategory} actions match your current filter.
+          No {activeCategory === "All" ? "" : `${activeCategory} `}actions match your current filter.
         </div>
       ) : (
         <div className="space-y-2">
@@ -307,6 +317,11 @@ export default function ActionsPage({
                     <span className="text-sm font-bold text-white">
                       {action.name}
                     </span>
+                    {activeCategory === "All" && action.category && (
+                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                        {action.category}
+                      </span>
+                    )}
                     {action.sourceLabel && (
                       <span className="rounded border border-slate-700 bg-slate-950 px-2 py-0.5 text-[11px] font-medium text-slate-400">
                         {action.sourceLabel}

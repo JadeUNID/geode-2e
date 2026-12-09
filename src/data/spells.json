@@ -15793,5 +15793,32 @@
     ],
     "system": "FF2E",
     "description": "Tradition Thaumaturgy\nArea 10-foot emanation; Targets allies in the area\nDuration sustained up to 1 minute\nYour darkside protects your allies; a cold, but comforting darkness surrounding them. While in the area of this spell, allies gain greater darkvision, and gain a +1 status bonus to AC and all saves.\n\nThe bonus increases to +2 against attacks and effects created by creatures with the holy, shadow, or undead traits.\n\nWhen a creature hits an ally with a melee attack, that creature must succeed a Will save or be blinded for 1 minute. It's then temporarily immune for 1 minute.\n\nThe first time you Sustain the Spell each round, the radius of Nightfall grows by 10 feet.\n\n18TH LEVEL"
+  },
+  {
+    "id": "focus-seed-summon-gf",
+    "name": "Summon GF",
+    "rank": 1,
+    "level": 1,
+    "isCantrip": false,
+    "isFocus": true,
+    "system": "FF2E",
+    "source": "FF2E (SeeD)",
+    "classId": "seed",
+    "className": "SeeD",
+    "traditions": [
+      "Arcanima",
+      "Focus"
+    ],
+    "traits": [
+      "Uncommon",
+      "Concentrate",
+      "Focus",
+      "Manipulate",
+      "SeeD",
+      "Summon"
+    ],
+    "rarity": "Uncommon",
+    "actionCost": "3",
+    "description": "Summon GF\nYou also gain a focus pool containing 1 focus point, and the Summon GF arcanima focus spell:\nSummon GF   \n\tAction\n\tSeeD\n\tSummoning\n\t\n\n\tCompare To FF2E Original\nTargets self\nDuration 1 minute or until dismissed\nRequirements You don’t currently have temporary Hit Points from a previous casting of this spell.\n\tYou perform a short ritual to call upon your guardian force, manifesting its power into reality. Choose one of your guardian forces (GF); it becomes your primary GF until the next time you cast this spell. You gain temporary Hit Points equal to the chosen GF’s Vigor entry + your Charisma modifier, multiplied by your level. These temporary Hit Points last for 1 minute. While these temporary Hit Points remain, your Strikes deal 1 additional point of damage per weapon die, of the type listed in the chosen GF’s Element entry. When these temporary Hit Points are depleted, the spell ends immediately.\n\nAt 8th and 15th levels, increase the number of focus points in your pool by 1, to the normal maximum of 3.\n________________"
   }
 ]

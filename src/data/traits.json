@@ -69,6 +69,12 @@
     "description": "Effects with the aetheric trait deal aetheric damage, or list an aetheric effect. Aetheric damage is variable, and changes based on a variety of factors.\n\nFor elementalists, aetheric damage and effects use your active element, as long as your elemental aura is active. This also adds that trait to the aetheric action."
   },
   {
+    "id": "aetherkin",
+    "name": "Aetherkin",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Aetherkin ancestry. An ability with this trait can be used or selected only by Aetherkin characters."
+  },
+  {
     "id": "aftermath",
     "name": "Aftermath",
     "system": "PF2E",
@@ -149,7 +155,7 @@
   {
     "id": "android",
     "name": "Android",
-    "system": "PF2E",
+    "system": "FF2E",
     "description": "A synthetic humanoid ancestry created by artificial means. Most common in Numeria."
   },
   {
@@ -163,6 +169,12 @@
     "name": "Animal",
     "system": "PF2E",
     "description": "An animal is a creature with a relatively low intelligence. It typically doesn't have an Intelligence attribute modifier over –4, can't speak languages, and can't be trained in Intelligence-based skills."
+  },
+  {
+    "id": "animated",
+    "name": "Animated",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Animated ancestry. An ability with this trait can be used or selected only by Animated characters."
   },
   {
     "id": "animist",
@@ -219,6 +231,12 @@
     "description": "Magic from the Arcanima tradition, focused on arcane geometry, summoning, time, and spatial manipulation."
   },
   {
+    "id": "arcanist",
+    "name": "Arcanist",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Arcanist class in Final Fantasy 2E."
+  },
+  {
     "id": "archaic",
     "name": "Archaic",
     "system": "PF2E",
@@ -268,6 +286,12 @@
     "description": "Astral creatures are native to the Astral Plane. They can survive the basic environmental effects of the Astral Plane."
   },
   {
+    "id": "astrologian",
+    "name": "Astrologian",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Astrologian class in Final Fantasy 2E."
+  },
+  {
     "id": "asura",
     "name": "Asura",
     "system": "PF2E",
@@ -292,10 +316,22 @@
     "description": "An ability with this trait involves an attack. For each attack you make beyond the first on your turn, you take a multiple attack penalty."
   },
   {
+    "id": "attacker",
+    "name": "Attacker",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Attacker class in Final Fantasy 2E."
+  },
+  {
     "id": "attuned",
     "name": "Attuned",
     "system": "PF2E",
     "description": "You can't use abilities with the attuned trait while you're unattuned. Many attuned abilities require you to be specifically graviton-attuned or photon-attuned, while others can grant additional benefits based on your current stellar attunement."
+  },
+  {
+    "id": "au-ra",
+    "name": "Au Ra",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Au Ra ancestry. An ability with this trait can be used or selected only by Au Ra characters."
   },
   {
     "id": "auditory",
@@ -366,6 +402,12 @@
     "description": "You can use the momentum from a missed attack with this weapon to lead into your next attack. After missing with this weapon on your turn, you gain a +1 circumstance bonus to your next attack with this weapon before the end of your turn."
   },
   {
+    "id": "bangaa",
+    "name": "Bangaa",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Bangaa ancestry. An ability with this trait can be used or selected only by Bangaa characters."
+  },
+  {
     "id": "bantrid",
     "name": "Bantrid",
     "system": "PF2E",
@@ -380,8 +422,8 @@
   {
     "id": "bard",
     "name": "Bard",
-    "system": "PF2E",
-    "description": "This indicates abilities from the bard class."
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Bard class (FF2E / PF2E)."
   },
   {
     "id": "bardic",
@@ -414,6 +456,18 @@
     "description": "Humanoids that can partially or fully transform into animal forms."
   },
   {
+    "id": "beastmaster",
+    "name": "Beastmaster",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Beastmaster class in Final Fantasy 2E."
+  },
+  {
+    "id": "berserker",
+    "name": "Berserker",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Berserker class in Final Fantasy 2E."
+  },
+  {
     "id": "bifurcated",
     "name": "Bifurcated",
     "system": "FF2E",
@@ -430,6 +484,12 @@
     "name": "Black",
     "system": "FF2E",
     "description": "FF2E School of Magic focused on direct elemental harm and destructive arcane power (opposed by White Magic)."
+  },
+  {
+    "id": "blaster",
+    "name": "Blaster",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Blaster class in Final Fantasy 2E."
   },
   {
     "id": "blight",
@@ -462,6 +522,12 @@
     "name": "Blue",
     "system": "FF2E",
     "description": "Magic from the Blue tradition, learned by studying and mimicking the supernatural abilities of monsters."
+  },
+  {
+    "id": "blue-mage",
+    "name": "Blue Mage",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Blue Mage class in Final Fantasy 2E."
   },
   {
     "id": "boggard",
@@ -542,6 +608,12 @@
     "description": "The armor covers you so completely that it provides benefits against some damaging effects. On Reflex saves to avoid a damaging effect, such as a fireball, you add a +3 modifier instead of your Dexterity modifier."
   },
   {
+    "id": "burmecian",
+    "name": "Burmecian",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Burmecian ancestry. An ability with this trait can be used or selected only by Burmecian characters."
+  },
+  {
     "id": "bypassing",
     "name": "Bypassing",
     "system": "PF2E",
@@ -588,6 +660,12 @@
     "name": "Catfolk",
     "system": "PF2E",
     "description": "A creature with this trait is a member of the catfolk ancestry. Catfolk are humanoids with feline features."
+  },
+  {
+    "id": "celebrant",
+    "name": "Celebrant",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Celebrant class in Final Fantasy 2E."
   },
   {
     "id": "celestial",
@@ -659,6 +737,18 @@
     "description": "A charm is Installed into a specific type of item, usually a weapon, armor, or shield, but does not occupy an upgrade slot. You can only Install one charm into an item at a time. You must be wielding or wearing an item to activate a charm attached to it."
   },
   {
+    "id": "chemist",
+    "name": "Chemist",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Chemist class in Final Fantasy 2E."
+  },
+  {
+    "id": "chocokin",
+    "name": "Chocokin",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Chocokin ancestry. An ability with this trait can be used or selected only by Chocokin characters."
+  },
+  {
     "id": "class",
     "name": "Class",
     "system": "PF2E",
@@ -681,6 +771,12 @@
     "name": "Clockwork",
     "system": "PF2E",
     "description": "Clockworks are intricate, complex constructs that can be programmed to perform specific functions."
+  },
+  {
+    "id": "cloudkin",
+    "name": "Cloudkin",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Cloudkin ancestry. An ability with this trait can be used or selected only by Cloudkin characters."
   },
   {
     "id": "coagulant",
@@ -790,6 +886,12 @@
     "system": "FF2E",
     "source": "FF2E (Elementalist Key Terms)",
     "description": "Actions with the conduit trait tweak your elementalist impulses. You must use a conduit action directly before the impulse action you want to alter. If you use any action (including free actions and reactions) other than an impulse action directly after, you waste the benefits of the conduit action. Any additional effects added by a conduit are part of the impulse's effect, not of the conduit itself."
+  },
+  {
+    "id": "conjurer",
+    "name": "Conjurer",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Conjurer class in Final Fantasy 2E."
   },
   {
     "id": "conjury",
@@ -925,6 +1027,12 @@
     "description": "Dances are special magical abilities that rely on a dancer's Performance skill. Because dances require a full range of motion, you cannot use an action with the dance trait while suffering from any armor's check penalty, or while encumbered. The dance trait also gives the action the manipulate trait.\n\nDances are magical, and although they aren’t spells, some things that affect spells also affect dances. Abilities that restrict you from casting spells (such as being polymorphed into a battle form) or protect against spells (such as a spell that protects against other spells or a creature's bonus to saves against spells) also apply to dances.\n\nLike Spells, dances can be Sustained for a duration listed in that action's description. This use of the Sustain action has the manipulate trait, rather than the concentrate trait. If you use a dance you already had active, any previous use of that dance immediately ends.\n\nAlso like spells, some dances get stronger as your proficiency in Performance advances. If a dance lists a proficiency in its description, you gain the listed benefit as long as you meet the listed proficiency in Performance. Unless otherwise specified, these effects are cumulative.\n\nIf you spend two or more actions to perform a Dance without the Acclaim trait, you immediately gain flow."
   },
   {
+    "id": "dancer",
+    "name": "Dancer",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Dancer class in Final Fantasy 2E."
+  },
+  {
     "id": "darkness",
     "name": "Darkness",
     "system": "PF2E",
@@ -960,6 +1068,12 @@
     "name": "Dedication",
     "system": "PF2E",
     "description": "Each archetype's dedication feat represents your character's dedicated effort learning a new set of abilities, making it impossible to split your focus and pursue another archetype at the same time. Once you take a dedication feat, you can't select a different dedication feat until you complete your dedication by taking two other feats from your current archetype. You can't retrain a dedication feat as long as you have any other feats from that archetype."
+  },
+  {
+    "id": "defender",
+    "name": "Defender",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Defender class in Final Fantasy 2E."
   },
   {
     "id": "deflecting",
@@ -1034,6 +1148,12 @@
     "description": "You can use this weapon to Disarm with the Athletics skill even if you don't have a free hand. This uses the weapon's reach (if different from your own) and adds the weapon's item bonus to attack rolls (if any) as an item bonus to the Athletics check. If you critically fail a check to Disarm using the weapon, you can drop the weapon to take the effects of a failure instead of a critical failure. On a critical success, you still need a free hand if you want to take the item."
   },
   {
+    "id": "disciple",
+    "name": "Disciple",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Disciple class in Final Fantasy 2E."
+  },
+  {
     "id": "disease",
     "name": "Disease",
     "system": "PF2E",
@@ -1088,6 +1208,12 @@
     "description": "Dragonets are miniature dragons, complete with wings, dagger-like teeth, and magical breath. They can be fiercely independent and proud, at times protective or avaricious, and they delight in the finer things in life."
   },
   {
+    "id": "dragoon",
+    "name": "Dragoon",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Dragoon class in Final Fantasy 2E."
+  },
+  {
     "id": "dream",
     "name": "Dream",
     "system": "PF2E",
@@ -1120,7 +1246,7 @@
   {
     "id": "dwarf",
     "name": "Dwarf",
-    "system": "PF2E",
+    "system": "FF2E",
     "description": "A creature with this trait is a member of the dwarf ancestry. Dwarves are stout folk who often live underground and typically have darkvision. An ability with this trait can be used or selected only by dwarves. An item with this trait is created and used by dwarves."
   },
   {
@@ -1155,6 +1281,18 @@
     "description": "Creatures directly tied to an element and native to the elemental planes. Elementals don't need to breathe."
   },
   {
+    "id": "elementalist",
+    "name": "Elementalist",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Elementalist class in Final Fantasy 2E."
+  },
+  {
+    "id": "elezen",
+    "name": "Elezen",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Elezen ancestry. An ability with this trait can be used or selected only by Elezen characters."
+  },
+  {
     "id": "elf",
     "name": "Elf",
     "system": "PF2E",
@@ -1171,6 +1309,18 @@
     "name": "Emotion",
     "system": "PF2E",
     "description": "This effect alters a creature's emotions. Effects with this trait always have the mental trait as well. Creatures with special training or that have mechanical or artificial intelligence are immune to emotion effects."
+  },
+  {
+    "id": "engineer",
+    "name": "Engineer",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Engineer class in Final Fantasy 2E."
+  },
+  {
+    "id": "enhancer",
+    "name": "Enhancer",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Enhancer class in Final Fantasy 2E."
   },
   {
     "id": "enshroud",
@@ -1322,8 +1472,8 @@
   {
     "id": "fighter",
     "name": "Fighter",
-    "system": "PF2E",
-    "description": "This indicates abilities from the fighter class."
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Fighter class (FF2E / PF2E)."
   },
   {
     "id": "figurehead",
@@ -1354,6 +1504,12 @@
     "name": "Fire",
     "system": "PF2E",
     "description": "Effects with the fire trait deal fire damage, or either conjure or manipulate fire. Those that manipulate fire have no effect in an area without fire. Creatures with this trait consist primarily of fire or have a connection to magical fire."
+  },
+  {
+    "id": "fission",
+    "name": "Fission",
+    "system": "FF2E",
+    "description": "An ability with the fission trait unleashes unstable elemental energy from a blaster's particles."
   },
   {
     "id": "flair",
@@ -1424,6 +1580,12 @@
     "description": "This weapon becomes more dangerous as you build momentum. When you attack with it more than once on your turn, the second attack gains a circumstance bonus to damage equal to the number of weapon damage dice, and each subsequent attack gains a circumstance bonus to damage equal to double the number of weapon damage dice."
   },
   {
+    "id": "forgekin",
+    "name": "Forgekin",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Forgekin ancestry. An ability with this trait can be used or selected only by Forgekin characters."
+  },
+  {
     "id": "formian",
     "name": "Formian",
     "system": "PF2E",
@@ -1465,6 +1627,12 @@
     "system": "FF2E",
     "source": "FF2E (Samurai Key Terms)",
     "description": "The parivir bushido style has feats and features that interact with feats that have the furinkazan trait."
+  },
+  {
+    "id": "fury",
+    "name": "Fury",
+    "system": "FF2E",
+    "description": "An ability with the fury trait channels draconic wrath and can be used or enhanced while a dragoon is furious."
   },
   {
     "id": "fusion",
@@ -1612,6 +1780,12 @@
     "description": "Weapons with this trait can be thrown as a single action using the Area Fire action as though it had the area (burst) trait."
   },
   {
+    "id": "gria",
+    "name": "Gria",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Gria ancestry. An ability with this trait can be used or selected only by Gria characters."
+  },
+  {
     "id": "grimoire",
     "name": "Grimoire",
     "system": "PF2E",
@@ -1622,6 +1796,12 @@
     "name": "Grioth",
     "system": "PF2E",
     "description": "A grioth is a batlike alien that wields occult powers and can exist in the dark vacuum of space. They have darkvision and echolocation."
+  },
+  {
+    "id": "gunner",
+    "name": "Gunner",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Gunner class in Final Fantasy 2E."
   },
   {
     "id": "gunslinger",
@@ -1658,6 +1838,12 @@
     "name": "Haunt",
     "system": "PF2E",
     "description": "A hazard with this trait is a spiritual echo, often of someone with a tragic death. Putting a haunt to rest often involves resolving the haunt's unfinished business. A haunt that hasn't been properly put to rest always returns after a time."
+  },
+  {
+    "id": "healer",
+    "name": "Healer",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Healer class in Final Fantasy 2E."
   },
   {
     "id": "healing",
@@ -1702,6 +1888,12 @@
     "description": "Effects with the holy/light trait channel radiant, purifying aether effective against voidsent and undead."
   },
   {
+    "id": "hrothgar",
+    "name": "Hrothgar",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Hrothgar ancestry. An ability with this trait can be used or selected only by Hrothgar characters."
+  },
+  {
     "id": "hryngar",
     "name": "Hryngar",
     "system": "PF2E",
@@ -1725,6 +1917,12 @@
     "system": "FF2E",
     "source": "FF2E (Reaper Key Terms)",
     "description": "Many reaper class features list the Hunter’s Shroud in their descriptions. While your Avatar isn’t Called, your Hunter’s Shroud is active, unless an effect prevents your Avatar from acting.\n\nCertain actions and class features list additional or alternate effects while your Hunter’s Shroud is active. These are listed in that effect’s description."
+  },
+  {
+    "id": "hyur",
+    "name": "Hyur",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Hyur ancestry. An ability with this trait can be used or selected only by Hyur characters."
   },
   {
     "id": "iaijutsu",
@@ -1762,6 +1960,12 @@
     "name": "Illusion",
     "system": "PF2E",
     "description": "Effects and magic items with this trait involve false sensory stimuli."
+  },
+  {
+    "id": "illusionist",
+    "name": "Illusionist",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Illusionist class in Final Fantasy 2E."
   },
   {
     "id": "implacable",
@@ -1896,6 +2100,12 @@
     "description": "A creature with this trait is a member of the izalguun ancestry. They are large, six-limbed isolationist humanoids capable of adopting a bipedal or quadrupedal stance. An ability with this trait can be used or selected only by izalguuns."
   },
   {
+    "id": "jammer",
+    "name": "Jammer",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Jammer class in Final Fantasy 2E."
+  },
+  {
     "id": "jousting",
     "name": "Jousting",
     "system": "PF2E",
@@ -1927,6 +2137,12 @@
     "description": "A stout ancestry bearing distinctive crystal horns and inherent psychic abilities."
   },
   {
+    "id": "kenki",
+    "name": "Kenki",
+    "system": "FF2E",
+    "description": "Abilities with the kenki trait channel a samurai's spiritual battle focus through disciplined blade techniques."
+  },
+  {
     "id": "kholo",
     "name": "Kholo",
     "system": "PF2E",
@@ -1951,6 +2167,12 @@
     "description": "Shapeshifting humanoids whose true forms resemble foxes."
   },
   {
+    "id": "knight",
+    "name": "Knight",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Knight class in Final Fantasy 2E."
+  },
+  {
     "id": "kobold",
     "name": "Kobold",
     "system": "PF2E",
@@ -1961,6 +2183,12 @@
     "name": "Kovintus",
     "system": "PF2E",
     "description": "Reclusive humanoids with an inborn talent for geomancy, kovintus have an intrinsic tie to nature and magic alike"
+  },
+  {
+    "id": "lalafell",
+    "name": "Lalafell",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Lalafell ancestry. An ability with this trait can be used or selected only by Lalafell characters."
   },
   {
     "id": "laminar",
@@ -2035,10 +2263,34 @@
     "description": "Lizardfolk are a family of reptilian humanoids. These reptilian humanoids, also known as iruxi, are extremely adaptable and patient."
   },
   {
+    "id": "loporrit",
+    "name": "Loporrit",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Loporrit ancestry. An ability with this trait can be used or selected only by Loporrit characters."
+  },
+  {
     "id": "lozenge",
     "name": "Lozenge",
     "system": "PF2E",
     "description": "You Activate an alchemical lozenge by putting it in your mouth. It stays there, slowly dissolving and releasing its ingredients over time. You can bite a lozenge for a secondary effect. The action this takes is noted in the item. As soon as this secondary effect is over, the lozenge is used up and its benefits for you end. You can drink elixirs, potions, and beverages with a lozenge in your mouth, but you can't benefit from more than one lozenge at a time. If you have two lozenges in your mouth at the same time, both become inert. You can also spit out a lozenge as a single action to end its effect and make it inert. A lozenge dissolves due to its alchemical ingredients, so it typically still works even if you don't have saliva."
+  },
+  {
+    "id": "lupin",
+    "name": "Lupin",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Lupin ancestry. An ability with this trait can be used or selected only by Lupin characters."
+  },
+  {
+    "id": "lynian",
+    "name": "Lynian",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Lynian ancestry. An ability with this trait can be used or selected only by Lynian characters."
+  },
+  {
+    "id": "machinist",
+    "name": "Machinist",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Machinist class in Final Fantasy 2E."
   },
   {
     "id": "madrosarai",
@@ -2069,6 +2321,18 @@
     "name": "Magus",
     "system": "PF2E",
     "description": "This indicates abilities from the magus class."
+  },
+  {
+    "id": "manadrive",
+    "name": "Manadrive",
+    "system": "FF2E",
+    "description": "An ability with the manadrive trait channels aether through an engineer's Aetherotransformer, spending drive charges or Focus Points."
+  },
+  {
+    "id": "mandragora",
+    "name": "Mandragora",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Mandragora ancestry. An ability with this trait can be used or selected only by Mandragora characters."
   },
   {
     "id": "manifest",
@@ -2176,6 +2440,12 @@
     "description": "Minotaurs are horned, bovine humanoids with a mastery of mazes and puzzles."
   },
   {
+    "id": "miqote",
+    "name": "Miqo'te",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Miqo'te ancestry. An ability with this trait can be used or selected only by Miqo'te characters."
+  },
+  {
     "id": "misfortune",
     "name": "Misfortune",
     "system": "PF2E",
@@ -2221,14 +2491,20 @@
   {
     "id": "monk",
     "name": "Monk",
-    "system": "PF2E",
-    "description": "Abilities with this trait are from the monk class. A weapon with this trait is primarily used by monks."
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Monk class (FF2E / PF2E)."
   },
   {
     "id": "monk-weapon",
     "name": "Monk Weapon",
     "system": "PF2E",
     "description": "Many monks learn to use these weapons."
+  },
+  {
+    "id": "moogle",
+    "name": "Moogle",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Moogle ancestry. An ability with this trait can be used or selected only by Moogle characters."
   },
   {
     "id": "morlock",
@@ -2352,6 +2628,12 @@
     "description": "Nightmare hazards are unique to Leng. In many ways, nightmare hazards resemble a haunt, and the dire truth might not reveal itself to potential victims until they discover that attempts to disable it through exorcism are ineffective."
   },
   {
+    "id": "nimblekin",
+    "name": "Nimblekin",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Nimblekin ancestry. An ability with this trait can be used or selected only by Nimblekin characters."
+  },
+  {
     "id": "nindoru",
     "name": "Nindoru",
     "system": "PF2E",
@@ -2380,6 +2662,12 @@
     "name": "Novian",
     "system": "PF2E",
     "description": "A creature with this trait is a member of the novian ancestry. They are tiny floating suns born from the death of a star who emit powerful gravitational fields. An ability with this trait can be used or selected only by novians."
+  },
+  {
+    "id": "nu-mou",
+    "name": "Nu Mou",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Nu Mou ancestry. An ability with this trait can be used or selected only by Nu Mou characters."
   },
   {
     "id": "nuar",
@@ -2664,6 +2952,12 @@
     "description": "A family of monitors spawned within the Maelstrom, these creatures are guardians of disorder. They typically have darkvision, an amorphous anatomy, and abilities that create magical warpwaves."
   },
   {
+    "id": "proudkin",
+    "name": "Proudkin",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Proudkin ancestry. An ability with this trait can be used or selected only by Proudkin characters."
+  },
+  {
     "id": "psyche",
     "name": "Psyche",
     "system": "PF2E",
@@ -2693,6 +2987,12 @@
     "name": "Qlippoth",
     "system": "PF2E",
     "description": "A family of fiends hailing from the Outer Rifts, most qlippoth are unholy. Their appearance affects the minds of non-qlippoth that view them."
+  },
+  {
+    "id": "qu",
+    "name": "Qu",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Qu ancestry. An ability with this trait can be used or selected only by Qu characters."
   },
   {
     "id": "radiation",
@@ -2739,8 +3039,8 @@
   {
     "id": "ranger",
     "name": "Ranger",
-    "system": "PF2E",
-    "description": "This indicates abilities from the ranger class."
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Ranger class (FF2E / PF2E)."
   },
   {
     "id": "rare",
@@ -2773,6 +3073,12 @@
     "description": "Natural attacks with this trait can be used to attack creatures up to the listed distance away instead of only adjacent creatures. Weapons with this trait are long and can be used to attack creatures up to 10 feet away instead of only adjacent creatures. For creatures that already have reach with the limb or limbs that wield the weapon, the weapon increases their reach by 5 feet."
   },
   {
+    "id": "reaper",
+    "name": "Reaper",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Reaper class in Final Fantasy 2E."
+  },
+  {
     "id": "reckless",
     "name": "Reckless",
     "system": "FF2E",
@@ -2783,6 +3089,12 @@
     "name": "Recovery",
     "system": "PF2E",
     "description": "Recovery weapons are thrown weapons designed to return to the thrower when they miss the target. When you make an unsuccessful thrown Strike with this weapon, it flies back to your hand after the Strike is complete, allowing you to try again. If your hands are full when the weapon returns, it falls to the ground in your space."
+  },
+  {
+    "id": "red-mage",
+    "name": "Red Mage",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Red Mage class in Final Fantasy 2E."
   },
   {
     "id": "reflection",
@@ -2839,10 +3151,22 @@
     "description": "Effects with this trait see things as they truly are."
   },
   {
+    "id": "roegadyn",
+    "name": "Roegadyn",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Roegadyn ancestry. An ability with this trait can be used or selected only by Roegadyn characters."
+  },
+  {
     "id": "rogue",
     "name": "Rogue",
     "system": "PF2E",
     "description": "This indicates abilities from the rogue class."
+  },
+  {
+    "id": "rune-fencer",
+    "name": "Rune Fencer",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Rune Fencer class in Final Fantasy 2E."
   },
   {
     "id": "runesmith",
@@ -2870,6 +3194,12 @@
     "description": "This armor is designed to keep its wearer alive for much longer in a dangerous environment. The armor's environmental protections last for a number of days equal to four times the armor's item level (minimum 4 days)."
   },
   {
+    "id": "sage",
+    "name": "Sage",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Sage class in Final Fantasy 2E."
+  },
+  {
     "id": "saggorak",
     "name": "Saggorak",
     "system": "PF2E",
@@ -2886,6 +3216,12 @@
     "name": "Samsaran",
     "system": "PF2E",
     "description": "Blue-skinned people native to Zi Ha, who reincarnate upon death and recall pieces of their past lives."
+  },
+  {
+    "id": "samurai",
+    "name": "Samurai",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Samurai class in Final Fantasy 2E."
   },
   {
     "id": "sanctified",
@@ -2928,6 +3264,18 @@
     "name": "Sedacthy",
     "system": "PF2E",
     "description": "Ocean-dwelling humanoids who communicate with sea life and usually have darkvision and wavesense."
+  },
+  {
+    "id": "seed",
+    "name": "SeeD",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the SeeD class in Final Fantasy 2E."
+  },
+  {
+    "id": "sen",
+    "name": "Sen",
+    "system": "FF2E",
+    "description": "Abilities with the sen trait interact with or consume a samurai's gathered seasonal forces (Setsu, Getsu, Ka, Yoiyami, or Mu)."
   },
   {
     "id": "serpentfolk",
@@ -3030,6 +3378,12 @@
     "name": "Sleep",
     "system": "PF2E",
     "description": "This effect can cause a creature to fall asleep or get drowsy."
+  },
+  {
+    "id": "slood",
+    "name": "Slood",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Slood ancestry. An ability with this trait can be used or selected only by Slood characters."
   },
   {
     "id": "snare",
@@ -3274,6 +3628,12 @@
     "description": "This weapon makes wide sweeping or spinning attacks, making it easier to attack multiple enemies. When you attack with this weapon, you gain a +1 circumstance bonus to your attack roll if you already attempted to attack a different target this turn using this weapon."
   },
   {
+    "id": "sword-saint",
+    "name": "Sword Saint",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Sword Saint class in Final Fantasy 2E."
+  },
+  {
     "id": "sylph",
     "name": "Sylph",
     "system": "PF2E",
@@ -3378,14 +3738,20 @@
   {
     "id": "thaumaturge",
     "name": "Thaumaturge",
-    "system": "PF2E",
-    "description": "This indicates abilities from the thaumaturge class."
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Thaumaturge class (FF2E / PF2E)."
   },
   {
     "id": "thaumaturgy",
     "name": "Thaumaturgy",
     "system": "FF2E",
     "description": "Magic from the Thaumaturgy tradition, wielding destructive fire, ice, lightning, and shadow/void energies."
+  },
+  {
+    "id": "thief",
+    "name": "Thief",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Thief class in Final Fantasy 2E."
   },
   {
     "id": "thought",
@@ -3624,10 +3990,22 @@
     "description": "A creature with this trait is a member of the verthani ancestry. Verthanis are humanoids with a long history of using technology, especially cybernetic augmentations. An ability with this trait can be used or selected only by verthanis."
   },
   {
+    "id": "viera",
+    "name": "Viera",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Viera ancestry. An ability with this trait can be used or selected only by Viera characters."
+  },
+  {
     "id": "vigilante",
     "name": "Vigilante",
     "system": "PF2E",
     "description": "Your class feats and vigilante feats are associated with your vigilante identity, and using them while in your social identity may risk exposing you as a vigilante. If your identity is exposed to the public, you lose the benefits of Vigilante Dedication to disguising yourself, but you can spend 1 week of downtime to create a new social identity."
+  },
+  {
+    "id": "viper",
+    "name": "Viper",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Viper class in Final Fantasy 2E."
   },
   {
     "id": "virtual",
@@ -3690,10 +4068,22 @@
     "description": "Wandering identifies animist feats attuned to particular types of apparitions. These feats require you to have attuned to an apparition who matches their prerequisites when you select them, and represent knowledge and ability pulled from that specific bond. When you make your daily preparations, you can retrain any wandering feat you know for any other wandering feat available at the level you took the exchanged feat (including lower-level wandering feats, as usual). You must meet all the new feat's other prerequisites."
   },
   {
+    "id": "warmage",
+    "name": "Warmage",
+    "system": "FF2E",
+    "description": "This indicates abilities, feats, or spells from the Warmage class in Final Fantasy 2E."
+  },
+  {
     "id": "water",
     "name": "Water",
     "system": "PF2E",
     "description": "Effects with the water trait either manipulate or conjure water. Those that manipulate water have no effect in an area without water. Creatures with this trait consist primarily of water or have a connection to magical water."
+  },
+  {
+    "id": "wavekin",
+    "name": "Wavekin",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Wavekin ancestry. An ability with this trait can be used or selected only by Wavekin characters."
   },
   {
     "id": "wayang",
@@ -3790,6 +4180,12 @@
     "name": "Xulgath",
     "system": "PF2E",
     "description": "These subterranean reptilian creatures tend to have darkvision and smell awful."
+  },
+  {
+    "id": "yeti",
+    "name": "Yeti",
+    "system": "FF2E",
+    "description": "A creature with this trait is a member of the Yeti ancestry. An ability with this trait can be used or selected only by Yeti characters."
   },
   {
     "id": "zombie",

@@ -552,20 +552,57 @@ export function getGrantedRouteLabel(ability) {
 
 /**
  * Determines whether the character has a Focus Point system, how many max
- * Focus Points they have (1..3), and which class Focus Spells they can access.
+ * Focus Points they have (1..3), which class Focus Spells they can access,
+ * and which Focus Spells are automatically granted by their class, subclass,
+ * or selected feats (including martial classes like Samurai, Knight, Monk,
+ * Thief [Ninja], SeeD, Warmage, Rune Fencer, Reaper, Fighter, and Engineer).
  */
-export function computeFocusPoolStats(character = {}, activeClass = null, spellsCatalog = []) {
+export function computeFocusPoolStats(
+  character = {},
+  activeClass = null,
+  spellsCatalog = [],
+  activeSubclass = null
+) {
   const activeLevel = Number(character?.level) || 1;
   const classHasBaseFocus = Boolean(activeClass?.hasFocusPool);
 
-  const selectedFeats = Object.entries(character?.selectedFeats || {})
-    .filter(([slotKey, val]) => {
-      if (!val || typeof val !== "object") return false;
-      const m = String(slotKey).match(/(\d+)$/);
-      const slotLvl = m ? Number(m[1]) : Number(val.level) || 1;
-      return slotLvl <= activeLevel;
-    })
-    .map(([, val]) => val);
+  // Check if active subclass grants a focus pool / focus spell (e.g., Thief -> Ninja, Knight -> Paladin's Oath / Crystalsworn Oath)
+  const subDescLower = `${activeSubclass?.name || ""} ${activeSubclass?.description || ""}`.toLowerCase();
+  const subclassGrantsFocus =
+    Boolean(activeSubclass) &&
+    /(?:focus pool|focus point|focus spell|devotion spell|ki spell|darkness spell|warp spell|revelation spell|epiphany spell|vessel spell|contract spell)/i.test(
+      subDescLower
+    );
+
+  // Check active class granted features up to current level (e.g., Knight Lv 19 Hero's Defiance, Samurai Bushido Style, SeeD Guardian Force)
+  const activeGrantedFeatures = (activeClass?.grantedFeatures || []).filter(
+    (gf) => (Number(gf.level) || 1) <= activeLevel
+  );
+  const featureGrantsFocus = activeGrantedFeatures.some((gf) => {
+    const txt = `${gf.name || ""} ${gf.description || ""}`.toLowerCase();
+    return /(?:gain a focus pool|focus pool of|devotion spell|focus spell depending on your style|you gain the [^\n]{2,40} (?:focus|devotion|ki) spell)/i.test(
+      txt
+    );
+  });
+
+  // Collect all selected feats AND nested sub-choice feats up to activeLevel
+  const selectedFeats = [];
+  for (const [slotKey, val] of Object.entries(character?.selectedFeats || {})) {
+    if (!val || typeof val !== "object") continue;
+    const m = String(slotKey).match(/(\d+)$/);
+    const slotLvl = m ? Number(m[1]) : Number(val.level) || 1;
+    if (slotLvl <= activeLevel) {
+      selectedFeats.push(val);
+    }
+  }
+  for (const [subKey, subVal] of Object.entries(character?.featSubChoices || {})) {
+    if (!subVal || typeof subVal !== "object" || !subVal.name) continue;
+    const m = String(subKey).match(/^(\d+)_/);
+    const slotLvl = m ? Number(m[1]) : 1;
+    if (slotLvl <= activeLevel) {
+      selectedFeats.push(subVal);
+    }
+  }
 
   const focusGrantingFeats = selectedFeats.filter((feat) => {
     const txt = `${feat.name || ""} ${feat.description || ""}`.toLowerCase();
@@ -574,7 +611,12 @@ export function computeFocusPoolStats(character = {}, activeClass = null, spells
       txt.includes("focus point") ||
       txt.includes("focus spell") ||
       txt.includes("ki spell") ||
-      txt.includes("composition spell")
+      txt.includes("devotion spell") ||
+      txt.includes("runic spell") ||
+      txt.includes("avatar spell") ||
+      txt.includes("dragoon spell") ||
+      txt.includes("composition spell") ||
+      txt.includes("manadrive")
     );
   });
 
@@ -584,6 +626,8 @@ export function computeFocusPoolStats(character = {}, activeClass = null, spells
 
   const hasFocusSystem =
     classHasBaseFocus ||
+    subclassGrantsFocus ||
+    featureGrantsFocus ||
     focusGrantingFeats.length > 0 ||
     knownFocusIds.length > 0;
 
@@ -592,7 +636,8 @@ export function computeFocusPoolStats(character = {}, activeClass = null, spells
       hasFocusSystem: false,
       maxFocusPoints: 0,
       classFocusSpells: [],
-      allFocusSpells: []
+      allFocusSpells: [],
+      autoFocusSpells: []
     };
   }
 
@@ -602,17 +647,60 @@ export function computeFocusPoolStats(character = {}, activeClass = null, spells
     ? allFocusSpells.filter((s) => s.classId === classId)
     : [];
 
-  const baseCount =
-    (classHasBaseFocus ? 1 : 0) + focusGrantingFeats.length;
+  // Auto-detect focus spells explicitly granted by active subclass, granted features, or selected feats
+  const grantCorpus = [
+    activeSubclass?.description || "",
+    ...activeGrantedFeatures.map((gf) => `${gf.name || ""} ${gf.description || ""}`),
+    ...focusGrantingFeats.map((f) => `${f.name || ""} ${f.description || ""}`)
+  ]
+    .join("\n")
+    .toLowerCase();
+
+  const autoFocusSpells = [];
+  const autoSeen = new Set();
+  const candidatePool = classFocusSpells.length > 0 ? classFocusSpells : allFocusSpells;
+  for (const fsp of candidatePool) {
+    const nm = String(fsp.name || "").trim().toLowerCase();
+    if (!nm || nm.length < 4 || autoSeen.has(fsp.id)) continue;
+    const escaped = nm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/['’]/g, "['’]");
+    const grantPattern = new RegExp(
+      `(?:gain|learn|cast|and)\\s+(?:the\\s+)?${escaped}\\b|${escaped}\\s+(?:[a-z]+\\s+)?(?:focus|devotion|ki|darkness|dragoon|runic|avatar|warp|revelation|epiphany|vessel|contract|symphonic)\\s+spell`,
+      "i"
+    );
+    const isSeeDSummonGF = classId === "seed" && nm === "summon gf";
+    if (isSeeDSummonGF || grantPattern.test(grantCorpus)) {
+      autoSeen.add(fsp.id);
+      autoFocusSpells.push(fsp);
+    }
+  }
+
+  // Compute max Focus Points (1..3)
+  let baseCount =
+    (classHasBaseFocus ? Number(activeClass?.initialFocusPoints) || 1 : 0) +
+    (!classHasBaseFocus && (subclassGrantsFocus || featureGrantsFocus) ? 1 : 0) +
+    focusGrantingFeats.length;
+
+  // SeeD specifically gains +1 FP at 8th and 15th levels
+  if (classId === "seed") {
+    if (activeLevel >= 8) baseCount += 1;
+    if (activeLevel >= 15) baseCount += 1;
+  }
+
+  const totalUniqueKnown = new Set([
+    ...knownFocusIds,
+    ...autoFocusSpells.map((s) => s.id)
+  ]).size;
+
   const maxFocusPoints = Math.max(
     1,
-    Math.min(3, Math.max(baseCount, knownFocusIds.length))
+    Math.min(3, Math.max(baseCount, totalUniqueKnown))
   );
 
   return {
     hasFocusSystem: true,
     maxFocusPoints,
     classFocusSpells,
-    allFocusSpells
+    allFocusSpells,
+    autoFocusSpells
   };
 }

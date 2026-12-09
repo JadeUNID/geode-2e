@@ -22627,7 +22627,7 @@
         "description": "Your proficiency ranks for your dragoon class DC, spell attack rolls, and spell DCs increase to master. In addition, the distance you Leap is no longer limited by your Speed.\n\nLegendary Lancer\n\n19th\n\nYour skills with your preferred weapons are unparalleled. Your proficiency with simple and martial dragoon weapons increases to legendary. Your proficiency ranks with weapons of the same group as the weapon you chose with master lancer also increase to legendary.\n\nDragoon Traits\n\nThe following traits are commonly used in dragoon abilities and feats:\n\nBreathshape: This functions identically to the spellshape trait, but applies to breath weapons you use, such as the Dragoon’s Breath feat, instead of spells you cast.\n\nFury: You must be furious to use abilities with the fury trait, and they end automatically when your fury ends.\n\nDragoon Feats\n\n1ST LEVEL"
       }
     ],
-    "hasFocusPool": false,
+    "hasFocusPool": true,
     "initialFocusPoints": 0,
     "hasFocusSpellsAvailable": true
   },
@@ -35348,7 +35348,7 @@
         "description": "Choose two phenomena. Choosing nullpulse still counts as two options, even if you already have it, increasing the damage die size to d8s. You can choose a known phenomena a fourth time, increasing the damage die size to d12s when you Create a Phantasm of its element.\n\nAdvanced/Greater Phantasms\n\nYou can select from among the chaosflash, darkstreak, and glimmerwhirl phenomena beginning at 7th level, in addition to those available at 1st level. At 13th level, you can also select nullpulse or thoughtglance.\n\nChaosflash (7th)\n\nThis phenomena invokes other phenomena completely at random.\n\nWhen you Create a chaosflash Phantasm, choose a phenomena at random from among those you haven’t learned; you can’t choose nullpulse or thoughtglance this way unless you are at least 13th level. You must use the chosen phenomena’s shape, as well as its bane and boon if applicable, and your phantasmal element changes to match its element.\n\nIf you select chaosflash multiple times, its damage die size is increased regardless of which element is randomly chosen.\n\nYou can replace the chosen phenomena’s shape, boon, or bane with one you have learned from a feat, such as with Bane of Weakness or Phantasmal Wall, or with the shape, bane, or boon of a phantasm you have selected more times than chaosflash.\n\nDarkstreak (7th)\n\nThis phenomena invokes shadows, the night, and the creatures that inhabit them.\n\nElement shadow\n\nShape line:  ◆  two 10-foot cubes;  ◆◆  three 15-foot cubes;    four 20-foot cubes\n\nMinor Boon\n\nCritical Success Critical Success The target takes no damage and gains resistance 2 to earth, holy, water, and wind for 1 minute.\n\nSuccess The target takes half damage and gains resistance 2 to earth, holy, water, and wind for 1 round.\n\nModerate Boon\n\nCritical Success The target takes no damage and gains resistance 5 to earth, holy, water, and wind for 1 minute.\n\nSuccess The target takes half damage and gains resistance 5 to earth, holy, water, and wind for 1 round.\n\nMajor Boon\n\nCritical Success The target takes no damage and gains resistance 8 to earth, holy, water, and wind for 1 minute.\n\nSuccess The target takes half damage and gains resistance 8 to earth, holy, water, and wind for 1 round.\n\nMinor Bane\n\nFailure The creature is frightened 1.\n\nCritical Failure The creature is frightened 2.\n\nModerate Bane\n\nFailure The creature is drained 1 for 1 round.\n\nCritical Failure As failure, but for 1 minute.\n\nMajor Bane\n\nFailure The creature is blinded for 1 round.\n\nCritical Failure As failure, but for 1 minute.\n\nGlimmerwhirl (7th)\n\nThis phenome"
       }
     ],
-    "hasFocusPool": false,
+    "hasFocusPool": true,
     "initialFocusPoints": 0,
     "hasFocusSpellsAvailable": true
   },
@@ -48089,7 +48089,7 @@
         "description": "You have honed your skills with arcane sigils to a level few have seen. Your proficiency ranks for spell attack rolls and spell DCs for your Sage Spellcasting increase to legendary.\n\nTable 6: Sage Spells per rank\n\nLevel\n\nCantrips\n\n1st\n\n2nd\n\n3rd\n\n4th\n\n5th\n\n6th\n\n7th\n\n8th\n\n9th\n\n10th\n\n1st\n\n5\n\n2\n\n–\n\n–\n\n–\n\n–\n\n–\n\n–\n\n–\n\n–\n\n–\n\n2nd\n\n5\n\n3\n\n–\n\n–\n\n–\n\n–\n\n–\n\n–\n\n–\n\n–\n\n–\n\n3rd\n\n5\n\n3\n\n2\n\n–\n\n–\n\n–\n\n–\n\n–\n\n–\n\n–\n\n–\n\n4th\n\n5\n\n3\n\n3\n\n–\n\n–\n\n–\n\n–\n\n–\n\n–\n\n–\n\n–\n\n5th\n\n5\n\n3\n\n3\n\n2\n\n–\n\n–\n\n–\n\n–\n\n–\n\n–\n\n–\n\n6th\n\n5\n\n3\n\n3\n\n3\n\n–\n\n–\n\n–\n\n–\n\n–\n\n–\n\n–\n\n7th\n\n5\n\n3\n\n3\n\n3\n\n2\n\n–\n\n–\n\n–\n\n–\n\n–\n\n–\n\n8th\n\n5\n\n3\n\n3\n\n3\n\n3\n\n–\n\n–\n\n–\n\n–\n\n–\n\n–\n\n9th\n\n5\n\n3\n\n3\n\n3\n\n3\n\n2\n\n–\n\n–\n\n–\n\n–\n\n–\n\n10th\n\n5\n\n3\n\n3\n\n3\n\n3\n\n3\n\n–\n\n–\n\n–\n\n–\n\n–\n\n11th\n\n5\n\n3\n\n3\n\n3\n\n3\n\n3\n\n2\n\n–\n\n–\n\n–\n\n–\n\n12th\n\n5\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n–\n\n–\n\n–\n\n–\n\n13th\n\n5\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n2\n\n–\n\n–\n\n–\n\n14th\n\n5\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n–\n\n–\n\n–\n\n15th\n\n5\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n2\n\n–\n\n–\n\n16th\n\n5\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n–\n\n–\n\n17th\n\n5\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n2\n\n–\n\n18th\n\n5\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n--\n\n19th\n\n5\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n1*\n\n20th\n\n5\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n3\n\n1*\n\n*The Magna cum Laude class feature gives you a rank 10 spell slot that works a bit differently than other spell slots\n\nSage Feats\n\n1ST LEVEL"
       }
     ],
-    "hasFocusPool": false,
+    "hasFocusPool": true,
     "initialFocusPoints": 0,
     "hasFocusSpellsAvailable": true
   },
@@ -49968,7 +49968,7 @@
         "description": "You have learned the ultimate secret of sen: mu, the emptiness. This sen is associated with the unaspected element, and represents untapped potential and the totality of existence just as much as it does a lack of either. You gain the rei action:\n\nRei\n\nAction\n\nAttack\n\nChained\n\nSamurai\n\nMake a melee Strike against each enemy within your melee reach. If any of these Strikes are successful, you gain the mu sen.\n\nSamurai Key Terms\n\nYou’ll see the following key terms in many attacker class features.\n\nFurinkazan: The parivir bushido style has feats and features that interact with feats that have the furinkazan trait.\n\nIaijutsu: Focus spells with the iaijutsu trait can be cast using the temporary focus point from the Iaijutsu class feat.\n\nSamurai Feats\n\n1ST LEVEL"
       }
     ],
-    "hasFocusPool": false,
+    "hasFocusPool": true,
     "initialFocusPoints": 0,
     "hasFocusSpellsAvailable": true
   },
@@ -51949,7 +51949,7 @@
         "description": "You notice things almost impossible for an ordinary person to detect. Your proficiency rank for Perception increases to legendary.\n\nSeeD Feats\n\n1ST LEVEL"
       }
     ],
-    "hasFocusPool": false,
+    "hasFocusPool": true,
     "initialFocusPoints": 0,
     "hasFocusSpellsAvailable": false
   },
@@ -56410,7 +56410,7 @@
       }
     ],
     "hasFocusPool": true,
-    "initialFocusPoints": 1,
+    "initialFocusPoints": 2,
     "hasFocusSpellsAvailable": false
   },
   {

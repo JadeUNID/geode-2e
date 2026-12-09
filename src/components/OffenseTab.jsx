@@ -815,7 +815,37 @@ export default function OffenseTab({
                   )}
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  {(() => {
+                    const wepKey = wep.uid || wep.id;
+                    const isPinned =
+                      character?.pinnedWeaponUid === wepKey ||
+                      (!character?.pinnedWeaponUid && idx === 0 && false);
+                    return (
+                      <label
+                        title="Show this weapon in the Quick Combat HUD bar"
+                        className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                          isPinned
+                            ? "border-rose-400/70 bg-rose-500/20 text-rose-200"
+                            : "border-slate-700 bg-slate-900 text-slate-400 hover:border-slate-600 hover:text-slate-200"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isPinned}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            onUpdateCharacter((prev) => ({
+                              ...prev,
+                              pinnedWeaponUid: checked ? wepKey : null
+                            }));
+                          }}
+                          className="h-3.5 w-3.5 accent-rose-500"
+                        />
+                        <span>Combat HUD</span>
+                      </label>
+                    );
+                  })()}
                   <button
                     type="button"
                     disabled={idx === 0}

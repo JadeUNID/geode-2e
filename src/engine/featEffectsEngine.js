@@ -645,6 +645,52 @@ export function computeSkillRankMap(
   (heritage?.trainedSkills || []).forEach((s) => automaticTrainedSet.add(s));
   (ancestry?.trainedSkills || []).forEach((s) => automaticTrainedSet.add(s));
 
+  // Fixed heritage skill grants from description (e.g., Al Bhed / Garlean -> Crafting)
+  const hDesc = String(heritage?.description || "");
+  for (const sk of CORE_SKILL_NAMES) {
+    if (new RegExp(`you become trained in\\s+${sk}\\b`, "i").test(hDesc)) {
+      automaticTrainedSet.add(sk);
+    }
+  }
+
+  // Bonus skills picked via Heritage or Feat indented sub-choices (Natural Skill, Midlander, Cetra, Skill Training, etc.)
+  const charLevel = Number(character?.level) || 1;
+  const automaticExpertSet = new Set();
+  for (const [parentKey, subMap] of Object.entries(character?.featSubChoices || {})) {
+    if (!subMap || typeof subMap !== "object") continue;
+    // Skip higher-level slots above active character level
+    const lvlMatch = String(parentKey).match(/(\d+)$/);
+    const slotLvl = lvlMatch ? Number(lvlMatch[1]) : 1;
+    if (parentKey !== "heritage" && slotLvl > charLevel) continue;
+
+    const parentFeat = character?.selectedFeats?.[parentKey];
+    const parentIsSkillTraining =
+      String(parentFeat?.name || "").trim().toLowerCase() === "skill training";
+    const isMidlanderHeritage =
+      parentKey === "heritage" &&
+      String(heritage?.name || "").trim().toLowerCase() === "midlander";
+
+    for (const [subKey, subVal] of Object.entries(subMap)) {
+      const skName =
+        typeof subVal === "object" ? subVal?.name : typeof subVal === "string" ? subVal : "";
+      if (!skName) continue;
+      const matchedCore = CORE_SKILL_NAMES.find(
+        (c) => c.toLowerCase() === String(skName).trim().toLowerCase()
+      );
+      if (
+        matchedCore &&
+        (subKey === "bonusSkill1" ||
+          subKey === "bonusSkill2" ||
+          (subKey === "chosenSkill" && parentIsSkillTraining))
+      ) {
+        automaticTrainedSet.add(matchedCore);
+        if (isMidlanderHeritage && charLevel >= 5) {
+          automaticExpertSet.add(matchedCore);
+        }
+      }
+    }
+  }
+
   const classTrainedSet = new Set(
     Array.isArray(character?.classTrainedSkills)
       ? character.classTrainedSkills
@@ -655,23 +701,31 @@ export function computeSkillRankMap(
   for (const skillName of CORE_SKILL_NAMES) {
     const isBaseTrained =
       automaticTrainedSet.has(skillName) || classTrainedSet.has(skillName);
+    const minAutoRank = automaticExpertSet.has(skillName)
+      ? 2
+      : isBaseTrained
+      ? 1
+      : 0;
     const increases = Number(character?.skillIncreasesBySkill?.[skillName]) || 0;
     const explicitRank = Number(character?.skillRanks?.[skillName]) || 0;
 
     let rank;
     if (increases > 0) {
       const baseRank = isBaseTrained ? 1 : 0;
-      rank = Math.min(4, Math.max(baseRank + increases, explicitRank));
-    } else if (isBaseTrained) {
-      rank = Math.min(4, Math.max(1, explicitRank));
+      rank = Math.min(4, Math.max(baseRank + increases, minAutoRank, explicitRank));
     } else {
-      rank = Math.min(4, Math.max(0, explicitRank));
+      rank = Math.min(4, Math.max(minAutoRank, explicitRank));
     }
     map[skillName.toLowerCase()] = rank;
   }
 
-  // Also track Lore proficiency (from background lore or custom lores)
+  // Also track Lore proficiency (from background lore, custom lores, or Additional Lore / Eclectic Knowledge sub-choices)
   let bestLoreRank = background?.loreSkill ? 1 : 0;
+  for (const [, subMap] of Object.entries(character?.featSubChoices || {})) {
+    if (subMap?.chosenLore?.name) {
+      bestLoreRank = Math.max(bestLoreRank, 1);
+    }
+  }
   for (const lore of character?.customLores || []) {
     const loreKey = lore.name.startsWith("Lore:")
       ? lore.name
@@ -1177,6 +1231,60 @@ export function getAncestralParagonFeats(character = {}) {
     }
   }
   return feats;
+}
+
+const BONUS_FEAT_SUBCHOICE_KEYS = new Set([
+  "bonusClassFeat",
+  "bonusGeneralFeat",
+  "bonusDedicationFeat",
+  "bonusSkillFeat1",
+  "bonusSkillFeat2",
+  "paragonFeat"
+]);
+
+/**
+ * Returns ALL bonus feats selected via Heritage or Feat indented sub-choices
+ * (e.g. Hume -> 1st-level General Feat, Natural Ambition -> 1st-level Class Feat,
+ * General Training -> 1st-level General Feat, Multitalented -> 2nd-level Dedication,
+ * Ancestral Paragon -> 1st-level Ancestry Feat, Tool Training -> 2 Skill Feats).
+ */
+export function getSubChoiceBonusFeats(character = {}) {
+  const charLevel = Number(character?.level) || 1;
+  const results = [];
+  for (const [parentKey, subMap] of Object.entries(character?.featSubChoices || {})) {
+    if (!subMap || typeof subMap !== "object") continue;
+    const lvlMatch = String(parentKey).match(/(\d+)$/);
+    const slotLvl = lvlMatch ? Number(lvlMatch[1]) : 1;
+    if (parentKey !== "heritage" && slotLvl > charLevel) continue;
+
+    // Ensure the parent slot still has a feat (or is heritage)
+    const parentFeat =
+      parentKey === "heritage" ? { name: "Heritage" } : character?.selectedFeats?.[parentKey];
+    if (!parentFeat) continue;
+
+    for (const [subKey, subVal] of Object.entries(subMap)) {
+      if (!BONUS_FEAT_SUBCHOICE_KEYS.has(subKey)) continue;
+      if (!subVal || typeof subVal !== "object" || !subVal.name) continue;
+      results.push({
+        ...subVal,
+        slotKey: `subfeat__${parentKey}__${subKey}`,
+        slotLevel: slotLvl,
+        pickerMode:
+          subKey === "bonusClassFeat"
+            ? "class-feat"
+            : subKey === "bonusGeneralFeat"
+            ? "general-feat"
+            : subKey === "bonusSkillFeat1" || subKey === "bonusSkillFeat2"
+            ? "skill-feat"
+            : subKey === "paragonFeat"
+            ? "ancestry-feat"
+            : "class-feat",
+        grantedBy: parentFeat.name || "Bonus Choice",
+        parentSlotKey: parentKey
+      });
+    }
+  }
+  return results;
 }
 
 /**

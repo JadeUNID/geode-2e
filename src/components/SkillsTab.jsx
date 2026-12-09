@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
 import {
   computePerceptionStats,
+  computeSkillRankMap,
   computeUntrainedImprovisationStats,
   formatSigned
 } from "../engine/featEffectsEngine";
@@ -111,20 +112,61 @@ export default function SkillsTab({
     [character?.classTrainedSkills]
   );
 
+  const computedRankMap = useMemo(
+    () =>
+      computeSkillRankMap(
+        character,
+        activeClass,
+        ancestry,
+        heritage,
+        background
+      ),
+    [character, activeClass, ancestry, heritage, background]
+  );
+
   const skillRows = useMemo(() => {
-    const lores = Array.isArray(character?.customLores)
-      ? character.customLores.map((lore) => ({
-          name: lore.name.startsWith("Lore:") ? lore.name : `Lore: ${lore.name}`,
-          attr: lore.attr || "INT",
-          isLore: true
-        }))
-      : [];
+    const lores = [];
+    const seenLore = new Set();
+    for (const lore of Array.isArray(character?.customLores)
+      ? character.customLores
+      : []) {
+      const nm = lore.name.startsWith("Lore:") ? lore.name : `Lore: ${lore.name}`;
+      if (!seenLore.has(nm.toLowerCase())) {
+        seenLore.add(nm.toLowerCase());
+        lores.push({ name: nm, attr: lore.attr || "INT", isLore: true });
+      }
+    }
+    if (background?.loreSkill) {
+      const bgLore = background.loreSkill.startsWith("Lore:")
+        ? background.loreSkill
+        : `Lore: ${background.loreSkill}`;
+      if (!seenLore.has(bgLore.toLowerCase())) {
+        seenLore.add(bgLore.toLowerCase());
+        lores.push({ name: bgLore, attr: "INT", isLore: true, autoTrained: true });
+      }
+    }
+    for (const [, subMap] of Object.entries(character?.featSubChoices || {})) {
+      const loreChoice = subMap?.chosenLore?.name;
+      if (loreChoice) {
+        const nm = loreChoice.startsWith("Lore:") ? loreChoice : `Lore: ${loreChoice}`;
+        if (!seenLore.has(nm.toLowerCase())) {
+          seenLore.add(nm.toLowerCase());
+          lores.push({ name: nm, attr: "INT", isLore: true, autoTrained: true });
+        }
+      }
+    }
     return [...CORE_SKILLS, ...lores];
-  }, [character?.customLores]);
+  }, [character?.customLores, character?.featSubChoices, background]);
 
   const resolveRank = (skillName) => {
+    const lower = String(skillName || "").toLowerCase();
+    if (computedRankMap[lower] !== undefined) {
+      return computedRankMap[lower];
+    }
     const isBaseTrained =
-      automaticTrainedSet.has(skillName) || classTrainedSet.has(skillName);
+      automaticTrainedSet.has(skillName) ||
+      classTrainedSet.has(skillName) ||
+      skillRows.some((r) => r.name === skillName && r.autoTrained);
     const increases = Number(character?.skillIncreasesBySkill?.[skillName]) || 0;
     const explicitRank = Number(character?.skillRanks?.[skillName]) || 0;
 

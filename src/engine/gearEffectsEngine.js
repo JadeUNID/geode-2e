@@ -18,6 +18,29 @@
  */
 
 import runesData from "../data/runes.json";
+import ff2eSpellsData from "../data/spells.json";
+import pf2eSpellsData from "../data/pf2eSpells.json";
+
+// Build fast case-insensitive spell lookup map (PF2E + FF2E)
+const SPELL_LOOKUP_MAP = (() => {
+  const map = new Map();
+  const add = (sp) => {
+    const key = String(sp?.name || "").trim().toLowerCase();
+    if (!key) return;
+    // Prefer non-ritual, non-focus base spell when names collide, otherwise keep first
+    const existing = map.get(key);
+    if (!existing || (existing.isFocus && !sp.isFocus) || (existing.isRitual && !sp.isRitual)) {
+      map.set(key, sp);
+    }
+  };
+  for (const sp of pf2eSpellsData || []) add(sp);
+  for (const sp of ff2eSpellsData || []) add(sp);
+  return map;
+})();
+
+const SPELL_NAMES_BY_LENGTH = Array.from(SPELL_LOOKUP_MAP.keys())
+  .filter((n) => n.length >= 3)
+  .sort((a, b) => b.length - a.length);
 
 const SKILL_NAMES = [
   "Acrobatics",
@@ -123,11 +146,22 @@ function isItemActive(item) {
 
 function detectActionCost(text = "") {
   const s = String(text || "");
-  if (/\[3-actions?\]|◆◆◆/i.test(s)) return "3";
-  if (/\[2-actions?\]|◆◆/i.test(s)) return "2";
-  if (/\[1-action\]|◆/i.test(s)) return "1";
-  if (/\[reaction\]|⟳/i.test(s)) return "reaction";
-  if (/\[free-action\]|◇/i.test(s)) return "free";
+  if (/\[1-action\]\s*to\s*\[3-actions?\]|◆\s*to\s*◆◆◆|\b1\s*to\s*3\s*actions?/i.test(s)) {
+    return "1 to 3";
+  }
+  if (/\[1-action\]\s*to\s*\[2-actions?\]|◆\s*to\s*◆◆|\b1\s*to\s*2\s*actions?/i.test(s)) {
+    return "1 to 2";
+  }
+  if (/\[2-actions?\]\s*to\s*\[3-actions?\]|◆◆\s*to\s*◆◆◆|\b2\s*to\s*3\s*actions?/i.test(s)) {
+    return "2 to 3";
+  }
+  if (/\[3-actions?\]|◆◆◆|\b3[-\s]actions?\b/i.test(s)) return "3";
+  if (/\[2-actions?\]|◆◆|\b2[-\s]actions?\b/i.test(s)) return "2";
+  if (/\[1-action\]|◆|\b1[-\s]action\b/i.test(s)) return "1";
+  if (/\[reaction\]|⟳|\breaction\b/i.test(s)) return "reaction";
+  if (/\[free-action\]|◇|\bfree\s+action\b/i.test(s)) return "free";
+  const timeMatch = s.match(/\b(\d+\s*(?:minutes?|hours?|rounds?))\b/i);
+  if (timeMatch) return timeMatch[1];
   return null;
 }
 
@@ -140,14 +174,239 @@ function recordHighest(map, key, bonus, sourceName) {
   }
 }
 
+function lookupCatalogSpell(rawName) {
+  const clean = String(rawName || "")
+    .trim()
+    .replace(/^the\s+/i, "")
+    .replace(/\s+(?:focus\s+)?spell$/i, "")
+    .replace(/[.,;:!?]+$/, "")
+    .trim()
+    .toLowerCase();
+  if (!clean) return null;
+  if (SPELL_LOOKUP_MAP.has(clean)) return SPELL_LOOKUP_MAP.get(clean);
+  // Try stripping trailing words if a sentence tail was captured (e.g. "blazing bolt with the rays")
+  for (const knownName of SPELL_NAMES_BY_LENGTH) {
+    if (
+      clean === knownName ||
+      clean.startsWith(`${knownName} `) ||
+      clean.startsWith(`${knownName},`)
+    ) {
+      return SPELL_LOOKUP_MAP.get(knownName);
+    }
+  }
+  return null;
+}
+
 /**
- * Splits a description containing one or more `Activate [...]` blocks into
- * separate structured activation abilities (so items like Dragon's Eye Charm
- * with 4 distinct Activate abilities appear cleanly on the Actions tab!).
+ * Extracts override metadata (cast rank, spell DC, spell attack roll,
+ * counteract rank/mod, frequency) from an item's Activate / Effect block.
+ */
+function parseItemSpellOverrides(blockText = "") {
+  const txt = String(blockText || "");
+  const notes = [];
+
+  const freqMatch = txt.match(/Frequency\s+([^\n|]+)/i);
+  const frequency = freqMatch ? freqMatch[1].trim() : null;
+  if (frequency) notes.push(`Frequency: ${frequency}`);
+
+  const dcMatch =
+    txt.match(/(?:spell\s+)?DC\s+(?:for\s+[^0-9]{1,35}\s+is\s+|is\s+|of\s+)?(\d{2})\b/i) ||
+    txt.match(/DC\s+(\d{2})\b/i);
+  const customDC = dcMatch ? Number(dcMatch[1]) : null;
+  if (customDC) notes.push(`Item Spell DC: ${customDC}`);
+
+  const atkMatch = txt.match(
+    /spell\s+attack\s+(?:roll|modifier|bonus)\s+(?:of\s+)?([+-]?\d+)/i
+  );
+  const customAttack = atkMatch ? atkMatch[1] : null;
+  if (customAttack) {
+    const fmt = String(customAttack).startsWith("+") || String(customAttack).startsWith("-")
+      ? customAttack
+      : `+${customAttack}`;
+    notes.push(`Item Spell Attack: ${fmt}`);
+  }
+
+  const counteractRankMatch = txt.match(
+    /counteract\s+(?:rank|level)\s+(\d+(?:st|nd|rd|th)?)/i
+  );
+  const counteractModMatch = txt.match(
+    /counteract\s+(?:modifier|check(?:\s+modifier)?)\s+(?:of\s+)?([+-]?\d+)/i
+  );
+  if (counteractRankMatch || counteractModMatch) {
+    const parts = [];
+    if (counteractRankMatch) parts.push(`Rank ${counteractRankMatch[1]}`);
+    if (counteractModMatch) {
+      const mStr = counteractModMatch[1];
+      parts.push(`Mod ${mStr.startsWith("+") || mStr.startsWith("-") ? mStr : `+${mStr}`}`);
+    }
+    notes.push(`Counteract: ${parts.join(", ")}`);
+  }
+
+  // Extract the Effect paragraph if present so special item riders aren't lost
+  const effectMatch = txt.match(/Effect\s+([\s\S]+?)(?=\nActivate\b|\nCraft Requirements\b|$)/i);
+  const itemEffectText = effectMatch ? effectMatch[1].trim() : "";
+
+  return {
+    frequency,
+    customDC,
+    customAttack,
+    counteractRank: counteractRankMatch ? counteractRankMatch[1] : null,
+    counteractMod: counteractModMatch ? counteractModMatch[1] : null,
+    overrideSummary: notes,
+    itemEffectText
+  };
+}
+
+/**
+ * Extracts every spell explicitly cast by an item's Activate block or staff/scroll/wand text.
+ */
+function extractSpellsFromTextBlock(blockText, itemName, item, fallbackActionCost = "2") {
+  const results = [];
+  const seen = new Set();
+  const txt = String(blockText || "");
+  const overrides = parseItemSpellOverrides(txt);
+  const blockActionCost = detectActionCost(txt.split("\n")[0] || txt) || fallbackActionCost;
+
+  const pushSpell = (rawName, castRank = null) => {
+    const matched = lookupCatalogSpell(rawName);
+    const displayName = matched?.name || String(rawName || "").trim().replace(/\b\w/g, (c) => c.toUpperCase());
+    if (!displayName || displayName.length < 2) return;
+    const dedupKey = `${displayName.toLowerCase()}::${castRank ?? matched?.rank ?? ""}`;
+    if (seen.has(dedupKey)) return;
+    seen.add(dedupKey);
+
+    const effectiveRank =
+      castRank !== null && castRank !== undefined
+        ? castRank
+        : matched
+        ? Number(matched.rank ?? matched.level ?? 1)
+        : 1;
+
+    // Build rich description with Item Casting Overrides prominently noted above the base spell
+    const headerLines = [
+      `Item Source: ${itemName}${item?.level ? ` (Item Lv ${item.level})` : ""}`,
+      `Cast Rank: ${effectiveRank === 0 ? "Cantrip" : `${effectiveRank}${effectiveRank === 1 ? "st" : effectiveRank === 2 ? "nd" : effectiveRank === 3 ? "rd" : "th"} Rank`}`,
+      ...overrides.overrideSummary
+    ];
+    const descParts = [`[Item Casting Notes]\n${headerLines.join(" • ")}`];
+    if (overrides.itemEffectText) {
+      descParts.push(`Item Activation Effect: ${overrides.itemEffectText}`);
+    }
+    if (matched?.description) {
+      descParts.push(`Base Spell (${matched.name}):\n${matched.description}`);
+    } else if (!overrides.itemEffectText && txt) {
+      descParts.push(txt);
+    }
+
+    results.push({
+      id: `item-spell-${item?.uid || item?.id || itemName}-${displayName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${effectiveRank}`,
+      name:
+        effectiveRank > 0
+          ? `${displayName} (Rank ${effectiveRank})`
+          : `${displayName} (Cantrip)`,
+      baseSpellName: displayName,
+      rank: effectiveRank,
+      isCantrip: effectiveRank === 0 || Boolean(matched?.isCantrip),
+      system: matched?.system || item?.system || "PF2E",
+      sourceItemName: itemName,
+      sourceItemId: item?.uid || item?.id,
+      level: item?.level ?? 0,
+      actionCost: blockActionCost || matched?.actionCost || "2",
+      traits: Array.from(
+        new Set([...(matched?.traits || []), ...(item?.traits || []).slice(0, 3)])
+      ),
+      traditions: matched?.traditions?.length ? matched.traditions : [itemName],
+      overrides: overrides.overrideSummary,
+      customDC: overrides.customDC,
+      customAttack: overrides.customAttack,
+      counteractRank: overrides.counteractRank,
+      counteractMod: overrides.counteractMod,
+      description: descParts.join("\n\n")
+    });
+  };
+
+  // Pattern 1: "casts a 4th-rank Blazing Bolt", "You cast a 5th-rank Ignition spell",
+  //            "has the effects of 6th-rank Blazing Bolt", "casts an 8th-rank Dragon Form",
+  //            "casts the Dragon Wings focus spell", "casts One With Plants", "casts Creation"
+  const castPatterns = [
+    /(?:casts?|casting|effects?\s+of)\s+(?:an?\s+|the\s+)?(?:(\d+)(?:st|nd|rd|th)[-\s]rank\s+)?([A-Z][A-Za-z'’\-]+(?:\s+(?:[A-Z][A-Za-z'’\-]+|of|the|with|and|to|in|from|on|for)){0,5})/g,
+    /(?:casts?|casting)\s+(?:an?\s+|the\s+)?(?:(\d+)(?:st|nd|rd|th)[-\s]rank\s+)?([a-z][a-z'’\-]+(?:\s+[a-z'’\-]+){0,3})\s+(?:focus\s+)?spell/gi
+  ];
+
+  for (const pat of castPatterns) {
+    let cm;
+    while ((cm = pat.exec(txt)) !== null) {
+      const rankNum = cm[1] ? Number(cm[1]) : null;
+      const candidate = (cm[2] || "").trim();
+      if (
+        /^(?:a|an|the|this|that|any|one|two|three|spell|spells|it|your|each|all|as|from|another|separate)\b/i.test(
+          candidate
+        )
+      ) {
+        continue;
+      }
+      const matched = lookupCatalogSpell(candidate);
+      if (matched) {
+        pushSpell(matched.name, rankNum);
+      } else if (rankNum !== null && candidate.length >= 3 && candidate.length <= 36) {
+        // Explicit rank + capitalized spell name (even if homebrew/FF2E variant)
+        pushSpell(candidate, rankNum);
+      }
+    }
+  }
+
+  // Pattern 2: Multi-option casts like "casts a 5th-rank Harm, Heal, or..."
+  const multiRankMatch = txt.match(
+    /casts?\s+(?:an?\s+)?(\d+)(?:st|nd|rd|th)[-\s]rank\s+([A-Z][A-Za-z'’ ]+(?:,\s*[A-Z][A-Za-z'’ ]+)+)/
+  );
+  if (multiRankMatch) {
+    const rankNum = Number(multiRankMatch[1]);
+    const parts = multiRankMatch[2].split(/,\s*(?:or\s+)?/);
+    for (const part of parts) {
+      const matched = lookupCatalogSpell(part);
+      if (matched) pushSpell(matched.name, rankNum);
+    }
+  }
+
+  // Pattern 3: Staff bullet list: "• Cantrip Frostbite", "• 1st Breathe Fire, Pummeling Rubble, Thunderstrike"
+  const staffLineRegex = /(?:^|\n)[•\-*]\s*(Cantrip|\d+(?:st|nd|rd|th))\s+([^\n]+)/gi;
+  let sm;
+  while ((sm = staffLineRegex.exec(txt)) !== null) {
+    const rankToken = sm[1].toLowerCase();
+    const rk = rankToken === "cantrip" ? 0 : Number(rankToken.replace(/\D/g, "")) || 1;
+    const names = sm[2].split(/,\s*/);
+    for (const nm of names) {
+      const cleaned = nm.replace(/\([^)]*\)/g, "").trim();
+      const matched = lookupCatalogSpell(cleaned);
+      if (matched) {
+        pushSpell(matched.name, rk);
+      }
+    }
+  }
+
+  // Pattern 4: Scroll / Wand named after a spell (e.g. "Scroll of Fireball", "Wand of Heal (3rd-Rank)")
+  const itemSpellTitleMatch = String(itemName || "").match(
+    /^(?:Scroll|Wand|Spellheart)\s+of\s+([^(]+)/i
+  );
+  if (itemSpellTitleMatch) {
+    const matched = lookupCatalogSpell(itemSpellTitleMatch[1]);
+    const rankInTitle = String(itemName || "").match(/(\d+)(?:st|nd|rd|th)[-\s]rank/i);
+    if (matched) {
+      pushSpell(matched.name, rankInTitle ? Number(rankInTitle[1]) : null);
+    }
+  }
+
+  return results;
+}
+
+/**
+ * Splits a description containing one or more `Activate ...` blocks into
+ * separate structured activation abilities (handling `[1-action]`, `[1-action] to [3-actions]`,
+ * `[reaction]`, `[free-action]`, `Activate - [x] Action`, `Activate 1 minute`, etc.).
  */
 function extractActivateBlocks(itemName, desc) {
   const regex =
-    /(?:^|\n)Activate\s*(\[1-action\]|\[2-actions?\]|\[3-actions?\]|\[reaction\]|\[free-action\]|◆+|⟳|◇)([^\n]*)/gi;
+    /(?:^|\n)Activate\s*(?:[-—–:]\s*)?(\[1-action\]\s*to\s*\[3-actions?\]|\[1-action\]\s*to\s*\[2-actions?\]|\[2-actions?\]\s*to\s*\[3-actions?\]|\[1-action\]|\[2-actions?\]|\[3-actions?\]|\[reaction\]|\[free-action\]|◆+\s*to\s*◆+|◆+|⟳|◇|\d+\s*(?:to\s*\d+\s*)?(?:actions?|minutes?|hours?|rounds?)|reaction|free\s+action|Cast\s+a\s+Spell)([^\n]*)/gi;
   const indices = [];
   let m;
   while ((m = regex.exec(desc)) !== null) {
@@ -163,22 +422,28 @@ function extractActivateBlocks(itemName, desc) {
     const nextStart =
       idx + 1 < indices.length ? indices[idx + 1].start : desc.length;
     const blockText = desc.slice(entry.start, nextStart).trim();
-    const actCost = detectActionCost(entry.costToken) || "1";
+    const actCost =
+      detectActionCost(entry.costToken) ||
+      detectActionCost(entry.headerRest) ||
+      (/cast\s+a\s+spell/i.test(entry.costToken) ? "2" : "1");
 
     // Build a helpful concise title when an item has multiple Activate powers
     let title = `Activate: ${itemName}`;
     if (indices.length > 1) {
       const castMatch = blockText.match(
-        /cast\s+(?:a\s+)?(?:\d+(?:st|nd|rd|th)[- ]rank\s+)?([A-Z][A-Za-z'’ -]{2,26})\s+spell/i
+        /casts?\s+(?:an?\s+|the\s+)?(?:\d+(?:st|nd|rd|th)[-\s]rank\s+)?([A-Z][A-Za-z'’ -]{2,28})/i
       );
       const gainMatch = blockText.match(
         /gain\s+(Darkvision|fire resistance|cold resistance|electricity resistance|poison resistance|resistance|invisible|invisibility|fly Speed|[A-Z][a-z]+(?:\s+[a-z]+)?)/i
       );
-      if (castMatch) {
-        title = `${itemName} — Cast ${castMatch[1].trim()}`;
+      const speakMatch = blockText.match(/speak\s+and\s+understand\s+([A-Z][a-z]+)/i);
+      if (castMatch && lookupCatalogSpell(castMatch[1])) {
+        title = `${itemName} — Cast ${lookupCatalogSpell(castMatch[1]).name}`;
       } else if (gainMatch) {
         const lbl = gainMatch[1].trim();
         title = `${itemName} — ${lbl.charAt(0).toUpperCase() + lbl.slice(1)}`;
+      } else if (speakMatch) {
+        title = `${itemName} — Speak ${speakMatch[1]}`;
       } else {
         title = `${itemName} — Activate #${idx + 1}`;
       }
@@ -325,60 +590,7 @@ export function computeGearEffects(character = {}) {
       }
     }
 
-    // 2. Detect Item-Granted Spells (Scrolls, Wands, Staves, Spellhearts, Summon Materia,
-    //    AND held/worn items like Dragon's Eye Charm that say "You cast a 5th-rank Ignition spell")
-    const isSpellSubcat = ["Scrolls", "Wands", "Staves"].includes(
-      item.pbSubcategory
-    );
-    const hasSpellTrait =
-      traitsLower.includes("spellheart") ||
-      traitsLower.includes("staff") ||
-      traitsLower.includes("wand") ||
-      traitsLower.includes("scroll");
-    const hasCastSpellText =
-      /activate[^\n]*cast a spell/i.test(desc) ||
-      /you\s+(?:can\s+)?cast\s+(?:a\s+)?(?:\d+(?:st|nd|rd|th)[- ]rank\s+)?[a-z]/i.test(
-        desc
-      ) ||
-      /effect\s+you\s+(?:summon\s+[^.;]+to\s+)?cast\s+/i.test(desc);
-
-    if (isSpellSubcat || hasSpellTrait || hasCastSpellText) {
-      const spellKey = `item-spell-${item.uid || item.id}`;
-      if (!seenSpells.has(spellKey)) {
-        seenSpells.add(spellKey);
-        const castCost = detectActionCost(desc) || "2";
-        const castMatches = [
-          ...desc.matchAll(
-            /(?:cast|casting)\s+(?:a\s+)?(?:\d+(?:st|nd|rd|th)[- ]rank\s+)?([a-z][a-z'’ -]{2,32}?)(?:\s+spell|[.,;]| as\b| at\b)/gi
-          )
-        ]
-          .map((m) => m[1].trim())
-          .filter(
-            (s) =>
-              !/^(?:a spell|the spell|spells|this spell|it|one of|any)$/i.test(s)
-          );
-        const uniqueSpellNames = Array.from(new Set(castMatches)).slice(0, 4);
-
-        itemSpells.push({
-          id: spellKey,
-          name:
-            uniqueSpellNames.length === 1 && !isSpellSubcat
-              ? `${uniqueSpellNames[0].replace(/\b\w/g, (c) =>
-                  c.toUpperCase()
-                )} (${name})`
-              : name,
-          sourceItemName: name,
-          sourceItemId: item.uid || item.id,
-          level: item.level ?? 0,
-          actionCost: castCost,
-          traits: traits.length > 0 ? traits : ["Item Spell"],
-          grantedSpellNames: uniqueSpellNames,
-          description: desc || `Spell granted by ${name}.`
-        });
-      }
-    }
-
-    // 3. Detect Item-Granted Actions (splitting multiple Activate blocks cleanly!)
+    // 2. Detect Item-Granted Actions (splitting multiple Activate blocks cleanly!)
     const actBlocks = extractActivateBlocks(name, desc);
     actBlocks.forEach((blk, idx) => {
       const actKey = `item-act-${item.uid || item.id}-${idx}`;
@@ -395,6 +607,62 @@ export function computeGearEffects(character = {}) {
         });
       }
     });
+
+    // 3. Detect Item-Granted Spells (per Activate block + full description + Scrolls/Wands/Staves/Spellhearts)
+    const isSpellSubcat = ["Scrolls", "Wands", "Staves"].includes(
+      item.pbSubcategory
+    );
+    const hasSpellTrait =
+      traitsLower.includes("spellheart") ||
+      traitsLower.includes("staff") ||
+      traitsLower.includes("wand") ||
+      traitsLower.includes("scroll");
+
+    const extractedForThisItem = [];
+    if (actBlocks.length > 0) {
+      for (const blk of actBlocks) {
+        const blkSpells = extractSpellsFromTextBlock(
+          blk.blockText,
+          name,
+          item,
+          blk.actCost || "2"
+        );
+        extractedForThisItem.push(...blkSpells);
+      }
+    }
+    if (extractedForThisItem.length === 0) {
+      const descSpells = extractSpellsFromTextBlock(
+        desc,
+        name,
+        item,
+        detectActionCost(desc) || "2"
+      );
+      extractedForThisItem.push(...descSpells);
+    }
+
+    if (extractedForThisItem.length > 0) {
+      for (const sp of extractedForThisItem) {
+        if (!seenSpells.has(sp.id)) {
+          seenSpells.add(sp.id);
+          itemSpells.push(sp);
+        }
+      }
+    } else if (isSpellSubcat || hasSpellTrait) {
+      const spellKey = `item-spell-${item.uid || item.id}`;
+      if (!seenSpells.has(spellKey)) {
+        seenSpells.add(spellKey);
+        itemSpells.push({
+          id: spellKey,
+          name,
+          sourceItemName: name,
+          sourceItemId: item.uid || item.id,
+          level: item.level ?? 0,
+          actionCost: detectActionCost(desc) || "2",
+          traits: traits.length > 0 ? traits : ["Item Spell"],
+          description: desc || `Spell granted by ${name}.`
+        });
+      }
+    }
   }
 
   return {

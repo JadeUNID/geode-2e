@@ -9,6 +9,9 @@ import React, { useMemo, useState } from "react";
 import ActionGlyph from "./ActionGlyph";
 import TraitList from "./TraitBadge";
 import FormattedRulesText from "./FormattedRulesText";
+import generalFeatsData from "../data/generalFeats.json";
+import skillFeatsData from "../data/skillFeats.json";
+import archetypesData from "../data/archetypes.json";
 import {
   doesWeaponProficiencyNeedAdvancedChoice,
   getAdoptedAncestryId
@@ -392,7 +395,256 @@ export function getSubChoicesForFeat(featObj, context = {}) {
     ];
   }
 
-  return [];
+  // -------------------------------------------------------------------------
+  // 6. Heritages & Ancestry/General/Class Feats that grant bonus FEATS or SKILLS
+  //    (Natural Ambition, Hume, General Training, Multitalented, Natural Skill,
+  //     Midlander, Cetra, Tool Training, Eclectic Knowledge, Plug-In Chips, etc.)
+  // -------------------------------------------------------------------------
+  const desc = String(featObj.description || "");
+  const dynamicChoices = [];
+  const charLevel = Number(context.character?.level) || 1;
+  const savedForParent =
+    (context.slotKey && context.character?.featSubChoices?.[context.slotKey]) ||
+    {};
+
+  const buildSkillOptions = (skillList, reasonText, excludeName = "") =>
+    skillList
+      .filter(
+        (sk) =>
+          !excludeName ||
+          sk.toLowerCase() !== String(excludeName).trim().toLowerCase()
+      )
+      .map((sk) => ({
+        id: sk.toLowerCase(),
+        name: sk,
+        level: featObj.level ?? 1,
+        actionCost: "passive",
+        traits: [featObj.name, "Skill"],
+        isBonusSkillChoice: true,
+        description: reasonText(sk)
+      }));
+
+  // 6a. Bonus 1st-level Class Feat (e.g., Natural Ambition)
+  if (
+    normalizedName === "natural ambition" ||
+    normalizedId === "natural-ambition" ||
+    /you gain a 1st-level class feat/i.test(desc)
+  ) {
+    const classFeatsLv1 = (context.activeClass?.feats || []).filter(
+      (f) => (Number(f.level) || 1) === 1
+    );
+    dynamicChoices.push({
+      key: "bonusClassFeat",
+      label: `Select 1st-Level ${context.activeClass?.name || "Class"} Feat`,
+      pickerSubMode: "class-feat",
+      options: classFeatsLv1
+    });
+  }
+
+  // 6b. Bonus 1st-level General Feat (e.g., Hume heritage, General Training)
+  if (
+    normalizedName === "general training" ||
+    normalizedId === "general-training" ||
+    normalizedName === "hume" ||
+    /you gain (?:a |an )?(?:1st-level|level 1) general feat/i.test(desc)
+  ) {
+    const genLv1 = (generalFeatsData || []).filter(
+      (f) => (Number(f.level) || 1) === 1
+    );
+    dynamicChoices.push({
+      key: "bonusGeneralFeat",
+      label: "Select 1st-Level General Feat",
+      pickerSubMode: "general-feat",
+      options: genLv1
+    });
+  } else if (
+    normalizedName === "advanced general training" ||
+    /you gain a general feat of 7th level or lower/i.test(desc)
+  ) {
+    const genLv7 = (generalFeatsData || []).filter(
+      (f) => (Number(f.level) || 1) <= 7
+    );
+    dynamicChoices.push({
+      key: "bonusGeneralFeat",
+      label: "Select General Feat (Lv 1–7)",
+      pickerSubMode: "general-feat",
+      options: genLv7
+    });
+  }
+
+  // 6c. Bonus Multiclass / Dedication Feat (e.g., Multitalented)
+  if (
+    normalizedName === "multitalented" ||
+    normalizedId === "multitalented" ||
+    /you gain a 2nd-level multiclass dedication feat/i.test(desc)
+  ) {
+    const dedications = (archetypesData || [])
+      .map((a) => a.dedicationFeat)
+      .filter((d) => d && (Number(d.level) || 2) <= 2);
+    dynamicChoices.push({
+      key: "bonusDedicationFeat",
+      label: "Select 2nd-Level Dedication Feat",
+      pickerSubMode: "feat",
+      options: dedications
+    });
+  }
+
+  // 6d. Bonus Skill Feats (e.g., Animated Tool Training / Toolkit For Buffoons -> two skill feats)
+  if (/you gain two skill feats?/i.test(desc)) {
+    const eligibleSkillFeats = (skillFeatsData || []).filter(
+      (f) => (Number(f.level) || 1) <= charLevel
+    );
+    dynamicChoices.push(
+      {
+        key: "bonusSkillFeat1",
+        label: `Select Bonus Skill Feat #1 (${featObj.name})`,
+        pickerSubMode: "feat",
+        options: eligibleSkillFeats
+      },
+      {
+        key: "bonusSkillFeat2",
+        label: `Select Bonus Skill Feat #2 (${featObj.name})`,
+        pickerSubMode: "feat",
+        options: eligibleSkillFeats
+      }
+    );
+  } else if (/you gain (?:a |an |one )?(?:1st-level )?skill feat of your choice/i.test(desc)) {
+    const maxLv = /1st-level/i.test(desc) ? 1 : charLevel;
+    dynamicChoices.push({
+      key: "bonusSkillFeat1",
+      label: `Select Bonus Skill Feat (${featObj.name})`,
+      pickerSubMode: "feat",
+      options: (skillFeatsData || []).filter((f) => (Number(f.level) || 1) <= maxLv)
+    });
+  }
+
+  // 6e. Restricted 2-skill choice (e.g., Hyur Cetra heritage: "two skills of your choice from Arcana, Nature, Religion, or Occult")
+  const restrictedTwoMatch = desc.match(
+    /(?:become trained in|gain the trained proficiency rank in)\s+two\s+skills\s+of\s+your\s+choice\s+from\s+([^.]+)/i
+  );
+  if (restrictedTwoMatch) {
+    const rawList = restrictedTwoMatch[1];
+    const allowedSkills = ALL_SKILLS.filter((sk) =>
+      new RegExp(`\\b${sk.replace(/ism$/i, "")}`, "i").test(rawList)
+    );
+    const pool = allowedSkills.length >= 2 ? allowedSkills : ALL_SKILLS;
+    const picked1 = savedForParent?.bonusSkill1?.name || "";
+    const picked2 = savedForParent?.bonusSkill2?.name || "";
+    dynamicChoices.push(
+      {
+        key: "bonusSkill1",
+        label: `Select Trained Skill #1 (${featObj.name})`,
+        options: buildSkillOptions(
+          pool,
+          (sk) => `Become Trained in ${sk} via ${featObj.name}.`,
+          picked2
+        )
+      },
+      {
+        key: "bonusSkill2",
+        label: `Select Trained Skill #2 (${featObj.name})`,
+        options: buildSkillOptions(
+          pool,
+          (sk) => `Become Trained in ${sk} via ${featObj.name}.`,
+          picked1
+        )
+      }
+    );
+  } else if (
+    // 6f. Unrestricted 2 skills of your choice (e.g., Natural Skill, Name That Way, Cloudkin Lore, Lupin Lore)
+    normalizedName === "natural skill" ||
+    normalizedId === "natural-skill" ||
+    /(?:become trained in|gain the trained proficiency rank in)\s+two\s+(?:additional\s+)?skills\s+of\s+your\s+choice/i.test(
+      desc
+    )
+  ) {
+    const picked1 = savedForParent?.bonusSkill1?.name || "";
+    const picked2 = savedForParent?.bonusSkill2?.name || "";
+    dynamicChoices.push(
+      {
+        key: "bonusSkill1",
+        label: `Select Trained Skill #1 (${featObj.name})`,
+        options: buildSkillOptions(
+          ALL_SKILLS,
+          (sk) => `Become Trained in ${sk} via ${featObj.name}.`,
+          picked2
+        )
+      },
+      {
+        key: "bonusSkill2",
+        label: `Select Trained Skill #2 (${featObj.name})`,
+        options: buildSkillOptions(
+          ALL_SKILLS,
+          (sk) => `Become Trained in ${sk} via ${featObj.name}.`,
+          picked1
+        )
+      }
+    );
+  } else if (
+    // 6g. One Lore skill of your choice (e.g., Lalafell Eclectic Knowledge)
+    /(?:become trained in|gain the trained proficiency rank in)\s+(?:a|an|one)\s+(?:additional\s+)?lore\s+skill/i.test(
+      desc
+    )
+  ) {
+    const lorePresets = [
+      "Academia Lore",
+      "Aetherology Lore",
+      "Allagan Lore",
+      "Architecture Lore",
+      "Art Lore",
+      "Astrology Lore",
+      "Cooking Lore",
+      "Eorzean Lore",
+      "Garlean Lore",
+      "Heraldry Lore",
+      "Legal Lore",
+      "Magitek Lore",
+      "Mercantile Lore",
+      "Primals Lore",
+      "Sailing Lore",
+      "Scouting Lore",
+      "Theater Lore",
+      "Underworld Lore",
+      "Warfare Lore"
+    ];
+    dynamicChoices.push({
+      key: "chosenLore",
+      label: `Select Bonus Lore Skill (${featObj.name})`,
+      options: lorePresets.map((l) => ({
+        id: l.toLowerCase().replace(/\s+/g, "-"),
+        name: l,
+        level: featObj.level ?? 1,
+        actionCost: "passive",
+        traits: [featObj.name, "Lore"],
+        description: `Become Trained in ${l} via ${featObj.name}.`
+      }))
+    });
+  } else if (
+    // 6h. One skill of your choice (e.g., Midlander heritage, Technological Object, Uruki, Monster Hunter, Plug-In Chips, Too Few Cooks)
+    //     Exclude conditional fallback phrasing ("instead become trained in a skill of your choice")
+    normalizedName === "midlander" ||
+    /(?<!instead\s)(?:become trained in|gain the trained proficiency rank in)\s+(?:a|an|one)\s+(?:additional\s+)?skill(?:\s+of\s+your\s+choice)?(?!\s+determined)/i.test(
+      desc
+    ) &&
+      !/instead\s+become\s+trained\s+in\s+(?:a|another|one)\s+skill/i.test(desc)
+  ) {
+    const isMidlander = normalizedName === "midlander";
+    dynamicChoices.push({
+      key: "bonusSkill1",
+      label: isMidlander
+        ? "Select Trained Skill (Expert at Lv 5)"
+        : `Select Trained Skill (${featObj.name})`,
+      options: buildSkillOptions(
+        ALL_SKILLS,
+        (sk) =>
+          isMidlander
+            ? `Become Trained in ${sk} via Midlander heritage (automatically upgrades to Expert at 5th level).`
+            : `Become Trained in ${sk} via ${featObj.name}.`
+      )
+    });
+  }
+
+  return dynamicChoices;
 }
 
 function ClassCombatIcon({ className = "h-4 w-4" }) {
@@ -971,31 +1223,40 @@ export default function BuildSidebar({
                 </div>
               </button>
 
-              <button
-                type="button"
-                onClick={() =>
-                  onOpenPicker?.({
-                    key: "heritage",
-                    label: "Heritage",
-                    level: 1,
-                    pickerMode: "heritage"
-                  })
-                }
-                className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-emerald-400/70"
-              >
-                {!heritage && <IncompleteDot title="Select Heritage" />}
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/15 text-sm font-bold text-emerald-300">
-                  ❦
-                </span>
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-slate-200">
-                    Heritage
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenPicker?.({
+                      key: "heritage",
+                      label: "Heritage",
+                      level: 1,
+                      pickerMode: "heritage"
+                    })
+                  }
+                  className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-emerald-400/70"
+                >
+                  {!heritage && <IncompleteDot title="Select Heritage" />}
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/15 text-sm font-bold text-emerald-300">
+                    ❦
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-200">
+                      Heritage
+                    </div>
+                    <div className="truncate text-xs text-slate-400">
+                      {heritage?.name || "Not Selected"}
+                    </div>
                   </div>
-                  <div className="truncate text-xs text-slate-400">
-                    {heritage?.name || "Not Selected"}
-                  </div>
-                </div>
-              </button>
+                </button>
+                {renderFeatSubChoices(
+                  { key: "heritage", level: 1 },
+                  heritage,
+                  character,
+                  onOpenPicker,
+                  subChoiceContext
+                )}
+              </div>
 
               <div className="space-y-1.5">
                 <button

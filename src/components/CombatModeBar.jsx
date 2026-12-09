@@ -1,27 +1,41 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import conditionsData from "../data/conditions.json";
-import { formatSigned } from "../engine/featEffectsEngine";
+import runesData from "../data/runes.json";
+import { computeConditionPenalties } from "./DefenseTab";
+import {
+  computeWeaponProficiencies,
+  formatSigned
+} from "../engine/featEffectsEngine";
 
 /**
  * CombatModeBar.jsx
  * ---------------------------------------------------------------------------
  * Toggleable sticky Combat HUD bar displayed across all tabs when Combat Mode
- * is active, giving instant access to HP, AC + Raise Shield, Hero Points,
+ * is active, giving instant access to HP (custom Damage / Heal / Temp HP),
+ * Pinned Weapon (Attack / MAP / Damage), AC + Raise Shield, Hero Points,
  * Focus Points, Saves/Perception, and Active Conditions.
  * ---------------------------------------------------------------------------
  */
 export default function CombatModeBar({
   character,
   onUpdateCharacter,
+  mods = {},
+  activeClass = null,
+  catalogWeapons = [],
   maxHP = 10,
   acTotal = 10,
   saves = { fort: 0, ref: 0, will: 0 },
   perceptionTotal = 0,
   initiativeTotal = 0,
   focusPoolStats = { hasFocusSystem: false, maxFocusPoints: 0 },
+  onOpenOffense,
   onClose
 }) {
   const [quickCondId, setQuickCondId] = useState("");
+  const [hpInputMode, setHpInputMode] = useState(null); // "damage" | "heal" | "temp" | null
+  const [hpInputValue, setHpInputValue] = useState("");
+
+  const level = Number(character?.level) || 1;
   const currentHP = character?.currentHP ?? maxHP;
   const tempHP = Number(character?.tempHP) || 0;
   const heroPoints = character?.heroPoints ?? 1;
@@ -39,25 +53,149 @@ export default function CombatModeBar({
     )
   );
 
-  const stepHP = (delta) => {
+  // Resolve pinned weapon stats cleanly (matching OffenseTab math)
+  const pinnedWeaponStats = useMemo(() => {
+    const pinnedUid = character?.pinnedWeaponUid;
+    if (!pinnedUid) return null;
+    const list =
+      Array.isArray(character?.weapons) && character.weapons.length > 0
+        ? character.weapons
+        : catalogWeapons.slice(0, 2).map((w, idx) => ({
+            ...w,
+            uid: w.uid || `${w.id}-${idx}`
+          }));
+    const wep = list.find((w) => (w.uid || w.id) === pinnedUid);
+    if (!wep) return null;
+
+    const weaponProfs = computeWeaponProficiencies(character, activeClass);
+    const condPenalties = computeConditionPenalties(conditions);
+    const rawUp = wep.upgrades || {};
+    const upgradeMode = rawUp.upgradeMode || "pf2e";
+    const resolvedPotencyId =
+      rawUp.potencyId ||
+      (wep.runeId === "potency-1" || wep.runeId === "potency-1-striking"
+        ? "weapon-potency-1"
+        : "none");
+    const resolvedStrikingId =
+      rawUp.strikingId ||
+      (wep.runeId === "striking-1" || wep.runeId === "potency-1-striking"
+        ? "striking"
+        : "none");
+
+    const potencyList =
+      upgradeMode === "materia"
+        ? runesData.weaponMateriaPotency || runesData.weaponPotency
+        : runesData.weaponPotency;
+    const strikingList =
+      upgradeMode === "materia"
+        ? runesData.weaponMateriaStriking || runesData.weaponStriking
+        : runesData.weaponStriking;
+    const potencyObj =
+      potencyList.find((r) => r.id === resolvedPotencyId) || potencyList[0];
+    const strikingObj =
+      strikingList.find((r) => r.id === resolvedStrikingId) || strikingList[0];
+    const propRuneObjs =
+      upgradeMode === "pf2e"
+        ? (rawUp.propertyRuneIds || [])
+            .map((rid) => runesData.weaponPropertyRunes.find((r) => r.id === rid))
+            .filter(Boolean)
+        : [];
+
+    const traits = Array.isArray(wep.traits) ? wep.traits : [];
+    const traitsLower = traits.map((t) => String(t).toLowerCase());
+    const isAgile = traitsLower.some((t) => t.includes("agile"));
+    const isFinesseOrRanged =
+      traitsLower.some((t) => t.includes("finesse")) ||
+      String(wep.range || "").toLowerCase().includes("ft");
+    const abilityMod =
+      isFinesseOrRanged && (mods.DEX ?? 0) > (mods.STR ?? 0)
+        ? mods.DEX ?? 0
+        : mods.STR ?? 0;
+
+    const wepCat = String(wep.category || "simple").toLowerCase();
+    const catProf = weaponProfs.categories[wepCat] || weaponProfs.categories.simple;
+    const specificMatch = weaponProfs.specificWeapons.find(
+      (sw) =>
+        sw.id === wep.id ||
+        String(sw.name || "").toLowerCase() === String(wep.name || "").toLowerCase()
+    );
+    let profRankNum = catProf?.rankNum ?? 1;
+    if (specificMatch && specificMatch.rankNum > profRankNum) {
+      profRankNum = specificMatch.rankNum;
+    }
+    const profBonus = profRankNum > 0 ? profRankNum * 2 + level : 0;
+    const totalAttack =
+      abilityMod + profBonus + (potencyObj?.attackBonus || 0) - condPenalties.attackPenalty;
+
+    let baseDie = String(wep.damageDie || wep.damage || "1d6").trim();
+    if (wep.twoHands) {
+      const thTrait = traits.find((t) => /two[-\s]?hand/i.test(String(t)));
+      const thMatch = String(wep.twoHandDie || thTrait || "").match(/\b(d\d+)\b/i);
+      if (thMatch && /(\d*)d\d+/i.test(baseDie)) {
+        baseDie = baseDie.replace(/(\d*)d\d+/i, (_, cnt) => `${cnt || "1"}${thMatch[1].toLowerCase()}`);
+      }
+    }
+    const extraDice = Number(strikingObj?.extraDice) || 0;
+    const dmgDice =
+      extraDice > 0 && /^(\d*)d(\d+)$/i.test(baseDie)
+        ? baseDie.replace(/^(\d*)d(\d+)$/i, (_, cnt, sz) => `${(Number(cnt) || 1) + extraDice}d${sz}`)
+        : baseDie;
+    const flatDmg = Math.max(0, abilityMod) - condPenalties.damagePenalty;
+    const dmgStr = `${dmgDice}${flatDmg > 0 ? `+${flatDmg}` : flatDmg < 0 ? `${flatDmg}` : ""}`;
+    const propExtras = propRuneObjs.map((r) => r.extraDamage).filter(Boolean);
+
+    return {
+      name: wep.name,
+      attack: totalAttack,
+      map2: totalAttack - (isAgile ? 4 : 5),
+      map3: totalAttack - (isAgile ? 8 : 10),
+      isAgile,
+      damage: dmgStr,
+      damageType: wep.damageType || "",
+      propExtras,
+      usingTwoHands: Boolean(wep.twoHands)
+    };
+  }, [character, activeClass, catalogWeapons, conditions, level, mods]);
+
+  const applyHpInput = (e) => {
+    if (e) e.preventDefault();
+    const raw = Number(hpInputValue);
+    if (Number.isNaN(raw) || raw < 0) {
+      setHpInputMode(null);
+      setHpInputValue("");
+      return;
+    }
+    const amt = Math.floor(raw);
     onUpdateCharacter?.((prev) => {
       const cur = prev.currentHP ?? maxHP;
-      if (delta < 0) {
-        const dmg = Math.abs(delta);
-        const curTemp = Number(prev.tempHP) || 0;
-        const absorbed = Math.min(curTemp, dmg);
-        const rem = dmg - absorbed;
+      const curTemp = Number(prev.tempHP) || 0;
+      if (hpInputMode === "damage") {
+        if (amt <= 0) return prev;
+        const absorbed = Math.min(curTemp, amt);
+        const rem = amt - absorbed;
         return {
           ...prev,
           tempHP: curTemp - absorbed,
           currentHP: Math.max(0, cur - rem)
         };
       }
-      return {
-        ...prev,
-        currentHP: Math.min(maxHP, cur + delta)
-      };
+      if (hpInputMode === "heal") {
+        if (amt <= 0) return prev;
+        return {
+          ...prev,
+          currentHP: Math.min(maxHP, cur + amt)
+        };
+      }
+      if (hpInputMode === "temp") {
+        return {
+          ...prev,
+          tempHP: amt
+        };
+      }
+      return prev;
     });
+    setHpInputMode(null);
+    setHpInputValue("");
   };
 
   const addQuickCondition = (condId) => {
@@ -100,9 +238,9 @@ export default function CombatModeBar({
 
   return (
     <div className="sticky top-2 z-30 rounded-2xl border border-rose-500/45 bg-slate-950/95 p-3.5 shadow-2xl backdrop-blur">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* HP Block */}
-        <div className="flex items-center gap-2.5 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        {/* HP Block with Custom Damage / Heal / Temp HP Entry */}
+        <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2">
           <div>
             <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300">
               <span>HP</span>
@@ -128,41 +266,136 @@ export default function CombatModeBar({
               />
             </div>
           </div>
-          <div className="flex flex-col gap-1">
-            <div className="flex gap-1">
+
+          {hpInputMode ? (
+            <form onSubmit={applyHpInput} className="flex items-center gap-1.5">
+              <input
+                type="number"
+                min={0}
+                autoFocus
+                value={hpInputValue}
+                onChange={(e) => setHpInputValue(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setHpInputMode(null);
+                    setHpInputValue("");
+                  }
+                }}
+                placeholder={
+                  hpInputMode === "damage"
+                    ? "Dmg..."
+                    : hpInputMode === "heal"
+                    ? "Heal..."
+                    : "Temp..."
+                }
+                aria-label={`Enter ${hpInputMode} amount`}
+                className="w-20 rounded-lg border border-amber-400 bg-slate-950 px-2 py-1 font-mono text-xs font-bold text-white focus:outline-none"
+              />
               <button
-                type="button"
-                onClick={() => stepHP(-5)}
-                className="rounded border border-rose-500/40 bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-200 hover:bg-rose-500/25"
+                type="submit"
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold text-slate-950 ${
+                  hpInputMode === "damage"
+                    ? "bg-rose-400 hover:bg-rose-300"
+                    : hpInputMode === "heal"
+                    ? "bg-emerald-400 hover:bg-emerald-300"
+                    : "bg-sky-400 hover:bg-sky-300"
+                }`}
               >
-                -5
+                Apply
               </button>
               <button
                 type="button"
-                onClick={() => stepHP(-1)}
-                className="rounded border border-rose-500/40 bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-200 hover:bg-rose-500/25"
+                onClick={() => {
+                  setHpInputMode(null);
+                  setHpInputValue("");
+                }}
+                className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] font-bold text-slate-400 hover:text-white"
               >
-                -1
+                ✕
+              </button>
+            </form>
+          ) : (
+            <div className="flex flex-wrap items-center gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setHpInputMode("damage");
+                  setHpInputValue("");
+                }}
+                className="rounded-lg border border-rose-500/45 bg-rose-500/15 px-2.5 py-1 text-[11px] font-bold text-rose-200 transition hover:bg-rose-500/25"
+              >
+                Damage
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setHpInputMode("heal");
+                  setHpInputValue("");
+                }}
+                className="rounded-lg border border-emerald-500/45 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-500/25"
+              >
+                Heal
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setHpInputMode("temp");
+                  setHpInputValue(tempHP > 0 ? String(tempHP) : "");
+                }}
+                className="rounded-lg border border-sky-500/45 bg-sky-500/15 px-2.5 py-1 text-[11px] font-bold text-sky-200 transition hover:bg-sky-500/25"
+              >
+                Temp HP
               </button>
             </div>
-            <div className="flex gap-1">
-              <button
-                type="button"
-                onClick={() => stepHP(1)}
-                className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-200 hover:bg-emerald-500/25"
-              >
-                +1
-              </button>
-              <button
-                type="button"
-                onClick={() => stepHP(5)}
-                className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-200 hover:bg-emerald-500/25"
-              >
-                +5
-              </button>
-            </div>
-          </div>
+          )}
         </div>
+
+        {/* Pinned Weapon Panel (fills HUD space with primary attack roll & damage) */}
+        {pinnedWeaponStats ? (
+          <button
+            type="button"
+            onClick={onOpenOffense}
+            title="Click to manage weapons on Offense tab"
+            className="flex flex-1 min-w-[200px] max-w-sm items-center justify-between gap-3 rounded-xl border border-amber-500/35 bg-slate-900/90 px-3 py-2 text-left transition hover:border-amber-400"
+          >
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+                <span>⚔ Pinned Weapon</span>
+                {pinnedWeaponStats.usingTwoHands && (
+                  <span className="rounded bg-amber-500/20 px-1 text-[9px] text-amber-200">
+                    2H
+                  </span>
+                )}
+              </div>
+              <div className="truncate text-xs font-bold text-white">
+                {pinnedWeaponStats.name}
+              </div>
+              <div className="truncate font-mono text-[11px] text-emerald-300">
+                {pinnedWeaponStats.damage} {pinnedWeaponStats.damageType}
+                {pinnedWeaponStats.propExtras.length > 0
+                  ? ` + ${pinnedWeaponStats.propExtras.join(" + ")}`
+                  : ""}
+              </div>
+            </div>
+            <div className="shrink-0 text-right font-mono">
+              <div className="text-sm font-extrabold text-amber-300">
+                {formatSigned(pinnedWeaponStats.attack)}
+              </div>
+              <div className="text-[10px] text-slate-400">
+                {formatSigned(pinnedWeaponStats.map2)} / {formatSigned(pinnedWeaponStats.map3)}
+              </div>
+            </div>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onOpenOffense}
+            className="flex items-center gap-2 rounded-xl border border-dashed border-slate-700 bg-slate-900/60 px-3 py-2 text-left text-[11px] text-slate-400 transition hover:border-amber-400/60 hover:text-amber-200"
+          >
+            <span>⚔</span>
+            <span>Pin a weapon in Offense tab</span>
+          </button>
+        )}
 
         {/* AC + Raise Shield Toggle */}
         <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2">

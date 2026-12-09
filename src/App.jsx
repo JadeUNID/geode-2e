@@ -8,10 +8,13 @@ import limitBreaksData from "./data/limitBreaks.json";
 import equipmentData from "./data/equipment.json";
 import backgroundsData from "./data/backgrounds.json";
 import spellsData from "./data/spells.json";
+import pf2eSpellsData from "./data/pf2eSpells.json";
 import archetypesData from "./data/archetypes.json";
 import generalFeatsData from "./data/generalFeats.json";
 import skillFeatsData from "./data/skillFeats.json";
 import runesData from "./data/runes.json";
+
+const ALL_SPELLS_COMBINED = [...spellsData, ...pf2eSpellsData];
 
 // 2. Rules & Math Engine imports
 import { ATTRIBUTE_KEYS } from "./engine/statsEngine";
@@ -25,7 +28,8 @@ import {
   getCannyAcumenInfo,
   rankTokenToNum,
   getAdoptedAncestryId,
-  getAncestralParagonFeats
+  getAncestralParagonFeats,
+  getSubChoiceBonusFeats
 } from "./engine/featEffectsEngine";
 import {
   getGrantedAbilitiesForCharacter,
@@ -675,6 +679,18 @@ export default function App() {
       })
     );
 
+    // Include bonus feats selected via Heritage or Feat indented sub-choices (Hume, Natural Ambition, General Training, etc.)
+    const bonusSubFeats = getSubChoiceBonusFeats({
+      ...character,
+      level: activeLvl,
+      selectedFeats: activeSelectedFeats
+    });
+    for (const bsf of bonusSubFeats) {
+      if (bsf.slotKey && !activeSelectedFeats[bsf.slotKey]) {
+        activeSelectedFeats[bsf.slotKey] = bsf;
+      }
+    }
+
     const draftChar = {
       ...character,
       attributeBoostsByLevel: activeBoostsByLevel,
@@ -850,8 +866,14 @@ export default function App() {
   );
 
   const focusPoolStats = useMemo(
-    () => computeFocusPoolStats(effectiveCharacter, activeClass, spellsData),
-    [effectiveCharacter, activeClass]
+    () =>
+      computeFocusPoolStats(
+        effectiveCharacter,
+        activeClass,
+        ALL_SPELLS_COMBINED,
+        activeSubclass
+      ),
+    [effectiveCharacter, activeClass, activeSubclass]
   );
 
   // Quick AC & Saving Throws summary for BuildSummaryPanel & CombatModeBar
@@ -1542,18 +1564,25 @@ export default function App() {
         return next;
       }
       if (slot.pickerMode === "ancestry") {
+        const nextSub = { ...(prev.featSubChoices || {}) };
+        delete nextSub.heritage;
         return {
           ...prev,
           ancestryId: chosen.id,
           heritageId: "",
-          ancestryFreeBoosts: []
+          ancestryFreeBoosts: [],
+          featSubChoices: nextSub
         };
       }
       if (slot.pickerMode === "heritage") {
+        const isSwitchingHeritage = prev.heritageId && prev.heritageId !== chosen.id;
+        const nextSub = { ...(prev.featSubChoices || {}) };
+        if (isSwitchingHeritage) delete nextSub.heritage;
         return {
           ...prev,
           heritageId: chosen.id,
-          ancestryFreeBoosts: []
+          ancestryFreeBoosts: [],
+          featSubChoices: nextSub
         };
       }
       if (slot.pickerMode === "background") {
@@ -1689,7 +1718,7 @@ export default function App() {
         <GlobalQuickSearch
           isOpen={showQuickSearch}
           onClose={() => setShowQuickSearch(false)}
-          spells={spellsData}
+          spells={ALL_SPELLS_COMBINED}
           generalFeats={generalFeatsData}
           skillFeats={skillFeatsData}
           classes={classesData}
@@ -1863,12 +1892,16 @@ export default function App() {
           <CombatModeBar
             character={effectiveCharacter}
             onUpdateCharacter={setCharacter}
+            mods={abilityMods}
+            activeClass={activeClass}
+            catalogWeapons={CATALOG_WEAPONS}
             maxHP={maxHP}
             acTotal={quickDefenseStats.acTotal}
             saves={quickDefenseStats.saves}
             perceptionTotal={perceptionStats.total}
             initiativeTotal={initiativeStats.total}
             focusPoolStats={focusPoolStats}
+            onOpenOffense={() => setActiveTab("offense")}
             onClose={() => setCombatMode(false)}
           />
         )}
@@ -2053,9 +2086,11 @@ export default function App() {
             onUpdateCharacter={setCharacter}
             mods={abilityMods}
             activeClass={activeClass}
+            activeSubclass={activeSubclass}
             eligibleTraditions={eligibleTraditions}
             primarySpellSlots={primarySpellSlots}
             spellsCatalog={spellsData}
+            pf2eSpellsCatalog={pf2eSpellsData}
             itemGrantedSpells={gearEffects.itemSpells}
           />
         )}
@@ -2107,7 +2142,7 @@ export default function App() {
             archetypes={archetypesData}
             limitBreaks={limitBreaksData}
             equipment={equipmentData}
-            spells={spellsData}
+            spells={ALL_SPELLS_COMBINED}
             generalFeats={generalFeatsData}
             skillFeats={skillFeatsData}
           />
@@ -2195,7 +2230,7 @@ export default function App() {
       <GlobalQuickSearch
         isOpen={showQuickSearch}
         onClose={() => setShowQuickSearch(false)}
-        spells={spellsData}
+        spells={ALL_SPELLS_COMBINED}
         generalFeats={generalFeatsData}
         skillFeats={skillFeatsData}
         classes={classesData}

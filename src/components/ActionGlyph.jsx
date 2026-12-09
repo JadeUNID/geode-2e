@@ -16,6 +16,9 @@ const GLYPH_MAP = {
   "1": { symbol: "◆", label: "Single Action" },
   "2": { symbol: "◆◆", label: "Two Actions" },
   "3": { symbol: "◆◆◆", label: "Three Actions" },
+  "1 to 2": { symbol: "◆–◆◆", label: "1 to 2 Actions" },
+  "1 to 3": { symbol: "◆–◆◆◆", label: "1 to 3 Actions" },
+  "2 to 3": { symbol: "◆◆–◆◆◆", label: "2 to 3 Actions" },
   reaction: { symbol: "⤺", label: "Reaction" },
   free: { symbol: "◇", label: "Free Action" },
   exploration: { symbol: "EXP", label: "Exploration Activity" },
@@ -23,9 +26,13 @@ const GLYPH_MAP = {
 };
 
 export default function ActionGlyph({ cost = "passive", className = "" }) {
-  // Normalize incoming values (e.g., 1 -> "1", "FREE" -> "free")
-  const normalizedKey = String(cost).toLowerCase().trim();
-  const entry = GLYPH_MAP[normalizedKey] || GLYPH_MAP.passive;
+  // Normalize incoming values (e.g., 1 -> "1", "FREE" -> "free", "1 minute")
+  const normalizedKey = String(cost || "passive").toLowerCase().trim();
+  const entry =
+    GLYPH_MAP[normalizedKey] ||
+    (/\d+\s*(?:min|hour|round|day)/i.test(normalizedKey)
+      ? { symbol: String(cost).trim(), label: `Casting / Activation Time: ${cost}` }
+      : GLYPH_MAP.passive);
 
   return (
     <span
