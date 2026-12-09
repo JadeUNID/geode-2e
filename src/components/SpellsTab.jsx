@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import ActionGlyph from "./ActionGlyph";
 import TraitList from "./TraitBadge";
+import FormattedRulesText from "./FormattedRulesText";
 import { computeFocusPoolStats } from "../engine/grantedAbilitiesEngine";
 
 const TRADITIONS = ["All", "Arcanima", "Conjury", "Thaumaturgy", "Blue", "Bard Song"];
@@ -43,7 +44,8 @@ export default function SpellsTab({
   activeClass,
   eligibleTraditions = [],
   primarySpellSlots = [],
-  spellsCatalog = []
+  spellsCatalog = [],
+  itemGrantedSpells = []
 }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [targetSlotKey, setTargetSlotKey] = useState(null);
@@ -659,6 +661,72 @@ export default function SpellsTab({
         </>
       )}
 
+      {/* Item-Granted Spells (Separate from Spell Slots) */}
+      {Array.isArray(itemGrantedSpells) && itemGrantedSpells.length > 0 && (
+        <div className="space-y-2.5 rounded-xl border border-fuchsia-500/35 bg-slate-950 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+            <div>
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-fuchsia-300">
+                Item-Granted Spells ({itemGrantedSpells.length})
+              </h3>
+              <p className="text-[11px] text-slate-400">
+                Spells from active scrolls, wands, staves, spellhearts, materia, and invested magic items.
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            {itemGrantedSpells.map((isp) => {
+              const castKey = `item-spell-cast-${isp.id}`;
+              const isExpended = !!expendedSlots[castKey];
+              return (
+                <div
+                  key={isp.id}
+                  className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/75 p-1.5 text-xs"
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleCastSlot(castKey)}
+                    className={`shrink-0 rounded border px-2.5 py-1.5 font-semibold transition ${
+                      isExpended
+                        ? "border-slate-700 bg-slate-800 text-slate-500 line-through"
+                        : "border-fuchsia-500/40 bg-fuchsia-500/15 text-fuchsia-200 hover:bg-fuchsia-500/25"
+                    }`}
+                  >
+                    {isExpended ? "Used ✓" : "Cast"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDetailSpell({
+                        spell: {
+                          ...isp,
+                          traditions: [isp.sourceItemName || "Item"]
+                        },
+                        canAssignToSlot: false,
+                        fromFilledSlot: false
+                      })
+                    }
+                    className="flex min-w-0 flex-1 items-center justify-between gap-2 px-2 py-1 text-left"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate font-bold text-white">
+                        {isp.name}
+                      </div>
+                      <div className="truncate text-[10px] text-fuchsia-300/80">
+                        From: {isp.sourceItemName}
+                        {isp.level ? ` • Item Lv ${isp.level}` : ""}
+                      </div>
+                    </div>
+                    {isp.actionCost && <ActionGlyph cost={isp.actionCost} />}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Spell Picker Modal */}
       {pickerOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
@@ -960,10 +1028,12 @@ export default function SpellsTab({
               <TraitList traits={detailSpell.spell.traits} />
             )}
 
-            <p className="whitespace-pre-line text-sm leading-relaxed text-slate-200">
-              {detailSpell.spell.description ||
-                "No full description available for this spell."}
-            </p>
+            <FormattedRulesText
+              text={
+                detailSpell.spell.description ||
+                "No full description available for this spell."
+              }
+            />
 
             <div className="flex flex-wrap justify-end gap-2 border-t border-slate-800 pt-3">
               {detailSpell.fromFilledSlot && targetSlotKey && (

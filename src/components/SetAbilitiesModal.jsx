@@ -41,7 +41,8 @@ export default function SetAbilitiesModal({
   heritage,
   background,
   activeClass,
-  computedMods
+  computedMods,
+  partialBoosts = {}
 }) {
   const ancestryRules = useMemo(() => {
     const useHeritageStats =
@@ -72,18 +73,18 @@ export default function SetAbilitiesModal({
     const pool = parseFlawsList(
       background?.boostOptions || background?.abilityBoosts || background?.boosts
     );
-    const twoChoices =
+    const choices =
       pool.length >= 2
-        ? pool.slice(0, 2)
+        ? pool
         : pool.length === 1
         ? [pool[0], "STR"]
         : ["STR", "CON"];
 
     const hasFreeBoost =
       background?.hasFreeBoost !== false &&
-      (background?.freeBoosts ?? 1) > 0;
+      (background?.freeBoosts ?? background?.freeBoostCount ?? 1) > 0;
 
-    return { twoChoices, hasFreeBoost };
+    return { twoChoices: choices, hasFreeBoost };
   }, [background]);
 
   const classRules = useMemo(() => {
@@ -118,29 +119,52 @@ export default function SetAbilitiesModal({
 
   const setAncFreeSlot = (slotIndex, attrValue) => {
     onUpdateCharacter((prev) => {
-      const next = Array.isArray(prev.ancestryFreeBoosts)
-        ? [...prev.ancestryFreeBoosts]
-        : [];
+      const next = Array.from({ length: ancestryRules.freeCount }, (_, i) =>
+        Array.isArray(prev.ancestryFreeBoosts) ? prev.ancestryFreeBoosts[i] || "" : ""
+      );
+      // Prevent choosing a fixed ancestry boost or duplicating another free slot
+      if (attrValue) {
+        if (ancestryRules.fixedBoosts.includes(attrValue)) return prev;
+        for (let i = 0; i < next.length; i += 1) {
+          if (i !== slotIndex && next[i] === attrValue) {
+            next[i] = "";
+          }
+        }
+      }
       next[slotIndex] = attrValue;
       return {
         ...prev,
-        ancestryFreeBoosts: next.slice(0, ancestryRules.freeCount)
+        ancestryFreeBoosts: next
       };
     });
   };
 
   const setBgPredeterminedSlot = (_slotIndex, attrValue) => {
-    onUpdateCharacter((prev) => ({
-      ...prev,
-      backgroundBoosts: attrValue ? [attrValue] : []
-    }));
+    onUpdateCharacter((prev) => {
+      const prevFree = Array.isArray(prev.backgroundFreeBoosts)
+        ? prev.backgroundFreeBoosts[0] || ""
+        : "";
+      // If user switches predetermined boost to match what was in free boost, clear the free boost!
+      const clearedFree = attrValue && prevFree === attrValue ? [] : prev.backgroundFreeBoosts || [];
+      return {
+        ...prev,
+        backgroundBoosts: attrValue ? [attrValue] : [],
+        backgroundFreeBoosts: clearedFree
+      };
+    });
   };
 
   const setBgFreeAttr = (attrValue) => {
-    onUpdateCharacter((prev) => ({
-      ...prev,
-      backgroundFreeBoosts: attrValue ? [attrValue] : []
-    }));
+    onUpdateCharacter((prev) => {
+      const pred = Array.isArray(prev.backgroundBoosts)
+        ? prev.backgroundBoosts[0] || ""
+        : "";
+      if (attrValue && attrValue === pred) return prev;
+      return {
+        ...prev,
+        backgroundFreeBoosts: attrValue ? [attrValue] : []
+      };
+    });
   };
 
   const setClassBoostAttr = (attrValue) => {
@@ -180,9 +204,10 @@ export default function SetAbilitiesModal({
     ? selectedBgPredetermined[0]
     : "";
 
-  const bgFreeCurrentValue = ATTRIBUTE_KEYS.includes(selectedBgFree[0])
-    ? selectedBgFree[0]
-    : "";
+  const bgFreeCurrentValue =
+    ATTRIBUTE_KEYS.includes(selectedBgFree[0]) && selectedBgFree[0] !== bgCurrentValue
+      ? selectedBgFree[0]
+      : "";
 
   const classOptionsList = classRules.allowsChoiceBetweenTwo
     ? classRules.options
@@ -219,7 +244,7 @@ export default function SetAbilitiesModal({
         <div className="space-y-2.5 rounded-xl border border-slate-800 bg-slate-950 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
-              Ancestry & Heritage
+              Ancestry &amp; Heritage
             </span>
             <span className="text-[11px] text-slate-400">
               {ancestryRules.sourceLabel}
@@ -258,12 +283,16 @@ export default function SetAbilitiesModal({
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <span className="text-xs text-slate-300">
                 Free {ancestryRules.freeCount === 1 ? "Boost" : "Boosts"} (
-                {ancestryRules.freeCount}):
+                {ancestryRules.freeCount}, must be distinct):
               </span>
               {Array.from({ length: ancestryRules.freeCount }).map((_, idx) => {
                 const slotVal = ATTRIBUTE_KEYS.includes(selectedAncFree[idx])
                   ? selectedAncFree[idx]
                   : "";
+                const usedElsewhere = new Set([
+                  ...ancestryRules.fixedBoosts,
+                  ...selectedAncFree.filter((a, i) => i !== idx && a)
+                ]);
                 return (
                   <div key={idx} className="flex items-center gap-1.5">
                     <span className="flex h-6 w-6 items-center justify-center rounded-full border border-amber-500/50 bg-amber-500/15 font-mono text-xs font-bold text-amber-300">
@@ -276,11 +305,15 @@ export default function SetAbilitiesModal({
                       className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white focus:border-amber-400 focus:outline-none"
                     >
                       <option value="">Select Attribute</option>
-                      {ATTRIBUTE_KEYS.map((attr) => (
-                        <option key={attr} value={attr}>
-                          {ATTR_LABELS[attr]} ({attr})
-                        </option>
-                      ))}
+                      {ATTRIBUTE_KEYS.map((attr) => {
+                        const blocked = usedElsewhere.has(attr);
+                        return (
+                          <option key={attr} value={attr} disabled={blocked}>
+                            {ATTR_LABELS[attr]} ({attr})
+                            {blocked ? " — already boosted" : ""}
+                          </option>
+                        );
+                      })}
                     </select>
                   </div>
                 );
@@ -289,14 +322,14 @@ export default function SetAbilitiesModal({
           )}
         </div>
 
-        {/* 2. Background Boosts (1 Predetermined Choice + 1 Free Pick from Any of 6) */}
+        {/* 2. Background Boosts (1 Predetermined Choice + 1 Distinct Free Pick) */}
         <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-950 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
               Background Boosts ({background?.name || "Background"})
             </span>
             <span className="text-[11px] text-slate-400">
-              Pick {backgroundRules.twoChoices.join(" or ")} + 1 Free Pick
+              Pick {backgroundRules.twoChoices.join(" or ")} + 1 Distinct Free Pick
             </span>
           </div>
 
@@ -323,7 +356,7 @@ export default function SetAbilitiesModal({
           {backgroundRules.hasFreeBoost && (
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <span className="text-xs text-slate-300">
-                Background Free Pick (Any of 6 Attributes):
+                Background Free Pick (Any Other Attribute):
               </span>
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-sky-500/50 bg-sky-500/15 font-mono text-xs font-bold text-sky-300">
                 ✦
@@ -335,11 +368,15 @@ export default function SetAbilitiesModal({
                 className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white focus:border-sky-400 focus:outline-none"
               >
                 <option value="">Select Attribute</option>
-                {ATTRIBUTE_KEYS.map((attr) => (
-                  <option key={attr} value={attr}>
-                    {ATTR_LABELS[attr]} ({attr})
-                  </option>
-                ))}
+                {ATTRIBUTE_KEYS.map((attr) => {
+                  const blocked = Boolean(bgCurrentValue && attr === bgCurrentValue);
+                  return (
+                    <option key={attr} value={attr} disabled={blocked}>
+                      {ATTR_LABELS[attr]} ({attr})
+                      {blocked ? " — already picked above" : ""}
+                    </option>
+                  );
+                })}
               </select>
             </div>
           )}
@@ -393,6 +430,7 @@ export default function SetAbilitiesModal({
             {ATTRIBUTE_KEYS.map((attr) => {
               const checked = selectedGeneralFree.includes(attr);
               const modVal = computedMods?.[attr] ?? 0;
+              const isPartial = Boolean(partialBoosts?.[attr]);
               return (
                 <label
                   key={attr}
@@ -411,8 +449,16 @@ export default function SetAbilitiesModal({
                     />
                     <span>{attr}</span>
                   </span>
-                  <span className="font-mono font-extrabold text-amber-300">
-                    {modVal >= 0 ? `+${modVal}` : modVal}
+                  <span className="flex items-center gap-0.5 font-mono font-extrabold text-amber-300">
+                    <span>{modVal >= 0 ? `+${modVal}` : modVal}</span>
+                    {isPartial && (
+                      <span
+                        title="Partial boost (1 of 2 boosts toward next modifier)"
+                        className="text-xs font-black text-emerald-400"
+                      >
+                        ↑
+                      </span>
+                    )}
                   </span>
                 </label>
               );

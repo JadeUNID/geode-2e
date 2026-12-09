@@ -453,6 +453,52 @@ export function getGrantedAbilitiesForCharacter({
     }
   }
 
+  // 6. Re-appear multi-level scaling abilities & selected feats at their higher milestone levels
+  // (e.g., "At 7th level, ...", "At 11th level, ...", "At 17th level, ...")
+  const selectedFeatEntries = Object.entries(character?.selectedFeats || {})
+    .filter(([, f]) => f && typeof f === "object" && f.name && f.description)
+    .map(([slotKey, f]) => ({
+      id: `sel-${slotKey}-${f.id || normalizeKey(f.name)}`,
+      name: f.name,
+      level: Number(f.slotLevel ?? f.level) || 1,
+      source: "Feat",
+      sourceName: f.name,
+      kind: "feat",
+      featCategory: "GENERAL FEAT",
+      actionCost: f.actionCost || "passive",
+      traits: Array.isArray(f.traits) ? f.traits : [],
+      description: f.description
+    }));
+
+  const snapshot = [...list, ...selectedFeatEntries];
+  for (const item of snapshot) {
+    const desc = String(item.description || "");
+    if (!desc) continue;
+    const matches = [
+      ...desc.matchAll(
+        /(?:^|[.\n]\s*)At\s+(\d+)(?:st|nd|rd|th)\s+level[,]?\s+((?:(?!\.\s*At\s+\d+(?:st|nd|rd|th)\s+level)[^\n]){10,320})/gi
+      )
+    ];
+    for (const m of matches) {
+      const mLvl = Number(m[1]);
+      if (!mLvl || mLvl <= item.level || mLvl > 20) continue;
+      const upgradeName = `${item.name} (Lv ${mLvl} Upgrade)`;
+      pushUnique({
+        id: `${item.id}-upgrade-l${mLvl}`,
+        name: upgradeName,
+        level: mLvl,
+        source: item.source,
+        sourceName: item.sourceName,
+        kind: item.kind,
+        featCategory: item.featCategory,
+        actionCost: item.actionCost,
+        traits: item.traits,
+        isUpgradeMilestone: true,
+        description: `At ${mLvl}${mLvl === 2 ? "nd" : mLvl === 3 ? "rd" : "th"} level: ${m[2].trim()}\n\nFull Base Ability (${item.name}):\n${desc}`
+      });
+    }
+  }
+
   return list.sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
 }
 

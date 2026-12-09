@@ -63,7 +63,8 @@ export default function SkillsTab({
   ancestry = null,
   heritage = null,
   background = null,
-  perceptionStats: perceptionStatsProp = null
+  perceptionStats: perceptionStatsProp = null,
+  gearEffects = null
 }) {
   const [showPerceptionMath, setShowPerceptionMath] = useState(false);
   const [inspectingSkill, setInspectingSkill] = useState(null);
@@ -72,8 +73,8 @@ export default function SkillsTab({
   const perceptionStats = useMemo(
     () =>
       perceptionStatsProp ||
-      computePerceptionStats(character, mods, activeClass),
-    [perceptionStatsProp, character, mods, activeClass]
+      computePerceptionStats(character, mods, activeClass, {}, gearEffects),
+    [perceptionStatsProp, character, mods, activeClass, gearEffects]
   );
 
   const untrainedImprov = useMemo(
@@ -233,7 +234,15 @@ export default function SkillsTab({
           </div>
           <div>
             <div className="text-[10px] text-slate-400">Item</div>
-            <div className="font-bold text-slate-200">+0</div>
+            <div
+              className={`font-bold ${
+                (perceptionStats.itemBonus || 0) > 0
+                  ? "text-amber-300"
+                  : "text-slate-200"
+              }`}
+            >
+              +{perceptionStats.itemBonus || 0}
+            </div>
           </div>
         </div>
       </button>
@@ -248,7 +257,8 @@ export default function SkillsTab({
           const profBonus = usingUntrainedImprov
             ? untrainedImprov.bonus
             : getProfBonus(rank, level);
-          const itemBonus = 0;
+          const gearBonusObj = gearEffects?.skillItemBonuses?.[row.name] || null;
+          const itemBonus = Number(gearBonusObj?.bonus) || 0;
           const totalMod = attrMod + profBonus + itemBonus;
 
           const openSkillBreakdown = () => {
@@ -280,6 +290,16 @@ export default function SkillsTab({
                   }
             ];
 
+            if (itemBonus > 0) {
+              steps.push({
+                source: gearBonusObj.source || "Magic Item",
+                note: `Item bonus to ${row.name} from ${gearBonusObj.source}`,
+                bonusType: "Item",
+                delta: itemBonus,
+                displayChange: `+${itemBonus}`
+              });
+            }
+
             let running = 0;
             const breakdown = steps.map((s) => {
               running += s.delta;
@@ -301,7 +321,7 @@ export default function SkillsTab({
               onClick={openSkillBreakdown}
               title={`Click to view ${row.name} math breakdown`}
               className={`group flex w-full flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-left transition ${
-                usingUntrainedImprov
+                usingUntrainedImprov || itemBonus > 0
                   ? "bg-emerald-500/5 hover:bg-emerald-500/10"
                   : "hover:bg-slate-900/70"
               }`}
@@ -313,7 +333,7 @@ export default function SkillsTab({
                     {row.name}{" "}
                     <span
                       className={`font-mono ${
-                        usingUntrainedImprov
+                        usingUntrainedImprov || itemBonus > 0
                           ? "text-emerald-300"
                           : "text-amber-300"
                       }`}
@@ -336,6 +356,12 @@ export default function SkillsTab({
                     <BuffBadge
                       label={`+${untrainedImprov.bonus} (Untrained Improv.)`}
                       type="feat"
+                    />
+                  )}
+                  {itemBonus > 0 && (
+                    <BuffBadge
+                      label={`+${itemBonus} Item (${gearBonusObj.source})`}
+                      type="item"
                     />
                   )}
                 </div>
@@ -385,7 +411,13 @@ export default function SkillsTab({
                 </div>
                 <div>
                   <div className="text-[10px] text-slate-400">Item</div>
-                  <div className="font-bold text-slate-200">+{itemBonus}</div>
+                  <div
+                    className={`font-bold ${
+                      itemBonus > 0 ? "text-amber-300" : "text-slate-200"
+                    }`}
+                  >
+                    +{itemBonus}
+                  </div>
                 </div>
               </div>
             </button>

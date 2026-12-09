@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import packageJson from "../package.json";
 
 // 1. Data imports
@@ -11,6 +11,7 @@ import spellsData from "./data/spells.json";
 import archetypesData from "./data/archetypes.json";
 import generalFeatsData from "./data/generalFeats.json";
 import skillFeatsData from "./data/skillFeats.json";
+import runesData from "./data/runes.json";
 
 // 2. Rules & Math Engine imports
 import { ATTRIBUTE_KEYS } from "./engine/statsEngine";
@@ -20,20 +21,35 @@ import {
   computePerceptionStats,
   computeInitiativeStats,
   computeSkillRankMap,
+  computeArmorProficiencies,
+  getCannyAcumenInfo,
+  rankTokenToNum,
   getAdoptedAncestryId,
   getAncestralParagonFeats
 } from "./engine/featEffectsEngine";
 import {
   getGrantedAbilitiesForCharacter,
-  getActiveGrantedAbilities
+  getActiveGrantedAbilities,
+  getClassChoiceSlotsForLevel,
+  computeFocusPoolStats
 } from "./engine/grantedAbilitiesEngine";
+import { computeGearEffects } from "./engine/gearEffectsEngine";
 import {
   buildPrimarySpellSlots,
   getEligibleTraditions
 } from "./engine/spellEngine";
 
 // 3. UI Component imports
-import BuildSidebar from "./components/BuildSidebar";
+import BuildSidebar, {
+  getSlotsForLevel,
+  computeRemainingLevel1AbilityChoices,
+  computeRemainingSkillSelections
+} from "./components/BuildSidebar";
+import BuildSummaryPanel from "./components/BuildSummaryPanel";
+import LevelAttributeBoostModal from "./components/LevelAttributeBoostModal";
+import CombatModeBar from "./components/CombatModeBar";
+import CharactersManagerModal from "./components/CharactersManagerModal";
+import GlobalQuickSearch from "./components/GlobalQuickSearch";
 import PreviewAcceptModal from "./components/PreviewAcceptModal";
 import StatBreakdownModal, { BuffBadge } from "./components/StatBreakdownModal";
 import ActionsPage from "./components/ActionsPage";
@@ -222,6 +238,7 @@ function computeResolvedModifiers(effectiveCharacter, ancestry, heritage) {
   );
 
   const computed = {};
+  const partialBoosts = {};
   for (const attr of ATTRIBUTE_KEYS) {
     let running = 0;
     let hasHalfBoost = false;
@@ -246,20 +263,27 @@ function computeResolvedModifiers(effectiveCharacter, ancestry, heritage) {
     }
 
     computed[attr] = running;
+    partialBoosts[attr] = hasHalfBoost;
   }
 
-  if (!effectiveCharacter.overrideAbilityMods) return computed;
+  if (!effectiveCharacter.overrideAbilityMods) {
+    return { mods: computed, partialBoosts };
+  }
 
   const overridden = { ...computed };
+  const overriddenPartials = {};
   for (const attr of ATTRIBUTE_KEYS) {
     if (
       effectiveCharacter.abilityModOverrides &&
       effectiveCharacter.abilityModOverrides[attr] !== undefined
     ) {
       overridden[attr] = Number(effectiveCharacter.abilityModOverrides[attr]) || 0;
+      overriddenPartials[attr] = false;
+    } else {
+      overriddenPartials[attr] = partialBoosts[attr];
     }
   }
-  return overridden;
+  return { mods: overridden, partialBoosts: overriddenPartials };
 }
 
 function buildAttributeBreakdown(
@@ -449,6 +473,23 @@ export default function App() {
   const [showSetAbilitiesModal, setShowSetAbilitiesModal] = useState(false);
   const [showSkillTrainingModal, setShowSkillTrainingModal] = useState(false);
   const [skillModalMode, setSkillModalMode] = useState("initial");
+  const [combatMode, setCombatMode] = useState(false);
+  const [showCharactersModal, setShowCharactersModal] = useState(false);
+  const [showQuickSearch, setShowQuickSearch] = useState(false);
+  const [levelBoostModalLevel, setLevelBoostModalLevel] = useState(null);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [resetNameInput, setResetNameInput] = useState("");
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && String(e.key || "").toLowerCase() === "k") {
+        e.preventDefault();
+        setShowQuickSearch((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const [savedCharacters, setSavedCharacters] = useState(() => {
     try {
@@ -594,7 +635,8 @@ export default function App() {
       secondLimitStyle: activeLvl >= 10 ? character.secondLimitStyle : null
     };
 
-    const computedSpeed = computeSpeedStats(draftChar, activeAncestry);
+    const draftGear = computeGearEffects(draftChar);
+    const computedSpeed = computeSpeedStats(draftChar, activeAncestry, draftGear);
 
     return {
       ...draftChar,
@@ -604,10 +646,31 @@ export default function App() {
     };
   }, [character, activeAncestry]);
 
-  const speedStats = useMemo(
-    () => computeSpeedStats(effectiveCharacter, activeAncestry),
-    [effectiveCharacter, activeAncestry]
+  const gearEffects = useMemo(
+    () => computeGearEffects(effectiveCharacter),
+    [effectiveCharacter]
   );
+
+  const speedStats = useMemo(
+    () => computeSpeedStats(effectiveCharacter, activeAncestry, gearEffects),
+    [effectiveCharacter, activeAncestry, gearEffects]
+  );
+
+  const showToast = (msg) => {
+    setSaveNotice(msg);
+    window.clearTimeout(window.__ff2eSaveTimer);
+    window.__ff2eSaveTimer = window.setTimeout(() => {
+      setSaveNotice("");
+    }, 3000);
+  };
+
+  const persistRoster = (nextList) => {
+    try {
+      localStorage.setItem("ff2e_saved_characters", JSON.stringify(nextList));
+    } catch {
+      // ignore quota errors
+    }
+  };
 
   const handleSaveCharacter = () => {
     const idToUse = character.saveId || `char-${Date.now()}`;
@@ -616,14 +679,10 @@ export default function App() {
     setCharacter(entryToSave);
     setSavedCharacters((prev) => {
       const next = [entryToSave, ...prev.filter((c) => c.saveId !== idToUse)];
-      localStorage.setItem("ff2e_saved_characters", JSON.stringify(next));
+      persistRoster(next);
       return next;
     });
-    setSaveNotice(`Saved "${savedName}" to browser storage!`);
-    window.clearTimeout(window.__ff2eSaveTimer);
-    window.__ff2eSaveTimer = window.setTimeout(() => {
-      setSaveNotice("");
-    }, 3000);
+    showToast(`Saved "${savedName}" to browser storage!`);
   };
 
   const handleLoadCharacter = (entry) => {
@@ -639,12 +698,54 @@ export default function App() {
   const handleDeleteCharacter = (saveId) => {
     setSavedCharacters((prev) => {
       const next = prev.filter((c) => c.saveId !== saveId);
-      localStorage.setItem("ff2e_saved_characters", JSON.stringify(next));
+      persistRoster(next);
       return next;
     });
   };
 
-  const abilityMods = useMemo(
+  const handleDuplicateCharacter = (entry) => {
+    const copy = {
+      ...createFreshCharacter(),
+      ...entry,
+      saveId: `char-${Date.now()}`,
+      name: `${entry.name || "Character"} (Copy)`
+    };
+    setSavedCharacters((prev) => {
+      const next = [copy, ...prev];
+      persistRoster(next);
+      return next;
+    });
+    setCharacter(copy);
+    setSelectedLevel(copy.level || 1);
+    showToast(`Duplicated "${copy.name}"!`);
+  };
+
+  const handleImportCharacter = (parsed) => {
+    const imported = {
+      ...createFreshCharacter(),
+      ...parsed,
+      saveId: `char-${Date.now()}`
+    };
+    setSavedCharacters((prev) => {
+      const next = [imported, ...prev];
+      persistRoster(next);
+      return next;
+    });
+    setCharacter(imported);
+    setSelectedLevel(imported.level || 1);
+    setShowCharactersModal(false);
+    setScreen("builder");
+    showToast(`Imported "${imported.name}"!`);
+  };
+
+  // Roster list always includes the currently active character (live) + all saved characters
+  const combinedRoster = useMemo(() => {
+    const curId = character.saveId || "active-char";
+    const others = (savedCharacters || []).filter((c) => c.saveId !== curId);
+    return [{ ...character, saveId: curId }, ...others];
+  }, [character, savedCharacters]);
+
+  const resolvedAttributes = useMemo(
     () =>
       computeResolvedModifiers(
         effectiveCharacter,
@@ -653,6 +754,9 @@ export default function App() {
       ),
     [effectiveCharacter, activeAncestry, activeHeritage]
   );
+
+  const abilityMods = resolvedAttributes.mods;
+  const partialBoosts = resolvedAttributes.partialBoosts;
 
   const condPenalties = useMemo(
     () => computeConditionPenalties(character.conditions || []),
@@ -687,15 +791,185 @@ export default function App() {
         effectiveCharacter,
         abilityMods,
         activeClass,
-        condPenalties
+        condPenalties,
+        gearEffects
       ),
-    [effectiveCharacter, abilityMods, activeClass, condPenalties]
+    [effectiveCharacter, abilityMods, activeClass, condPenalties, gearEffects]
   );
 
   const initiativeStats = useMemo(
     () => computeInitiativeStats(effectiveCharacter, perceptionStats),
     [effectiveCharacter, perceptionStats]
   );
+
+  const focusPoolStats = useMemo(
+    () => computeFocusPoolStats(effectiveCharacter, activeClass, spellsData),
+    [effectiveCharacter, activeClass]
+  );
+
+  // Quick AC & Saving Throws summary for BuildSummaryPanel & CombatModeBar
+  const quickDefenseStats = useMemo(() => {
+    const lvl = Number(effectiveCharacter.level) || 1;
+    const armorProfs = computeArmorProficiencies(effectiveCharacter, activeClass);
+    const eqArmor =
+      CATALOG_ARMOR.find((a) => a.id === effectiveCharacter.equippedArmorId) ||
+      CATALOG_ARMOR.find((a) => a.id === "scale-mail") ||
+      CATALOG_ARMOR[0] || { category: "unarmored", itemBonus: 0, dexCap: 5 };
+    const eqShield =
+      CATALOG_SHIELDS.find((s) => s.id === effectiveCharacter.equippedShieldId) ||
+      CATALOG_SHIELDS.find((s) => s.id === "steel-shield") ||
+      CATALOG_SHIELDS[0] || { acBonus: 1 };
+
+    const rawUp = effectiveCharacter.armorUpgrades || {};
+    const upMode = rawUp.upgradeMode || "pf2e";
+    const potList =
+      upMode === "materia"
+        ? runesData.armorMateriaPotency || runesData.armorPotency
+        : runesData.armorPotency;
+    const resList =
+      upMode === "materia"
+        ? runesData.armorMateriaResilient || runesData.armorResilient
+        : runesData.armorResilient;
+    const potId =
+      rawUp.potencyId ||
+      (effectiveCharacter.armorRuneId === "potency-1"
+        ? "armor-potency-1"
+        : effectiveCharacter.armorRuneId === "potency-2"
+        ? "armor-potency-2"
+        : effectiveCharacter.armorRuneId === "potency-3"
+        ? "armor-potency-3"
+        : "none");
+    const potBonus = potList.find((r) => r.id === potId)?.acBonus || 0;
+    const resBonus =
+      resList.find((r) => r.id === (rawUp.resilientId || "none"))?.saveBonus || 0;
+
+    const armCat = String(eqArmor.category || "unarmored").toLowerCase();
+    const armRank = armorProfs[armCat]?.rankNum ?? 0;
+    const armProf = armRank > 0 ? lvl + armRank * 2 : 0;
+    const dexCap =
+      typeof eqArmor.dexCap === "number"
+        ? Math.min(abilityMods.DEX ?? 0, eqArmor.dexCap)
+        : abilityMods.DEX ?? 0;
+    const armItemAc = (Number(eqArmor.itemBonus ?? eqArmor.acBonus) || 0) + potBonus;
+    const itemAc = Math.max(armItemAc, Number(gearEffects?.acItemBonus?.bonus) || 0);
+    const shieldBonus = effectiveCharacter.shieldRaised
+      ? Number(eqShield.acBonus) || 1
+      : 0;
+    const acTotal =
+      10 + dexCap + armProf + itemAc + shieldBonus - condPenalties.acPenalty;
+
+    const calcSave = (key, attr, pen) => {
+      const initRank = rankTokenToNum(
+        activeClass?.initialProficiencies?.[key] ??
+          activeClass?.savingThrows?.[key] ??
+          activeClass?.saves?.[key]
+      );
+      const cannyRank = getCannyAcumenInfo(key, effectiveCharacter).rankNum;
+      const bestRank = Math.max(initRank, cannyRank);
+      const prof = bestRank > 0 ? lvl + bestRank * 2 : 0;
+      const gearBonus = Number(gearEffects?.saveItemBonuses?.[key]?.bonus) || 0;
+      const itemBonus = Math.max(resBonus, gearBonus);
+      return prof + (abilityMods[attr] ?? 0) + itemBonus - pen;
+    };
+
+    return {
+      acTotal,
+      saves: {
+        fort: calcSave("fortitude", "CON", condPenalties.fortPenalty),
+        ref: calcSave("reflex", "DEX", condPenalties.refPenalty),
+        will: calcSave("will", "WIS", condPenalties.willPenalty)
+      }
+    };
+  }, [effectiveCharacter, activeClass, abilityMods, gearEffects, condPenalties]);
+
+  // Compute incomplete choices per level (1–20) for Build yellow-dot badges & summary checklist
+  const incompleteByLevel = useMemo(() => {
+    const map = {};
+    const totalSkillIncreasesUsed = Object.values(
+      character?.skillIncreasesBySkill || {}
+    ).reduce((acc, v) => acc + (Number(v) || 0), 0);
+
+    for (let lvl = 1; lvl <= 20; lvl += 1) {
+      const missing = [];
+      if (lvl === 1) {
+        if (
+          computeRemainingLevel1AbilityChoices(
+            character,
+            activeAncestry,
+            activeHeritage,
+            activeBackground
+          ) > 0
+        ) {
+          missing.push("Set Abilities");
+        }
+        if (computeRemainingSkillSelections(character, activeClass, abilityMods) > 0) {
+          missing.push("Skill Training");
+        }
+        if (!activeAncestry) missing.push("Ancestry");
+        if (!activeHeritage) missing.push("Heritage");
+        if (
+          !character?.selectedFeats?.["ancestry-feat-1"] &&
+          !character?.selectedFeats?.["ancestry-feat-lvl-1"]
+        ) {
+          missing.push("Ancestry Feat");
+        }
+        if (!activeBackground) missing.push("Background");
+        if (!activeClass) missing.push("Class");
+        if (
+          activeClass &&
+          Array.isArray(activeClass.subclasses) &&
+          activeClass.subclasses.length > 0 &&
+          !activeSubclass
+        ) {
+          missing.push(activeClass.subclassLabel || "Subclass");
+        }
+        if (
+          !character?.selectedFeats?.["class-feat-1"] &&
+          !character?.selectedFeats?.["class-feat-lvl-1"]
+        ) {
+          missing.push("Class Feat");
+        }
+        if (!character?.limitStyle) missing.push("Limit Break Style");
+      }
+
+      const levelSlots = getSlotsForLevel(lvl, character).filter(
+        (s) => s.pickerMode !== "archetype-feat"
+      );
+      for (const s of levelSlots) {
+        if (s.pickerMode === "ability-boosts") {
+          const picked = (character?.attributeBoostsByLevel?.[lvl] || []).filter(Boolean);
+          if (picked.length < 4) missing.push(`Attribute Boosts (${picked.length}/4)`);
+        } else if (s.pickerMode === "skill-increase") {
+          const expected = [3, 5, 7, 9, 11, 13, 15, 17, 19].filter((x) => x <= lvl).length;
+          if (totalSkillIncreasesUsed < expected) missing.push("Skill Increase");
+        } else {
+          if (!character?.selectedFeats?.[s.key]) {
+            missing.push(s.label);
+          }
+        }
+      }
+
+      const cChoices = getClassChoiceSlotsForLevel(activeClass, lvl, character);
+      for (const cSlot of cChoices) {
+        const chosenObj = character?.selectedFeats?.[cSlot.key];
+        const chosenName =
+          (typeof chosenObj === "object" && chosenObj?.name) ||
+          (cSlot.saveCharacterField && character?.[cSlot.saveCharacterField]);
+        if (!chosenName) missing.push(cSlot.label);
+      }
+
+      if (missing.length > 0) map[lvl] = missing;
+    }
+    return map;
+  }, [
+    character,
+    activeAncestry,
+    activeHeritage,
+    activeBackground,
+    activeClass,
+    activeSubclass,
+    abilityMods
+  ]);
 
   const skillRankMap = useMemo(
     () =>
@@ -1244,12 +1518,41 @@ export default function App() {
         };
       }
       if (slot.pickerMode === "class") {
+        const isSwitchingClass = prev.classId && prev.classId !== chosen.id;
+        const cleanedFeats = isSwitchingClass
+          ? Object.fromEntries(
+              Object.entries(prev.selectedFeats || {}).filter(
+                ([k]) =>
+                  !k.startsWith("class-choice-") && !k.startsWith("class-feat-")
+              )
+            )
+          : prev.selectedFeats || {};
+        const cleanedSubChoices = isSwitchingClass
+          ? Object.fromEntries(
+              Object.entries(prev.featSubChoices || {}).filter(
+                ([k]) =>
+                  !k.startsWith("class-choice-") && !k.startsWith("class-feat-")
+              )
+            )
+          : prev.featSubChoices || {};
+
         return {
           ...prev,
           classId: chosen.id,
           subclassId: "",
           classBoosts: [],
-          classTrainedSkills: []
+          classTrainedSkills: [],
+          selectedFeats: cleanedFeats,
+          featSubChoices: cleanedSubChoices,
+          ...(isSwitchingClass
+            ? {
+                classCompanion: null,
+                perfectionSave: "",
+                secondPerfectionSave: "",
+                thirdPerfectionSave: "",
+                knownFocusSpells: []
+              }
+            : {})
         };
       }
       if (slot.pickerMode === "subclass") {
@@ -1338,34 +1641,67 @@ export default function App() {
 
       {/* Top Character Header Bar + Blueprint v1.1 11-Tab Hotbar */}
       <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-3.5">
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6 py-3">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setScreen("start")}
-              className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:border-amber-400 hover:text-white"
+              className="no-print rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:border-amber-400 hover:text-white"
             >
               ← Menu
             </button>
             <button
               type="button"
               onClick={handleSaveCharacter}
-              className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
+              className="no-print rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
             >
               Save
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowCharactersModal(true)}
+              className="no-print rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/20"
+              title="Manage saved characters, export/import JSON, or print sheet"
+            >
+              Characters ({combinedRoster.length})
             </button>
             <input
               type="text"
               value={character.name}
               onChange={(e) => setCharacter((prev) => ({ ...prev, name: e.target.value }))}
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-base font-bold text-white focus:border-amber-400 focus:outline-none"
+              className="w-44 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm font-bold text-white focus:border-amber-400 focus:outline-none sm:w-52 sm:text-base"
             />
             <span className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-300">
               {activeAncestry?.name || "No Ancestry"} • {activeClass?.name || "No Class"} • Active Lv {character.level}
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCombatMode((prev) => !prev)}
+              className={`no-print rounded-lg border px-2.5 py-1.5 text-xs font-extrabold transition ${
+                combatMode
+                  ? "border-rose-400 bg-rose-500 text-white shadow-sm"
+                  : "border-rose-500/40 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20"
+              }`}
+              title="Toggle sticky Combat HUD across all pages"
+            >
+              ⚔ {combatMode ? "Combat ON" : "Combat Mode"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowQuickSearch(true)}
+              className="no-print flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:border-amber-400 hover:text-white"
+              title="Quick Search Compendium (Ctrl+K)"
+            >
+              <span>Search</span>
+              <kbd className="hidden rounded border border-slate-700 bg-slate-900 px-1 py-0.5 font-mono text-[10px] text-slate-400 sm:inline">
+                Ctrl+K
+              </kbd>
+            </button>
+
             <button
               type="button"
               onClick={() => setInspectingHeaderStat("speed")}
@@ -1467,6 +1803,21 @@ export default function App() {
             })}
           </div>
         </nav>
+
+        {/* Toggleable Combat Mode Sticky HUD */}
+        {combatMode && (
+          <CombatModeBar
+            character={effectiveCharacter}
+            onUpdateCharacter={setCharacter}
+            maxHP={maxHP}
+            acTotal={quickDefenseStats.acTotal}
+            saves={quickDefenseStats.saves}
+            perceptionTotal={perceptionStats.total}
+            initiativeTotal={initiativeStats.total}
+            focusPoolStats={focusPoolStats}
+            onClose={() => setCombatMode(false)}
+          />
+        )}
       </header>
 
       {/* Main Workspace */}
@@ -1477,13 +1828,22 @@ export default function App() {
         >
           {ATTRIBUTE_KEYS.map((attr) => {
             const mod = abilityMods[attr] ?? 0;
+            const isPartial = Boolean(partialBoosts?.[attr]);
             return (
               <button
                 key={attr}
                 type="button"
                 onClick={() => setInspectingAttr(attr)}
-                title={`Click to view ${ATTRIBUTE_FULL_NAMES[attr] || attr} math breakdown`}
-                className="group rounded-lg border border-slate-800 bg-slate-950/80 py-2 text-center transition hover:border-amber-400/70 hover:bg-slate-900"
+                title={
+                  isPartial
+                    ? `${ATTRIBUTE_FULL_NAMES[attr] || attr} has a partial boost (1 more boost needed to reach +${mod + 1}) • Click for breakdown`
+                    : `Click to view ${ATTRIBUTE_FULL_NAMES[attr] || attr} math breakdown`
+                }
+                className={`group rounded-lg border py-2 text-center transition hover:border-amber-400/70 hover:bg-slate-900 ${
+                  isPartial
+                    ? "border-emerald-500/40 bg-emerald-950/20"
+                    : "border-slate-800 bg-slate-950/80"
+                }`}
               >
                 <div className="flex items-center justify-center gap-1 text-[11px] font-bold tracking-wider text-slate-400 group-hover:text-slate-200">
                   <span>{attr}</span>
@@ -1491,8 +1851,11 @@ export default function App() {
                     Math
                   </span>
                 </div>
-                <div className="font-mono text-lg font-extrabold text-amber-300">
-                  {mod >= 0 ? `+${mod}` : mod}
+                <div className="inline-flex items-center justify-center gap-0.5 font-mono text-lg font-extrabold text-amber-300">
+                  <span>{mod >= 0 ? `+${mod}` : mod}</span>
+                  {isPartial && (
+                    <span className="text-xs font-black text-emerald-400">↑</span>
+                  )}
                 </div>
               </button>
             );
@@ -1508,6 +1871,7 @@ export default function App() {
                 onSelectLevel={setSelectedLevel}
                 onOpenPicker={(slot) => setPickerState({ isOpen: true, slot })}
                 onOpenSetAbilities={() => setShowSetAbilitiesModal(true)}
+                onOpenLevelBoosts={(lvl) => setLevelBoostModalLevel(lvl)}
                 onOpenSkillTraining={(mode = "initial", slot = null) => {
                   if (mode === "increase" && slot?.key) {
                     setCharacter((prev) => ({
@@ -1536,31 +1900,32 @@ export default function App() {
                 allAncestries={ancestriesData}
                 catalogWeapons={CATALOG_WEAPONS}
                 grantedAbilities={allGrantedAbilities}
+                incompleteByLevel={incompleteByLevel}
               />
             </div>
 
-            <div className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/80 p-5 lg:col-span-7">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
-                <h2 className="text-base font-bold text-white">
-                  Build Planner • Viewing Level {selectedLevel}
-                </h2>
-                <span className="rounded bg-slate-800 px-2.5 py-1 font-mono text-xs text-amber-300">
-                  Active Sheet Level: {character.level}
-                </span>
-              </div>
-
-              <p className="text-sm text-slate-300">
-                Plan choices across Levels 1–20 on the left. Planned choices above Level{" "}
-                {character.level} stay saved until you raise your active level on the{" "}
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("about")}
-                  className="font-semibold text-amber-300 underline hover:text-amber-200"
-                >
-                  About
-                </button>{" "}
-                tab.
-              </p>
+            <div className="lg:col-span-7">
+              <BuildSummaryPanel
+                character={character}
+                selectedLevel={selectedLevel}
+                onSelectLevel={setSelectedLevel}
+                onNavigateTab={setActiveTab}
+                ancestry={activeAncestry}
+                heritage={activeHeritage}
+                background={activeBackground}
+                activeClass={activeClass}
+                subclass={activeSubclass}
+                mods={abilityMods}
+                partialBoosts={partialBoosts}
+                maxHP={maxHP}
+                acTotal={quickDefenseStats.acTotal}
+                speedTotal={speedStats.totalSpeed}
+                perceptionTotal={perceptionStats.total}
+                initiativeTotal={initiativeStats.total}
+                saves={quickDefenseStats.saves}
+                incompleteByLevel={incompleteByLevel}
+                gearEffects={gearEffects}
+              />
             </div>
           </div>
         )}
@@ -1570,6 +1935,7 @@ export default function App() {
             character={effectiveCharacter}
             onUpdateCharacter={setCharacter}
             mods={abilityMods}
+            partialBoosts={partialBoosts}
             ancestry={activeAncestry}
             heritage={activeHeritage}
             background={activeBackground}
@@ -1589,6 +1955,7 @@ export default function App() {
             armorList={CATALOG_ARMOR}
             shieldList={CATALOG_SHIELDS}
             activeClass={activeClass}
+            gearEffects={gearEffects}
           />
         )}
 
@@ -1622,6 +1989,7 @@ export default function App() {
             heritage={activeHeritage}
             background={activeBackground}
             perceptionStats={perceptionStats}
+            gearEffects={gearEffects}
           />
         )}
 
@@ -1634,6 +2002,7 @@ export default function App() {
             eligibleTraditions={eligibleTraditions}
             primarySpellSlots={primarySpellSlots}
             spellsCatalog={spellsData}
+            itemGrantedSpells={gearEffects.itemSpells}
           />
         )}
 
@@ -1664,6 +2033,7 @@ export default function App() {
             selectedFeats={chosenFeatObjects}
             equippedItems={CATALOG_SHIELDS[0] ? [CATALOG_SHIELDS[0]] : []}
             grantedAbilities={activeGrantedAbilities}
+            itemActions={gearEffects.itemActions}
           />
         )}
 
@@ -1701,6 +2071,29 @@ export default function App() {
         background={activeBackground}
         activeClass={activeClass}
         computedMods={abilityMods}
+        partialBoosts={partialBoosts}
+      />
+
+      {/* Level 5 / 10 / 15 / 20 Attribute Boosts Modal */}
+      <LevelAttributeBoostModal
+        isOpen={Boolean(levelBoostModalLevel)}
+        onClose={() => setLevelBoostModalLevel(null)}
+        level={levelBoostModalLevel || 5}
+        selectedBoosts={
+          character.attributeBoostsByLevel?.[levelBoostModalLevel || 5] || []
+        }
+        computedMods={abilityMods}
+        partialBoosts={partialBoosts}
+        onChangeBoosts={(nextList) => {
+          const targetLvl = levelBoostModalLevel || 5;
+          setCharacter((prev) => ({
+            ...prev,
+            attributeBoostsByLevel: {
+              ...(prev.attributeBoostsByLevel || {}),
+              [targetLvl]: nextList
+            }
+          }));
+        }}
       />
 
       {/* Skill Training Modal */}
@@ -1716,6 +2109,108 @@ export default function App() {
         background={activeBackground}
         mode={skillModalMode}
       />
+
+      {/* Characters Manager (Multi-Character Roster + Export/Import JSON + Print/PDF) */}
+      <CharactersManagerModal
+        isOpen={showCharactersModal}
+        onClose={() => setShowCharactersModal(false)}
+        roster={combinedRoster}
+        activeCharacterId={character.saveId || "active-char"}
+        onSelectCharacter={(entry) => {
+          handleLoadCharacter(entry);
+          setShowCharactersModal(false);
+        }}
+        onCreateCharacter={() => {
+          handleSaveCharacter();
+          const fresh = createFreshCharacter();
+          setCharacter(fresh);
+          setSelectedLevel(1);
+          setActiveTab("build");
+          setShowCharactersModal(false);
+        }}
+        onDuplicateCharacter={handleDuplicateCharacter}
+        onDeleteCharacter={(saveId) => {
+          handleDeleteCharacter(saveId);
+        }}
+        onImportCharacter={handleImportCharacter}
+        ancestries={ancestriesData}
+        classes={classesData}
+      />
+
+      {/* Global Quick Search (Ctrl+K / ⌘+K) */}
+      <GlobalQuickSearch
+        isOpen={showQuickSearch}
+        onClose={() => setShowQuickSearch(false)}
+        spells={spellsData}
+        generalFeats={generalFeatsData}
+        skillFeats={skillFeatsData}
+        classes={classesData}
+        ancestries={ancestriesData}
+        backgrounds={backgroundsData}
+        equipment={equipmentData}
+      />
+
+      {/* Reset Build Confirmation Modal (Requires typing Character Name) */}
+      {showResetConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+          <div className="w-full max-w-md space-y-4 rounded-2xl border border-rose-500/40 bg-slate-900 p-5 shadow-2xl">
+            <div className="border-b border-slate-800 pb-3">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-rose-400">
+                Confirm Reset
+              </div>
+              <h3 className="mt-0.5 text-lg font-extrabold text-white">
+                Reset Character Build?
+              </h3>
+            </div>
+            <p className="text-xs leading-relaxed text-slate-300">
+              This will permanently clear all current choices, feats, gear, and
+              stats for{" "}
+              <strong className="text-amber-300">
+                {character.name || "New Adventurer"}
+              </strong>
+              . To prevent accidental resets, type your character&apos;s exact
+              name below to confirm:
+            </p>
+            <input
+              type="text"
+              autoFocus
+              value={resetNameInput}
+              onChange={(e) => setResetNameInput(e.target.value)}
+              placeholder={character.name || "New Adventurer"}
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-semibold text-white placeholder-slate-500 focus:border-rose-400 focus:outline-none"
+            />
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowResetConfirm(false);
+                  setResetNameInput("");
+                }}
+                className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={
+                  resetNameInput.trim() !==
+                  String(character.name || "New Adventurer").trim()
+                }
+                onClick={() => {
+                  setSelectedLevel(1);
+                  setCharacter(createFreshCharacter());
+                  setShowResetConfirm(false);
+                  setResetNameInput("");
+                  showToast("Character build has been reset.");
+                }}
+                className="rounded-lg border border-rose-500/60 bg-rose-600 px-3.5 py-2 text-xs font-extrabold text-white transition hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Confirm Reset
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Attribute Modifier Breakdown Modal */}
       {inspectingAttr && (
@@ -1773,10 +2268,15 @@ export default function App() {
               <span className="text-xs font-bold uppercase tracking-wider text-amber-200">
                 Final {inspectingAttr} Modifier
               </span>
-              <span className="font-mono text-xl font-extrabold text-amber-300">
-                {(abilityMods[inspectingAttr] ?? 0) >= 0
-                  ? `+${abilityMods[inspectingAttr] ?? 0}`
-                  : abilityMods[inspectingAttr] ?? 0}
+              <span className="inline-flex items-center gap-1 font-mono text-xl font-extrabold text-amber-300">
+                <span>
+                  {(abilityMods[inspectingAttr] ?? 0) >= 0
+                    ? `+${abilityMods[inspectingAttr] ?? 0}`
+                    : abilityMods[inspectingAttr] ?? 0}
+                </span>
+                {partialBoosts?.[inspectingAttr] && (
+                  <span className="text-sm font-black text-emerald-400">↑</span>
+                )}
               </span>
             </div>
           </div>
@@ -1813,6 +2313,7 @@ export default function App() {
             type="button"
             onClick={() => {
               navigator.clipboard?.writeText(JSON.stringify(character, null, 2));
+              showToast("Copied Build JSON to clipboard!");
             }}
             className="rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 font-medium text-slate-200 hover:border-amber-400"
           >
@@ -1821,8 +2322,8 @@ export default function App() {
           <button
             type="button"
             onClick={() => {
-              setSelectedLevel(1);
-              setCharacter(createFreshCharacter());
+              setResetNameInput("");
+              setShowResetConfirm(true);
             }}
             className="rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 font-medium text-rose-200 hover:bg-rose-500/20"
           >
@@ -1860,6 +2361,7 @@ export default function App() {
             : null
         }
         character={effectiveCharacter}
+        activeClass={activeClass}
         subclass={activeSubclass}
         availableSubclasses={activeClass?.subclasses || []}
         mods={abilityMods}

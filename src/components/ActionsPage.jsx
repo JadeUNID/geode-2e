@@ -14,6 +14,7 @@
 
 import React, { useMemo, useState } from "react";
 import ActionGlyph from "./ActionGlyph";
+import FormattedRulesText from "./FormattedRulesText";
 
 export const ACTION_CATEGORIES = [
   "Class",
@@ -112,7 +113,8 @@ export default function ActionsPage({
   selectedFeats = [],
   equippedItems = [],
   customActions = [],
-  grantedAbilities = []
+  grantedAbilities = [],
+  itemActions = []
 }) {
   const [activeCategory, setActiveCategory] = useState("Class");
   const [searchQuery, setSearchQuery] = useState("");
@@ -174,6 +176,7 @@ export default function ActionsPage({
       ...featActions,
       ...grantedActions,
       ...gearActions,
+      ...(Array.isArray(itemActions) ? itemActions : []),
       ...customActions
     ];
     const seen = new Set();
@@ -183,7 +186,7 @@ export default function ActionsPage({
       seen.add(k);
       return true;
     });
-  }, [selectedFeats, grantedAbilities, equippedItems, customActions]);
+  }, [selectedFeats, grantedAbilities, equippedItems, itemActions, customActions]);
 
   // Filter by active category tab and search query
   const visibleActions = useMemo(() => {
@@ -207,6 +210,9 @@ export default function ActionsPage({
       <div className="flex flex-wrap gap-2 rounded-xl border border-slate-800 bg-slate-900/90 p-3">
         {ACTION_CATEGORIES.map((category) => {
           const isActive = activeCategory === category;
+          const catCount = allActions.filter(
+            (a) => (a.category || "Basic").toLowerCase() === category.toLowerCase()
+          ).length;
           return (
             <button
               key={category}
@@ -218,7 +224,14 @@ export default function ActionsPage({
                   : "bg-slate-800/80 text-slate-300 hover:bg-slate-800"
               }`}
             >
-              {category}
+              {category}{" "}
+              <span
+                className={`ml-1 font-mono text-[11px] ${
+                  isActive ? "text-slate-900" : "text-slate-400"
+                }`}
+              >
+                ({catCount})
+              </span>
             </button>
           );
         })}
@@ -265,9 +278,9 @@ export default function ActionsPage({
                 </div>
               )}
 
-              <p className="mt-2.5 text-xs leading-relaxed text-slate-300">
-                {action.description}
-              </p>
+              <div className="mt-2.5">
+                <FormattedRulesText text={action.description} compact />
+              </div>
             </div>
           ))}
         </div>

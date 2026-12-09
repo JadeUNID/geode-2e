@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import ActionGlyph from "./ActionGlyph";
+import FormattedRulesText from "./FormattedRulesText";
 import { getAncestralParagonFeats } from "../engine/featEffectsEngine";
 
 export default function FeatsTab({
@@ -198,9 +199,10 @@ export default function FeatsTab({
                           ))}
                         </div>
                       )}
-                      <p className="leading-relaxed">
-                        {feat.description || "No detailed description recorded yet."}
-                      </p>
+                      <FormattedRulesText
+                        text={feat.description || "No detailed description recorded yet."}
+                        compact
+                      />
                     </div>
                   )}
                 </div>
@@ -230,9 +232,9 @@ export default function FeatsTab({
                 <span className="text-xs text-slate-400">{isOpen ? "−" : "+"}</span>
               </button>
               {isOpen && (
-                <p className="mt-2 border-t border-slate-800 pt-2 text-xs text-slate-300">
-                  {sp.detail}
-                </p>
+                <div className="mt-2 border-t border-slate-800 pt-2">
+                  <FormattedRulesText text={sp.detail} compact />
+                </div>
               )}
             </div>
           );

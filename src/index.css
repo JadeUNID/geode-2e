@@ -1,1 +1,23 @@
 @import "tailwindcss";
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  header nav,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  header {
+    position: static !important;
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+  }
+  section,
+  aside,
+  div {
+    break-inside: avoid;
+  }
+}

@@ -87,12 +87,14 @@ jobs:
           tag_name: ${{ steps.tag.outputs.tag }}
           name: "FF2E Character Builder ${{ steps.tag.outputs.tag }}"
           body: |
-            ## FF2E Character Builder Desktop App
+            ## FF2E Character Builder (Desktop, Android APK & Mobile PWA)
 
-            Download the version for your computer below:
+            Download the version for your device below:
             - **Windows**: Download the **Portable `.exe`** (run directly, no install needed) or **Setup `.exe`** installer.
             - **macOS**: Download the **`.dmg`** file and drag the app to Applications.
             - **Linux**: Download the **`.AppImage`**, mark it executable, and run.
+            - **Android**: Download the **`-android.apk`** file on your Android phone and tap to install (enable "Install unknown apps" if prompted).
+            - **iOS & Android (Web App / PWA)**: Open the GitHub Pages site in Safari (iOS) or Chrome (Android) and tap **Share → Add to Home Screen** to install like a native app!
 
-            *Note: Because this is a community indie app without a paid OS signing certificate, Windows SmartScreen or macOS Gatekeeper may ask you to confirm ("More info → Run anyway") the first time you open it.*
+            *Note: Because this is a community indie app without a paid OS signing certificate, Windows SmartScreen, macOS Gatekeeper, or Android may ask you to confirm the first time you install/open it.*
           files: artifacts/*

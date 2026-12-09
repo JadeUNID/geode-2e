@@ -201,10 +201,26 @@ export default function PetsTab({
 
   // Feats selected on Build page that affect the companion + feats assigned directly on Pets page
   const buildCompanionFeats = useMemo(() => {
-    return Object.values(character?.selectedFeats || {}).filter(
-      (f) => f && typeof f === "object" && isCompanionFeat(f) && String(f.id || "").toLowerCase() !== "pet"
-    );
-  }, [character?.selectedFeats]);
+    const activeClsName = String(activeClass?.name || "").trim().toLowerCase();
+    return Object.entries(character?.selectedFeats || {})
+      .filter(([slotKey, f]) => {
+        if (!f || typeof f !== "object") return false;
+        if (String(f.id || "").toLowerCase() === "pet") return false;
+        if (!isCompanionFeat(f)) return false;
+        // Never leak another class's breakthrough / class feature choice into a different class!
+        if (
+          slotKey.startsWith("class-choice-") &&
+          activeClsName &&
+          !(f.traits || []).some(
+            (t) => String(t).trim().toLowerCase() === activeClsName
+          )
+        ) {
+          return false;
+        }
+        return true;
+      })
+      .map(([, f]) => f);
+  }, [character?.selectedFeats, activeClass?.name]);
 
   const assignedCompanionFeats = Array.isArray(classCompanionState.assignedFeats)
     ? classCompanionState.assignedFeats

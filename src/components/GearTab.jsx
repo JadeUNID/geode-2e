@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
 import TraitList from "./TraitBadge";
 import { computeInvestitureStats } from "../engine/featEffectsEngine";
+import { itemRequiresInvestiture } from "../engine/gearEffectsEngine";
 
 const PB_PRIMARY_TABS = ["Gear", "Consumables", "Magic Items", "All", "Custom"];
 
@@ -148,6 +149,15 @@ export default function GearTab({
       ...prev,
       inventory: (Array.isArray(prev.inventory) ? prev.inventory : []).map(
         (it) => (it.uid === uid ? { ...it, invested: !it.invested } : it)
+      )
+    }));
+  };
+
+  const resetAllInvested = () => {
+    onUpdateCharacter((prev) => ({
+      ...prev,
+      inventory: (Array.isArray(prev.inventory) ? prev.inventory : []).map(
+        (it) => (it.invested ? { ...it, invested: false } : it)
       )
     }));
   };
@@ -435,19 +445,21 @@ export default function GearTab({
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowInvestMath(true)}
-          title="Click to view Investiture Limit math breakdown"
-          className={`group flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-left text-xs font-semibold transition ${
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-xs font-semibold transition ${
             isOverInvested
               ? "border-rose-500/50 bg-rose-950/30 text-rose-200"
               : investitureStats.bonus > 0
-              ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-100 hover:border-emerald-400"
-              : "border-slate-800 bg-slate-950 text-slate-300 hover:border-amber-400/70"
+              ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-100"
+              : "border-slate-800 bg-slate-950 text-slate-300"
           }`}
         >
-          <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowInvestMath(true)}
+            title="Click to view Investiture Limit math breakdown"
+            className="group flex flex-wrap items-center gap-2 text-left"
+          >
             <span>
               Invested Items:{" "}
               <strong
@@ -465,7 +477,7 @@ export default function GearTab({
             <span className="text-[9px] font-bold uppercase text-amber-400/80 opacity-0 transition group-hover:opacity-100">
               Math
             </span>
-          </div>
+          </button>
           <div className="flex flex-wrap items-center gap-1.5">
             {investitureStats.activeBadges.map((b, i) => (
               <BuffBadge key={i} label={b.label} type={b.type} />
@@ -473,8 +485,17 @@ export default function GearTab({
             {isOverInvested && (
               <BuffBadge label="Over Invested Cap" type="penalty" />
             )}
+            <button
+              type="button"
+              onClick={resetAllInvested}
+              disabled={investedCount === 0}
+              title="Clear all invested item slots for daily preparations"
+              className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-1 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Reset All Invested
+            </button>
           </div>
-        </button>
+        </div>
       </div>
 
       {/* Inventory & Containers */}
@@ -495,7 +516,9 @@ export default function GearTab({
               <p className="text-xs text-slate-500">No items in this section.</p>
             ) : (
               <div className="space-y-2">
-                {sec.items.map((item) => (
+                {sec.items.map((item) => {
+                  const needsInvest = itemRequiresInvestiture(item);
+                  return (
                   <div
                     key={item.uid}
                     className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/90 bg-slate-900/70 px-3 py-2 text-xs"
@@ -503,7 +526,12 @@ export default function GearTab({
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-bold text-white">{item.name}</span>
                       {item.invested && (
-                        <BuffBadge label="Invested" type="item" />
+                        <BuffBadge label="Invested • Active" type="item" />
+                      )}
+                      {needsInvest && !item.invested && (
+                        <span className="rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300/80">
+                          Invest to activate
+                        </span>
                       )}
                       <span className="text-slate-400">
                         Bulk: {item.bulk ?? "—"} • {Number(item.priceGil) || 0} Gil
@@ -517,6 +545,8 @@ export default function GearTab({
                         className={`rounded border px-2 py-0.5 text-[11px] font-semibold transition ${
                           item.invested
                             ? "border-amber-400/60 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30"
+                            : needsInvest
+                            ? "border-amber-500/40 bg-slate-950 text-amber-200 hover:bg-amber-500/15"
                             : "border-slate-700 bg-slate-950 text-slate-400 hover:border-amber-400/60 hover:text-slate-200"
                         }`}
                         title="Toggle magic item investiture"
@@ -557,7 +587,8 @@ export default function GearTab({
                       </button>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

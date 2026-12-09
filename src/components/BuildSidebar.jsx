@@ -8,6 +8,7 @@
 import React, { useMemo, useState } from "react";
 import ActionGlyph from "./ActionGlyph";
 import TraitList from "./TraitBadge";
+import FormattedRulesText from "./FormattedRulesText";
 import {
   doesWeaponProficiencyNeedAdvancedChoice,
   getAdoptedAncestryId
@@ -17,6 +18,16 @@ import {
   getClassChoiceSlotsForLevel,
   getGrantedRouteLabel
 } from "../engine/grantedAbilitiesEngine";
+
+function IncompleteDot({ title = "Selection needed" }) {
+  return (
+    <span
+      title={title}
+      aria-label={title}
+      className="pointer-events-none absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-amber-400 shadow-sm ring-2 ring-slate-900"
+    />
+  );
+}
 
 const ABILITY_BOOST_LEVELS = new Set([5, 10, 15, 20]);
 const ANCESTRY_FEAT_LEVELS = new Set([5, 9, 13, 17]);
@@ -436,6 +447,7 @@ function renderFeatSubChoices(
           (typeof savedSub === "object" && savedSub?.name) ||
           savedSub ||
           "Not Selected";
+        const isSubIncomplete = !savedSub;
 
         return (
           <button
@@ -453,8 +465,9 @@ function renderFeatSubChoices(
                 subChoiceOptions: sub.options || []
               })
             }
-            className="flex w-full flex-col justify-center rounded-xl border border-slate-800 bg-slate-950/85 px-3.5 py-2 text-left transition hover:border-amber-400/70"
+            className="relative flex w-full flex-col justify-center rounded-xl border border-slate-800 bg-slate-950/85 px-3.5 py-2 text-left transition hover:border-amber-400/70"
           >
+            {isSubIncomplete && <IncompleteDot title={`${sub.label} needed`} />}
             <div className="text-xs font-semibold text-amber-300/90">
               {sub.label}
             </div>
@@ -471,15 +484,17 @@ function renderFeatSubChoices(
 function renderLimitBreakFeatButton(slot, character, resolvedNames, onOpenPicker) {
   const currentValueId = character?.selectedFeats?.[slot.key];
   const displayName =
-    resolvedNames[slot.key] || currentValueId || "Not Selected";
+    resolvedNames[slot.key] || currentValueId?.name || currentValueId || "Not Selected";
+  const isIncomplete = !currentValueId;
 
   return (
     <div key={slot.key} className="ml-4 border-l-2 border-cyan-500/30 pl-2.5">
       <button
         type="button"
         onClick={() => onOpenPicker?.(slot)}
-        className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-cyan-400/70"
+        className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-cyan-400/70"
       >
+        {isIncomplete && <IncompleteDot title={`${slot.label} needed`} />}
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-cyan-500/40 bg-cyan-500/15 text-cyan-300">
           <LimitCrystalIcon className="h-4 w-4" />
         </span>
@@ -498,6 +513,7 @@ export default function BuildSidebar({
   onSelectLevel,
   onOpenPicker,
   onOpenSetAbilities,
+  onOpenLevelBoosts,
   onOpenSkillTraining,
   ancestry,
   heritage,
@@ -508,7 +524,8 @@ export default function BuildSidebar({
   resolvedNames = {},
   allAncestries = [],
   catalogWeapons = [],
-  grantedAbilities = []
+  grantedAbilities = [],
+  incompleteByLevel = {}
 }) {
   const [inspectingGranted, setInspectingGranted] = useState(null);
 
@@ -595,6 +612,32 @@ export default function BuildSidebar({
     (selectedLevel === 1 ? activeSlots.length + 8 : activeSlots.length) +
     classChoiceSlots.length;
 
+  const renderClassChoiceButton = (cSlot) => {
+    const chosenObj = character?.selectedFeats?.[cSlot.key];
+    const chosenName =
+      (typeof chosenObj === "object" && chosenObj?.name) ||
+      (cSlot.saveCharacterField && character?.[cSlot.saveCharacterField]) ||
+      "Not Selected";
+    const isIncomplete = chosenName === "Not Selected";
+    return (
+      <button
+        key={cSlot.key}
+        type="button"
+        onClick={() => onOpenPicker?.(cSlot)}
+        className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-rose-400/70"
+      >
+        {isIncomplete && <IncompleteDot title={`${cSlot.label} needed`} />}
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-rose-500/40 bg-rose-500/15 text-rose-300">
+          <ClassCombatIcon className="h-4 w-4" />
+        </span>
+        <div className="min-w-0">
+          <div className="text-xs font-bold text-slate-200">{cSlot.label}</div>
+          <div className="truncate text-xs text-slate-400">{chosenName}</div>
+        </div>
+      </button>
+    );
+  };
+
   return (
     <aside className="flex flex-col gap-4 rounded-xl border border-slate-800 bg-slate-900/90 p-4 text-slate-100">
       {/* Level 1–20 Selector Strip */}
@@ -612,12 +655,19 @@ export default function BuildSidebar({
           {levels.map((lvl) => {
             const isViewing = lvl === selectedLevel;
             const isWithinCharLevel = lvl <= (character?.level ?? 1);
+            const missingAtLevel = incompleteByLevel?.[lvl] || [];
+            const showDot = isWithinCharLevel && missingAtLevel.length > 0;
             return (
               <button
                 key={lvl}
                 type="button"
                 onClick={() => onSelectLevel?.(lvl)}
-                className={`rounded-md border px-2 py-1.5 font-mono text-xs font-semibold transition ${
+                title={
+                  showDot
+                    ? `Level ${lvl}: ${missingAtLevel.length} selection(s) remaining (${missingAtLevel.join(", ")})`
+                    : `View Level ${lvl}`
+                }
+                className={`relative rounded-md border px-2 py-1.5 font-mono text-xs font-semibold transition ${
                   isViewing
                     ? "border-amber-400 bg-amber-500 text-slate-950"
                     : isWithinCharLevel
@@ -626,6 +676,9 @@ export default function BuildSidebar({
                 }`}
               >
                 {lvl}
+                {showDot && (
+                  <span className="pointer-events-none absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-amber-400 ring-2 ring-slate-900" />
+                )}
               </button>
             );
           })}
@@ -648,8 +701,13 @@ export default function BuildSidebar({
               <button
                 type="button"
                 onClick={() => onOpenSetAbilities?.()}
-                className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/90 p-3 text-center transition hover:border-amber-400"
+                className="relative flex flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/90 p-3 text-center transition hover:border-amber-400"
               >
+                {remainingAbilityChoices > 0 && (
+                  <IncompleteDot
+                    title={`${remainingAbilityChoices} ability boost(s) left`}
+                  />
+                )}
                 <span className="flex h-11 w-11 items-center justify-center rounded-full border border-amber-500/50 bg-amber-500/15 font-mono text-base font-extrabold text-amber-300">
                   ⚙ {remainingAbilityChoices}
                 </span>
@@ -661,8 +719,13 @@ export default function BuildSidebar({
               <button
                 type="button"
                 onClick={() => onOpenSkillTraining?.("initial")}
-                className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/90 p-3 text-center transition hover:border-sky-400"
+                className="relative flex flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/90 p-3 text-center transition hover:border-sky-400"
               >
+                {remainingSkillChoices > 0 && (
+                  <IncompleteDot
+                    title={`${remainingSkillChoices} skill training(s) left`}
+                  />
+                )}
                 <span className="flex h-11 w-11 items-center justify-center rounded-full border border-sky-500/50 bg-sky-500/15 font-mono text-base font-extrabold text-sky-300">
                   ❖ {remainingSkillChoices}
                 </span>
@@ -683,8 +746,9 @@ export default function BuildSidebar({
                     pickerMode: "ancestry"
                   })
                 }
-                className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-emerald-400/70"
+                className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-emerald-400/70"
               >
+                {!ancestry && <IncompleteDot title="Select Ancestry" />}
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/15 text-sm font-bold text-emerald-300">
                   ❦
                 </span>
@@ -708,8 +772,9 @@ export default function BuildSidebar({
                     pickerMode: "heritage"
                   })
                 }
-                className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-emerald-400/70"
+                className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-emerald-400/70"
               >
+                {!heritage && <IncompleteDot title="Select Heritage" />}
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/15 text-sm font-bold text-emerald-300">
                   ❦
                 </span>
@@ -734,8 +799,11 @@ export default function BuildSidebar({
                       pickerMode: "ancestry-feat"
                     })
                   }
-                  className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-emerald-400/70"
+                  className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-emerald-400/70"
                 >
+                  {!selectedAncestryFeatObj && (
+                    <IncompleteDot title="Select 1st-level Ancestry Feat" />
+                  )}
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/15 text-sm font-bold text-emerald-300">
                     ❦
                   </span>
@@ -767,8 +835,9 @@ export default function BuildSidebar({
                     pickerMode: "background"
                   })
                 }
-                className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-amber-400/70"
+                className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-amber-400/70"
               >
+                {!background && <IncompleteDot title="Select Background" />}
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-amber-500/40 bg-amber-500/15 text-amber-300">
                   <BackgroundBookIcon className="h-4 w-4" />
                 </span>
@@ -782,7 +851,7 @@ export default function BuildSidebar({
                 </div>
               </button>
 
-              {/* Class + Indented Subclass */}
+              {/* Class + Indented Subclass + Indented Level-1 Class Sub-Choices (Arcanima Breakthrough, Bushido Code, etc.) */}
               <div className="space-y-1.5">
                 <button
                   type="button"
@@ -794,8 +863,9 @@ export default function BuildSidebar({
                       pickerMode: "class"
                     })
                   }
-                  className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-rose-400/70"
+                  className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-rose-400/70"
                 >
+                  {!activeClass && <IncompleteDot title="Select Class" />}
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-rose-500/40 bg-rose-500/15 text-rose-300">
                     <ClassCombatIcon className="h-4 w-4" />
                   </span>
@@ -809,7 +879,7 @@ export default function BuildSidebar({
                   </div>
                 </button>
 
-                <div className="ml-4 border-l-2 border-rose-500/30 pl-2.5">
+                <div className="ml-4 space-y-1.5 border-l-2 border-rose-500/30 pl-2.5">
                   <button
                     type="button"
                     onClick={() =>
@@ -820,8 +890,14 @@ export default function BuildSidebar({
                         pickerMode: "subclass"
                       })
                     }
-                    className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-rose-400/70"
+                    className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-rose-400/70"
                   >
+                    {activeClass &&
+                      Array.isArray(activeClass.subclasses) &&
+                      activeClass.subclasses.length > 0 &&
+                      !subclass && (
+                        <IncompleteDot title={`Select ${subclassLabel}`} />
+                      )}
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-rose-500/40 bg-rose-500/15 text-rose-300">
                       <ClassCombatIcon className="h-4 w-4" />
                     </span>
@@ -834,6 +910,9 @@ export default function BuildSidebar({
                       </div>
                     </div>
                   </button>
+
+                  {/* Indented Level 1 Class Feature Choices (e.g. Arcanima Breakthrough, Bushido Code) */}
+                  {classChoiceSlots.map((cSlot) => renderClassChoiceButton(cSlot))}
                 </div>
               </div>
 
@@ -848,8 +927,11 @@ export default function BuildSidebar({
                       pickerMode: "class-feat"
                     })
                   }
-                  className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-rose-400/70"
+                  className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-rose-400/70"
                 >
+                  {!selectedLevel1ClassFeatObj && (
+                    <IncompleteDot title="Select 1st-level Class Feat" />
+                  )}
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-rose-500/40 bg-rose-500/15 text-rose-300">
                     <ClassCombatIcon className="h-4 w-4" />
                   </span>
@@ -883,8 +965,11 @@ export default function BuildSidebar({
                       pickerMode: "limit-style"
                     })
                   }
-                  className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-cyan-400/70"
+                  className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-cyan-400/70"
                 >
+                  {!character?.limitStyle && (
+                    <IncompleteDot title="Select Limit Break Style" />
+                  )}
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-cyan-500/40 bg-cyan-500/15 text-cyan-300">
                     <LimitCrystalIcon className="h-4 w-4" />
                   </span>
@@ -927,6 +1012,7 @@ export default function BuildSidebar({
               resolvedNames[slot.key] ||
               currentValueId ||
               emptyLabel;
+            const isSlotIncomplete = !currentValue;
 
             if (slot.pickerMode === "ancestry-feat") {
               return (
@@ -934,8 +1020,9 @@ export default function BuildSidebar({
                   <button
                     type="button"
                     onClick={() => onOpenPicker?.(slot)}
-                    className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-left transition hover:border-emerald-400/70"
+                    className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-left transition hover:border-emerald-400/70"
                   >
+                    {isSlotIncomplete && <IncompleteDot title={`${slot.label} needed`} />}
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/15 text-sm font-bold text-emerald-300">
                       ❦
                     </span>
@@ -965,8 +1052,9 @@ export default function BuildSidebar({
                   <button
                     type="button"
                     onClick={() => onOpenPicker?.(slot)}
-                    className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-left transition hover:border-rose-400/70"
+                    className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-left transition hover:border-rose-400/70"
                   >
+                    {isSlotIncomplete && <IncompleteDot title={`${slot.label} needed`} />}
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-rose-500/40 bg-rose-500/15 text-rose-300">
                       <ClassCombatIcon className="h-4 w-4" />
                     </span>
@@ -996,8 +1084,9 @@ export default function BuildSidebar({
                   <button
                     type="button"
                     onClick={() => onOpenPicker?.(slot)}
-                    className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-left transition hover:border-sky-400/70"
+                    className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-left transition hover:border-sky-400/70"
                   >
+                    {isSlotIncomplete && <IncompleteDot title={`${slot.label} needed`} />}
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-sky-500/40 bg-sky-500/15 text-sky-300">
                       <SkillHammerIcon className="h-4 w-4" />
                     </span>
@@ -1027,8 +1116,9 @@ export default function BuildSidebar({
                   <button
                     type="button"
                     onClick={() => onOpenPicker?.(slot)}
-                    className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-left transition hover:border-white/70"
+                    className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-left transition hover:border-white/70"
                   >
+                    {isSlotIncomplete && <IncompleteDot title={`${slot.label} needed`} />}
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/50 bg-white/15 text-white">
                       <GeneralPlusIcon className="h-4 w-4" />
                     </span>
@@ -1053,15 +1143,21 @@ export default function BuildSidebar({
             }
 
             if (slot.pickerMode === "skill-increase") {
-              const incCount =
-                character?.skillIncreasesBySkill &&
-                Object.values(character.skillIncreasesBySkill).some(
-                  (v) => Number(v) > 0
-                )
-                  ? Object.entries(character.skillIncreasesBySkill)
-                      .filter(([, v]) => Number(v) > 0)
-                      .map(([k]) => k)
-                      .join(", ")
+              const incEntries = Object.entries(
+                character?.skillIncreasesBySkill || {}
+              ).filter(([, v]) => Number(v) > 0);
+              const totalIncreasesUsed = incEntries.reduce(
+                (acc, [, v]) => acc + Number(v || 0),
+                0
+              );
+              const expectedIncreasesByThisLvl = [3, 5, 7, 9, 11, 13, 15, 17, 19].filter(
+                (l) => l <= slot.level
+              ).length;
+              const isSkillIncIncomplete =
+                totalIncreasesUsed < expectedIncreasesByThisLvl;
+              const incLabel =
+                incEntries.length > 0
+                  ? incEntries.map(([k]) => k).join(", ")
                   : displayName;
 
               return (
@@ -1069,8 +1165,11 @@ export default function BuildSidebar({
                   key={slot.key}
                   type="button"
                   onClick={() => onOpenSkillTraining?.("increase", slot)}
-                  className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-left transition hover:border-sky-400/70"
+                  className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-left transition hover:border-sky-400/70"
                 >
+                  {isSkillIncIncomplete && (
+                    <IncompleteDot title="Skill Increase needed" />
+                  )}
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-sky-500/40 bg-sky-500/15 text-sky-300">
                     <SkillHammerIcon className="h-4 w-4" />
                   </span>
@@ -1079,7 +1178,7 @@ export default function BuildSidebar({
                       {slot.label}
                     </div>
                     <div className="truncate text-xs text-slate-400">
-                      {incCount}
+                      {incLabel}
                     </div>
                   </div>
                 </button>
@@ -1095,6 +1194,7 @@ export default function BuildSidebar({
               const pickedBoosts = Array.isArray(rawBoosts)
                 ? rawBoosts.filter(Boolean)
                 : [];
+              const isBoostIncomplete = pickedBoosts.length < 4;
               const boostSummary =
                 pickedBoosts.length > 0
                   ? `${pickedBoosts.join(", ")} (${pickedBoosts.length}/4)`
@@ -1104,9 +1204,18 @@ export default function BuildSidebar({
                 <button
                   key={slot.key}
                   type="button"
-                  onClick={() => onOpenPicker?.(slot)}
-                  className="flex w-full items-center gap-3 rounded-xl border border-emerald-500/35 bg-slate-950/85 px-3 py-2 text-left transition hover:border-emerald-400"
+                  onClick={() =>
+                    onOpenLevelBoosts
+                      ? onOpenLevelBoosts(slot.level)
+                      : onOpenPicker?.(slot)
+                  }
+                  className="relative flex w-full items-center gap-3 rounded-xl border border-emerald-500/35 bg-slate-950/85 px-3 py-2 text-left transition hover:border-emerald-400"
                 >
+                  {isBoostIncomplete && (
+                    <IncompleteDot
+                      title={`${4 - pickedBoosts.length} Attribute Boost(s) remaining`}
+                    />
+                  )}
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-emerald-500/50 bg-emerald-500/15 text-emerald-300">
                     <AttributeBoostIcon className="h-4 w-4" />
                   </span>
@@ -1136,8 +1245,9 @@ export default function BuildSidebar({
                 key={slot.key}
                 type="button"
                 onClick={() => onOpenPicker?.(slot)}
-                className="flex w-full items-center justify-between rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2.5 text-left transition hover:border-amber-500/60 hover:bg-slate-800/70"
+                className="relative flex w-full items-center justify-between rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2.5 text-left transition hover:border-amber-500/60 hover:bg-slate-800/70"
               >
+                {isSlotIncomplete && <IncompleteDot title={`${slot.label} needed`} />}
                 <div className="min-w-0 pr-2">
                   <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">
                     {slot.label}
@@ -1153,35 +1263,17 @@ export default function BuildSidebar({
             );
           })}
 
-          {/* Free Class Feature Choices (e.g. Arcanima Breakthrough, Bushido Code, Path to Perfection) — Styled Red like Class UI */}
-          {classChoiceSlots.map((cSlot) => {
-            const chosenObj = character?.selectedFeats?.[cSlot.key];
-            const chosenName =
-              (typeof chosenObj === "object" && chosenObj?.name) ||
-              (cSlot.saveCharacterField &&
-                character?.[cSlot.saveCharacterField]) ||
-              "Not Selected";
-            return (
-              <button
-                key={cSlot.key}
-                type="button"
-                onClick={() => onOpenPicker?.(cSlot)}
-                className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-left transition hover:border-rose-400/70"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-rose-500/40 bg-rose-500/15 text-rose-300">
-                  <ClassCombatIcon className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-slate-200">
-                    {cSlot.label}
-                  </div>
-                  <div className="truncate text-xs text-slate-400">
-                    {chosenName}
-                  </div>
-                </div>
-              </button>
-            );
-          })}
+          {/* Higher-Level Class Feature Sub-Choices (e.g. Monk Path to Perfection Lv 7/11/15) — Left-indented under granting class */}
+          {selectedLevel > 1 && classChoiceSlots.length > 0 && (
+            <div className="space-y-1.5 pt-1">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-rose-300/90">
+                {activeClass?.name || "Class"} Feature Choice
+              </div>
+              <div className="ml-4 space-y-1.5 border-l-2 border-rose-500/30 pl-2.5">
+                {classChoiceSlots.map((cSlot) => renderClassChoiceButton(cSlot))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Automatic / Free Granted Abilities for this Level */}
@@ -1274,10 +1366,12 @@ export default function BuildSidebar({
                 inspectingGranted.traits.length > 0 && (
                   <TraitList traits={inspectingGranted.traits} size="xs" />
                 )}
-              <p className="whitespace-pre-line text-sm leading-relaxed text-slate-200">
-                {inspectingGranted.description ||
-                  "Automatic feature granted at this level."}
-              </p>
+              <FormattedRulesText
+                text={
+                  inspectingGranted.description ||
+                  "Automatic feature granted at this level."
+                }
+              />
             </div>
           </div>
         </div>

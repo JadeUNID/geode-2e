@@ -191,9 +191,14 @@ export function getCannyAcumenInfo(targetKey, character = {}) {
  * Computes Speed plus active badges and a full math breakdown.
  * Currently wired for: Fleet (+5 ft Speed).
  */
-export function computeSpeedStats(character = {}, ancestry = null) {
+export function computeSpeedStats(
+  character = {},
+  ancestry = null,
+  gearEffects = null
+) {
   const baseSpeed = Number(ancestry?.speed) || 25;
   const hasFleet = hasActiveFeat(character.selectedFeats, "fleet");
+  const speedItem = gearEffects?.speedItemBonus || null;
 
   const steps = [
     {
@@ -219,6 +224,21 @@ export function computeSpeedStats(character = {}, ancestry = null) {
       label: "+5 ft (Fleet)",
       type: "feat",
       source: "Fleet"
+    });
+  }
+
+  if (speedItem?.bonus > 0) {
+    steps.push({
+      source: speedItem.source || "Magic Item",
+      note: `Item bonus to Speed from ${speedItem.source}`,
+      bonusType: "Item",
+      delta: speedItem.bonus,
+      displayChange: `+${speedItem.bonus} ft`
+    });
+    activeBadges.push({
+      label: `+${speedItem.bonus} ft Item (${speedItem.source})`,
+      type: "item",
+      source: speedItem.source
     });
   }
 
@@ -394,10 +414,13 @@ export function computePerceptionStats(
   character = {},
   mods = {},
   activeClass = null,
-  condPenalties = {}
+  condPenalties = {},
+  gearEffects = null
 ) {
   const level = Number(character?.level) || 1;
   const wisMod = Number(mods?.WIS) || 0;
+  const percItem = gearEffects?.perceptionItemBonus || null;
+  const itemBonus = Number(percItem?.bonus) || 0;
 
   // Base rank from class (defaults to Trained = 1 if no class picked yet)
   const initialRank = activeClass?.initialProficiencies?.perception
@@ -463,6 +486,21 @@ export function computePerceptionStats(
     });
   }
 
+  if (itemBonus > 0) {
+    steps.push({
+      source: percItem.source || "Magic Item",
+      note: `Item bonus to Perception from ${percItem.source}`,
+      bonusType: "Item",
+      delta: itemBonus,
+      displayChange: `+${itemBonus}`
+    });
+    activeBadges.push({
+      label: `+${itemBonus} Item (${percItem.source})`,
+      type: "item",
+      source: percItem.source
+    });
+  }
+
   if (allChecksPenalty > 0) {
     steps.push({
       source: "Condition Penalty",
@@ -494,6 +532,8 @@ export function computePerceptionStats(
     rankSource,
     wisMod,
     profBonus,
+    itemBonus,
+    itemBonusSource: percItem?.source || null,
     cannyUpgraded,
     total: running,
     activeBadges,

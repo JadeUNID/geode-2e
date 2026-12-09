@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import ActionGlyph from "./ActionGlyph";
 import TraitList from "./TraitBadge";
+import FormattedRulesText from "./FormattedRulesText";
 
 const STAT_NAME_TO_KEY = {
   strength: "STR",
@@ -78,7 +79,7 @@ function formatProfLabel(val) {
   return PROF_CODE_LABELS[upper] || String(val);
 }
 
-function checkFeatPrerequisites(
+export function checkFeatPrerequisites(
   feat,
   character = {},
   mods = {},
@@ -87,7 +88,8 @@ function checkFeatPrerequisites(
   skillRanks = {},
   perceptionRank = 1,
   slotLevel = null,
-  allOptionNames = null
+  allOptionNames = null,
+  activeClass = null
 ) {
   const reasons = [];
   const charLevel = Number(character?.level) || 1;
@@ -215,7 +217,17 @@ function checkFeatPrerequisites(
     );
   };
 
-  // 2. Check Skill, Perception, Dedication, Archetype, and Feat prerequisites
+  // Determine whether the character has a Spellcasting class feature
+  const resolvedClass = activeClass || character?.activeClass || null;
+  const hasSpellcastingClassFeature = Boolean(
+    resolvedClass?.spellcasting &&
+      ((Array.isArray(resolvedClass.spellcasting.traditions) &&
+        resolvedClass.spellcasting.traditions.length > 0) ||
+        Boolean(resolvedClass.spellcasting.slotsByLevel) ||
+        resolvedClass.spellcasting.enabled === true)
+  );
+
+  // 2. Check Skill, Perception, Spellcasting, Dedication, Archetype, and Feat prerequisites
   const clauses = prereqText
     .split(/[;,]/)
     .map((s) => s.trim())
@@ -258,6 +270,22 @@ function checkFeatPrerequisites(
 
   for (const clause of clauses) {
     const clauseLower = normalizeFeatText(clause);
+
+    // 0. Spellcasting class feature / ability to cast spells checks (e.g. Adapted Cantrip)
+    if (
+      clauseLower.includes("spellcasting class feature") ||
+      clauseLower.includes("ability to cast spells from spell slots") ||
+      clauseLower === "spellcasting"
+    ) {
+      if (!hasSpellcastingClassFeature) {
+        reasons.push(
+          resolvedClass?.name
+            ? `Requires a spellcasting class feature (${resolvedClass.name} is not a spellcaster)`
+            : "Requires a spellcasting class feature (no class selected)"
+        );
+      }
+      continue;
+    }
 
     // A. Skill & Perception proficiency checks ("trained/expert/master/legendary in <target>")
     const rankRegex = /\b(trained|expert|master|legendary)\s+in\s+([a-z\s'-]+)/gi;
@@ -659,6 +687,7 @@ export default function PreviewAcceptModal({
   options = [],
   currentSelectionId = null,
   character = {},
+  activeClass = null,
   subclass = null,
   availableSubclasses = [],
   mods = {},
@@ -697,7 +726,8 @@ export default function PreviewAcceptModal({
         skillRanks,
         perceptionRank,
         slotLevel,
-        allOptionNames
+        allOptionNames,
+        activeClass
       );
       return {
         ...opt,
@@ -709,6 +739,7 @@ export default function PreviewAcceptModal({
   }, [
     options,
     character,
+    activeClass,
     mods,
     subclass,
     availableSubclasses,
@@ -1161,9 +1192,7 @@ export default function PreviewAcceptModal({
                       </div>
                     )}
 
-                    <div className="whitespace-pre-line text-sm leading-relaxed text-slate-300">
-                      {activeFeat.description}
-                    </div>
+                    <FormattedRulesText text={activeFeat.description} />
                   </>
                 )}
               </div>

@@ -250,7 +250,8 @@ export default function DefenseTab({
   maxHPStats = null,
   armorList = [],
   shieldList = [],
-  activeClass = null
+  activeClass = null,
+  gearEffects = null
 }) {
   const [hpDeltaInput, setHpDeltaInput] = useState(1);
   const [tempHpInput, setTempHpInput] = useState(5);
@@ -503,10 +504,13 @@ export default function DefenseTab({
   const baseArmorItemBonus =
     Number(equippedArmor.itemBonus ?? equippedArmor.acBonus) || 0;
 
-  const itemAcBonus =
+  const armorCombinedItemAc =
     baseArmorItemBonus +
     (armorRune.acBonus || 0) +
     (armorMateria.acBonus || 0);
+  const gearAcBonus = Number(gearEffects?.acItemBonus?.bonus) || 0;
+  const usingGearAcItem = gearAcBonus > armorCombinedItemAc;
+  const itemAcBonus = Math.max(armorCombinedItemAc, gearAcBonus);
 
   const shieldAcBonus = character.shieldRaised
     ? Number(equippedShield.acBonus) || 1
@@ -557,14 +561,18 @@ export default function DefenseTab({
 
     if (itemAcBonus !== 0) {
       steps.push({
-        source: equippedArmor.name || "Armor Item Bonus",
-        note: [
-          baseArmorItemBonus ? `${equippedArmor.name} (+${baseArmorItemBonus})` : null,
-          armorRune.acBonus ? `${armorRune.name} (+${armorRune.acBonus})` : null,
-          armorMateria.acBonus ? `${armorMateria.name} (+${armorMateria.acBonus})` : null
-        ]
-          .filter(Boolean)
-          .join(" • "),
+        source: usingGearAcItem
+          ? gearEffects?.acItemBonus?.source || "Magic Item AC Bonus"
+          : equippedArmor.name || "Armor Item Bonus",
+        note: usingGearAcItem
+          ? `Item bonus to AC from ${gearEffects?.acItemBonus?.source}`
+          : [
+              baseArmorItemBonus ? `${equippedArmor.name} (+${baseArmorItemBonus})` : null,
+              armorRune.acBonus ? `${armorRune.name} (+${armorRune.acBonus})` : null,
+              armorMateria.acBonus ? `${armorMateria.name} (+${armorMateria.acBonus})` : null
+            ]
+              .filter(Boolean)
+              .join(" • "),
         bonusType: "Item",
         delta: itemAcBonus,
         displayChange: formatSigned(itemAcBonus)
@@ -608,6 +616,8 @@ export default function DefenseTab({
     armorProfBonus,
     level,
     itemAcBonus,
+    usingGearAcItem,
+    gearEffects,
     baseArmorItemBonus,
     armorRune,
     armorMateria,
@@ -616,7 +626,38 @@ export default function DefenseTab({
     condPenalties.acPenalty
   ]);
 
-  const saveItemBonus = (armorRune.saveBonus || 0) + (armorMateria.saveBonus || 0);
+  const armorSaveItemBonus =
+    (armorRune.saveBonus || 0) + (armorMateria.saveBonus || 0);
+
+  const resolveSaveItemBonus = (saveKey) => {
+    const gearEntry = gearEffects?.saveItemBonuses?.[saveKey] || null;
+    const gearVal = Number(gearEntry?.bonus) || 0;
+    if (gearVal > armorSaveItemBonus) {
+      return {
+        bonus: gearVal,
+        source: gearEntry.source || "Magic Item",
+        note: `Item bonus to ${saveKey} saves from ${gearEntry.source}`
+      };
+    }
+    if (armorSaveItemBonus > 0) {
+      return {
+        bonus: armorSaveItemBonus,
+        source: "Armor / Materia Bonus",
+        note:
+          [
+            armorRune.saveBonus ? armorRune.name : null,
+            armorMateria.saveBonus ? armorMateria.name : null
+          ]
+            .filter(Boolean)
+            .join(" • ") || "Item bonus to saves"
+      };
+    }
+    return { bonus: 0, source: null, note: "" };
+  };
+
+  const fortItemInfo = resolveSaveItemBonus("fortitude");
+  const refItemInfo = resolveSaveItemBonus("reflex");
+  const willItemInfo = resolveSaveItemBonus("will");
 
   const getSaveRankInfo = (saveKey) => {
     const classObj = activeClass || character?.activeClass || null;
@@ -662,13 +703,22 @@ export default function DefenseTab({
   const willProfBonus = willRankNum > 0 ? level + willRankNum * 2 : 0;
 
   const fortTotal =
-    fortProfBonus + (mods.CON ?? 0) + saveItemBonus - condPenalties.fortPenalty;
+    fortProfBonus +
+    (mods.CON ?? 0) +
+    fortItemInfo.bonus -
+    condPenalties.fortPenalty;
 
   const refTotal =
-    refProfBonus + (mods.DEX ?? 0) + saveItemBonus - condPenalties.refPenalty;
+    refProfBonus +
+    (mods.DEX ?? 0) +
+    refItemInfo.bonus -
+    condPenalties.refPenalty;
 
   const willTotal =
-    willProfBonus + (mods.WIS ?? 0) + saveItemBonus - condPenalties.willPenalty;
+    willProfBonus +
+    (mods.WIS ?? 0) +
+    willItemInfo.bonus -
+    condPenalties.willPenalty;
 
   const savesData = useMemo(() => {
     const buildSave = ({
@@ -678,6 +728,7 @@ export default function DefenseTab({
       rankNum,
       cannyUpgraded,
       profBonus,
+      itemInfo,
       condPenalty,
       total
     }) => {
@@ -705,18 +756,13 @@ export default function DefenseTab({
         }
       ];
 
-      if (saveItemBonus !== 0) {
+      if (itemInfo?.bonus > 0) {
         steps.push({
-          source: "Armor / Materia Bonus",
-          note: [
-            armorRune.saveBonus ? armorRune.name : null,
-            armorMateria.saveBonus ? armorMateria.name : null
-          ]
-            .filter(Boolean)
-            .join(" • ") || "Item bonus to saves",
-          delta: saveItemBonus,
-          displayChange:
-            saveItemBonus > 0 ? `+${saveItemBonus}` : `${saveItemBonus}`
+          source: itemInfo.source || "Item Bonus",
+          note: itemInfo.note || "Item bonus to saves",
+          bonusType: "Item",
+          delta: itemInfo.bonus,
+          displayChange: `+${itemInfo.bonus}`
         });
       }
 
@@ -746,6 +792,8 @@ export default function DefenseTab({
         cannyUpgraded,
         attrMod,
         profBonus,
+        itemBonus: itemInfo?.bonus || 0,
+        itemBonusSource: itemInfo?.source || null,
         condPenalty,
         total,
         breakdown
@@ -760,6 +808,7 @@ export default function DefenseTab({
         rankNum: fortRankNum,
         cannyUpgraded: fortInfo.cannyUpgraded,
         profBonus: fortProfBonus,
+        itemInfo: fortItemInfo,
         condPenalty: condPenalties.fortPenalty,
         total: fortTotal
       }),
@@ -770,6 +819,7 @@ export default function DefenseTab({
         rankNum: refRankNum,
         cannyUpgraded: refInfo.cannyUpgraded,
         profBonus: refProfBonus,
+        itemInfo: refItemInfo,
         condPenalty: condPenalties.refPenalty,
         total: refTotal
       }),
@@ -780,6 +830,7 @@ export default function DefenseTab({
         rankNum: willRankNum,
         cannyUpgraded: willInfo.cannyUpgraded,
         profBonus: willProfBonus,
+        itemInfo: willItemInfo,
         condPenalty: condPenalties.willPenalty,
         total: willTotal
       })
@@ -787,9 +838,9 @@ export default function DefenseTab({
   }, [
     mods,
     level,
-    saveItemBonus,
-    armorRune,
-    armorMateria,
+    fortItemInfo,
+    refItemInfo,
+    willItemInfo,
     condPenalties,
     fortRankNum,
     fortInfo.cannyUpgraded,

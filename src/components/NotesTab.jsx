@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import ActionGlyph from "./ActionGlyph";
+import FormattedRulesText from "./FormattedRulesText";
 import { getSituationalFeatNotes } from "../engine/featEffectsEngine";
 
 export default function NotesTab({
@@ -173,8 +174,8 @@ export default function NotesTab({
                   </button>
 
                   {isOpen && (
-                    <div className="mt-3 whitespace-pre-line border-t border-slate-800 pt-2.5 text-xs leading-relaxed text-slate-300">
-                      {item.description}
+                    <div className="mt-3 border-t border-slate-800 pt-2.5">
+                      <FormattedRulesText text={item.description} compact />
                     </div>
                   )}
                 </div>
@@ -261,9 +262,7 @@ export default function NotesTab({
                           ))}
                         </div>
                       )}
-                      <div className="whitespace-pre-line leading-relaxed">
-                        {note.description}
-                      </div>
+                      <FormattedRulesText text={note.description} compact />
                     </div>
                   )}
                 </div>

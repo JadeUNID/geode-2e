@@ -1,0 +1,9 @@
+{
+  "appId": "com.ff2e.characterbuilder",
+  "appName": "FF2E Character Builder",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "android": {
+    "backgroundColor": "#020617"
+  }
+}

@@ -208,6 +208,7 @@ export default function AboutTab({
   character,
   onUpdateCharacter,
   mods,
+  partialBoosts = {},
   ancestry,
   heritage,
   background,
@@ -475,14 +476,27 @@ export default function AboutTab({
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-6">
         {ATTRIBUTE_KEYS.map((attr) => {
           const mod = mods[attr] ?? 0;
+          const isPartial = Boolean(partialBoosts?.[attr]);
           return (
             <div
               key={attr}
-              className="rounded-lg border border-slate-800 bg-slate-950 p-2.5 text-center"
+              title={
+                isPartial
+                  ? `${attr} has a partial boost (1 more boost needed to increase to +${mod + 1})`
+                  : undefined
+              }
+              className={`rounded-lg border p-2.5 text-center ${
+                isPartial
+                  ? "border-emerald-500/40 bg-emerald-950/20"
+                  : "border-slate-800 bg-slate-950"
+              }`}
             >
               <div className="text-xs font-bold text-slate-400">{attr}</div>
-              <div className="font-mono text-lg font-extrabold text-amber-300">
-                {mod >= 0 ? `+${mod}` : mod}
+              <div className="inline-flex items-center justify-center gap-0.5 font-mono text-lg font-extrabold text-amber-300">
+                <span>{mod >= 0 ? `+${mod}` : mod}</span>
+                {isPartial && (
+                  <span className="text-xs font-black text-emerald-400">↑</span>
+                )}
               </div>
             </div>
           );
