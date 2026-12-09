@@ -10,6 +10,7 @@ const CORE_SKILLS = [
   { name: "Acrobatics", attr: "DEX" },
   { name: "Arcana", attr: "INT" },
   { name: "Athletics", attr: "STR" },
+  { name: "Computers", attr: "INT", system: "FF2E" },
   { name: "Crafting", attr: "INT" },
   { name: "Deception", attr: "CHA" },
   { name: "Diplomacy", attr: "CHA" },
@@ -22,7 +23,8 @@ const CORE_SKILLS = [
   { name: "Society", attr: "INT" },
   { name: "Stealth", attr: "DEX" },
   { name: "Survival", attr: "WIS" },
-  { name: "Thievery", attr: "DEX" }
+  { name: "Thievery", attr: "DEX" },
+  { name: "Vehicles", attr: "DEX", system: "FF2E" }
 ];
 
 const ATTR_SHORT = {
@@ -319,6 +321,11 @@ export default function SkillsTab({
                       {formatSigned(totalMod)}
                     </span>
                   </span>
+                  {row.system === "FF2E" && (
+                    <span className="rounded border border-fuchsia-500/50 bg-fuchsia-500/20 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-fuchsia-200">
+                      FF2E
+                    </span>
+                  )}
                   <span className="text-[9px] font-bold uppercase text-amber-400/80 opacity-0 transition group-hover:opacity-100">
                     Math
                   </span>

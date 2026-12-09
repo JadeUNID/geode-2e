@@ -1,0 +1,158 @@
+import React, { useState } from "react";
+import traitsData from "../data/traits.json";
+
+const TRAIT_MAP = new Map();
+for (const t of traitsData || []) {
+  TRAIT_MAP.set(String(t.id || "").toLowerCase(), t);
+  TRAIT_MAP.set(String(t.name || "").toLowerCase(), t);
+}
+
+function slugifyTrait(str) {
+  return String(str || "")
+    .toLowerCase()
+    .trim()
+    .replace(/['’`]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+export function lookupTrait(rawTrait) {
+  const clean = String(rawTrait || "").trim();
+  if (!clean) return null;
+  const low = clean.toLowerCase();
+  const slug = slugifyTrait(clean);
+
+  if (TRAIT_MAP.has(low)) return TRAIT_MAP.get(low);
+  if (TRAIT_MAP.has(slug)) return TRAIT_MAP.get(slug);
+
+  // Strip parentheticals or trailing dice/numbers/damage letters: "Fatal d12" -> "fatal", "Versatile P" -> "versatile", "Professional (Arcana)" -> "professional"
+  const stripped = low
+    .replace(/\s*\([^)]*\)/g, "")
+    .replace(/\s+(?:d\d+|\d+\s*(?:ft\.?|feet)?|[bps]|slashing|piercing|bludgeoning|fire|ice|wind|earth|water|lightning|holy|shadow)$/i, "")
+    .trim();
+
+  if (stripped && TRAIT_MAP.has(stripped)) return TRAIT_MAP.get(stripped);
+  const strippedSlug = slugifyTrait(stripped);
+  if (strippedSlug && TRAIT_MAP.has(strippedSlug)) return TRAIT_MAP.get(strippedSlug);
+
+  // Try first word fallback for traits like "Two-Hand d10" or "Modular B, P, or S"
+  const twoWord = stripped.split(/\s+/).slice(0, 2).join(" ");
+  if (twoWord && TRAIT_MAP.has(twoWord)) return TRAIT_MAP.get(twoWord);
+  const firstWord = stripped.split(/\s+/)[0];
+  if (firstWord && TRAIT_MAP.has(firstWord)) return TRAIT_MAP.get(firstWord);
+
+  return null;
+}
+
+export function TraitDefinitionModal({ traitLabel, traitInfo, onClose }) {
+  if (!traitLabel) return null;
+  const isFF2E = traitInfo?.system === "FF2E" || String(traitLabel).toUpperCase() === "FF2E";
+
+  return (
+    <div
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-100 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-base font-extrabold text-white">
+              {traitInfo?.name || traitLabel}
+            </h3>
+            <span
+              className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                isFF2E
+                  ? "border border-fuchsia-500/50 bg-fuchsia-500/20 text-fuchsia-200"
+                  : "border border-sky-500/40 bg-sky-500/15 text-sky-200"
+              }`}
+            >
+              {isFF2E ? "FF2E Trait" : "PF2E Trait"}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-bold text-slate-300 hover:border-amber-400"
+          >
+            Close
+          </button>
+        </div>
+        <div className="mt-3 max-h-72 overflow-y-auto whitespace-pre-line text-xs leading-relaxed text-slate-300">
+          {traitInfo?.description ||
+            `Trait "${traitLabel}". No additional glossary description is recorded for this trait.`}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function TraitList({
+  traits = [],
+  size = "sm",
+  className = ""
+}) {
+  const [activeTrait, setActiveTrait] = useState(null);
+
+  if (!Array.isArray(traits) || traits.length === 0) return null;
+
+  const sizeClass =
+    size === "xs"
+      ? "px-1.5 py-0.5 text-[10px]"
+      : "px-2 py-0.5 text-[11px]";
+
+  return (
+    <>
+      <div className={`flex flex-wrap gap-1.5 ${className}`}>
+        {traits.map((trait, idx) => {
+          const label = String(trait || "").trim();
+          if (!label) return null;
+          const info = lookupTrait(label);
+          const isFF2ETag = label.toUpperCase() === "FF2E";
+          const isRare = label.toLowerCase() === "rare";
+          const isUncommon = label.toLowerCase() === "uncommon";
+
+          let styleClass =
+            "border-sky-500/40 bg-sky-500/15 text-sky-200 hover:border-sky-400 hover:bg-sky-500/25";
+          if (isFF2ETag) {
+            styleClass =
+              "border-fuchsia-500/50 bg-fuchsia-500/20 text-fuchsia-200 hover:border-fuchsia-400";
+          } else if (isRare) {
+            styleClass =
+              "border-indigo-500/50 bg-indigo-500/20 text-indigo-200 hover:border-indigo-400";
+          } else if (isUncommon) {
+            styleClass =
+              "border-orange-500/50 bg-orange-500/20 text-orange-200 hover:border-orange-400";
+          }
+
+          return (
+            <button
+              key={`${label}-${idx}`}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveTrait({ label, info });
+              }}
+              title={info ? `${label}: Click for trait rules` : label}
+              className={`rounded border font-bold transition ${sizeClass} ${styleClass} ${
+                info ? "cursor-pointer" : "cursor-default"
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+
+      {activeTrait && (
+        <TraitDefinitionModal
+          traitLabel={activeTrait.label}
+          traitInfo={activeTrait.info}
+          onClose={() => setActiveTrait(null)}
+        />
+      )}
+    </>
+  );
+}

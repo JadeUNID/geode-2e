@@ -72,47 +72,70 @@ const ATTRIBUTE_FULL_NAMES = {
 
 const CATALOG_WEAPONS = (equipmentData.weapons || []).map((w) => ({
   ...w,
-  priceGil: w.priceGil ?? (w.priceGp ? w.priceGp * 100 : 100)
+  priceGil: w.priceGil ?? (w.priceGp ? w.priceGp * 10 : 10),
+  pbGroup: w.pbGroup || "Gear",
+  pbSubcategory: w.pbSubcategory || "Weapons"
 }));
 
 const CATALOG_ARMOR = (equipmentData.armor || []).map((a) => ({
   ...a,
-  priceGil: a.priceGil ?? (a.priceGp ? a.priceGp * 100 : 200)
+  priceGil: a.priceGil ?? (a.priceGp ? a.priceGp * 10 : 20),
+  pbGroup: a.pbGroup || "Gear",
+  pbSubcategory: a.pbSubcategory || "Armor"
 }));
 
 const CATALOG_SHIELDS = (equipmentData.shields || []).map((s) => ({
   ...s,
-  priceGil: s.priceGil ?? (s.priceGp ? s.priceGp * 100 : 100)
+  priceGil: s.priceGil ?? (s.priceGp ? s.priceGp * 10 : 10),
+  pbGroup: s.pbGroup || "Gear",
+  pbSubcategory: s.pbSubcategory || "Shields"
 }));
 
 const CATALOG_GEAR = [
-  ...CATALOG_ARMOR.map((a) => ({ ...a, category: a.category || "Armor" })),
-  ...CATALOG_SHIELDS.map((s) => ({ ...s, category: s.category || "Shield" })),
-  ...CATALOG_WEAPONS.map((w) => ({ ...w, category: w.category || "Weapon" })),
+  ...CATALOG_ARMOR.map((a) => ({ ...a, category: a.pbSubcategory || "Armor" })),
+  ...CATALOG_SHIELDS.map((s) => ({ ...s, category: s.pbSubcategory || "Shields" })),
+  ...CATALOG_WEAPONS.map((w) => ({ ...w, category: w.pbSubcategory || "Weapons" })),
   ...(equipmentData.consumables || []).map((c) => ({
     ...c,
-    category: "Consumable",
-    priceGil: c.priceGil ?? 50
+    category: c.pbSubcategory || "Alchemical",
+    pbGroup: c.pbGroup || "Consumables",
+    pbSubcategory: c.pbSubcategory || "Alchemical",
+    priceGil: c.priceGil ?? 5
   })),
   ...(equipmentData.materia || []).map((m) => ({
     ...m,
     category: "Materia",
+    pbGroup: "Magic Items",
+    pbSubcategory: "Materia",
     priceGil: m.priceGil ?? 200
   })),
   ...(equipmentData.stellazio || []).map((st) => ({
     ...st,
     category: "Stellazio",
+    pbGroup: "Consumables",
+    pbSubcategory: "Stellazio",
     priceGil: st.priceGil ?? 150
   })),
   ...(equipmentData.ammunition || []).map((am) => ({
     ...am,
     category: "Ammunition",
-    priceGil: am.priceGil ?? 40
+    pbGroup: "Gear",
+    pbSubcategory: "Ammunition",
+    priceGil: am.priceGil ?? 1
+  })),
+  ...(equipmentData.magicItems || []).map((mi) => ({
+    ...mi,
+    category: mi.pbSubcategory || "Worn Items",
+    pbGroup: mi.pbGroup || "Magic Items",
+    pbSubcategory: mi.pbSubcategory || "Worn Items",
+    priceGil: mi.priceGil ?? 50
   })),
   ...(equipmentData.gear || equipmentData.items || []).map((g) => ({
     ...g,
-    category: g.category || "Adventuring",
-    priceGil: g.priceGil ?? (g.priceGp ? g.priceGp * 100 : 50)
+    category: g.pbSubcategory || g.category || "Adventuring",
+    pbGroup: g.pbGroup || "Gear",
+    pbSubcategory: g.pbSubcategory || "Adventuring",
+    priceGil: g.priceGil ?? (g.priceGp ? g.priceGp * 10 : 5)
   }))
 ];
 
@@ -1029,6 +1052,7 @@ export default function App() {
         "Acrobatics",
         "Arcana",
         "Athletics",
+        "Computers",
         "Crafting",
         "Deception",
         "Diplomacy",
@@ -1041,7 +1065,8 @@ export default function App() {
         "Society",
         "Stealth",
         "Survival",
-        "Thievery"
+        "Thievery",
+        "Vehicles"
       ];
       return {
         title: `Level ${slot.level} Skill Increase`,

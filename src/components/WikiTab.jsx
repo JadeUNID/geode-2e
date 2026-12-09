@@ -1,4 +1,7 @@
 import React, { useMemo, useState } from "react";
+import TraitList from "./TraitBadge";
+import traitsData from "../data/traits.json";
+import conditionsData from "../data/conditions.json";
 
 export default function WikiTab({
   ancestries = [],
@@ -15,6 +18,7 @@ export default function WikiTab({
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedId, setExpandedId] = useState(null);
+  const [visibleLimit, setVisibleLimit] = useState(80);
 
   const entries = useMemo(() => {
     const items = [];
@@ -148,6 +152,10 @@ export default function WikiTab({
       ...(equipment.armor || []).map((a) => ({ ...a, _cat: "Armor" })),
       ...(equipment.shields || []).map((s) => ({ ...s, _cat: "Shield" })),
       ...(equipment.consumables || []).map((c) => ({ ...c, _cat: "Consumable" })),
+      ...(equipment.magicItems || []).map((mi) => ({
+        ...mi,
+        _cat: mi.pbSubcategory || "Magic Item"
+      })),
       ...(equipment.materia || []).map((m) => ({ ...m, _cat: "Materia" })),
       ...(equipment.stellazio || []).map((st) => ({ ...st, _cat: "Stellazio" })),
       ...(equipment.ammunition || []).map((am) => ({ ...am, _cat: "Ammunition" })),
@@ -160,9 +168,12 @@ export default function WikiTab({
         category: "Equipment",
         system: eq.system || "FF2E",
         traits: [eq._cat, ...(eq.traits || [])],
-        body:
-          eq.description ||
-          `Price: ${eq.price || `${eq.priceGil ?? 0} gil`} • Bulk: ${eq.bulk ?? "—"}`
+        body: [
+          `Price: ${eq.price || `${eq.priceGil ?? 0} gil`} • Bulk: ${eq.bulk ?? "—"} • Level: ${eq.level ?? 0}`,
+          eq.description
+        ]
+          .filter(Boolean)
+          .join("\n\n")
       });
     }
 
@@ -171,9 +182,31 @@ export default function WikiTab({
         id: `sp-${sp.id || sp.name}`,
         title: sp.name,
         category: "Spells",
-        system: sp.system || "PF2E",
-        traits: sp.traditions || ["Spell"],
+        system: sp.system || "FF2E",
+        traits: [...(sp.traditions || []), ...(sp.traits || [])],
         body: sp.description || `Rank ${sp.rank ?? 1} spell.`
+      });
+    }
+
+    for (const tr of traitsData || []) {
+      items.push({
+        id: `trait-${tr.id}`,
+        title: tr.name,
+        category: "Traits",
+        system: tr.system || "PF2E",
+        traits: ["Trait", tr.system || "PF2E"],
+        body: tr.description
+      });
+    }
+
+    for (const cond of conditionsData || []) {
+      items.push({
+        id: `cond-${cond.id}`,
+        title: cond.name,
+        category: "Conditions",
+        system: cond.system || "PF2E",
+        traits: ["Condition", cond.valued ? "Valued" : "Toggle"],
+        body: cond.description || cond.summary
       });
     }
 
@@ -216,10 +249,10 @@ export default function WikiTab({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
         <div>
           <h2 className="text-base font-bold text-white">
-            Compendium Wiki ({filtered.length} entries)
+            Compendium Wiki ({filtered.length.toLocaleString()} entries)
           </h2>
           <p className="text-xs text-slate-400">
-            Searchable full reference across implemented FF2E and PF2E content.
+            Searchable full reference across FF2E & PF2E ancestries, classes, archetypes, spells, equipment, traits, and conditions.
           </p>
         </div>
 
@@ -233,7 +266,10 @@ export default function WikiTab({
             <button
               key={sys.id}
               type="button"
-              onClick={() => setSystemFilter(sys.id)}
+              onClick={() => {
+                setSystemFilter(sys.id);
+                setVisibleLimit(80);
+              }}
               className={`rounded-md px-3 py-1 text-xs font-bold ${
                 systemFilter === sys.id
                   ? "bg-amber-500 text-slate-950"
@@ -249,9 +285,12 @@ export default function WikiTab({
       {/* Search & Category Pills */}
       <input
         type="text"
-        placeholder="Search by name, trait, or full rule description..."
+        placeholder="Search by name, trait, condition, or full rule description..."
         value={searchQuery}
-        onChange={(e) => setSearchQuery(e.target.value)}
+        onChange={(e) => {
+          setSearchQuery(e.target.value);
+          setVisibleLimit(80);
+        }}
         className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
       />
 
@@ -260,7 +299,10 @@ export default function WikiTab({
           <button
             key={cat}
             type="button"
-            onClick={() => setCategoryFilter(cat)}
+            onClick={() => {
+              setCategoryFilter(cat);
+              setVisibleLimit(80);
+            }}
             className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
               categoryFilter === cat
                 ? "bg-sky-500 text-slate-950"
@@ -274,7 +316,7 @@ export default function WikiTab({
 
       {/* Entries */}
       <div className="space-y-2">
-        {filtered.map((item) => {
+        {filtered.slice(0, visibleLimit).map((item) => {
           const isOpen = expandedId === item.id;
           return (
             <div
@@ -296,7 +338,7 @@ export default function WikiTab({
                   <span
                     className={`rounded px-2 py-0.5 text-[10px] font-bold ${
                       item.system === "FF2E"
-                        ? "bg-amber-500/20 text-amber-300"
+                        ? "bg-fuchsia-500/20 text-fuchsia-200"
                         : "bg-sky-500/20 text-sky-300"
                     }`}
                   >
@@ -311,16 +353,7 @@ export default function WikiTab({
               {isOpen && (
                 <div className="mt-3 space-y-2 border-t border-slate-800 pt-2.5 text-xs text-slate-300">
                   {(item.traits || []).length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {item.traits.map((t) => (
-                        <span
-                          key={t}
-                          className="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-amber-200"
-                        >
-                          {t}
-                        </span>
-                      ))}
-                    </div>
+                    <TraitList traits={item.traits} size="xs" />
                   )}
                   <p className="whitespace-pre-line leading-relaxed">
                     {item.body}
@@ -330,6 +363,18 @@ export default function WikiTab({
             </div>
           );
         })}
+
+        {filtered.length > visibleLimit && (
+          <div className="pt-2 text-center">
+            <button
+              type="button"
+              onClick={() => setVisibleLimit((n) => n + 80)}
+              className="rounded-lg border border-sky-500/50 bg-sky-500/15 px-4 py-2 text-xs font-bold text-sky-200 hover:bg-sky-500/25"
+            >
+              Load More ({(filtered.length - visibleLimit).toLocaleString()} remaining)
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );

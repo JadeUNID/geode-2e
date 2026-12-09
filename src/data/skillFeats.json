@@ -594,6 +594,23 @@
     "description": "You understand the principles of forensic medicine, making you better at examining a body to determine the cause of death or injury.\n\nYou can perform a forensic examination on a body, as described under Recall Knowledge in the Medicine skill, in half the normal amount of time it would take (to a minimum of 5 minutes).\n\nIf you succeed at your check, you can attempt an immediate check to Recall Knowledge to follow up on something you found, with a +2 circumstance bonus.\n\nThis check is usually related to the cause of injury or death, such as a Crafting check to identify a poison or weapon that was used or an additional Medicine check to identify a specific disease. If you prefer, you can instead attempt to Recall Knowledge about the type of creature whose body you were examining, using the appropriate skill and gaining the same circumstance bonus.\n\nThe circumstance bonus increases to +3 if you have master proficiency in Medicine and +4 if you have legendary proficiency."
   },
   {
+    "id": "full-speed-ahead",
+    "name": "Full Speed Ahead!",
+    "level": 1,
+    "actionCost": "passive",
+    "traits": [
+      "General",
+      "Skill",
+      "FF2E"
+    ],
+    "prerequisites": "Trained in Vehicles",
+    "skill": "Vehicles",
+    "category": "skill",
+    "system": "FF2E",
+    "source": "FF2E",
+    "description": "You’re comfortable operating vehicles at a faster speed than most. When you take the Drive action, it doesn’t gain the Reckless trait when you take two actions to drive. Additionally, you can change direction up to 90 degrees once during the vehicle’s movement."
+  },
+  {
     "id": "glean-contents",
     "name": "Glean Contents",
     "level": 1,
@@ -1323,6 +1340,23 @@
     "description": "Your training focused on Crafting one particular kind of item. Select one of the specialties listed below; you gain a +1 circumstance bonus to Crafting checks to Craft items of that type. If you are a master in Crafting, this bonus increases to +2. If it's unclear whether the specialty applies, the GM decides. Some specialties might apply only partially. For example, if you were making a morningstar and had specialty in woodworking, the GM might give you half your bonus because the item requires both blacksmithing and woodworking.\n\nSpecialty\nApplicable Items\n\nAlchemy*\nAlchemical items such as elixirs\n\nArtistry\nFine art, including jewelry\n\nBlacksmithing\nDurable metal goods, including metal armor\n\nBookmaking\nBooks and paper\n\nGlassmaking\nGlass, including glassware and windows\n\nLeatherworking\nLeather goods, including leather armor\n\nPottery\nCeramic goods\n\nShipbuilding\nShips and boats\n\nStonemasonry\nStone goods and structures\n\nTailoring\nClothing\n\nWeaving\nTextiles, baskets, and rugs\n\nWoodworking\nWooden goods and structures\n\n* You must have the Alchemical Crafting skill feat to Craft alchemical items."
   },
   {
+    "id": "specialty-crafting-cooking-ff2e",
+    "name": "Specialty Crafting (FF2E Cooking)",
+    "level": 1,
+    "actionCost": "passive",
+    "traits": [
+      "General",
+      "Skill",
+      "FF2E"
+    ],
+    "prerequisites": "trained in Crafting",
+    "skill": "Crafting",
+    "category": "skill",
+    "system": "FF2E",
+    "source": "FF2E",
+    "description": "Compare to FF2e Original\n\nAdd the following row to the table:\n\nSpecialty\n\nApplicable Items\n\nCooking\n\nFood, including alchemical food\n\nSpecial You may select this feat multiple times, choosing a different specialty each time. In addition, you may treat Alcohol Lore or Cooking Lore as Crafting for the purposes of this feat when choosing Cooking; this includes its prerequisites, as well as both determining the value of the bonus and applying it to those Lore checks. (This obsoletes and replaces the Seasoned feat.)"
+  },
+  {
     "id": "steady-balance",
     "name": "Steady Balance",
     "level": 1,
@@ -1579,6 +1613,23 @@
     "source": "Pathfinder Player Core",
     "system": "PF2E",
     "description": "You've learned to fight underwater. You are not Off-Guard while in water, and you don't take the usual penalties for using a bludgeoning or slashing melee weapon in water."
+  },
+  {
+    "id": "vehicle-specialization",
+    "name": "Vehicle Specialization",
+    "level": 1,
+    "actionCost": "passive",
+    "traits": [
+      "General",
+      "Skill",
+      "FF2E"
+    ],
+    "prerequisites": "Trained in Vehicles",
+    "skill": "Vehicles",
+    "category": "skill",
+    "system": "FF2E",
+    "source": "FF2E",
+    "description": "You have exceptional skill with piloting a specific type of vehicle. You gain a +1 circumstance bonus when operating a certain type of vehicle. If you are a Master in Vehicles, this bonus increases to a +2. Select one of the following specialties and apply the bonus when making Vehicles checks (or Lore checks, at your GM’s discretion) of that type. If it’s unclear whether the specialty applies, the GM decides.\n\nSpecialty\n\nExamples\n\nDriver\n\nWagons, carts, cars, motorcycles\n\nPilot\n\nAirships, planes, rockets, gliders\n\nSailor\n\nShips, boats, submarines\n\nJockey\n\nChariots, chocobos, wyverns"
   },
   {
     "id": "vicious-critique",
@@ -1884,6 +1935,23 @@
     "description": "You have dealings with a variety of unsavory characters, which you can leverage to trade favors or meet powerful people. When you're in an area where you have connections (typically a settlement where you've spent downtime building connections or possibly another area in the same nation), you can attempt a Society check to arrange a meeting with an important criminal, such as a thieves' guild leader, or ask for a favor in exchange for a later favor of your contact's choice. The GM decides the DC based on the difficulty of the favor and the figure's prominence."
   },
   {
+    "id": "defensive-driving",
+    "name": "Defensive Driving",
+    "level": 2,
+    "actionCost": "1",
+    "traits": [
+      "General",
+      "Skill",
+      "FF2E"
+    ],
+    "prerequisites": "Expert in Vehicles",
+    "skill": "Vehicles",
+    "category": "skill",
+    "system": "FF2E",
+    "source": "FF2E",
+    "description": "Requirements You are piloting a vehicle\n\nYou are particularly good at avoiding harm to your vehicle while you’re piloting it. A vehicle you are piloting gains a +2 circumstance bonus to AC until the start of your next turn as long as you continue to meet the prerequisites."
+  },
+  {
     "id": "discreet-inquiry",
     "name": "Discreet Inquiry",
     "level": 2,
@@ -1938,6 +2006,23 @@
     "source": "Pathfinder Feybound",
     "system": "PF2E",
     "description": "Your stumbling and bumbling can provide a brief distraction that renders an enemy unprepared for an attack. You Drop Prone, then attempt a Deception check against the Perception DC of a target within 30 feet who can see you.\n\nCritical Success: The target is completely distracted by your fall. It's Off-Guard against attacks from creatures other than you until the start of your next turn.\n\nSuccess: The target's attention is momentarily diverted to you. It's off-guard against the next attack a creature other than you attempts against it before the start of your next turn.\n\nFailure: The target is unaffected.\n\nCritical Failure: Your pratfall turns into a real fall. You take 1d6[bludgeoning] damage."
+  },
+  {
+    "id": "elemental-poisoner",
+    "name": "Elemental Poisoner",
+    "level": 2,
+    "actionCost": "passive",
+    "traits": [
+      "General",
+      "Skill",
+      "FF2E"
+    ],
+    "prerequisites": "trained in Crafting",
+    "skill": "Crafting",
+    "category": "skill",
+    "system": "FF2E",
+    "source": "FF2E",
+    "description": "Compare to FF2e Original\n\nYou can mix the aetherial energies of poisons together to change their aspects. You can use a dose of a common elemental poison as a crafting ingredient when creating a poison without an elemental trait, in addition to any other crafting costs. Doing so changes all damage the poison deals to poison damage of the element matching the elemental poison, including initial damage and any persistent or splash damage, but doesn’t change any other statistics or effects of the resulting poison. This consumes 1 dose of elemental poison per batch created.\n\nIf your proficiency rank in Crafting is at least master and the poison would normally inflict a condition that matches an elemental condition, you can change it to another elemental condition of the same tier by spending a dose of elemental poison that would inflict that condition. This otherwise functions as above, including changing the poison’s damage type. For example, stunned 1 or 2 is treated as a minor lightning condition, so a poison that inflicts stunned 1 could be crafted with a dose of earth venom to knock the victim prone instead as their legs give out under them while also changing the poison’s damage to earth; a poison that inflicts stunned 3 or higher (a moderate lightning condition) could be mixed with ahriman tears, inflicting the confused condition and changing the poison’s damage to mental damage."
   },
   {
     "id": "encouraging-words",
@@ -1997,6 +2082,23 @@
     "source": "Pathfinder Player Core 2",
     "system": "PF2E",
     "description": "Your knowledge of the tenets of your faith gives you insight into the best ways to get others of your faith to help you or to follow your directions.\n\nWhen you Request something of or Coerce members of your own faith, you can attempt a Religion check instead of Diplomacy or Intimidation, and you gain a +2 circumstance bonus to the check. On a critically failed attempt to make a Request, the target's attitude toward you doesn't worsen."
+  },
+  {
+    "id": "expert-chef",
+    "name": "Expert Chef",
+    "level": 2,
+    "actionCost": "passive",
+    "traits": [
+      "General",
+      "Skill",
+      "FF2E"
+    ],
+    "prerequisites": "Specialty Crafting (Cooking); expert in Alcohol Lore, Cooking Lore, or Crafting",
+    "skill": "Crafting",
+    "category": "skill",
+    "system": "FF2E",
+    "source": "FF2E",
+    "description": "Compare to FF2e Original\n\nYou’ve learned some handy tricks for fighting with cooking tools. When wielding a culinarian weapon, you gain additional effects as per the weapon's Expert entry. See the culinarian upgrades page for more details. Only one such effect can be active at a time unless both wielded culinarian weapons have the twin trait. Whenever you draw a culinarian weapon and at the beginning of your turn, you choose which culinarian weapon has its additional effects active."
   },
   {
     "id": "eye-of-the-arclords",
@@ -2255,6 +2357,23 @@
     "source": "Pathfinder Player Core",
     "system": "PF2E",
     "description": "Learning spells comes easily to you. When you succeed at Learning a Spell, it takes 10 minutes regardless of the spell's rank. If you would succeed on the check, you critically succeed instead. If you fail, you can try again after a week or after you gain a level, whichever is first.\n\nYou can use downtime to learn and inscribe new spells. This works as if you were using Earn Income with the tradition's associated skill, but instead of gaining money, you choose a spell available to you to learn and gain a discount on learning it, learning it for free if your earned income equals or exceeds its cost."
+  },
+  {
+    "id": "mechanical-expertise",
+    "name": "Mechanical Expertise",
+    "level": 2,
+    "actionCost": "passive",
+    "traits": [
+      "General",
+      "Skill",
+      "FF2E"
+    ],
+    "prerequisites": "Expert in Vehicles",
+    "skill": "Vehicles",
+    "category": "skill",
+    "system": "FF2E",
+    "source": "FF2E",
+    "description": "Requirements You are piloting a vehicle\n\nYour knowledge of vehicles extends to how to keep them running effectively. You may use your Vehicles skill instead of Crafting on Repair checks for vehicles. If you’re in an appropriate place to optimize repairs, such as a garage, drydock, or aerodrome, you might have access to better tools, allowing you to gain a +2 circumstance bonus to your check to Repair using Vehicles, subject to the DM’s determination."
   },
   {
     "id": "mortal-healing",
@@ -2924,6 +3043,40 @@
     "description": "You've made a study of the best practices for laying ambushes in terrains you've spent time learning about, be it the best way to ambush foes or the best methods of reacting to surprise attacks in those terrains. In any combat during which an enemy rolls Stealth to determine initiative, you can choose to roll initiative using a Lore check that's appropriate for the encounter's terrain, if you're trained in the appropriate Lore skill."
   },
   {
+    "id": "binary-translation",
+    "name": "Binary Translation",
+    "level": 4,
+    "actionCost": "passive",
+    "traits": [
+      "General",
+      "Skill",
+      "FF2E"
+    ],
+    "prerequisites": "expert in Computers",
+    "skill": "Computers",
+    "category": "skill",
+    "system": "FF2E",
+    "source": "FF2E",
+    "description": "Compare to FF2e Original\n\nYou have a knack for communicating electronically. Once per day, as a two-action ability with the concentrate and manipulate traits, you can gain the effects of a 1st-rank speak with computers spell. If you're a master in computers, you can activate this ability once per hour instead. If you're legendary in computers, you can activate this ability at will, as often as you like."
+  },
+  {
+    "id": "dual-chef",
+    "name": "Dual Chef",
+    "level": 4,
+    "actionCost": "passive",
+    "traits": [
+      "General",
+      "Skill",
+      "FF2E"
+    ],
+    "prerequisites": "Expert Chef",
+    "skill": "General",
+    "category": "skill",
+    "system": "FF2E",
+    "source": "FF2E",
+    "description": "Compare to FF2e Original\n\nWhen wielding a culinarian weapon in each of your active hands, you gain the additional effects from Expert Chef for both weapons."
+  },
+  {
     "id": "efficient-explorer",
     "name": "Efficient Explorer",
     "level": 4,
@@ -2941,6 +3094,23 @@
     "source": "Pathfinder Kingmaker",
     "system": "PF2E",
     "description": "You are more efficient at exploring uncharted territories. As long as you're in a hex that is predominantly a terrain in which you are trained in an associated Lore skill, you grant your group one additional hexploration activity."
+  },
+  {
+    "id": "elemental-mist",
+    "name": "Elemental Mist",
+    "level": 4,
+    "actionCost": "passive",
+    "traits": [
+      "General",
+      "Skill",
+      "FF2E"
+    ],
+    "prerequisites": "expert in Crafting",
+    "skill": "Crafting",
+    "category": "skill",
+    "system": "FF2E",
+    "source": "FF2E",
+    "description": "Compare to FF2e Original\n\nYou can turn common elemental poisons into particulate or gaseous form. When you create a common elemental poison, you can create it as an inhaled poison rather than contact, ingested, or injury poison. An inhaled poison created this way functions in all other ways as if it were an injury poison, except that its DC is reduced by 2. If you’re a master in Crafting, the DC is instead reduced by 1, and if you’re legendary, the DC isn’t reduced."
   },
   {
     "id": "fanes-escape",
@@ -2962,6 +3132,23 @@
     "description": "Requirements: You have a deck of playing cards in your possession.\n\nA good getaway requires a good distraction. You Interact to draw a deck of cards and flip it in a fluttering explosion, causing you to become briefly Hidden to all other creatures using vision as their precise sense, and then you Sneak. You have enough cover to Sneak until the end of your turn. This leaves all of the cards from the deck scattered about the room; collecting them into a deck again takes several minutes."
   },
   {
+    "id": "gimmick-rider",
+    "name": "Gimmick Rider",
+    "level": 4,
+    "actionCost": "passive",
+    "traits": [
+      "General",
+      "Skill",
+      "FF2E"
+    ],
+    "prerequisites": "Ride; expert in Acrobatics",
+    "skill": "Acrobatics",
+    "category": "skill",
+    "system": "FF2E",
+    "source": "FF2E",
+    "description": "Compare to FF2e Original\n\nWhen riding a larger player character, you don't need to spend an action keeping yourself balanced, and when you roll initiative while mounted this way, you both act on the higher initiative. When riding a creature, if you would make an Acrobatics check to stay mounted, if you roll a critical failure, you get a failure instead."
+  },
+  {
     "id": "kreightons-cognitive-crossover",
     "name": "Kreighton's Cognitive Crossover",
     "level": 4,
@@ -2979,6 +3166,23 @@
     "source": "Pathfinder Lost Omens Pathfinder Society Guide",
     "system": "PF2E",
     "description": "Trigger: You gain no information from a Recall Knowledge check (usually because you failed the secret check) using one of the two skills you chose for this feat.\n\nKreighton teaches his students that an agile mind can glean clues leading to the truth, even from the most unlikely of sources. You immediately reattempt the triggering check using the other chosen skill.\n\nSpecial: When you gain this feat, choose two of the following skills: Arcana, Crafting, Lore (any one), Medicine, Nature, Occultism, Religion, or Society."
+  },
+  {
+    "id": "load-bearing",
+    "name": "Load Bearing",
+    "level": 4,
+    "actionCost": "passive",
+    "traits": [
+      "General",
+      "Skill",
+      "FF2E"
+    ],
+    "prerequisites": "Hefty Hauler or quadruped; expert in Athletics",
+    "skill": "Athletics",
+    "category": "skill",
+    "system": "FF2E",
+    "source": "FF2E",
+    "description": "Compare to FF2e Original\n\nYou’ve learned to safely lift with your legs as well as your back. When a smaller player character rides you, you don't need to spend an action keeping them balanced.  (They still need to spend an action keeping themselves balanced, as normal.) This effect only applies if the other PC is at least two sizes smaller than you, such as a Tiny creature if you're Medium. If you're a master in Athletics, this also applies to creatures one size smaller than you."
   },
   {
     "id": "thats-not-natural",
@@ -3495,6 +3699,23 @@
     "source": "Pathfinder Player Core",
     "system": "PF2E",
     "description": "You stand up. This movement doesn't trigger reactions."
+  },
+  {
+    "id": "master-chef",
+    "name": "Master Chef",
+    "level": 7,
+    "actionCost": "passive",
+    "traits": [
+      "General",
+      "Skill",
+      "FF2E"
+    ],
+    "prerequisites": "Expert Chef; master in Alcohol Lore, Cooking Lore, or Crafting",
+    "skill": "Crafting",
+    "category": "skill",
+    "system": "FF2E",
+    "source": "FF2E",
+    "description": "Compare to FF2e Original\n\nWhen wielding a culinarian weapon, you gain additional effects as per the weapon's Master entry. See the culinarian upgrades page for more details."
   },
   {
     "id": "master-of-apprentice",
@@ -4079,6 +4300,23 @@
     "description": "You're so immersed in divine scripture that you find meaning and guidance for any situation in your texts. Spend 10 minutes Deciphering Writing on religious scriptures of your deity or philosophy while thinking about a particular problem or conundrum you face, and then attempt a Religion check (DC determined by the GM). If you succeed, you unearth a relevant passage, parable, or aphorism that can help you move forward or change your thinking to help solve your conundrum."
   },
   {
+    "id": "legendary-chef",
+    "name": "Legendary Chef",
+    "level": 15,
+    "actionCost": "passive",
+    "traits": [
+      "General",
+      "Skill",
+      "FF2E"
+    ],
+    "prerequisites": "Master Chef; legendary in Alcohol Lore, Cooking Lore, or Crafting",
+    "skill": "Crafting",
+    "category": "skill",
+    "system": "FF2E",
+    "source": "FF2E",
+    "description": "Compare to FF2e Original\n\nWhen wielding a culinarian weapon, you gain additional effects as per the weapon's Legendary entry. See the culinarian upgrades page for more details."
+  },
+  {
     "id": "legendary-codebreaker",
     "name": "Legendary Codebreaker",
     "level": 15,
@@ -4113,6 +4351,23 @@
     "source": "Pathfinder Player Core 2",
     "system": "PF2E",
     "description": "You know the wilderness so well that you can help your party travel through it with ease.\n\nWhen you are setting the path for your party through wilderness terrain, your party gains a +10-foot circumstance bonus to its Speed for the purpose of calculating the party's travel speed, your party's travel speed doesn't decrease in difficult terrain, and greater difficult terrain halves your party's travel speed instead of reducing it to a third.\n\nThis doesn't increase your party's Speed during an encounter or allow your party to ignore difficult terrain during an encounter."
+  },
+  {
+    "id": "legendary-lifter",
+    "name": "Legendary Lifter",
+    "level": 15,
+    "actionCost": "passive",
+    "traits": [
+      "General",
+      "Skill",
+      "FF2E"
+    ],
+    "prerequisites": "Load Bearing; legendary in Athletics",
+    "skill": "Athletics",
+    "category": "skill",
+    "system": "FF2E",
+    "source": "FF2E",
+    "description": "Compare to FF2e Original\n\nYou’re the biggest person on the totem pole, regardless of your actual size. Creatures of a size equal to your own can ride you, and you don't need to spend an action during your turn keeping them balanced when they do. (They still need to spend an action keeping themselves balanced, as normal.)"
   },
   {
     "id": "legendary-linguist",
@@ -4203,6 +4458,23 @@
     "source": "Pathfinder Player Core",
     "system": "PF2E",
     "description": "Your fame has spread throughout the lands (for instance, if you have Warfare Lore, you might be a legendary general or tactician). This works as Legendary Performer, except you gain higher-level jobs when you Earn Income with Lore."
+  },
+  {
+    "id": "legendary-rider",
+    "name": "Legendary Rider",
+    "level": 15,
+    "actionCost": "passive",
+    "traits": [
+      "General",
+      "Skill",
+      "FF2E"
+    ],
+    "prerequisites": "Gimmick Rider; legendary in Acrobatics",
+    "skill": "Acrobatics",
+    "category": "skill",
+    "system": "FF2E",
+    "source": "FF2E",
+    "description": "Compare to FF2e Original\n\nNothing can take—or keep—you out of the saddle. When riding a creature, that creature doesn't count your Bulk toward its carrying capacity. When riding another PC, you never need to spend an action to keep yourself balanced, regardless of its relative size.\n\nIn addition, whenever any effect would cause you to be dismounted against your will, you may make an Acrobatics check to remain mounted. The DC is equal to the effect's DC, or the result of the attack roll or skill check of the effect's source, subject to GM discretion. If the effect had none of these, the DC is a Hard DC for your level."
   },
   {
     "id": "legendary-sneak",

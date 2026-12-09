@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import ActionGlyph from "./ActionGlyph";
+import TraitList from "./TraitBadge";
 
 const STAT_NAME_TO_KEY = {
   strength: "STR",
@@ -44,6 +45,7 @@ const SKILL_NAME_SET = new Set([
   "acrobatics",
   "arcana",
   "athletics",
+  "computers",
   "crafting",
   "deception",
   "diplomacy",
@@ -57,8 +59,18 @@ const SKILL_NAME_SET = new Set([
   "society",
   "stealth",
   "survival",
-  "thievery"
+  "thievery",
+  "vehicles"
 ]);
+
+function normalizeFeatText(str) {
+  return String(str || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[’‘`]/g, "'")
+    .replace(/[–—]/g, "-")
+    .replace(/\s+/g, " ");
+}
 
 function formatProfLabel(val) {
   if (!val) return "Untrained";
@@ -74,7 +86,8 @@ function checkFeatPrerequisites(
   allSubclasses = [],
   skillRanks = {},
   perceptionRank = 1,
-  slotLevel = null
+  slotLevel = null,
+  allOptionNames = null
 ) {
   const reasons = [];
   const charLevel = Number(character?.level) || 1;
@@ -116,10 +129,10 @@ function checkFeatPrerequisites(
     return { met: reasons.length === 0, reasons };
   }
 
-  const prereqLower = prereqText.toLowerCase();
+  const prereqLower = normalizeFeatText(prereqText);
   const mentionedSubclasses = (allSubclasses || []).filter((sc) => {
-    const scName = String(sc?.name || "").trim().toLowerCase();
-    const scId = String(sc?.id || "").trim().toLowerCase();
+    const scName = normalizeFeatText(sc?.name);
+    const scId = normalizeFeatText(sc?.id);
     return (
       (scName && prereqLower.includes(scName)) ||
       (scId && prereqLower.includes(scId))
@@ -128,11 +141,11 @@ function checkFeatPrerequisites(
 
   if (mentionedSubclasses.length > 0) {
     const matchesMentionedSub = mentionedSubclasses.some((sc) => {
-      const scName = String(sc?.name || "").trim().toLowerCase();
-      const scId = String(sc?.id || "").trim().toLowerCase();
+      const scName = normalizeFeatText(sc?.name);
+      const scId = normalizeFeatText(sc?.id);
       return (
-        (activeSubName && scName === activeSubName) ||
-        (activeSubId && scId === activeSubId)
+        (activeSubName && scName === normalizeFeatText(activeSubName)) ||
+        (activeSubId && scId === normalizeFeatText(activeSubId))
       );
     });
     if (!matchesMentionedSub) {
@@ -152,7 +165,6 @@ function checkFeatPrerequisites(
     const hasPlus = Boolean(match[2]);
     let rawNum = Number(match[3]);
     if (!attrKey || Number.isNaN(rawNum)) continue;
-    // Convert legacy PF2e attribute score (e.g. Charisma 14 -> +2)
     const requiredMod = !hasPlus && rawNum >= 10 ? Math.floor((rawNum - 10) / 2) : rawNum;
     const currentMod = Number(mods?.[attrKey]) ?? 0;
     if (currentMod < requiredMod) {
@@ -162,27 +174,92 @@ function checkFeatPrerequisites(
     }
   }
 
-  // 2. Check Skill & Perception proficiency prerequisites (e.g. "trained in Medicine", "expert in Perception")
-  // Split semicolon-separated clauses; handle "or" clauses inside each segment
+  // Build normalized set of ALL feats currently owned by this character (selectedFeats + sub-choice bonus feats)
+  const ownedFeatNames = new Set();
+  const addOwned = (f) => {
+    if (!f) return;
+    if (typeof f === "string") {
+      const norm = normalizeFeatText(f);
+      if (norm) ownedFeatNames.add(norm);
+      return;
+    }
+    if (typeof f === "object") {
+      for (const raw of [f.name, f.id]) {
+        const norm = normalizeFeatText(raw);
+        if (norm) {
+          ownedFeatNames.add(norm);
+          const noParen = norm.replace(/\s*\([^)]*\)/g, "").trim();
+          if (noParen) ownedFeatNames.add(noParen);
+          const slug = norm.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+          if (slug) ownedFeatNames.add(slug);
+        }
+      }
+    }
+  };
+  Object.values(character?.selectedFeats || {}).forEach(addOwned);
+  Object.values(character?.featSubChoices || {}).forEach((subObj) => {
+    if (subObj && typeof subObj === "object") {
+      Object.values(subObj).forEach(addOwned);
+    }
+  });
+
+  const hasOwnedFeat = (candidateStr) => {
+    const norm = normalizeFeatText(candidateStr);
+    if (!norm) return false;
+    const noParen = norm.replace(/\s*\([^)]*\)/g, "").trim();
+    const slug = norm.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    return (
+      ownedFeatNames.has(norm) ||
+      (noParen && ownedFeatNames.has(noParen)) ||
+      (slug && ownedFeatNames.has(slug))
+    );
+  };
+
+  // 2. Check Skill, Perception, Dedication, Archetype, and Feat prerequisites
   const clauses = prereqText
     .split(/[;,]/)
     .map((s) => s.trim())
     .filter(Boolean);
 
-  const ownedFeatNames = new Set(
-    Object.values(character?.selectedFeats || {})
-      .filter((f) => f && typeof f === "object")
-      .flatMap((f) => [
-        String(f.name || "").trim().toLowerCase(),
-        String(f.id || "").trim().toLowerCase()
-      ])
-      .filter(Boolean)
-  );
+  const knownFeatPrereqs = new Set([
+    "fleet",
+    "diehard",
+    "prescient planner",
+    "pick up the pace",
+    "quick jump",
+    "battle medicine",
+    "alchemical crafting",
+    "magical crafting",
+    "specialty crafting",
+    "snare crafting",
+    "group impression",
+    "intimidating glare",
+    "bon mot",
+    "cat fall",
+    "combat climber",
+    "fascinating performance",
+    "trick magic item",
+    "recognize spell",
+    "quiet allies",
+    "swift sneak",
+    "quick disguise",
+    "lie to me",
+    "multilingual",
+    "courtly graces",
+    "streetwise",
+    "forager",
+    "ride",
+    "hefty hauler",
+    "expert chef",
+    "master chef",
+    "gimmick rider",
+    "load bearing"
+  ]);
 
   for (const clause of clauses) {
-    const clauseLower = clause.toLowerCase();
+    const clauseLower = normalizeFeatText(clause);
 
-    // Check "trained/expert/master/legendary in <target>" (supports "X or Y")
+    // A. Skill & Perception proficiency checks ("trained/expert/master/legendary in <target>")
     const rankRegex = /\b(trained|expert|master|legendary)\s+in\s+([a-z\s'-]+)/gi;
     const rankMatches = [...clauseLower.matchAll(rankRegex)];
 
@@ -209,7 +286,6 @@ function checkFeatPrerequisites(
             label: `${rm[1]} in at least one skill`
           });
         } else {
-          // Check if targetPhrase mentions any core skill or Lore
           const matchedSkills = [];
           for (const sk of SKILL_NAME_SET) {
             if (new RegExp(`\\b${sk}\\b`, "i").test(targetPhrase)) {
@@ -239,40 +315,26 @@ function checkFeatPrerequisites(
       continue;
     }
 
-    // Check known General/Skill feat prerequisites (e.g. "Fleet", "Diehard", "Prescient Planner", "Pick Up the Pace")
-    const knownFeatPrereqs = [
-      "fleet",
-      "diehard",
-      "prescient planner",
-      "pick up the pace",
-      "quick jump",
-      "battle medicine",
-      "alchemical crafting",
-      "magical crafting",
-      "specialty crafting",
-      "snare crafting",
-      "group impression",
-      "intimidating glare",
-      "bon mot",
-      "cat fall",
-      "combat climber",
-      "fascinating performance",
-      "trick magic item",
-      "recognize spell",
-      "quiet allies",
-      "swift sneak",
-      "quick disguise",
-      "lie to me",
-      "multilingual",
-      "courtly graces",
-      "streetwise",
-      "forager"
-    ];
+    // B. Dedication / Esper Bond / Archetype / Known Feat prerequisite check
+    const cleanClause = clauseLower.replace(/\s*\([^)]*\)/g, "").trim();
+    const isDedicationOrBond =
+      clauseLower.includes("dedication") ||
+      /\b[a-z]+'s\s+bond\b/.test(clauseLower);
+    const isKnownFeat =
+      knownFeatPrereqs.has(cleanClause) ||
+      knownFeatPrereqs.has(clauseLower) ||
+      (allOptionNames &&
+        (allOptionNames.has(clauseLower) || allOptionNames.has(cleanClause)));
 
-    if (knownFeatPrereqs.includes(clauseLower)) {
-      const slug = clauseLower.replace(/[^a-z0-9]+/g, "-");
-      if (!ownedFeatNames.has(clauseLower) && !ownedFeatNames.has(slug)) {
-        reasons.push(`Requires feat: ${clause}`);
+    if (isDedicationOrBond || isKnownFeat) {
+      // Support "Feat A or Feat B" alternatives
+      const orParts = clauseLower
+        .split(/\s+or\s+/i)
+        .map((p) => p.trim())
+        .filter(Boolean);
+      const anyOwned = orParts.some((part) => hasOwnedFeat(part));
+      if (!anyOwned) {
+        reasons.push(`Requires ${clause}`);
       }
     }
   }
@@ -615,6 +677,16 @@ export default function PreviewAcceptModal({
   const showAncestryTabs = mode === "ancestry";
 
   const enrichedOptions = useMemo(() => {
+    const allOptionNames = new Set();
+    for (const o of options || []) {
+      const norm = normalizeFeatText(o?.name);
+      if (norm) {
+        allOptionNames.add(norm);
+        const noParen = norm.replace(/\s*\([^)]*\)/g, "").trim();
+        if (noParen) allOptionNames.add(noParen);
+      }
+    }
+
     return (options || []).map((opt) => {
       const check = checkFeatPrerequisites(
         opt,
@@ -624,7 +696,8 @@ export default function PreviewAcceptModal({
         availableSubclasses,
         skillRanks,
         perceptionRank,
-        slotLevel
+        slotLevel,
+        allOptionNames
       );
       return {
         ...opt,
@@ -898,6 +971,18 @@ export default function PreviewAcceptModal({
                 const isFaded = !item._qualified;
                 const isAdditionalAnc =
                   showAncestryTabs && item.contentTier === "additional";
+                const isArchetypeOrDed =
+                  showClassTabs &&
+                  (activeTab === "archetype" || activeTab === "dedication");
+                const isFF2ESkillFeat =
+                  !showAncestryTabs &&
+                  (String(item.system || "").toUpperCase() === "FF2E" ||
+                    String(item.source || "").toUpperCase() === "FF2E") &&
+                  (mode === "general-feat" ||
+                    item.category === "skill" ||
+                    (item.traits || []).some(
+                      (t) => String(t).toLowerCase() === "skill"
+                    ));
 
                 return (
                   <button
@@ -906,10 +991,12 @@ export default function PreviewAcceptModal({
                     onClick={() => setSelectedId(item.id)}
                     className={`flex w-full items-center justify-between gap-2.5 rounded-lg border px-3 py-2 text-left transition ${
                       isSelected
-                        ? "border-amber-500/70 bg-amber-500/15"
+                        ? "border-amber-500/80 bg-amber-500/15"
                         : isFaded
-                        ? "border-slate-800/70 bg-slate-950/40 opacity-60 hover:opacity-80"
-                        : "border-slate-800 bg-slate-950/80 hover:border-slate-600"
+                        ? "border-slate-800/60 bg-slate-950/30 opacity-45 hover:opacity-75"
+                        : isArchetypeOrDed
+                        ? "border-emerald-500/45 bg-emerald-500/10 hover:border-emerald-400"
+                        : "border-slate-800 bg-slate-950/85 hover:border-slate-600"
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
@@ -921,7 +1008,9 @@ export default function PreviewAcceptModal({
                         <span
                           className={`flex h-6 w-6 shrink-0 items-center justify-center rounded font-mono text-xs font-extrabold ${
                             isFaded
-                              ? "bg-amber-950/60 text-amber-300/60"
+                              ? "bg-slate-900 text-slate-600"
+                              : isArchetypeOrDed
+                              ? "bg-emerald-500/20 text-emerald-300"
                               : "bg-slate-800 text-amber-300"
                           }`}
                         >
@@ -938,6 +1027,11 @@ export default function PreviewAcceptModal({
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1.5">
+                      {isFF2ESkillFeat && (
+                        <span className="rounded border border-fuchsia-500/50 bg-fuchsia-500/20 px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-fuchsia-200">
+                          FF2E
+                        </span>
+                      )}
                       {isAdditionalAnc && (
                         <span className="rounded border border-purple-500/40 bg-purple-500/15 px-1.5 py-0.5 text-[10px] font-bold text-purple-200">
                           Additional
@@ -953,8 +1047,13 @@ export default function PreviewAcceptModal({
                         item.actionCost !== "passive" && (
                           <ActionGlyph cost={item.actionCost} />
                         )}
+                      {isArchetypeOrDed && !isFaded && (
+                        <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                          Eligible
+                        </span>
+                      )}
                       {isFaded && (
-                        <span className="text-[10px] font-medium text-slate-500">
+                        <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
                           Prereqs
                         </span>
                       )}
@@ -993,6 +1092,11 @@ export default function PreviewAcceptModal({
                         ? activeFeat.className || activeFeat.name
                         : activeFeat.name}
                     </h3>
+                    {activeFeat.system === "FF2E" && mode !== "class" && mode !== "ancestry" && (
+                      <span className="rounded border border-fuchsia-500/50 bg-fuchsia-500/20 px-2 py-0.5 text-[10px] font-extrabold uppercase text-fuchsia-200">
+                        FF2E
+                      </span>
+                    )}
                     {mode !== "class" &&
                       mode !== "ancestry" &&
                       activeFeat.actionCost &&
@@ -1019,16 +1123,7 @@ export default function PreviewAcceptModal({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       {Array.isArray(activeFeat.traits) &&
                         activeFeat.traits.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5">
-                            {activeFeat.traits.map((trait) => (
-                              <span
-                                key={trait}
-                                className="rounded border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-[11px] font-bold text-sky-200"
-                              >
-                                {trait}
-                              </span>
-                            ))}
-                          </div>
+                          <TraitList traits={activeFeat.traits} />
                         )}
                       {activeFeat.source && (
                         <span className="text-[11px] text-slate-400">
@@ -1038,10 +1133,23 @@ export default function PreviewAcceptModal({
                     </div>
 
                     {activeFeat.prerequisites && (
-                      <div className="rounded-lg border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-xs text-slate-300">
-                        <span className="font-semibold text-slate-200">
-                          Prerequisites: {activeFeat.prerequisites}
-                        </span>
+                      <div
+                        className={`rounded-lg border px-3.5 py-2.5 text-xs ${
+                          activeFeat._qualified
+                            ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-100"
+                            : "border-slate-800 bg-slate-950/80 text-slate-300"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold">
+                            Prerequisites: {activeFeat.prerequisites}
+                          </span>
+                          {activeFeat._qualified && (
+                            <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                              Met ✓
+                            </span>
+                          )}
+                        </div>
                         {!activeFeat._qualified && (
                           <p className="mt-1 text-[11px] text-amber-300/90">
                             Unmet:{" "}

@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from "react";
 import ActionGlyph from "./ActionGlyph";
 import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
+import TraitList from "./TraitBadge";
+import conditionsData from "../data/conditions.json";
 import {
   getCannyAcumenInfo,
   computeArmorProficiencies,
@@ -40,65 +42,10 @@ const RANK_LABELS = {
   4: "Legendary"
 };
 
-const PF2E_CONDITIONS = [
-  {
-    id: "clumsy",
-    name: "Clumsy",
-    hasValue: true,
-    acPenaltyPerRank: 1,
-    reflexPenaltyPerRank: 1,
-    dexAttackSkillPenaltyPerRank: 1,
-    summary: "Penalty equal to condition value to DEX-based checks, AC, and Reflex saves."
-  },
-  {
-    id: "drained",
-    name: "Drained",
-    hasValue: true,
-    conSavePenaltyPerRank: 1,
-    hpLossPerLevelPerRank: 1,
-    summary: "Penalty equal to condition value to CON checks/Fortitude saves; reduces max HP per level."
-  },
-  {
-    id: "enfeebled",
-    name: "Enfeebled",
-    hasValue: true,
-    strAttackDamagePenaltyPerRank: 1,
-    summary: "Penalty equal to condition value to STR-based attack rolls, damage rolls, and Athletics."
-  },
-  {
-    id: "frightened",
-    name: "Frightened",
-    hasValue: true,
-    allChecksAndDcPenaltyPerRank: 1,
-    summary: "Penalty equal to condition value to all checks, DCs, AC, and saves."
-  },
-  {
-    id: "flat-footed",
-    name: "Off-Guard / Flat-Footed",
-    hasValue: false,
-    acPenaltyFlat: 2,
-    summary: "-2 circumstance penalty to AC."
-  },
-  {
-    id: "sickened",
-    name: "Sickened",
-    hasValue: true,
-    allChecksAndDcPenaltyPerRank: 1,
-    summary: "Penalty equal to condition value to all checks, DCs, AC, and saves."
-  },
-  {
-    id: "stunned",
-    name: "Stunned",
-    hasValue: true,
-    summary: "Loses actions per turn equal to condition value."
-  },
-  {
-    id: "dying",
-    name: "Dying",
-    hasValue: true,
-    summary: "Recovery check required each turn; reaching Dying 4 means death."
-  }
-];
+const PF2E_CONDITIONS = (conditionsData || []).map((c) => ({
+  ...c,
+  hasValue: Boolean(c.valued)
+}));
 
 const ARMOR_RUNES = [
   { id: "none", name: "No Potency Rune", acBonus: 0, saveBonus: 0, costGil: 0 },
@@ -212,43 +159,66 @@ function getCannyAcumenSaveRank(saveKey, character) {
 }
 
 export function computeConditionPenalties(conditions = []) {
-  let acPenalty = 0;
-  let fortPenalty = 0;
-  let refPenalty = 0;
-  let willPenalty = 0;
-  let attackPenalty = 0;
-  let damagePenalty = 0;
+  // Per PF2e rules, status penalties don't stack with each other (use highest status penalty per stat); circumstance penalties (off-guard, prone, unconscious) apply separately.
+  let acStatus = 0;
+  let acCirc = 0;
+  let fortStatus = 0;
+  let refStatus = 0;
+  let willStatus = 0;
+  let attackStatus = 0;
+  let attackCirc = 0;
+  let damageStatus = 0;
   let hpPenaltyPerLevel = 0;
 
   for (const c of conditions) {
+    const id = String(c.id || "").toLowerCase();
     const val = Math.max(1, Number(c.value) || 1);
-    if (c.id === "clumsy") {
-      acPenalty += val;
-      refPenalty += val;
-    } else if (c.id === "drained") {
-      fortPenalty += val;
-      hpPenaltyPerLevel += val;
-    } else if (c.id === "enfeebled") {
-      attackPenalty += val;
-      damagePenalty += val;
-    } else if (c.id === "frightened" || c.id === "sickened") {
-      acPenalty += val;
-      fortPenalty += val;
-      refPenalty += val;
-      willPenalty += val;
-      attackPenalty += val;
-    } else if (c.id === "flat-footed") {
-      acPenalty += 2;
+    if (id === "clumsy") {
+      acStatus = Math.max(acStatus, val);
+      refStatus = Math.max(refStatus, val);
+    } else if (id === "encumbered") {
+      // Encumbered makes you clumsy 1
+      acStatus = Math.max(acStatus, 1);
+      refStatus = Math.max(refStatus, 1);
+    } else if (id === "drained") {
+      fortStatus = Math.max(fortStatus, val);
+      hpPenaltyPerLevel = Math.max(hpPenaltyPerLevel, val);
+    } else if (id === "enfeebled") {
+      attackStatus = Math.max(attackStatus, val);
+      damageStatus = Math.max(damageStatus, val);
+    } else if (id === "stupefied") {
+      willStatus = Math.max(willStatus, val);
+    } else if (id === "fatigued") {
+      acStatus = Math.max(acStatus, 1);
+      fortStatus = Math.max(fortStatus, 1);
+      refStatus = Math.max(refStatus, 1);
+      willStatus = Math.max(willStatus, 1);
+    } else if (id === "frightened" || id === "sickened") {
+      acStatus = Math.max(acStatus, val);
+      fortStatus = Math.max(fortStatus, val);
+      refStatus = Math.max(refStatus, val);
+      willStatus = Math.max(willStatus, val);
+      attackStatus = Math.max(attackStatus, val);
+    } else if (id === "off-guard" || id === "flat-footed") {
+      acCirc = Math.max(acCirc, 2);
+    } else if (id === "prone") {
+      acCirc = Math.max(acCirc, 2);
+      attackCirc = Math.max(attackCirc, 2);
+    } else if (id === "unconscious") {
+      acStatus = Math.max(acStatus, 4);
+      acCirc = Math.max(acCirc, 2);
+    } else if (id === "grabbed" || id === "restrained" || id === "paralyzed") {
+      acCirc = Math.max(acCirc, 2);
     }
   }
 
   return {
-    acPenalty,
-    fortPenalty,
-    refPenalty,
-    willPenalty,
-    attackPenalty,
-    damagePenalty,
+    acPenalty: acStatus + acCirc,
+    fortPenalty: fortStatus,
+    refPenalty: refStatus,
+    willPenalty: willStatus,
+    attackPenalty: attackStatus + attackCirc,
+    damagePenalty: damageStatus,
     hpPenaltyPerLevel
   };
 }
@@ -266,8 +236,11 @@ export default function DefenseTab({
   const [hpDeltaInput, setHpDeltaInput] = useState(1);
   const [tempHpInput, setTempHpInput] = useState(5);
   const [showConditionModal, setShowConditionModal] = useState(false);
+  const [conditionSearch, setConditionSearch] = useState("");
   const [showArmorModal, setShowArmorModal] = useState(false);
+  const [armorSearch, setArmorSearch] = useState("");
   const [showShieldModal, setShowShieldModal] = useState(false);
+  const [shieldSearch, setShieldSearch] = useState("");
   const [showRunesModal, setShowRunesModal] = useState(false);
   const [inspectingSaveKey, setInspectingSaveKey] = useState(null);
   const [showHpBreakdown, setShowHpBreakdown] = useState(false);
@@ -1314,22 +1287,41 @@ export default function DefenseTab({
         </div>
       </div>
 
-      {/* PF2E Conditions Modal */}
+      {/* PF2E Conditions Modal (All 43 Official Conditions) */}
       {showConditionModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-5 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-              <h3 className="text-base font-bold text-white">PF2E Conditions</h3>
+          <div className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950 px-5 py-3">
+              <h3 className="text-base font-extrabold text-white">
+                PF2E Status Conditions ({PF2E_CONDITIONS.length})
+              </h3>
               <button
                 type="button"
                 onClick={() => setShowConditionModal(false)}
-                className="rounded border border-slate-700 px-2.5 py-1 text-xs text-slate-300"
+                className="rounded border border-slate-700 px-2.5 py-1 text-xs font-bold text-slate-300 hover:border-amber-400"
               >
                 Done
               </button>
             </div>
-            <div className="space-y-2">
-              {PF2E_CONDITIONS.map((cond) => {
+            <div className="border-b border-slate-800 p-3">
+              <input
+                type="text"
+                placeholder="Search all 43 PF2E conditions (e.g., Off-Guard, Frightened, Stupefied, Slowed...)"
+                value={conditionSearch}
+                onChange={(e) => setConditionSearch(e.target.value)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+              />
+            </div>
+            <div className="flex-1 space-y-2 overflow-y-auto p-4">
+              {PF2E_CONDITIONS.filter((cond) => {
+                const q = conditionSearch.trim().toLowerCase();
+                if (!q) return true;
+                return (
+                  cond.name.toLowerCase().includes(q) ||
+                  String(cond.summary || "").toLowerCase().includes(q) ||
+                  String(cond.description || "").toLowerCase().includes(q)
+                );
+              }).map((cond) => {
                 const active = conditions.some((c) => c.id === cond.id);
                 return (
                   <button
@@ -1342,13 +1334,22 @@ export default function DefenseTab({
                         : "border-slate-800 bg-slate-950 hover:border-slate-600"
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-bold text-white">{cond.name}</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-bold text-white">{cond.name}</span>
+                        {cond.hasValue && (
+                          <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                            Valued
+                          </span>
+                        )}
+                      </div>
                       <span className="text-xs font-semibold text-amber-300">
-                        {active ? "Active ✓" : "Add"}
+                        {active ? "Active ✓" : "+ Add"}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-slate-400">{cond.summary}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                      {cond.summary}
+                    </p>
                   </button>
                 );
               })}
@@ -1360,10 +1361,10 @@ export default function DefenseTab({
       {/* Armor Picker Modal (Buy vs Give with Gil) */}
       {showArmorModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-5 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+          <div className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950 px-5 py-3">
               <h3 className="text-base font-bold text-white">
-                Select Armor (Gil: {gil})
+                Select Armor ({armorList.length}) • Gil: {gil}
               </h3>
               <button
                 type="button"
@@ -1373,42 +1374,71 @@ export default function DefenseTab({
                 Cancel
               </button>
             </div>
-            <div className="space-y-2">
-              {armorList.map((arm) => {
-                const price = Number(arm.priceGil) || 0;
-                const canAfford = gil >= price;
-                return (
-                  <div
-                    key={arm.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950 p-3"
-                  >
-                    <div>
-                      <div className="text-sm font-bold text-white">{arm.name}</div>
-                      <div className="text-xs text-slate-400">
-                        {arm.category || "Light"} • AC +{arm.acBonus ?? 0} • Dex Cap{" "}
-                        {arm.dexCap ?? 5} • Cost: {price} Gil
+            <div className="border-b border-slate-800 p-3">
+              <input
+                type="text"
+                placeholder="Search armor by name, category (light/medium/heavy), or trait..."
+                value={armorSearch}
+                onChange={(e) => setArmorSearch(e.target.value)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <div className="flex-1 space-y-2 overflow-y-auto p-4">
+              {armorList
+                .filter((arm) => {
+                  const q = armorSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    String(arm.name || "").toLowerCase().includes(q) ||
+                    String(arm.category || "").toLowerCase().includes(q) ||
+                    (arm.traits || []).some((t) => String(t).toLowerCase().includes(q))
+                  );
+                })
+                .slice(0, 80)
+                .map((arm) => {
+                  const price = Number(arm.priceGil) || 0;
+                  const canAfford = gil + 1e-6 >= price;
+                  const acVal = arm.itemBonus ?? arm.acBonus ?? 0;
+                  return (
+                    <div
+                      key={arm.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950 p-3"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-bold text-white">{arm.name}</span>
+                          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-300">
+                            {arm.system || "PF2E"}
+                          </span>
+                        </div>
+                        <div className="text-xs text-slate-400">
+                          {arm.category || "Light"} • AC +{acVal} • Dex Cap{" "}
+                          {arm.dexCap ?? 5} • Cost: {price} Gil
+                        </div>
+                        {Array.isArray(arm.traits) && arm.traits.length > 0 && (
+                          <TraitList traits={arm.traits} size="xs" />
+                        )}
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleSelectArmor(arm, "give")}
+                          className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:border-amber-400"
+                        >
+                          Give
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!canAfford}
+                          onClick={() => handleSelectArmor(arm, "buy")}
+                          className="rounded border border-emerald-500/40 bg-emerald-500/20 px-2.5 py-1 text-xs font-semibold text-emerald-200 disabled:opacity-40"
+                        >
+                          Buy ({price} Gil)
+                        </button>
                       </div>
                     </div>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleSelectArmor(arm, "give")}
-                        className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:border-amber-400"
-                      >
-                        Give
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!canAfford}
-                        onClick={() => handleSelectArmor(arm, "buy")}
-                        className="rounded border border-emerald-500/40 bg-emerald-500/20 px-2.5 py-1 text-xs font-semibold text-emerald-200 disabled:opacity-40"
-                      >
-                        Buy ({price} Gil)
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
             </div>
           </div>
         </div>
@@ -1417,10 +1447,10 @@ export default function DefenseTab({
       {/* Shield Picker Modal */}
       {showShieldModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-5 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+          <div className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950 px-5 py-3">
               <h3 className="text-base font-bold text-white">
-                Select Shield (Gil: {gil})
+                Select Shield ({shieldList.length}) • Gil: {gil}
               </h3>
               <button
                 type="button"
@@ -1430,40 +1460,68 @@ export default function DefenseTab({
                 Cancel
               </button>
             </div>
-            <div className="space-y-2">
-              {shieldList.map((sh) => {
-                const price = Number(sh.priceGil) || 0;
-                return (
-                  <div
-                    key={sh.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950 p-3"
-                  >
-                    <div>
-                      <div className="text-sm font-bold text-white">{sh.name}</div>
-                      <div className="text-xs text-slate-400">
-                        AC +{sh.acBonus ?? 1} • Cost: {price} Gil
+            <div className="border-b border-slate-800 p-3">
+              <input
+                type="text"
+                placeholder="Search shields by name or trait..."
+                value={shieldSearch}
+                onChange={(e) => setShieldSearch(e.target.value)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <div className="flex-1 space-y-2 overflow-y-auto p-4">
+              {shieldList
+                .filter((sh) => {
+                  const q = shieldSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    String(sh.name || "").toLowerCase().includes(q) ||
+                    (sh.traits || []).some((t) => String(t).toLowerCase().includes(q))
+                  );
+                })
+                .slice(0, 80)
+                .map((sh) => {
+                  const price = Number(sh.priceGil) || 0;
+                  return (
+                    <div
+                      key={sh.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950 p-3"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-bold text-white">{sh.name}</span>
+                          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-300">
+                            {sh.system || "PF2E"}
+                          </span>
+                        </div>
+                        <div className="text-xs text-slate-400">
+                          AC +{sh.acBonus ?? 2} • Hardness {sh.hardness ?? 5} • HP{" "}
+                          {sh.hp ?? 20} (BT {sh.breakThreshold ?? 10}) • Cost: {price} Gil
+                        </div>
+                        {Array.isArray(sh.traits) && sh.traits.length > 0 && (
+                          <TraitList traits={sh.traits} size="xs" />
+                        )}
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleSelectShield(sh, "give")}
+                          className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200"
+                        >
+                          Give
+                        </button>
+                        <button
+                          type="button"
+                          disabled={gil + 1e-6 < price}
+                          onClick={() => handleSelectShield(sh, "buy")}
+                          className="rounded border border-emerald-500/40 bg-emerald-500/20 px-2.5 py-1 text-xs font-semibold text-emerald-200 disabled:opacity-40"
+                        >
+                          Buy ({price} Gil)
+                        </button>
                       </div>
                     </div>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleSelectShield(sh, "give")}
-                        className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200"
-                      >
-                        Give
-                      </button>
-                      <button
-                        type="button"
-                        disabled={gil < price}
-                        onClick={() => handleSelectShield(sh, "buy")}
-                        className="rounded border border-emerald-500/40 bg-emerald-500/20 px-2.5 py-1 text-xs font-semibold text-emerald-200 disabled:opacity-40"
-                      >
-                        Buy ({price} Gil)
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
             </div>
           </div>
         </div>

@@ -5,6 +5,7 @@ const CORE_SKILLS = [
   { name: "Acrobatics", attr: "DEX" },
   { name: "Arcana", attr: "INT" },
   { name: "Athletics", attr: "STR" },
+  { name: "Computers", attr: "INT", system: "FF2E" },
   { name: "Crafting", attr: "INT" },
   { name: "Deception", attr: "CHA" },
   { name: "Diplomacy", attr: "CHA" },
@@ -17,7 +18,8 @@ const CORE_SKILLS = [
   { name: "Society", attr: "INT" },
   { name: "Stealth", attr: "DEX" },
   { name: "Survival", attr: "WIS" },
-  { name: "Thievery", attr: "DEX" }
+  { name: "Thievery", attr: "DEX" },
+  { name: "Vehicles", attr: "DEX", system: "FF2E" }
 ];
 
 const ATTR_SHORT = {

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import ActionGlyph from "./ActionGlyph";
+import TraitList from "./TraitBadge";
 
 const TRADITIONS = ["All", "Arcanima", "Conjury", "Thaumaturgy", "Blue", "Bard Song"];
 const RARITIES = ["All", "Common", "Uncommon", "Rare"];
@@ -570,16 +571,7 @@ export default function SpellsTab({
             </div>
 
             {(detailSpell.spell.traits || []).length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {detailSpell.spell.traits.map((tr) => (
-                  <span
-                    key={tr}
-                    className="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-sky-200"
-                  >
-                    {tr}
-                  </span>
-                ))}
-              </div>
+              <TraitList traits={detailSpell.spell.traits} />
             )}
 
             <p className="whitespace-pre-line text-sm leading-relaxed text-slate-200">

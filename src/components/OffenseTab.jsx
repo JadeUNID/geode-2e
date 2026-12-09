@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { computeConditionPenalties } from "./DefenseTab";
 import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
+import TraitList, { lookupTrait } from "./TraitBadge";
 import {
   computePerceptionStats,
   computeInitiativeStats,
@@ -119,6 +120,9 @@ function applyDieSizeToDamage(baseDamage, nextDie) {
 }
 
 function getTraitDescription(traitName) {
+  const fromDb = lookupTrait(traitName);
+  if (fromDb?.description) return fromDb.description;
+
   const key = String(traitName || "").trim().toLowerCase();
   if (TRAIT_DESCRIPTIONS[key]) return TRAIT_DESCRIPTIONS[key];
 
@@ -158,6 +162,8 @@ export default function OffenseTab({
   initiativeStats: initiativeStatsProp = null
 }) {
   const [showAddModal, setShowAddModal] = useState(false);
+  const [weaponSearch, setWeaponSearch] = useState("");
+  const [weaponSysFilter, setWeaponSysFilter] = useState("ALL");
   const [editingWeaponUid, setEditingWeaponUid] = useState(null);
   const [activeTraitModal, setActiveTraitModal] = useState(null);
   const [inspectingStat, setInspectingStat] = useState(null); // "perception" | "initiative" | null
@@ -849,10 +855,10 @@ export default function OffenseTab({
       {/* Add Weapon Modal (Buy vs Give with Gil) */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-5 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+          <div className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950 px-5 py-3">
               <h3 className="text-base font-bold text-white">
-                Add Weapon (Gil: {gil})
+                Add Weapon ({catalogWeapons.length.toLocaleString()}) • Gil: {gil}
               </h3>
               <button
                 type="button"
@@ -862,40 +868,103 @@ export default function OffenseTab({
                 Close
               </button>
             </div>
-            <div className="space-y-2">
-              {catalogWeapons.map((wep) => {
-                const price = Number(wep.priceGil) || 0;
-                return (
-                  <div
-                    key={wep.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950 p-3"
+            <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 p-3">
+              <input
+                type="text"
+                placeholder="Search 1,100+ FF2E & PF2E weapons by name, group, category, or trait..."
+                value={weaponSearch}
+                onChange={(e) => setWeaponSearch(e.target.value)}
+                className="min-w-[180px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+              />
+              <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-950 p-1">
+                {["ALL", "FF2E", "PF2E"].map((sys) => (
+                  <button
+                    key={sys}
+                    type="button"
+                    onClick={() => setWeaponSysFilter(sys)}
+                    className={`rounded px-2 py-1 text-[11px] font-bold ${
+                      weaponSysFilter === sys
+                        ? sys === "FF2E"
+                          ? "bg-fuchsia-500 text-white"
+                          : "bg-amber-500 text-slate-950"
+                        : "text-slate-400 hover:text-white"
+                    }`}
                   >
-                    <div>
-                      <div className="text-sm font-bold text-white">{wep.name}</div>
-                      <div className="text-xs text-slate-400">
-                        {wep.damage || "1d6"} {wep.damageType || "P"} • Cost: {price} Gil
+                    {sys === "ALL" ? "All" : sys}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex-1 space-y-2 overflow-y-auto p-4">
+              {catalogWeapons
+                .filter((wep) => {
+                  if (
+                    weaponSysFilter !== "ALL" &&
+                    String(wep.system || "FF2E").toUpperCase() !== weaponSysFilter
+                  ) {
+                    return false;
+                  }
+                  const q = weaponSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    String(wep.name || "").toLowerCase().includes(q) ||
+                    String(wep.group || "").toLowerCase().includes(q) ||
+                    String(wep.category || "").toLowerCase().includes(q) ||
+                    (wep.traits || []).some((t) => String(t).toLowerCase().includes(q))
+                  );
+                })
+                .slice(0, 80)
+                .map((wep) => {
+                  const price = Number(wep.priceGil) || 0;
+                  const isFF2E = String(wep.system || "FF2E").toUpperCase() === "FF2E";
+                  return (
+                    <div
+                      key={wep.id}
+                      className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950 p-3"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-bold text-white">{wep.name}</span>
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                              isFF2E
+                                ? "border border-fuchsia-500/40 bg-fuchsia-500/15 text-fuchsia-200"
+                                : "border border-slate-700 bg-slate-800 text-slate-300"
+                            }`}
+                          >
+                            {isFF2E ? "FF2E" : "PF2E"}
+                          </span>
+                        </div>
+                        <div className="text-xs text-slate-400">
+                          {(wep.category || "martial").toUpperCase()} •{" "}
+                          {wep.damageDie || wep.damage || "1d6"}{" "}
+                          {wep.damageType || "P"} • {wep.hands || 1}H • Cost:{" "}
+                          {price} Gil
+                        </div>
+                        {Array.isArray(wep.traits) && wep.traits.length > 0 && (
+                          <TraitList traits={wep.traits} size="xs" />
+                        )}
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleAddWeapon(wep, "give")}
+                          className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:border-amber-400"
+                        >
+                          Give
+                        </button>
+                        <button
+                          type="button"
+                          disabled={gil + 1e-6 < price}
+                          onClick={() => handleAddWeapon(wep, "buy")}
+                          className="rounded border border-emerald-500/40 bg-emerald-500/20 px-2.5 py-1 text-xs font-semibold text-emerald-200 disabled:opacity-40"
+                        >
+                          Buy ({price} Gil)
+                        </button>
                       </div>
                     </div>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleAddWeapon(wep, "give")}
-                        className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200"
-                      >
-                        Give
-                      </button>
-                      <button
-                        type="button"
-                        disabled={gil < price}
-                        onClick={() => handleAddWeapon(wep, "buy")}
-                        className="rounded border border-emerald-500/40 bg-emerald-500/20 px-2.5 py-1 text-xs font-semibold text-emerald-200 disabled:opacity-40"
-                      >
-                        Buy ({price} Gil)
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
             </div>
           </div>
         </div>

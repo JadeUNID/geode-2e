@@ -48,6 +48,7 @@ export const CORE_SKILL_NAMES = [
   "Acrobatics",
   "Arcana",
   "Athletics",
+  "Computers",
   "Crafting",
   "Deception",
   "Diplomacy",
@@ -60,7 +61,8 @@ export const CORE_SKILL_NAMES = [
   "Society",
   "Stealth",
   "Survival",
-  "Thievery"
+  "Thievery",
+  "Vehicles"
 ];
 
 export function rankTokenToNum(raw) {

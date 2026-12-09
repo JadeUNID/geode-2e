@@ -1,6 +1,53 @@
 import React, { useMemo, useState } from "react";
 import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
+import TraitList from "./TraitBadge";
 import { computeInvestitureStats } from "../engine/featEffectsEngine";
+
+const PB_PRIMARY_TABS = ["Gear", "Consumables", "Magic Items", "All", "Custom"];
+
+const PB_SUBTABS = {
+  Gear: [
+    "Adventuring",
+    "Ammunition",
+    "Misc",
+    "Weapon Attachments",
+    "Weapons",
+    "Armor",
+    "Shields"
+  ],
+  Consumables: [
+    "Magic Potions",
+    "Alchemical",
+    "Snares",
+    "Talismans",
+    "Stellazio",
+    "All Consumables"
+  ],
+  "Magic Items": [
+    "Held Items",
+    "Worn Items",
+    "Staves",
+    "Wands",
+    "Scrolls",
+    "Artifacts",
+    "Materia"
+  ]
+};
+
+function roundGil(val) {
+  return Math.round((Number(val) || 0) * 10) / 10;
+}
+
+function formatGil(val) {
+  const n = roundGil(val);
+  if (Math.abs(n - Math.round(n)) < 1e-6) {
+    return Math.round(n).toLocaleString();
+  }
+  return n.toLocaleString(undefined, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1
+  });
+}
 
 const SAMPLE_FORMULAS = [
   {
@@ -54,16 +101,30 @@ export default function GearTab({
 }) {
   const [gilAmountInput, setGilAmountInput] = useState("100");
   const [searchQuery, setSearchQuery] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("All");
+  const [primaryTab, setPrimaryTab] = useState("Gear");
+  const [subTab, setSubTab] = useState("Adventuring");
+  const [systemFilter, setSystemFilter] = useState("ALL"); // "ALL" | "FF2E" | "PF2E"
+  const [visibleLimit, setVisibleLimit] = useState(80);
   const [showAddGearModal, setShowAddGearModal] = useState(false);
   const [showContainerModal, setShowContainerModal] = useState(false);
   const [showFormulaModal, setShowFormulaModal] = useState(false);
   const [showInvestMath, setShowInvestMath] = useState(false);
 
+  const [customItem, setCustomItem] = useState({
+    name: "",
+    level: 0,
+    priceGil: "10",
+    bulk: "L",
+    pbGroup: "Gear",
+    pbSubcategory: "Adventuring",
+    traitsText: "",
+    description: ""
+  });
+
   const [newContainerName, setNewContainerName] = useState("");
   const [sortContainersAlpha, setSortContainersAlpha] = useState(true);
 
-  const gil = Number(character.gil) || 0;
+  const gil = roundGil(character.gil);
   const inventory = Array.isArray(character.inventory) ? character.inventory : [];
   const containers = Array.isArray(character.containers) ? character.containers : [];
   const formulas = Array.isArray(character.formulas) ? character.formulas : [];
@@ -105,19 +166,35 @@ export default function GearTab({
   const isEncumbered = currentBulkTotal >= encumberedThreshold;
   const isOverMax = currentBulkTotal > maxBulkThreshold;
 
-  const categories = useMemo(() => {
-    const set = new Set(["All"]);
-    for (const item of catalogItems) {
-      if (item.category) set.add(item.category);
+  const handleSelectPrimaryTab = (tab) => {
+    setPrimaryTab(tab);
+    setVisibleLimit(80);
+    if (PB_SUBTABS[tab]) {
+      setSubTab(PB_SUBTABS[tab][0]);
+    } else {
+      setSubTab("");
     }
-    return Array.from(set);
-  }, [catalogItems]);
+  };
 
   const filteredCatalog = useMemo(() => {
+    if (primaryTab === "Custom") return [];
     const q = searchQuery.trim().toLowerCase();
     return catalogItems.filter((item) => {
-      const catOk = categoryFilter === "All" || item.category === categoryFilter;
-      if (!catOk) return false;
+      if (systemFilter !== "ALL") {
+        const sys = String(item.system || "FF2E").toUpperCase();
+        if (sys !== systemFilter) return false;
+      }
+      if (primaryTab !== "All") {
+        const grp = item.pbGroup || "Gear";
+        if (grp !== primaryTab) return false;
+        if (
+          subTab &&
+          subTab !== "All Consumables" &&
+          (item.pbSubcategory || item.category) !== subTab
+        ) {
+          return false;
+        }
+      }
       if (!q) return true;
       const inName = String(item.name || "").toLowerCase().includes(q);
       const inDesc = String(item.description || "").toLowerCase().includes(q);
@@ -126,20 +203,20 @@ export default function GearTab({
       );
       return inName || inDesc || inTraits;
     });
-  }, [catalogItems, categoryFilter, searchQuery]);
+  }, [catalogItems, primaryTab, subTab, systemFilter, searchQuery]);
 
   const handleAdjustGil = (multiplier) => {
-    const parsed = Math.max(0, Math.floor(Number(gilAmountInput) || 0));
+    const parsed = Math.max(0, roundGil(gilAmountInput));
     if (parsed === 0) return;
     onUpdateCharacter((prev) => ({
       ...prev,
-      gil: Math.max(0, (Number(prev.gil) || 0) + parsed * multiplier)
+      gil: Math.max(0, roundGil((Number(prev.gil) || 0) + parsed * multiplier))
     }));
   };
 
   const handleAddItem = (item, mode) => {
-    const price = Number(item.priceGil) || 0;
-    if (mode === "buy" && gil < price) return;
+    const price = roundGil(item.priceGil);
+    if (mode === "buy" && gil + 1e-6 < price) return;
 
     onUpdateCharacter((prev) => {
       const list = Array.isArray(prev.inventory) ? prev.inventory : [];
@@ -164,10 +241,39 @@ export default function GearTab({
       }
       return {
         ...prev,
-        gil: mode === "buy" ? (Number(prev.gil) || 0) - price : Number(prev.gil) || 0,
+        gil:
+          mode === "buy"
+            ? Math.max(0, roundGil((Number(prev.gil) || 0) - price))
+            : roundGil(prev.gil),
         inventory: nextList
       };
     });
+  };
+
+  const handleAddCustomItem = (mode) => {
+    const trimmed = customItem.name.trim();
+    if (!trimmed) return;
+    const priceNum = Math.max(0, roundGil(customItem.priceGil));
+    const parsedTraits = customItem.traitsText
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const created = {
+      id: `custom-${Date.now()}`,
+      name: trimmed,
+      level: Number(customItem.level) || 0,
+      priceGil: priceNum,
+      price: `${formatGil(priceNum)} gil`,
+      bulk: customItem.bulk || "—",
+      pbGroup: customItem.pbGroup,
+      pbSubcategory: customItem.pbSubcategory,
+      category: customItem.pbSubcategory,
+      traits: parsedTraits.length > 0 ? parsedTraits : ["Custom"],
+      system: "Custom",
+      description: customItem.description.trim() || "Custom item."
+    };
+    handleAddItem(created, mode);
+    setCustomItem((prev) => ({ ...prev, name: "", description: "", traitsText: "" }));
   };
 
   const adjustQty = (uid, delta) => {
@@ -501,88 +607,389 @@ export default function GearTab({
         )}
       </div>
 
-      {/* Add Gear Modal */}
+      {/* Add Gear Modal (Pathbuilder 2E Category Style) */}
       {showAddGearModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-5 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-              <h3 className="text-base font-bold text-white">
-                Add Gear • Gil: {gil}
-              </h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4">
+          <div className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl">
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950 px-5 py-3">
+              <div>
+                <h3 className="text-base font-extrabold text-white">
+                  Add Gear • Wallet:{" "}
+                  <span className="font-mono text-amber-300">
+                    {formatGil(gil)} Gil
+                  </span>
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  FF2E + PF2E Equipment (1 Gil = 1 sp • 10 Gil = 1 gp • 0.1 Gil = 1 cp)
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowAddGearModal(false)}
-                className="rounded border border-slate-700 px-2.5 py-1 text-xs text-slate-300"
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-200 hover:border-amber-400"
               >
                 Finished
               </button>
             </div>
 
-            <input
-              type="text"
-              placeholder="Search by name, trait, or description..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-            />
-
-            <div className="flex flex-wrap gap-1.5">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setCategoryFilter(cat)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
-                    categoryFilter === cat
-                      ? "bg-amber-500 text-slate-950"
-                      : "bg-slate-800 text-slate-300"
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-
-            <div className="space-y-2">
-              {filteredCatalog.map((item) => {
-                const price = Number(item.priceGil) || 0;
+            {/* Row 1: Pathbuilder Primary Tabs (Orange Underline) */}
+            <div className="flex items-center gap-5 overflow-x-auto border-b-2 border-orange-500/80 bg-slate-950/90 px-5 pt-2.5">
+              {PB_PRIMARY_TABS.map((tab) => {
+                const active = primaryTab === tab;
                 return (
-                  <div
-                    key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950 p-3"
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => handleSelectPrimaryTab(tab)}
+                    className={`shrink-0 pb-2 text-sm font-bold transition ${
+                      active
+                        ? "border-b-2 border-orange-500 text-orange-400"
+                        : "text-slate-400 hover:text-slate-200"
+                    }`}
                   >
-                    <div>
-                      <div className="text-sm font-bold text-white">{item.name}</div>
-                      <div className="text-xs text-slate-400">
-                        {item.category || "Gear"} • Bulk: {item.bulk ?? "—"} • Cost:{" "}
-                        {price} Gil
-                      </div>
-                      {item.description && (
-                        <p className="mt-1 text-xs text-slate-300">
-                          {item.description}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleAddItem(item, "give")}
-                        className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200"
-                      >
-                        Give
-                      </button>
-                      <button
-                        type="button"
-                        disabled={gil < price}
-                        onClick={() => handleAddItem(item, "buy")}
-                        className="rounded border border-emerald-500/40 bg-emerald-500/20 px-2.5 py-1 text-xs font-semibold text-emerald-200 disabled:opacity-40"
-                      >
-                        Buy ({price} Gil)
-                      </button>
-                    </div>
-                  </div>
+                    {tab}
+                  </button>
                 );
               })}
+            </div>
+
+            {/* Row 2: Pathbuilder Subcategory Tabs */}
+            {PB_SUBTABS[primaryTab] && (
+              <div className="flex items-center gap-4 overflow-x-auto border-b border-orange-500/40 bg-slate-950/60 px-5 pt-2">
+                {PB_SUBTABS[primaryTab].map((sub) => {
+                  const active = subTab === sub;
+                  return (
+                    <button
+                      key={sub}
+                      type="button"
+                      onClick={() => {
+                        setSubTab(sub);
+                        setVisibleLimit(80);
+                      }}
+                      className={`shrink-0 pb-1.5 text-xs font-bold transition ${
+                        active
+                          ? "border-b-2 border-orange-400 text-orange-400"
+                          : "text-slate-400 hover:text-slate-200"
+                      }`}
+                    >
+                      {sub}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Modal Body */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              {primaryTab === "Custom" ? (
+                <div className="mx-auto max-w-xl space-y-3 rounded-xl border border-slate-800 bg-slate-950 p-4">
+                  <h4 className="text-sm font-extrabold text-amber-300">
+                    Create Custom Item
+                  </h4>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="sm:col-span-2">
+                      <label className="text-[11px] font-bold text-slate-400">
+                        Item Name
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g., Cid's Goggles, Hi-Ether, Custom Materia..."
+                        value={customItem.name}
+                        onChange={(e) =>
+                          setCustomItem((p) => ({ ...p, name: e.target.value }))
+                        }
+                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-400">
+                        Category Group
+                      </label>
+                      <select
+                        value={customItem.pbGroup}
+                        onChange={(e) => {
+                          const grp = e.target.value;
+                          setCustomItem((p) => ({
+                            ...p,
+                            pbGroup: grp,
+                            pbSubcategory: PB_SUBTABS[grp]?.[0] || "Misc"
+                          }));
+                        }}
+                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+                      >
+                        <option value="Gear">Gear</option>
+                        <option value="Consumables">Consumables</option>
+                        <option value="Magic Items">Magic Items</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-400">
+                        Subcategory
+                      </label>
+                      <select
+                        value={customItem.pbSubcategory}
+                        onChange={(e) =>
+                          setCustomItem((p) => ({
+                            ...p,
+                            pbSubcategory: e.target.value
+                          }))
+                        }
+                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+                      >
+                        {(PB_SUBTABS[customItem.pbGroup] || ["Misc"]).map((sub) => (
+                          <option key={sub} value={sub}>
+                            {sub}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-400">
+                        Price (Gil — decimals like 0.1 supported)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        value={customItem.priceGil}
+                        onChange={(e) =>
+                          setCustomItem((p) => ({
+                            ...p,
+                            priceGil: e.target.value
+                          }))
+                        }
+                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-400">
+                          Level
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          max="25"
+                          value={customItem.level}
+                          onChange={(e) =>
+                            setCustomItem((p) => ({
+                              ...p,
+                              level: e.target.value
+                            }))
+                          }
+                          className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-400">
+                          Bulk (—, L, 1, 2)
+                        </label>
+                        <input
+                          type="text"
+                          value={customItem.bulk}
+                          onChange={(e) =>
+                            setCustomItem((p) => ({ ...p, bulk: e.target.value }))
+                          }
+                          className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+                        />
+                      </div>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="text-[11px] font-bold text-slate-400">
+                        Traits (comma-separated)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g., Magical, Invested, FF2E"
+                        value={customItem.traitsText}
+                        onChange={(e) =>
+                          setCustomItem((p) => ({
+                            ...p,
+                            traitsText: e.target.value
+                          }))
+                        }
+                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="text-[11px] font-bold text-slate-400">
+                        Description
+                      </label>
+                      <textarea
+                        rows={3}
+                        placeholder="Item rules, activation, or flavor notes..."
+                        value={customItem.description}
+                        onChange={(e) =>
+                          setCustomItem((p) => ({
+                            ...p,
+                            description: e.target.value
+                          }))
+                        }
+                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      disabled={!customItem.name.trim()}
+                      onClick={() => handleAddCustomItem("give")}
+                      className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-200 hover:border-amber-400 disabled:opacity-40"
+                    >
+                      Give Free
+                    </button>
+                    <button
+                      type="button"
+                      disabled={
+                        !customItem.name.trim() ||
+                        gil + 1e-6 < roundGil(customItem.priceGil)
+                      }
+                      onClick={() => handleAddCustomItem("buy")}
+                      className="rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-3 py-1.5 text-xs font-bold text-emerald-200 hover:bg-emerald-500/30 disabled:opacity-40"
+                    >
+                      Buy ({formatGil(customItem.priceGil)} Gil)
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {/* Search + System Filter Bar */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      placeholder="Search by item name, trait, or rules text..."
+                      value={searchQuery}
+                      onChange={(e) => {
+                        setSearchQuery(e.target.value);
+                        setVisibleLimit(80);
+                      }}
+                      className="min-w-[200px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-orange-400 focus:outline-none"
+                    />
+                    <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-950 p-1">
+                      {["ALL", "FF2E", "PF2E"].map((sys) => (
+                        <button
+                          key={sys}
+                          type="button"
+                          onClick={() => {
+                            setSystemFilter(sys);
+                            setVisibleLimit(80);
+                          }}
+                          className={`rounded px-2.5 py-1 text-[11px] font-bold transition ${
+                            systemFilter === sys
+                              ? sys === "FF2E"
+                                ? "bg-fuchsia-500 text-white"
+                                : "bg-orange-500 text-slate-950"
+                              : "text-slate-400 hover:text-white"
+                          }`}
+                        >
+                          {sys === "ALL" ? "All Systems" : sys}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="text-[11px] text-slate-400">
+                    Showing{" "}
+                    <strong className="text-slate-200">
+                      {Math.min(visibleLimit, filteredCatalog.length)}
+                    </strong>{" "}
+                    of{" "}
+                    <strong className="text-slate-200">
+                      {filteredCatalog.length.toLocaleString()}
+                    </strong>{" "}
+                    matching items
+                  </div>
+
+                  {/* Item Rows */}
+                  <div className="space-y-2">
+                    {filteredCatalog.slice(0, visibleLimit).map((item) => {
+                      const price = roundGil(item.priceGil);
+                      const isFF2E = String(item.system || "").toUpperCase() === "FF2E";
+                      return (
+                        <div
+                          key={`${item.pbSubcategory}-${item.id}`}
+                          className="flex flex-col justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950 p-3 sm:flex-row sm:items-start"
+                        >
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                                Lv {item.level ?? 0}
+                              </span>
+                              <span className="text-sm font-bold text-white">
+                                {item.name}
+                              </span>
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                                  isFF2E
+                                    ? "border border-fuchsia-500/40 bg-fuchsia-500/15 text-fuchsia-200"
+                                    : "border border-slate-700 bg-slate-800/80 text-slate-300"
+                                }`}
+                              >
+                                {isFF2E ? "FF2E" : "PF2E"}
+                              </span>
+                            </div>
+
+                            <div className="text-[11px] text-slate-400">
+                              {item.pbSubcategory || item.category || "Gear"} • Bulk:{" "}
+                              {item.bulk ?? "—"} • Cost:{" "}
+                              <span className="font-mono font-semibold text-amber-300">
+                                {formatGil(price)} Gil
+                              </span>
+                            </div>
+
+                            {Array.isArray(item.traits) && item.traits.length > 0 && (
+                              <TraitList traits={item.traits} size="xs" />
+                            )}
+
+                            {item.description && (
+                              <p className="line-clamp-3 whitespace-pre-line text-xs leading-relaxed text-slate-300">
+                                {item.description}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="flex shrink-0 gap-2 self-end sm:self-start">
+                            <button
+                              type="button"
+                              onClick={() => handleAddItem(item, "give")}
+                              className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:border-amber-400"
+                            >
+                              Give
+                            </button>
+                            <button
+                              type="button"
+                              disabled={gil + 1e-6 < price}
+                              onClick={() => handleAddItem(item, "buy")}
+                              className="rounded border border-emerald-500/40 bg-emerald-500/20 px-2.5 py-1 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30 disabled:opacity-40"
+                            >
+                              Buy ({formatGil(price)} Gil)
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    {filteredCatalog.length > visibleLimit && (
+                      <div className="pt-2 text-center">
+                        <button
+                          type="button"
+                          onClick={() => setVisibleLimit((n) => n + 80)}
+                          className="rounded-lg border border-orange-500/50 bg-orange-500/15 px-4 py-2 text-xs font-bold text-orange-200 hover:bg-orange-500/25"
+                        >
+                          Load More ({filteredCatalog.length - visibleLimit} remaining)
+                        </button>
+                      </div>
+                    )}
+
+                    {filteredCatalog.length === 0 && (
+                      <div className="py-8 text-center text-xs text-slate-500">
+                        No items match this filter/search.
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>
