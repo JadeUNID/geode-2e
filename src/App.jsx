@@ -50,6 +50,7 @@ import LevelAttributeBoostModal from "./components/LevelAttributeBoostModal";
 import CombatModeBar from "./components/CombatModeBar";
 import CharactersManagerModal from "./components/CharactersManagerModal";
 import GlobalQuickSearch from "./components/GlobalQuickSearch";
+import MenuSettingsDrawer from "./components/MenuSettingsDrawer";
 import PreviewAcceptModal from "./components/PreviewAcceptModal";
 import StatBreakdownModal, { BuffBadge } from "./components/StatBreakdownModal";
 import ActionsPage from "./components/ActionsPage";
@@ -262,6 +263,14 @@ function computeResolvedModifiers(effectiveCharacter, ancestry, heritage) {
       }
     }
 
+    // Apply daily Apex Item boost (PF2E Remaster: +1 or set to +4, whichever is higher)
+    if (
+      effectiveCharacter?.apexBoost?.attr &&
+      String(effectiveCharacter.apexBoost.attr).toUpperCase() === attr
+    ) {
+      running = Math.max(running + 1, 4);
+    }
+
     computed[attr] = running;
     partialBoosts[attr] = hasHalfBoost;
   }
@@ -423,7 +432,7 @@ function buildAttributeBreakdown(
 
   let running = 0;
   let hasHalfBoost = false;
-  return steps.map((step, idx) => {
+  const rows = steps.map((step, idx) => {
     if (idx === 0) {
       return { ...step, displayChange: "0", runningTotal: "+0" };
     }
@@ -462,6 +471,27 @@ function buildAttributeBreakdown(
       runningTotal: running >= 0 ? `+${running}` : `${running}`
     };
   });
+
+  if (
+    effectiveCharacter?.apexBoost?.attr &&
+    String(effectiveCharacter.apexBoost.attr).toUpperCase() === attr
+  ) {
+    const before = running;
+    const after = Math.max(before + 1, 4);
+    const gain = after - before;
+    rows.push({
+      source: `Apex Item (${effectiveCharacter.apexBoost.itemName || "Apex"})`,
+      delta: gain,
+      note:
+        before < 3
+          ? "Apex boost sets modifier to +4 (PF2E Remaster)"
+          : "Apex boost increases modifier by +1 (PF2E Remaster)",
+      displayChange: before < 3 ? `Set +4 (+${gain})` : "+1 (Apex)",
+      runningTotal: `+${after}${hasHalfBoost ? " (partial)" : ""}`
+    });
+  }
+
+  return rows;
 }
 
 export default function App() {
@@ -476,9 +506,26 @@ export default function App() {
   const [combatMode, setCombatMode] = useState(false);
   const [showCharactersModal, setShowCharactersModal] = useState(false);
   const [showQuickSearch, setShowQuickSearch] = useState(false);
+  const [showMenuDrawer, setShowMenuDrawer] = useState(false);
   const [levelBoostModalLevel, setLevelBoostModalLevel] = useState(null);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [resetNameInput, setResetNameInput] = useState("");
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem("ff2e_theme") || "dark";
+    } catch {
+      return "dark";
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    try {
+      localStorage.setItem("ff2e_theme", theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -1608,26 +1655,56 @@ export default function App() {
     setPickerState({ isOpen: false, slot: null });
   };
 
+  // Gather all heritages from primary + adopted ancestry so PreviewAcceptModal checks heritage prerequisites accurately
+  const allRelevantHeritages = useMemo(() => {
+    const adoptedId = getAdoptedAncestryId(character);
+    const adoptedAnc = adoptedId
+      ? ancestriesData.find((a) => a.id === adoptedId) || null
+      : null;
+    return [
+      ...(activeAncestry?.heritages || []),
+      ...(adoptedAnc?.heritages || [])
+    ];
+  }, [activeAncestry, character]);
+
   if (screen === "start") {
     return (
-      <StartScreen
-        savedCharacters={savedCharacters}
-        onNewCharacter={() => {
-          setCharacter(createFreshCharacter());
-          setSelectedLevel(1);
-          setActiveTab("build");
-          setScreen("builder");
-        }}
-        onLoadCharacter={handleLoadCharacter}
-        onDeleteCharacter={handleDeleteCharacter}
-      />
+      <>
+        <StartScreen
+          savedCharacters={savedCharacters}
+          ancestries={ancestriesData}
+          classes={classesData}
+          theme={theme}
+          onChangeTheme={setTheme}
+          onNewCharacter={() => {
+            setCharacter(createFreshCharacter());
+            setSelectedLevel(1);
+            setActiveTab("build");
+            setScreen("builder");
+          }}
+          onLoadCharacter={handleLoadCharacter}
+          onDeleteCharacter={handleDeleteCharacter}
+          onOpenQuickSearch={() => setShowQuickSearch(true)}
+        />
+        <GlobalQuickSearch
+          isOpen={showQuickSearch}
+          onClose={() => setShowQuickSearch(false)}
+          spells={spellsData}
+          generalFeats={generalFeatsData}
+          skillFeats={skillFeatsData}
+          classes={classesData}
+          ancestries={ancestriesData}
+          backgrounds={backgroundsData}
+          equipment={equipmentData}
+        />
+      </>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="mobile-safe-bottom min-h-screen bg-slate-950 text-slate-100">
       {saveNotice && (
-        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3 rounded-xl border border-emerald-400/50 bg-slate-900 px-4 py-3 text-sm font-semibold text-emerald-200 shadow-2xl">
+        <div className="fixed bottom-5 right-4 left-4 z-50 mx-auto flex max-w-sm items-center justify-between gap-3 rounded-xl border border-emerald-400/50 bg-slate-900 px-4 py-3 text-sm font-semibold text-emerald-200 shadow-2xl sm:left-auto sm:right-5">
           <span>{saveNotice}</span>
           <button
             type="button"
@@ -1639,151 +1716,128 @@ export default function App() {
         </div>
       )}
 
-      {/* Top Character Header Bar + Blueprint v1.1 11-Tab Hotbar */}
-      <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6 py-3">
-          <div className="flex flex-wrap items-center gap-2">
+      {/* Top Character Header Bar + 12-Tab Hotbar (Mobile Safe-Area Aware) */}
+      <header className="mobile-safe-top sticky top-0 z-30 border-b border-slate-800 bg-slate-900/95 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 sm:px-6 sm:py-3">
+          {/* Top-Left Settings/Menu Button + Character Name & Summary */}
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setScreen("start")}
-              className="no-print rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:border-amber-400 hover:text-white"
+              onClick={() => setShowMenuDrawer(true)}
+              aria-label="Open Menu and Settings"
+              title="Menu, Save, Characters, Copy JSON, Theme & Settings"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-950 text-base font-bold text-slate-200 transition hover:border-amber-400 hover:text-amber-300"
             >
-              ← Menu
-            </button>
-            <button
-              type="button"
-              onClick={handleSaveCharacter}
-              className="no-print rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
-            >
-              Save
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowCharactersModal(true)}
-              className="no-print rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/20"
-              title="Manage saved characters, export/import JSON, or print sheet"
-            >
-              Characters ({combinedRoster.length})
+              ☰
             </button>
             <input
               type="text"
               value={character.name}
               onChange={(e) => setCharacter((prev) => ({ ...prev, name: e.target.value }))}
-              className="w-44 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm font-bold text-white focus:border-amber-400 focus:outline-none sm:w-52 sm:text-base"
+              className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm font-bold text-white focus:border-amber-400 focus:outline-none sm:max-w-[210px] sm:text-base"
             />
-            <span className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-300">
+            <span className="hidden rounded-md border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-300 md:inline-block">
               {activeAncestry?.name || "No Ancestry"} • {activeClass?.name || "No Class"} • Active Lv {character.level}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setCombatMode((prev) => !prev)}
-              className={`no-print rounded-lg border px-2.5 py-1.5 text-xs font-extrabold transition ${
-                combatMode
-                  ? "border-rose-400 bg-rose-500 text-white shadow-sm"
-                  : "border-rose-500/40 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20"
-              }`}
-              title="Toggle sticky Combat HUD across all pages"
-            >
-              ⚔ {combatMode ? "Combat ON" : "Combat Mode"}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowQuickSearch(true)}
-              className="no-print flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:border-amber-400 hover:text-white"
-              title="Quick Search Compendium (Ctrl+K)"
-            >
-              <span>Search</span>
-              <kbd className="hidden rounded border border-slate-700 bg-slate-900 px-1 py-0.5 font-mono text-[10px] text-slate-400 sm:inline">
-                Ctrl+K
-              </kbd>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setInspectingHeaderStat("speed")}
-              title="Click to view Speed math breakdown"
-              className={`group rounded-lg border px-3 py-1 text-center transition ${
-                speedStats.activeBadges.length > 0
-                  ? "border-emerald-400/60 bg-emerald-500/15 hover:border-emerald-300"
-                  : "border-sky-500/30 bg-sky-500/10 hover:border-sky-400"
-              }`}
-            >
-              <div className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-sky-300">
-                <span>Speed</span>
-                <span className="text-[8px] text-amber-300 opacity-0 transition group-hover:opacity-100">
-                  Math
-                </span>
-              </div>
-              <div
-                className={`font-mono text-base font-extrabold ${
-                  speedStats.activeBadges.length > 0
-                    ? "text-emerald-200"
-                    : "text-white"
+          {/* Right Controls: Combat Mode, Quick Search, Fixed-Height Speed / Gil / Max HP */}
+          <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setCombatMode((prev) => !prev)}
+                className={`rounded-lg border px-2.5 py-1.5 text-xs font-extrabold transition ${
+                  combatMode
+                    ? "border-rose-400 bg-rose-500 text-white shadow-sm"
+                    : "border-rose-500/40 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20"
                 }`}
+                title="Toggle sticky Combat HUD across all pages"
               >
-                {speedStats.totalSpeed} ft
-              </div>
-              {speedStats.activeBadges.length > 0 && (
-                <div className="mt-0.5 flex justify-center">
-                  <BuffBadge
-                    label={speedStats.activeBadges[0].label}
-                    type={speedStats.activeBadges[0].type}
-                  />
-                </div>
-              )}
-            </button>
-            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-center">
-              <div className="text-[10px] font-bold uppercase text-amber-300">Gil</div>
-              <div className="font-mono text-base font-extrabold text-white">
-                {character.gil ?? 0}
-              </div>
+                ⚔ {combatMode ? "Combat ON" : "Combat"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowQuickSearch(true)}
+                className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:border-amber-400 hover:text-white"
+                title="Quick Search Compendium (Ctrl+K)"
+              >
+                <span>Search</span>
+                <kbd className="hidden rounded border border-slate-700 bg-slate-900 px-1 py-0.5 font-mono text-[10px] text-slate-400 lg:inline">
+                  Ctrl+K
+                </kbd>
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setInspectingHeaderStat("maxhp")}
-              title="Click to view Max HP math breakdown"
-              className={`group rounded-lg border px-3 py-1 text-center transition ${
-                maxHPStats.toughnessBonus > 0
-                  ? "border-emerald-400/70 bg-emerald-500/20 hover:border-emerald-300"
-                  : "border-emerald-500/40 bg-emerald-500/10 hover:border-emerald-400"
-              }`}
-            >
-              <div className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-emerald-300">
-                <span>Max HP</span>
-                <span className="text-[8px] text-amber-300 opacity-0 transition group-hover:opacity-100">
-                  Math
-                </span>
-              </div>
-              <div
-                className={`font-mono text-base font-extrabold ${
-                  maxHPStats.toughnessBonus > 0
-                    ? "text-emerald-200"
-                    : "text-white"
+
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => setInspectingHeaderStat("speed")}
+                title={
+                  speedStats.activeBadges.length > 0
+                    ? `Speed: ${speedStats.totalSpeed} ft (${speedStats.activeBadges.map((b) => b.label).join(", ")}) • Click for breakdown`
+                    : "Click to view Speed math breakdown"
+                }
+                className={`group rounded-lg border px-2.5 py-1 text-center transition sm:px-3 ${
+                  speedStats.activeBadges.length > 0
+                    ? "border-emerald-400/60 bg-emerald-500/15 hover:border-emerald-300"
+                    : "border-sky-500/30 bg-sky-500/10 hover:border-sky-400"
                 }`}
               >
-                {maxHP}
-              </div>
-              {maxHPStats.activeBadges.length > 0 && (
-                <div className="mt-0.5 flex justify-center">
-                  <BuffBadge
-                    label={maxHPStats.activeBadges[0].label}
-                    type={maxHPStats.activeBadges[0].type}
-                  />
+                <div className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-sky-300">
+                  <span>Speed</span>
                 </div>
-              )}
-            </button>
+                <div
+                  className={`font-mono text-sm font-extrabold sm:text-base ${
+                    speedStats.activeBadges.length > 0
+                      ? "text-emerald-200"
+                      : "text-white"
+                  }`}
+                >
+                  {speedStats.totalSpeed} ft
+                </div>
+              </button>
+
+              <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-center sm:px-3">
+                <div className="text-[10px] font-bold uppercase text-amber-300">Gil</div>
+                <div className="font-mono text-sm font-extrabold text-white sm:text-base">
+                  {character.gil ?? 0}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setInspectingHeaderStat("maxhp")}
+                title="Click to view Max HP math breakdown"
+                className={`group rounded-lg border px-2.5 py-1 text-center transition sm:px-3 ${
+                  maxHPStats.toughnessBonus > 0
+                    ? "border-emerald-400/70 bg-emerald-500/20 hover:border-emerald-300"
+                    : "border-emerald-500/40 bg-emerald-500/10 hover:border-emerald-400"
+                }`}
+              >
+                <div className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-emerald-300">
+                  <span>Max HP</span>
+                </div>
+                <div
+                  className={`font-mono text-sm font-extrabold sm:text-base ${
+                    maxHPStats.toughnessBonus > 0
+                      ? "text-emerald-200"
+                      : "text-white"
+                  }`}
+                >
+                  {maxHP}
+                </div>
+              </button>
+            </div>
           </div>
         </div>
 
         <nav
           aria-label="Character Sheet Sections"
-          className="border-t border-slate-800/90 bg-slate-950/90 px-6"
+          className="border-t border-slate-800/90 bg-slate-950/90 px-3 sm:px-6"
         >
-          <div className="mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto py-1.5">
+          <div className="no-scrollbar mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto py-1.5">
             {HOTBAR_TABS.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
@@ -1821,7 +1875,7 @@ export default function App() {
       </header>
 
       {/* Main Workspace */}
-      <main className="mx-auto max-w-7xl space-y-6 p-6">
+      <main className="mx-auto max-w-7xl space-y-5 p-3 sm:space-y-6 sm:p-6">
         <section
           aria-label="Attribute Modifiers"
           className="grid grid-cols-3 gap-2 rounded-xl border border-slate-800 bg-slate-900/90 p-3 sm:grid-cols-6"
@@ -2305,38 +2359,32 @@ export default function App() {
         extraNotes={maxHPStats.extraNotes}
       />
 
-      {/* Footer Utilities */}
-      <footer className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6 pb-8 text-xs text-slate-400">
-        <span>FF2E Character Builder • v{packageJson.version}</span>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              navigator.clipboard?.writeText(JSON.stringify(character, null, 2));
-              showToast("Copied Build JSON to clipboard!");
-            }}
-            className="rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 font-medium text-slate-200 hover:border-amber-400"
-          >
-            Copy Build JSON
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setResetNameInput("");
-              setShowResetConfirm(true);
-            }}
-            className="rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 font-medium text-rose-200 hover:bg-rose-500/20"
-          >
-            Reset Build
-          </button>
-        </div>
-      </footer>
+      {/* Top-Left Menu & Settings Drawer */}
+      <MenuSettingsDrawer
+        isOpen={showMenuDrawer}
+        onClose={() => setShowMenuDrawer(false)}
+        theme={theme}
+        onChangeTheme={setTheme}
+        rosterCount={combinedRoster.length}
+        onGoMainMenu={() => setScreen("start")}
+        onSaveCharacter={handleSaveCharacter}
+        onOpenCharacters={() => setShowCharactersModal(true)}
+        onCopyJson={() => {
+          navigator.clipboard?.writeText(JSON.stringify(character, null, 2));
+          showToast("Copied Build JSON to clipboard!");
+        }}
+        onOpenResetBuild={() => {
+          setResetNameInput("");
+          setShowResetConfirm(true);
+        }}
+      />
 
       <PreviewAcceptModal
         isOpen={pickerState.isOpen}
         title={pickerConfig.title}
         mode={pickerConfig.mode}
         options={pickerConfig.options}
+        currentSlotKey={pickerState.slot?.key || null}
         currentSelectionId={
           pickerState.slot?.pickerMode === "feat-subchoice"
             ? character.featSubChoices?.[pickerState.slot.parentSlotKey]?.[
@@ -2362,6 +2410,8 @@ export default function App() {
         }
         character={effectiveCharacter}
         activeClass={activeClass}
+        activeHeritage={activeHeritage}
+        allHeritages={allRelevantHeritages}
         subclass={activeSubclass}
         availableSubclasses={activeClass?.subclasses || []}
         mods={abilityMods}

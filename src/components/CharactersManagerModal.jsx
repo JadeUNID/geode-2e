@@ -72,7 +72,7 @@ export default function CharactersManagerModal({
               Characters &amp; Export ({roster.length})
             </h3>
             <p className="text-xs text-slate-400">
-              Manage multiple builds, export/import JSON files, or print a PDF character sheet
+              Manage multiple saved builds or export &amp; import JSON character files
             </p>
           </div>
           <button
@@ -108,17 +108,6 @@ export default function CharactersManagerModal({
             onChange={handleImportFile}
             className="hidden"
           />
-
-          <button
-            type="button"
-            onClick={() => {
-              onClose?.();
-              setTimeout(() => window.print(), 200);
-            }}
-            className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
-          >
-            🖨 Print / Save PDF Sheet
-          </button>
         </div>
 
         {importError && (
@@ -130,7 +119,8 @@ export default function CharactersManagerModal({
         {/* Roster List */}
         <div className="flex-1 space-y-2.5 overflow-y-auto px-6 py-4">
           {roster.map((charObj) => {
-            const isActive = charObj.id === activeCharacterId;
+            const entryId = charObj.saveId || charObj.id;
+            const isActive = entryId === activeCharacterId;
             const ancName =
               ancestries.find((a) => a.id === charObj.ancestryId)?.name ||
               "No Ancestry";
@@ -139,7 +129,7 @@ export default function CharactersManagerModal({
 
             return (
               <div
-                key={charObj.id}
+                key={entryId}
                 className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 transition ${
                   isActive
                     ? "border-amber-400/70 bg-amber-500/10"

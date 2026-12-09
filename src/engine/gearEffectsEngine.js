@@ -2,19 +2,18 @@
  * gearEffectsEngine.js
  * ---------------------------------------------------------------------------
  * Evaluates active mechanical effects from a character's inventory & equipped
- * items (including Spellhearts and Materia):
+ * items (including Spellhearts, Materia, and Apex items):
  *   1. Invested gating: items with the "Invested" trait ONLY grant bonuses,
- *      spells, and actions while `item.invested === true`.
- *   2. Non-stacking highest Item Bonus per stat:
- *      - Individual Skills (Acrobatics..Vehicles, Lore)
- *      - Perception
- *      - Saves (Fortitude, Reflex, Will)
- *      - Speed (+5/+10 ft item bonus)
- *      - AC (from non-armor items like Bracers of Armor / Mystic Armor)
- *   3. Item-Granted Spells (Scrolls, Wands, Staves, Spellhearts, Summon Materia,
- *      and Activate -> Cast a Spell magic items) for the Spells tab.
- *   4. Item-Granted Actions (Activate [1-action / 2-actions / 3-actions /
- *      reaction / free-action]) for the Actions tab (Gear category).
+ *      spells, and actions while `item.invested === true`. Non-invested items
+ *      (like Dragon's Eye Charm) are active as long as held/carried (qty > 0).
+ *   2. Apex item detection & PF2E Remaster normalization (+1 or set to +4,
+ *      automatically converting legacy "by 2 or to 18" wording).
+ *   3. Non-stacking highest Item Bonus per stat (Skills, Perception, Saves,
+ *      Speed, AC).
+ *   4. Item-Granted Spells (Scrolls, Wands, Staves, Spellhearts, Summon Materia,
+ *      and items that let you Cast a Spell like Dragon's Eye Charm -> Ignition).
+ *   5. Item-Granted Actions: splits multi-Activate items into individual
+ *      collapsible Gear actions on the Actions tab.
  * ---------------------------------------------------------------------------
  */
 
@@ -41,10 +40,76 @@ const SKILL_NAMES = [
   "Vehicles"
 ];
 
+const ATTR_WORD_TO_KEY = {
+  strength: "STR",
+  dexterity: "DEX",
+  constitution: "CON",
+  intelligence: "INT",
+  wisdom: "WIS",
+  charisma: "CHA"
+};
+
 export function itemRequiresInvestiture(item) {
   return (item?.traits || []).some(
     (t) => String(t).trim().toLowerCase() === "invested"
   );
+}
+
+export function isApexItem(item) {
+  return (item?.traits || []).some(
+    (t) => String(t).trim().toLowerCase() === "apex"
+  );
+}
+
+/**
+ * Parses an Apex item's attribute boost (always normalized to PF2E Remaster:
+ * increase attribute modifier by +1 or set it to +4, whichever is higher).
+ * Returns { attrs: ["STR"] | ["STR", "CON"], anyAttr: boolean } or null.
+ */
+export function parseApexItemInfo(item) {
+  if (!isApexItem(item)) return null;
+  const desc = String(item?.description || "");
+  const attrs = [];
+
+  // Look specifically in sentences mentioning invest / increase / score / modifier / 18 / +4
+  const sentences = desc.split(/(?<=[.!?])\s+|\n+/);
+  for (const sent of sentences) {
+    if (
+      !/invest|increase|either|score|modifier|\+4|\b18\b|attribute|ability/i.test(
+        sent
+      )
+    ) {
+      continue;
+    }
+    if (/any\s+(?:one\s+)?(?:attribute|ability)/i.test(sent)) {
+      return {
+        attrs: ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
+        anyAttr: true
+      };
+    }
+    for (const [word, key] of Object.entries(ATTR_WORD_TO_KEY)) {
+      if (new RegExp(`\\b${word}\\b`, "i").test(sent)) {
+        if (!attrs.includes(key)) attrs.push(key);
+      }
+    }
+  }
+
+  // Fallback: scan whole description for attribute names
+  if (attrs.length === 0) {
+    for (const [word, key] of Object.entries(ATTR_WORD_TO_KEY)) {
+      if (new RegExp(`\\b${word}\\b`, "i").test(desc)) {
+        if (!attrs.includes(key)) attrs.push(key);
+      }
+    }
+  }
+
+  if (attrs.length === 0) {
+    return {
+      attrs: ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
+      anyAttr: true
+    };
+  }
+  return { attrs, anyAttr: false };
 }
 
 function isItemActive(item) {
@@ -76,10 +141,62 @@ function recordHighest(map, key, bonus, sourceName) {
 }
 
 /**
+ * Splits a description containing one or more `Activate [...]` blocks into
+ * separate structured activation abilities (so items like Dragon's Eye Charm
+ * with 4 distinct Activate abilities appear cleanly on the Actions tab!).
+ */
+function extractActivateBlocks(itemName, desc) {
+  const regex =
+    /(?:^|\n)Activate\s*(\[1-action\]|\[2-actions?\]|\[3-actions?\]|\[reaction\]|\[free-action\]|◆+|⟳|◇)([^\n]*)/gi;
+  const indices = [];
+  let m;
+  while ((m = regex.exec(desc)) !== null) {
+    indices.push({
+      start: m.index,
+      costToken: m[1],
+      headerRest: (m[2] || "").trim()
+    });
+  }
+  if (indices.length === 0) return [];
+
+  return indices.map((entry, idx) => {
+    const nextStart =
+      idx + 1 < indices.length ? indices[idx + 1].start : desc.length;
+    const blockText = desc.slice(entry.start, nextStart).trim();
+    const actCost = detectActionCost(entry.costToken) || "1";
+
+    // Build a helpful concise title when an item has multiple Activate powers
+    let title = `Activate: ${itemName}`;
+    if (indices.length > 1) {
+      const castMatch = blockText.match(
+        /cast\s+(?:a\s+)?(?:\d+(?:st|nd|rd|th)[- ]rank\s+)?([A-Z][A-Za-z'’ -]{2,26})\s+spell/i
+      );
+      const gainMatch = blockText.match(
+        /gain\s+(Darkvision|fire resistance|cold resistance|electricity resistance|poison resistance|resistance|invisible|invisibility|fly Speed|[A-Z][a-z]+(?:\s+[a-z]+)?)/i
+      );
+      if (castMatch) {
+        title = `${itemName} — Cast ${castMatch[1].trim()}`;
+      } else if (gainMatch) {
+        const lbl = gainMatch[1].trim();
+        title = `${itemName} — ${lbl.charAt(0).toUpperCase() + lbl.slice(1)}`;
+      } else {
+        title = `${itemName} — Activate #${idx + 1}`;
+      }
+    }
+
+    return {
+      title,
+      actCost,
+      blockText
+    };
+  });
+}
+
+/**
  * Computes all active item bonuses, item-granted spells, and item-granted actions.
  */
 export function computeGearEffects(character = {}) {
-  const skillItemBonuses = {}; // { Athletics: { bonus: 1, source: "Lifting Belt" } }
+  const skillItemBonuses = {};
   const saveItemBonuses = {
     fortitude: null,
     reflex: null,
@@ -93,7 +210,6 @@ export function computeGearEffects(character = {}) {
   const seenSpells = new Set();
   const seenActions = new Set();
 
-  // Gather inventory items + equipped weapon/armor spellhearts & materia
   const inventory = Array.isArray(character?.inventory) ? character.inventory : [];
   const activeEntries = [];
 
@@ -102,7 +218,6 @@ export function computeGearEffects(character = {}) {
     activeEntries.push(item);
   }
 
-  // Also include equipped weapon Spellhearts / Materia and armor Spellheart / Materia
   const collectUpgradeItems = (up, hostName) => {
     if (!up || typeof up !== "object") return;
     if (up.upgradeMode !== "materia" && up.spellheartId) {
@@ -141,24 +256,18 @@ export function computeGearEffects(character = {}) {
   for (const item of activeEntries) {
     const name = item.name || "Item";
     const desc = String(item.description || "");
-    const descLower = desc.toLowerCase();
     const traits = Array.isArray(item.traits) ? item.traits : [];
     const traitsLower = traits.map((t) => String(t).toLowerCase());
 
-    // 1. Parse Item Bonuses to Skills
-    // Matches e.g. "+1 item bonus to Athletics checks", "+2 item bonus to Stealth and Thievery checks"
+    // 1. Parse Item Bonuses to Skills, Perception, Saves, AC
     const bonusPhrases = [
-      ...desc.matchAll(
-        /\+(\d+)\s+item\s+bonus\s+to\s+([^.;\n]{3,90})/gi
-      )
+      ...desc.matchAll(/\+(\d+)\s+item\s+bonus\s+to\s+([^.;\n]{3,90})/gi)
     ];
     for (const m of bonusPhrases) {
       const val = Number(m[1]) || 0;
       const target = m[2].toLowerCase();
       if (val <= 0 || val > 5) continue;
 
-      // Skip conditional/circumstantial phrases that only apply to very narrow sub-uses
-      // unless it's a general skill check or Perception/Save
       for (const skill of SKILL_NAMES) {
         if (new RegExp(`\\b${skill.toLowerCase()}\\b`).test(target)) {
           recordHighest(skillItemBonuses, skill, val, name);
@@ -169,7 +278,10 @@ export function computeGearEffects(character = {}) {
           perceptionItemBonus = { bonus: val, source: name };
         }
       }
-      if (/\ball\s+saving\s+throws\b|\bsaving\s+throws\b/.test(target) && !/against\b/.test(target)) {
+      if (
+        /\ball\s+saving\s+throws\b|\bsaving\s+throws\b/.test(target) &&
+        !/against\b/.test(target)
+      ) {
         for (const sk of ["fortitude", "reflex", "will"]) {
           if (!saveItemBonuses[sk] || val > saveItemBonuses[sk].bonus) {
             saveItemBonuses[sk] = { bonus: val, source: name };
@@ -177,7 +289,10 @@ export function computeGearEffects(character = {}) {
         }
       } else {
         if (/\bfortitude\b/.test(target) && !/against\b/.test(target)) {
-          if (!saveItemBonuses.fortitude || val > saveItemBonuses.fortitude.bonus) {
+          if (
+            !saveItemBonuses.fortitude ||
+            val > saveItemBonuses.fortitude.bonus
+          ) {
             saveItemBonuses.fortitude = { bonus: val, source: name };
           }
         }
@@ -199,7 +314,7 @@ export function computeGearEffects(character = {}) {
       }
     }
 
-    // Parse Speed item bonus: "+5-foot item bonus to your Speed" / "+10-foot item bonus to Speed"
+    // Parse Speed item bonus: "+5-foot item bonus to your Speed"
     const speedMatch = desc.match(
       /\+(\d+)[-\s]foot\s+item\s+bonus\s+to\s+(?:your\s+)?(?:land\s+)?speed/i
     );
@@ -210,7 +325,8 @@ export function computeGearEffects(character = {}) {
       }
     }
 
-    // 2. Detect Item-Granted Spells (Scrolls, Wands, Staves, Spellhearts, Summon Materia, or Activate Cast a Spell)
+    // 2. Detect Item-Granted Spells (Scrolls, Wands, Staves, Spellhearts, Summon Materia,
+    //    AND held/worn items like Dragon's Eye Charm that say "You cast a 5th-rank Ignition spell")
     const isSpellSubcat = ["Scrolls", "Wands", "Staves"].includes(
       item.pbSubcategory
     );
@@ -221,28 +337,35 @@ export function computeGearEffects(character = {}) {
       traitsLower.includes("scroll");
     const hasCastSpellText =
       /activate[^\n]*cast a spell/i.test(desc) ||
-      /you can cast [a-z]/i.test(desc) ||
+      /you\s+(?:can\s+)?cast\s+(?:a\s+)?(?:\d+(?:st|nd|rd|th)[- ]rank\s+)?[a-z]/i.test(
+        desc
+      ) ||
       /effect\s+you\s+(?:summon\s+[^.;]+to\s+)?cast\s+/i.test(desc);
 
     if (isSpellSubcat || hasSpellTrait || hasCastSpellText) {
-      // Extract specific spell lines if available, else add item entry
       const spellKey = `item-spell-${item.uid || item.id}`;
       if (!seenSpells.has(spellKey)) {
         seenSpells.add(spellKey);
         const castCost = detectActionCost(desc) || "2";
-        // Try to pull a concise summary of what spells it casts
         const castMatches = [
-          ...desc.matchAll(/(?:cast|casting)\s+([a-z][a-z'’ -]{2,34})(?:[.,;]| as| at)/gi)
+          ...desc.matchAll(
+            /(?:cast|casting)\s+(?:a\s+)?(?:\d+(?:st|nd|rd|th)[- ]rank\s+)?([a-z][a-z'’ -]{2,32}?)(?:\s+spell|[.,;]| as\b| at\b)/gi
+          )
         ]
           .map((m) => m[1].trim())
-          .filter((s) => !/^(?:a spell|the spell|spells|this spell|it)$/i.test(s));
+          .filter(
+            (s) =>
+              !/^(?:a spell|the spell|spells|this spell|it|one of|any)$/i.test(s)
+          );
         const uniqueSpellNames = Array.from(new Set(castMatches)).slice(0, 4);
 
         itemSpells.push({
           id: spellKey,
           name:
             uniqueSpellNames.length === 1 && !isSpellSubcat
-              ? `${uniqueSpellNames[0].replace(/\b\w/g, (c) => c.toUpperCase())} (${name})`
+              ? `${uniqueSpellNames[0].replace(/\b\w/g, (c) =>
+                  c.toUpperCase()
+                )} (${name})`
               : name,
           sourceItemName: name,
           sourceItemId: item.uid || item.id,
@@ -255,27 +378,23 @@ export function computeGearEffects(character = {}) {
       }
     }
 
-    // 3. Detect Item-Granted Actions (Activate [1-action / 2-actions / 3-actions / reaction / free-action])
-    const actMatches = [
-      ...desc.matchAll(
-        /Activate\s*(\[1-action\]|\[2-actions?\]|\[3-actions?\]|\[reaction\]|\[free-action\]|◆+|⟳|◇)[^\n]*/gi
-      )
-    ];
-    if (actMatches.length > 0) {
-      const actKey = `item-act-${item.uid || item.id}`;
+    // 3. Detect Item-Granted Actions (splitting multiple Activate blocks cleanly!)
+    const actBlocks = extractActivateBlocks(name, desc);
+    actBlocks.forEach((blk, idx) => {
+      const actKey = `item-act-${item.uid || item.id}-${idx}`;
       if (!seenActions.has(actKey)) {
         seenActions.add(actKey);
-        const actCost = detectActionCost(actMatches[0][1]) || "1";
         itemActions.push({
           id: actKey,
-          name: `Activate: ${name}`,
+          name: blk.title,
+          sourceLabel: name,
           category: "Gear",
-          actionCost: actCost,
+          actionCost: blk.actCost,
           traits: traits.length > 0 ? traits : ["Gear"],
-          description: desc
+          description: blk.blockText
         });
       }
-    }
+    });
   }
 
   return {

@@ -451,10 +451,34 @@ export function getGrantedAbilitiesForCharacter({
     for (const sgf of subGrantedFeats) {
       pushUnique(sgf);
     }
+
+    // Extract embedded named higher-level subclass upgrades (e.g. "Masterful Hunter Upgrade\n\n17th\n\n...")
+    const upgRegex =
+      /(?:^|\n)([A-Z][A-Za-z0-9'’ -]{3,50}?(?:Upgrade|Mastery|Specialization|Advantage))\n+(\d+)(?:st|nd|rd|th)\n+([\s\S]+?)(?=\n[A-Z][A-Za-z0-9'’ -]{3,50}\n+\d+(?:st|nd|rd|th)\b|$)/g;
+    let um;
+    while ((um = upgRegex.exec(sDesc)) !== null) {
+      const upgTitle = um[1].trim();
+      const upgLevel = Number(um[2]) || 1;
+      const upgBody = um[3].trim();
+      if (upgLevel > 1 && upgLevel <= 20 && upgBody) {
+        const upgAct = detectActionCostFromText(upgBody);
+        pushUnique({
+          id: `sub-upg-${subclass.id || normalizeKey(subclass.name)}-${normalizeKey(upgTitle)}-l${upgLevel}`,
+          name: `${upgTitle} (${subclass.name})`,
+          level: upgLevel,
+          source: "Subclass",
+          sourceName: subclass.name,
+          kind: upgAct !== "passive" ? "action" : "passive",
+          actionCost: upgAct,
+          traits: [activeClass?.name, subclass.name].filter(Boolean),
+          description: upgBody
+        });
+      }
+    }
   }
 
   // 6. Re-appear multi-level scaling abilities & selected feats at their higher milestone levels
-  // (e.g., "At 7th level, ...", "At 11th level, ...", "At 17th level, ...")
+  // (e.g., "At 7th level, ...", "At 11th level, ...", "and at 19th level, ...")
   const selectedFeatEntries = Object.entries(character?.selectedFeats || {})
     .filter(([, f]) => f && typeof f === "object" && f.name && f.description)
     .map(([slotKey, f]) => ({
@@ -476,7 +500,7 @@ export function getGrantedAbilitiesForCharacter({
     if (!desc) continue;
     const matches = [
       ...desc.matchAll(
-        /(?:^|[.\n]\s*)At\s+(\d+)(?:st|nd|rd|th)\s+level[,]?\s+((?:(?!\.\s*At\s+\d+(?:st|nd|rd|th)\s+level)[^\n]){10,320})/gi
+        /(?:^|[.\n]\s*|\band\s+)at\s+(\d+)(?:st|nd|rd|th)\s+level[,]?\s+((?:(?!(?:\.\s*|,\s*and\s+)at\s+\d+(?:st|nd|rd|th)\s+level)[^\n]){10,320})/gi
       )
     ];
     for (const m of matches) {
@@ -494,7 +518,7 @@ export function getGrantedAbilitiesForCharacter({
         actionCost: item.actionCost,
         traits: item.traits,
         isUpgradeMilestone: true,
-        description: `At ${mLvl}${mLvl === 2 ? "nd" : mLvl === 3 ? "rd" : "th"} level: ${m[2].trim()}\n\nFull Base Ability (${item.name}):\n${desc}`
+        description: `At ${mLvl}${mLvl === 2 ? "nd" : mLvl === 3 ? "rd" : "th"} level, ${m[2].trim()}\n\nFull Base Ability (${item.name}):\n${desc}`
       });
     }
   }

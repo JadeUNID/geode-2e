@@ -79,6 +79,35 @@ function formatProfLabel(val) {
   return PROF_CODE_LABELS[upper] || String(val);
 }
 
+const MULTI_SELECT_FEAT_NAMES = new Set([
+  "armor proficiency",
+  "weapon proficiency",
+  "additional lore",
+  "assurance",
+  "multilingual",
+  "skill training",
+  "specialty crafting",
+  "specialty crafting (ff2e cooking)",
+  "terrain expertise",
+  "terrain stalker",
+  "automatic knowledge",
+  "wilderness spotter",
+  "consult the spirits"
+]);
+
+export function canSelectFeatMultipleTimes(feat) {
+  if (!feat) return false;
+  const nameLower = normalizeFeatText(feat.name);
+  if (
+    MULTI_SELECT_FEAT_NAMES.has(nameLower) ||
+    nameLower.startsWith("specialty crafting")
+  ) {
+    return true;
+  }
+  const desc = String(feat.description || "");
+  return /select this feat (?:more than once|multiple times)/i.test(desc);
+}
+
 export function checkFeatPrerequisites(
   feat,
   character = {},
@@ -89,15 +118,42 @@ export function checkFeatPrerequisites(
   perceptionRank = 1,
   slotLevel = null,
   allOptionNames = null,
-  activeClass = null
+  activeClass = null,
+  activeHeritage = null,
+  allHeritages = [],
+  currentSlotKey = null,
+  mode = "feat"
 ) {
   const reasons = [];
+  let alreadySelected = false;
   const charLevel = Number(character?.level) || 1;
   const effectiveLevel = Math.max(charLevel, Number(slotLevel) || 1);
   const featLevel = Number(feat?.level) || 1;
 
   if (featLevel > effectiveLevel) {
     reasons.push(`Requires Level ${featLevel}`);
+  }
+
+  // 0. Check if feat was already selected in ANOTHER slot (unless it can be taken multiple times)
+  const isFeatPicker =
+    mode === "feat" || mode === "class-feat" || mode === "general-feat";
+  if (isFeatPicker && feat?.name && !canSelectFeatMultipleTimes(feat)) {
+    const featNameNorm = normalizeFeatText(feat.name);
+    const featIdNorm = normalizeFeatText(feat.id);
+    for (const [sKey, entry] of Object.entries(character?.selectedFeats || {})) {
+      if (!entry || typeof entry !== "object") continue;
+      if (currentSlotKey && sKey === currentSlotKey) continue;
+      const eName = normalizeFeatText(entry.name);
+      const eId = normalizeFeatText(entry.id);
+      if (
+        (featNameNorm && eName === featNameNorm) ||
+        (featIdNorm && eId && eId === featIdNorm)
+      ) {
+        alreadySelected = true;
+        reasons.push("Already selected at another level");
+        break;
+      }
+    }
   }
 
   const activeSubId = String(subclass?.id || "").trim().toLowerCase();
@@ -124,11 +180,61 @@ export function checkFeatPrerequisites(
     }
   }
 
+  // Build Access clause from description if present (e.g. "Access Al Bhed heritage", "Access Adapted Cantrip")
+  const descStr = String(feat?.description || "");
+  const accessMatch = descStr.match(/^(?:Access\s+)([^\n]+)/i);
+  const accessText = accessMatch ? accessMatch[1].trim() : "";
+
   const prereqText = String(
     feat?.prerequisites || feat?.prerequisite || ""
   ).trim();
-  if (!prereqText) {
-    return { met: reasons.length === 0, reasons };
+
+  // Check Heritage requirements in BOTH prerequisites AND description Access line
+  const activeHerName = normalizeFeatText(activeHeritage?.name);
+  const activeHerId = normalizeFeatText(activeHeritage?.id);
+  const heritageCandidates = (allHeritages || []).filter((h) => h && h.name);
+
+  if (heritageCandidates.length > 0 && (prereqText || accessText)) {
+    const combinedHeritageSearch = normalizeFeatText(
+      [prereqText, accessText].filter(Boolean).join("; ")
+    );
+    const matchedHeritages = heritageCandidates.filter((h) => {
+      const hName = normalizeFeatText(h.name);
+      const hId = normalizeFeatText(h.id);
+      if (!hName) return false;
+      const escaped = hName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return (
+        new RegExp(`\\b${escaped}\\b`, "i").test(combinedHeritageSearch) ||
+        (hId && new RegExp(`\\b${hId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(combinedHeritageSearch))
+      );
+    });
+
+    if (matchedHeritages.length > 0) {
+      const hasMatchingHeritage = matchedHeritages.some((h) => {
+        const hName = normalizeFeatText(h.name);
+        const hId = normalizeFeatText(h.id);
+        return (
+          (activeHerName && activeHerName === hName) ||
+          (activeHerId && activeHerId === hId)
+        );
+      });
+      if (!hasMatchingHeritage) {
+        const reqNames = matchedHeritages.map((h) => h.name).join(" or ");
+        reasons.push(
+          activeHeritage?.name
+            ? `Requires ${reqNames} heritage (currently ${activeHeritage.name})`
+            : `Requires ${reqNames} heritage (no heritage selected)`
+        );
+      }
+    }
+  }
+
+  const combinedPrereqAndAccess = [prereqText, accessText]
+    .filter(Boolean)
+    .join("; ");
+
+  if (!combinedPrereqAndAccess) {
+    return { met: reasons.length === 0, reasons, alreadySelected };
   }
 
   const prereqLower = normalizeFeatText(prereqText);
@@ -167,7 +273,8 @@ export function checkFeatPrerequisites(
     const hasPlus = Boolean(match[2]);
     let rawNum = Number(match[3]);
     if (!attrKey || Number.isNaN(rawNum)) continue;
-    const requiredMod = !hasPlus && rawNum >= 10 ? Math.floor((rawNum - 10) / 2) : rawNum;
+    const requiredMod =
+      !hasPlus && rawNum >= 10 ? Math.floor((rawNum - 10) / 2) : rawNum;
     const currentMod = Number(mods?.[attrKey]) ?? 0;
     if (currentMod < requiredMod) {
       reasons.push(
@@ -228,7 +335,7 @@ export function checkFeatPrerequisites(
   );
 
   // 2. Check Skill, Perception, Spellcasting, Dedication, Archetype, and Feat prerequisites
-  const clauses = prereqText
+  const clauses = combinedPrereqAndAccess
     .split(/[;,]/)
     .map((s) => s.trim())
     .filter(Boolean);
@@ -265,16 +372,19 @@ export function checkFeatPrerequisites(
     "expert chef",
     "master chef",
     "gimmick rider",
-    "load bearing"
+    "load bearing",
+    "adapted cantrip",
+    "clever improviser"
   ]);
 
   for (const clause of clauses) {
     const clauseLower = normalizeFeatText(clause);
 
-    // 0. Spellcasting class feature / ability to cast spells checks (e.g. Adapted Cantrip)
+    // 0. Spellcasting class feature / ability to cast spells checks (e.g. Adapted Cantrip, Adaptive Adept)
     if (
       clauseLower.includes("spellcasting class feature") ||
       clauseLower.includes("ability to cast spells from spell slots") ||
+      clauseLower.includes("can cast 3rd-rank spells") ||
       clauseLower === "spellcasting"
     ) {
       if (!hasSpellcastingClassFeature) {
@@ -355,7 +465,6 @@ export function checkFeatPrerequisites(
         (allOptionNames.has(clauseLower) || allOptionNames.has(cleanClause)));
 
     if (isDedicationOrBond || isKnownFeat) {
-      // Support "Feat A or Feat B" alternatives
       const orParts = clauseLower
         .split(/\s+or\s+/i)
         .map((p) => p.trim())
@@ -369,7 +478,8 @@ export function checkFeatPrerequisites(
 
   return {
     met: reasons.length === 0,
-    reasons
+    reasons,
+    alreadySelected
   };
 }
 
@@ -686,8 +796,11 @@ export default function PreviewAcceptModal({
   mode = "feat",
   options = [],
   currentSelectionId = null,
+  currentSlotKey = null,
   character = {},
   activeClass = null,
+  activeHeritage = null,
+  allHeritages = [],
   subclass = null,
   availableSubclasses = [],
   mods = {},
@@ -727,12 +840,17 @@ export default function PreviewAcceptModal({
         perceptionRank,
         slotLevel,
         allOptionNames,
-        activeClass
+        activeClass,
+        activeHeritage,
+        allHeritages,
+        currentSlotKey,
+        mode
       );
       return {
         ...opt,
         _tab: classifyFeatTab(opt, mode),
         _qualified: check.met,
+        _alreadySelected: Boolean(check.alreadySelected),
         _unmetReasons: check.reasons
       };
     });
@@ -740,6 +858,9 @@ export default function PreviewAcceptModal({
     options,
     character,
     activeClass,
+    activeHeritage,
+    allHeritages,
+    currentSlotKey,
     mods,
     subclass,
     availableSubclasses,
@@ -1083,10 +1204,16 @@ export default function PreviewAcceptModal({
                           Eligible
                         </span>
                       )}
-                      {isFaded && (
-                        <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
-                          Prereqs
+                      {item._alreadySelected ? (
+                        <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400">
+                          Already Selected
                         </span>
+                      ) : (
+                        isFaded && (
+                          <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
+                            Prereqs
+                          </span>
+                        )
                       )}
                     </div>
                   </button>
@@ -1138,10 +1265,15 @@ export default function PreviewAcceptModal({
 
                   <button
                     type="button"
+                    disabled={activeFeat._alreadySelected}
                     onClick={() => onAccept?.(activeFeat)}
-                    className="shrink-0 rounded-lg border border-amber-400/60 bg-amber-500/20 px-3 py-1.5 text-xs font-extrabold text-amber-200 transition hover:bg-amber-500 hover:text-slate-950"
+                    className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-extrabold transition ${
+                      activeFeat._alreadySelected
+                        ? "cursor-not-allowed border-slate-700 bg-slate-800 text-slate-500"
+                        : "border-amber-400/60 bg-amber-500/20 text-amber-200 hover:bg-amber-500 hover:text-slate-950"
+                    }`}
                   >
-                    Select
+                    {activeFeat._alreadySelected ? "Already Selected" : "Select"}
                   </button>
                 </div>
 
@@ -1163,31 +1295,41 @@ export default function PreviewAcceptModal({
                       )}
                     </div>
 
-                    {activeFeat.prerequisites && (
+                    {(activeFeat.prerequisites || !activeFeat._qualified) && (
                       <div
                         className={`rounded-lg border px-3.5 py-2.5 text-xs ${
-                          activeFeat._qualified
+                          activeFeat._alreadySelected
+                            ? "border-slate-700 bg-slate-950/90 text-slate-300"
+                            : activeFeat._qualified
                             ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-100"
                             : "border-slate-800 bg-slate-950/80 text-slate-300"
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold">
-                            Prerequisites: {activeFeat.prerequisites}
-                          </span>
-                          {activeFeat._qualified && (
-                            <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                              Met ✓
+                        {activeFeat.prerequisites && (
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-semibold">
+                              Prerequisites: {activeFeat.prerequisites}
                             </span>
-                          )}
-                        </div>
-                        {!activeFeat._qualified && (
-                          <p className="mt-1 text-[11px] text-amber-300/90">
-                            Unmet:{" "}
-                            {(activeFeat._unmetReasons || []).join(" • ") ||
-                              "Prerequisites not currently met"}{" "}
-                            (you can still select it for a planned build).
+                            {activeFeat._qualified && (
+                              <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                                Met ✓
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        {activeFeat._alreadySelected ? (
+                          <p className="mt-1 text-[11px] text-slate-400">
+                            This feat has already been selected at another level and cannot be taken multiple times.
                           </p>
+                        ) : (
+                          !activeFeat._qualified && (
+                            <p className="mt-1 text-[11px] text-amber-300/90">
+                              Unmet:{" "}
+                              {(activeFeat._unmetReasons || []).join(" • ") ||
+                                "Prerequisites not currently met"}{" "}
+                              (you can still select it for a planned build).
+                            </p>
+                          )
                         )}
                       </div>
                     )}

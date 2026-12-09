@@ -183,6 +183,215 @@ export function getSubChoicesForFeat(featObj, context = {}) {
     ];
   }
 
+  // 5. Assurance / Skill Training / Automatic Knowledge / Consult the Spirits -> pick a Skill
+  const ALL_SKILLS = [
+    "Acrobatics",
+    "Arcana",
+    "Athletics",
+    "Computers",
+    "Crafting",
+    "Deception",
+    "Diplomacy",
+    "Intimidation",
+    "Medicine",
+    "Nature",
+    "Occultism",
+    "Performance",
+    "Religion",
+    "Society",
+    "Stealth",
+    "Survival",
+    "Thievery",
+    "Vehicles"
+  ];
+  if (
+    normalizedName === "assurance" ||
+    normalizedId === "assurance" ||
+    normalizedName === "skill training" ||
+    normalizedId === "skill-training"
+  ) {
+    return [
+      {
+        key: "chosenSkill",
+        label: `Select Skill (${featObj.name})`,
+        options: ALL_SKILLS.map((sk) => ({
+          id: sk.toLowerCase(),
+          name: sk,
+          level: featObj.level ?? 1,
+          actionCost: "passive",
+          traits: [featObj.name, "Skill"],
+          description: `Apply ${featObj.name} to ${sk}.`
+        }))
+      }
+    ];
+  }
+
+  if (
+    normalizedName === "automatic knowledge" ||
+    normalizedId === "automatic-knowledge"
+  ) {
+    const recallSkills = [
+      "Arcana",
+      "Crafting",
+      "Medicine",
+      "Nature",
+      "Occultism",
+      "Religion",
+      "Society"
+    ];
+    return [
+      {
+        key: "chosenSkill",
+        label: "Select Recall Knowledge Skill",
+        options: recallSkills.map((sk) => ({
+          id: sk.toLowerCase(),
+          name: sk,
+          level: featObj.level ?? 2,
+          actionCost: "passive",
+          traits: ["Automatic Knowledge", "Skill"],
+          description: `Use Automatic Knowledge with ${sk} (requires Assurance in ${sk}).`
+        }))
+      }
+    ];
+  }
+
+  if (
+    normalizedName === "consult the spirits" ||
+    normalizedId === "consult-the-spirits"
+  ) {
+    return [
+      {
+        key: "chosenSkill",
+        label: "Select Spirit Tradition Skill",
+        options: ["Nature", "Occultism", "Religion"].map((sk) => ({
+          id: sk.toLowerCase(),
+          name: sk,
+          level: featObj.level ?? 7,
+          actionCost: "passive",
+          traits: ["Consult the Spirits", "Skill"],
+          description: `Consult spirits using ${sk}.`
+        }))
+      }
+    ];
+  }
+
+  if (
+    normalizedName === "additional lore" ||
+    normalizedId === "additional-lore"
+  ) {
+    const lorePresets = [
+      "Academia Lore",
+      "Aetherology Lore",
+      "Allagan Lore",
+      "Architecture Lore",
+      "Art Lore",
+      "Astrology Lore",
+      "Cooking Lore",
+      "Eorzean Lore",
+      "Farming Lore",
+      "Fishing Lore",
+      "Garlean Lore",
+      "Heraldry Lore",
+      "Legal Lore",
+      "Magitek Lore",
+      "Mercantile Lore",
+      "Mining Lore",
+      "Primals Lore",
+      "Sailing Lore",
+      "Scouting Lore",
+      "Theater Lore",
+      "Underworld Lore",
+      "Warfare Lore"
+    ];
+    return [
+      {
+        key: "chosenLore",
+        label: "Select Additional Lore",
+        options: lorePresets.map((l) => ({
+          id: l.toLowerCase().replace(/\s+/g, "-"),
+          name: l,
+          level: 1,
+          actionCost: "passive",
+          traits: ["Additional Lore", "Skill"],
+          description: `Become Trained in ${l} (automatically upgrades to Expert at Lv 3, Master at Lv 7, Legendary at Lv 15).`
+        }))
+      }
+    ];
+  }
+
+  if (
+    normalizedName.startsWith("specialty crafting") ||
+    normalizedId.startsWith("specialty-crafting")
+  ) {
+    const craftSpecs = [
+      "Alchemy",
+      "Artistry",
+      "Blacksmithing",
+      "Bookmaking",
+      "Cooking",
+      "Glassmaking",
+      "Leatherworking",
+      "Magitek",
+      "Stonemasonry",
+      "Tailoring",
+      "Weaving",
+      "Woodworking"
+    ];
+    return [
+      {
+        key: "craftSpecialty",
+        label: "Select Crafting Specialty",
+        options: craftSpecs.map((sp) => ({
+          id: sp.toLowerCase(),
+          name: sp,
+          level: 1,
+          actionCost: "passive",
+          traits: ["Specialty Crafting", "Skill"],
+          description: `Gain a +1 circumstance bonus to Crafting checks for ${sp} (+2 at Master in Crafting).`
+        }))
+      }
+    ];
+  }
+
+  if (
+    normalizedName === "terrain expertise" ||
+    normalizedId === "terrain-expertise" ||
+    normalizedName === "terrain stalker" ||
+    normalizedId === "terrain-stalker" ||
+    normalizedName === "wilderness spotter" ||
+    normalizedId === "wilderness-spotter"
+  ) {
+    const terrains = [
+      "Aquatic",
+      "Arctic",
+      "Desert",
+      "Forest",
+      "Mountain",
+      "Plains",
+      "Rubble",
+      "Sky",
+      "Snow",
+      "Swamp",
+      "Underbrush",
+      "Underground",
+      "Urban"
+    ];
+    return [
+      {
+        key: "chosenTerrain",
+        label: `Select Terrain (${featObj.name})`,
+        options: terrains.map((tr) => ({
+          id: tr.toLowerCase(),
+          name: tr,
+          level: featObj.level ?? 1,
+          actionCost: "passive",
+          traits: [featObj.name, "Skill"],
+          description: `Apply ${featObj.name} benefits in ${tr} terrain.`
+        }))
+      }
+    ];
+  }
+
   return [];
 }
 

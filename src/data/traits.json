@@ -6,10 +6,24 @@
     "description": "Aberrations are creatures from beyond the planes or corruptions of the natural order."
   },
   {
+    "id": "acclaim",
+    "name": "Acclaim",
+    "system": "FF2E",
+    "source": "FF2E (Dancer Key Terms)",
+    "description": "Action with this trait can grant flow, depending on the result of the check involved. If you succeed at the check on an acclaim action, you gain flow, and if you fail (but not critically fail) the check, you gain flow only until the end of your next turn.\n\nThese effects can be applied even if the action had no other effect, such as due to a failure or a creature's immunity. If there are multiple creatures you affect, or multiple checks involved in an action with the acclaim trait, choose one creature or check before you see the results of the action; You only gain flow depending on the result of that check or attack."
+  },
+  {
     "id": "acid",
     "name": "Acid",
     "system": "PF2E",
     "description": "Effects with this trait deal acid damage. Creatures with this trait have a magical connection to acid."
+  },
+  {
+    "id": "adaptation",
+    "name": "Adaptation",
+    "system": "FF2E",
+    "source": "FF2E (Reaper Key Terms)",
+    "description": "Feats with this trait affect your Avatar instead of you, typically by granting it additional physical capabilities."
   },
   {
     "id": "adaptive",
@@ -46,6 +60,13 @@
     "name": "Aesir",
     "system": "PF2E",
     "description": "Aesir are often-bellicose monitors of the chaotic planes, honing their skill in battle and preparing for a final confrontation at the end of the multiverse."
+  },
+  {
+    "id": "aetheric",
+    "name": "Aetheric",
+    "system": "FF2E",
+    "source": "FF2E (Elementalist Key Terms)",
+    "description": "Effects with the aetheric trait deal aetheric damage, or list an aetheric effect. Aetheric damage is variable, and changes based on a variety of factors.\n\nFor elementalists, aetheric damage and effects use your active element, as long as your elemental aura is active. This also adds that trait to the aetheric action."
   },
   {
     "id": "aftermath",
@@ -153,7 +174,7 @@
     "id": "apex",
     "name": "Apex",
     "system": "PF2E",
-    "description": "When you Invest an Item that has the apex trait, it improves one of your attributes, either increasing the attribute's modifier by 1 or to a total of +4, whichever would give you a higher value. This gives you all the benefits of the new attribute modifier until the investiture ends. For example, in addition to increasing rolls you make using the attribute, increasing your Intelligence lets you become trained in an additional skill and learn a new language, and increasing your Constitution gives you more Hit Points.\n\nAn apex item grants this benefit only the first time it's invested within a 24-hour period, and you can benefit from only one apex item at a time. If you attempt to invest an apex item when you already have one invested, you don't gain the attribute modifier increase, though you do gain any other effects of Investing the Item."
+    "description": "When you Invest an Item that has the apex trait, it improves one of your attributes, either increasing the attribute's modifier by 1 or to a total of +4, whichever would give you a higher value. This gives you all the benefits of the new attribute modifier until the investiture ends. For example, in addition to increasing rolls you make using the attribute, increasing your Intelligence lets you become trained in an additional skill and learn a new language, and increasing your Constitution gives you more Hit Points.\n\nAn apex item grants this benefit only the first time it's invested within a 24-hour period, and you can benefit from only one apex item at a time. If you attempt to invest an apex item when you already have one invested, you don't gain the attribute modifier increase, though you do gain any other effects of Investing the Item.\n\nFF2E (Sword Saint Weapon Art):\nPowerful weapon arts temporarily break your concentration on your style. When you use a weapon art that has the apex trait, you end any style you had active until you reactivate it. The energy required to perform an apex art is severely taxing; you can only use one apex art per round, even if you re-enter your style."
   },
   {
     "id": "aphorite",
@@ -228,6 +249,13 @@
     "description": "Weapons with this trait can only fire using the Area Fire action."
   },
   {
+    "id": "area-fire",
+    "name": "Area Fire",
+    "system": "FF2E",
+    "source": "FF2E (Defender Key Terms)",
+    "description": "This is a special action usually made with weapons that have the area trait. This action is used to launch weapons that affect a wide area, such as a burst, cone, or line."
+  },
+  {
     "id": "artifact",
     "name": "Artifact",
     "system": "PF2E",
@@ -282,6 +310,13 @@
     "description": "An aura is an emanation that continually ebbs out from you, affecting creatures within a certain radius. Aura can also refer to the magical signature of an item."
   },
   {
+    "id": "auto-fire",
+    "name": "Auto-Fire",
+    "system": "FF2E",
+    "source": "FF2E (Defender Key Terms)",
+    "description": "This is a special action usually made with weapons that have the automatic trait. This action is used to fire weapons in rapid succession, affecting all foes in a wide cone."
+  },
+  {
     "id": "automatic",
     "name": "Automatic",
     "system": "PF2E",
@@ -292,6 +327,13 @@
     "name": "Automaton",
     "system": "PF2E",
     "description": "A creature with this trait is a member of the automaton ancestry."
+  },
+  {
+    "id": "avatar",
+    "name": "Avatar",
+    "system": "FF2E",
+    "source": "FF2E (Reaper Key Terms)",
+    "description": "A creature with this trait is an Avatar. Any action or spell with this trait can be performed by an Avatar only. An item with this trait can only be used or worn by an Avatar, and an Avatar cannot use items that don’t have this trait. An Avatar can have up to two items Invested."
   },
   {
     "id": "awakened-animal",
@@ -396,10 +438,24 @@
     "description": "Blights are corruptions of nature's wrath."
   },
   {
+    "id": "blitz",
+    "name": "Blitz",
+    "system": "FF2E",
+    "source": "FF2E (Attacker Key Terms)",
+    "description": "An action used to focus on a target and deal extra precision damage."
+  },
+  {
     "id": "blocking",
     "name": "Blocking",
     "system": "PF2E",
     "description": "This shield can block more than just physical damage. You can use the Shield Block reaction to block damage of the listed type or effects with the listed trait in addition to physical damage from attacks."
+  },
+  {
+    "id": "blood-price",
+    "name": "Blood Price",
+    "system": "FF2E",
+    "source": "FF2E (Warmage Key Terms)",
+    "description": "Certain Warmage abilities list a Blood Price in the description. In order to use that ability, you must sacrifice hit points equal to the Blood Price listed. Blood prices are either a flat cost, such as a price equal to half your level, or might be a dice roll. If you roll a Blood Price, you can choose whether to pay that price when you know the result. However, if you don’t pay the Blood Price for an ability, its actions are lost with no effect. A Blood Price is paid before the result of the action is determined. Thus, if the Price paid would reduce you to 0 hit points or below, your turn ends as you fall unconscious, unless another effect would allow you to remain fighting.\n\nThe hit points sacrificed cannot be reduced by resistances or immunities except by abilities specifically affecting a Blood Price."
   },
   {
     "id": "blue",
@@ -558,6 +614,13 @@
     "description": "The Lightkeeper can use a Certain Kill Art as long as they are within the Glass Lighthouse—these abilities, which have the certain kill trait, cause obvious distortions in the Lighthouse's fabric as the user calls upon their technique. However, as each technique requires one of the Lightkeepers to temporarily take command of the demiplane from the rest of their team, only one Certain Kill Art can be used by any of the Lightkeepers in a given round."
   },
   {
+    "id": "chained",
+    "name": "Chained",
+    "system": "FF2E",
+    "source": "FF2E (Reaper Key Terms)",
+    "description": "Certain actions have the chained or unchained traits, which require making a chained or unchained Strike in that ability’s description.\n\nAbilities with the chained trait typically allow you to make multiple chained Strikes. All chained Strikes share the same multiple attack penalty as the first chained Strike of that action. Each chained Strike counts against your multiple attack penalty, but your penalty only increases after all chained Strikes of that action are resolved.\n\nAbilities with the unchained trait are typically reactions, and involve making a single Strike. Unchained Strikes ignore your current multiple attack penalty, and your multiple attack penalty doesn’t increase after the Strike."
+  },
+  {
     "id": "champion",
     "name": "Champion",
     "system": "PF2E",
@@ -570,10 +633,24 @@
     "description": "A creature with this trait has the changeling versatile heritage. Changelings are the children of hags and members of other humanoid ancestries. An ability with this trait can be used or selected only by changelings."
   },
   {
+    "id": "chant",
+    "name": "Chant",
+    "system": "FF2E",
+    "source": "FF2E (Celebrant Key Terms)",
+    "description": "You can use active abilities with the chant trait only while your mantra is active. If you use the ability on your turn, in addition to their stated effects, they automatically Sustain your mantra."
+  },
+  {
     "id": "charau-ka",
     "name": "Charau-ka",
     "system": "PF2E",
     "description": "Mandrill-like humanoids that are brutal warriors. Many charau-ka live in Usaro."
+  },
+  {
+    "id": "charge",
+    "name": "Charge",
+    "system": "FF2E",
+    "source": "FF2E (Elementalist Key Terms)",
+    "description": "Actions with the charge trait involve charging your elemental aura. As part of using any charge action, select any element within your elemental stock. That element becomes your active element, and both your aura and the charge action gain that element as a trait. Because the charge action is tied to your elemental aura, an action with the charge trait also has the aura trait."
   },
   {
     "id": "charm",
@@ -708,6 +785,13 @@
     "description": "These weapons smash as much as puncture. When determining a creature's resistance or immunity to damage from this weapon, use the weaker of the target's resistance or immunity to piercing or to bludgeoning. For instance, if the creature were immune to piercing and had no resistance or immunity to bludgeoning damage, it would take full damage from a concussive weapon. Resistance or immunity to all physical damage, or all damage, applies as normal."
   },
   {
+    "id": "conduit",
+    "name": "Conduit",
+    "system": "FF2E",
+    "source": "FF2E (Elementalist Key Terms)",
+    "description": "Actions with the conduit trait tweak your elementalist impulses. You must use a conduit action directly before the impulse action you want to alter. If you use any action (including free actions and reactions) other than an impulse action directly after, you waste the benefits of the conduit action. Any additional effects added by a conduit are part of the impulse's effect, not of the conduit itself."
+  },
+  {
     "id": "conjury",
     "name": "Conjury",
     "system": "FF2E",
@@ -834,10 +918,24 @@
     "description": "A family of fiends spawned on the desolate plane of Abaddon, most daemons are irredeemably unholy. They typically have darkvision and weakness to holy."
   },
   {
+    "id": "dance",
+    "name": "Dance",
+    "system": "FF2E",
+    "source": "FF2E (Dancer Key Terms)",
+    "description": "Dances are special magical abilities that rely on a dancer's Performance skill. Because dances require a full range of motion, you cannot use an action with the dance trait while suffering from any armor's check penalty, or while encumbered. The dance trait also gives the action the manipulate trait.\n\nDances are magical, and although they aren’t spells, some things that affect spells also affect dances. Abilities that restrict you from casting spells (such as being polymorphed into a battle form) or protect against spells (such as a spell that protects against other spells or a creature's bonus to saves against spells) also apply to dances.\n\nLike Spells, dances can be Sustained for a duration listed in that action's description. This use of the Sustain action has the manipulate trait, rather than the concentrate trait. If you use a dance you already had active, any previous use of that dance immediately ends.\n\nAlso like spells, some dances get stronger as your proficiency in Performance advances. If a dance lists a proficiency in its description, you gain the listed benefit as long as you meet the listed proficiency in Performance. Unless otherwise specified, these effects are cumulative.\n\nIf you spend two or more actions to perform a Dance without the Acclaim trait, you immediately gain flow."
+  },
+  {
     "id": "darkness",
     "name": "Darkness",
     "system": "PF2E",
     "description": "Darkness effects extinguish non-magical light in the area, and can counteract less powerful magical light. You must usually target light magic with your darkness magic directly to counteract the light, but some darkness spells automatically attempt to counteract light."
+  },
+  {
+    "id": "darkside",
+    "name": "Darkside",
+    "system": "FF2E",
+    "source": "FF2E (Warmage Key Terms)",
+    "description": "Darkside is a special status for Warmages that succumb to their inner darkness. Actions with the Darkside trait must be taken while under the effects of Darkside.\n\nIf an effect requires you to make a Darkside Strike, you must use a weapon or unarmed attack to make a Strike. When you do, your Strike gains the Fusion Shadow trait if your Strike was against a creature within your melee reach. If your Strike was against a creature outside of your melee reach, it deals Shadow damage rather than that Strike’s normal damage."
   },
   {
     "id": "darvakka",
@@ -1032,6 +1130,13 @@
     "description": "Effects with the earth trait either manipulate or conjure earth. Those that manipulate earth have no effect in an area without earth. Creatures with this trait consist primarily of earth or have a connection to magical earth."
   },
   {
+    "id": "effusion",
+    "name": "Effusion",
+    "system": "FF2E",
+    "source": "FF2E (Rune Fencer Key Terms)",
+    "description": "Abilities and actions with the effusion trait expend your harbored runes. You can only use an effusion ability while you have at least one rune harbored, though certain actions have increased or alternate effects based on the number of runes you select when activating the ability.\n\nAfter all effects of an effusion ability have resolved, you Dismiss all runes used for the action. If the effusion ability has a duration, the runes are Dismissed as part of the action to activate the ability.\n\nYou can only use one Effusion ability per round."
+  },
+  {
     "id": "eidolon",
     "name": "Eidolon",
     "system": "PF2E",
@@ -1066,6 +1171,20 @@
     "name": "Emotion",
     "system": "PF2E",
     "description": "This effect alters a creature's emotions. Effects with this trait always have the mental trait as well. Creatures with special training or that have mechanical or artificial intelligence are immune to emotion effects."
+  },
+  {
+    "id": "enshroud",
+    "name": "Enshroud",
+    "system": "FF2E",
+    "source": "FF2E (Reaper Key Terms)",
+    "description": "At 11th level, you gain the enshroud Avatar spell. While that spell is active, you and your Avatar become one being, rather than remaining separate. This is called being Enshrouded. While Enshrouded, your Hunter’s Shroud is active, but your Avatar is unable to act, and thus cannot contribute to tandem actions. However, you are still able to cast Avatar spells with the tandem trait, as your Avatar lends its essence to you."
+  },
+  {
+    "id": "enshrouded",
+    "name": "Enshrouded",
+    "system": "FF2E",
+    "source": "FF2E (Reaper Key Terms)",
+    "description": "At 11th level, you gain the enshroud Avatar spell. While that spell is active, you and your Avatar become one being, rather than remaining separate. This is called being Enshrouded. While Enshrouded, your Hunter’s Shroud is active, but your Avatar is unable to act, and thus cannot contribute to tandem actions. However, you are still able to cast Avatar spells with the tandem trait, as your Avatar lends its essence to you."
   },
   {
     "id": "entrench",
@@ -1114,6 +1233,13 @@
     "name": "Expandable",
     "system": "PF2E",
     "description": "An item with the expandable trait increases to a specific size when activated. Unless otherwise noted, this space must be adjacent to you and on the ground, and the item needs to have enough open space to expand into or else the activation has no effect. When the effect ends, the expanded item disintegrates if it's a consumable or shrinks back to its normal size if it's not a consumable."
+  },
+  {
+    "id": "expend",
+    "name": "Expend",
+    "system": "FF2E",
+    "source": "FF2E (Attacker Key Terms)",
+    "description": "The number of charges or ammunition a ranged weapon consumes each time the weapon is fired."
   },
   {
     "id": "experiment",
@@ -1230,6 +1356,13 @@
     "description": "Effects with the fire trait deal fire damage, or either conjure or manipulate fire. Those that manipulate fire have no effect in an area without fire. Creatures with this trait consist primarily of fire or have a connection to magical fire."
   },
   {
+    "id": "flair",
+    "name": "Flair",
+    "system": "FF2E",
+    "source": "FF2E (Sword Saint Key Terms)",
+    "description": "Actions with the flair trait tweak your weapon arts. You must use a flair action directly before the weapon art you wish to alter. If you use any action (including free actions and reactions) without the weapon art trait directly after, you waste the benefits of the flair action. Any additional effects added by a flair action are part of the weapon art's effect, not of the flair action itself."
+  },
+  {
     "id": "fleshwarp",
     "name": "Fleshwarp",
     "system": "PF2E",
@@ -1246,6 +1379,13 @@
     "name": "Flourish",
     "system": "PF2E",
     "description": "Actions with the flourish trait are special techniques that require too much exertion for you to perform frequently. You can use only one action with the flourish trait per round."
+  },
+  {
+    "id": "flourishing",
+    "name": "Flourishing",
+    "system": "FF2E",
+    "source": "FF2E (Dancer Key Terms)",
+    "description": "Certain dancer feats and features list a Flourishing effect in that ability’s description, granting that action additional or alternate effects when that action is used as a flourish. To use that ability as a flourish, you must use the Dancer’s Flourish action.\n\nSome Flourishing entries are also listed alongside a proficiency requirement, such as Flourishing Expert, Flourishing Master, or Flourishing Legend. To gain the effects of that entry, you must have expert, master, or legendary proficiency in Performance. Unless otherwise specified, you gain all benefits of the action’s Flourishing effect that you meet the minimum proficiency for. For instance, if you have master proficiency in Performance, you gain both the Flourishing Expert and Flourishing Master effects for that action."
   },
   {
     "id": "focus",
@@ -1318,6 +1458,20 @@
     "name": "Fungus",
     "system": "PF2E",
     "description": "Fungal creatures have the fungus trait. They are distinct from normal fungi."
+  },
+  {
+    "id": "furinkazan",
+    "name": "Furinkazan",
+    "system": "FF2E",
+    "source": "FF2E (Samurai Key Terms)",
+    "description": "The parivir bushido style has feats and features that interact with feats that have the furinkazan trait."
+  },
+  {
+    "id": "fusion",
+    "name": "Fusion",
+    "system": "FF2E",
+    "source": "FF2E (Elementalist Key Terms)",
+    "description": "The fusion trait blends the power of two or more elements. These effects have two or more elements in its list of traits. When determining a creature’s resistance or immunity to damage from an effect with the fusion trait, use the weakest of the target’s resistances, weaknesses, and immunities to all listed damage types.\n\nFor instance, if a creature were immune to fire damage but had no resistance or immunity to water damage, it would take full damage from an effect with the fire, fusion, and water traits. Resistance or immunity to all types of damage applies as normal."
   },
   {
     "id": "gfolian",
@@ -1566,6 +1720,20 @@
     "description": "Humanoid creatures reason and act much like humans. They typically stand upright and have two arms and two legs."
   },
   {
+    "id": "hunters-shroud",
+    "name": "Hunter's Shroud",
+    "system": "FF2E",
+    "source": "FF2E (Reaper Key Terms)",
+    "description": "Many reaper class features list the Hunter’s Shroud in their descriptions. While your Avatar isn’t Called, your Hunter’s Shroud is active, unless an effect prevents your Avatar from acting.\n\nCertain actions and class features list additional or alternate effects while your Hunter’s Shroud is active. These are listed in that effect’s description."
+  },
+  {
+    "id": "iaijutsu",
+    "name": "Iaijutsu",
+    "system": "FF2E",
+    "source": "FF2E (Samurai Key Terms)",
+    "description": "Focus spells with the iaijutsu trait can be cast using the temporary focus point from the Iaijutsu class feat."
+  },
+  {
     "id": "ice",
     "name": "Ice",
     "system": "FF2E",
@@ -1734,6 +1902,13 @@
     "description": "The weapon is suited for mounted combat with a harness or similar means. When mounted, if you moved at least 10 feet on the action before your attack, add a circumstance bonus to damage for that attack equal to the number of damage dice for the weapon. In addition, while mounted, you can wield the weapon in one hand, changing the damage die to the listed value."
   },
   {
+    "id": "junction",
+    "name": "Junction",
+    "system": "FF2E",
+    "source": "FF2E (Elementalist Key Terms)",
+    "description": "Junctions are impulses that allow you to temporarily activate multiple elements, channeling them both as part of the same action. Junctions typically list two elements in their traits. Your active element must be one of these elements to use that junction. After all effects of the junction impulse are resolved, you change your active element to the other element listed in that junction.\n\nJunctions strain your connection to the elements. You cannot use more than one junction action per turn, nor can you perform a junction action on any turn you use a purge."
+  },
+  {
     "id": "junk",
     "name": "Junk",
     "system": "PF2E",
@@ -1896,6 +2071,13 @@
     "description": "This indicates abilities from the magus class."
   },
   {
+    "id": "manifest",
+    "name": "Manifest",
+    "system": "FF2E",
+    "source": "FF2E (Elementalist Key Terms)",
+    "description": "A manifest is an impulse that creates a persistent effect, or augments existing items, utilizing pure elemental power. Manifests can be both tangible or intangible. Because these Impulses rely upon the creation of a manifest, these impulses cannot be affected by infusions, unless that infusion specifically affects a manifest.\n\nIf a manifest affects a specific thing in its description, such as your elemental aura or a piece of equipment, using another manifest with that item or area will immediately Dismiss the oldest manifest of that type.\n\nCertain manifests gain additional power if your elemental aura is charged with particular elements, typically those involved in its creation. This is indicated in the Charged section in that manifest's description. If the Charged section of that manifest lists an aetheric effect, that effect only applies when your elemental aura is charged and your active element was used when you created the manifested item.\n\nAny physical item created by a manifest are opaque in nature, regardless of the element used in that manifest's construction, and are typically no easier to hide the existence of than mundane items."
+  },
+  {
     "id": "manifestation",
     "name": "Manifestation",
     "system": "PF2E",
@@ -1908,10 +2090,24 @@
     "description": "You must physically manipulate an item or make gestures to use an action with this trait. Creatures without a suitable appendage can't perform actions with this trait. Manipulate actions often trigger reactions."
   },
   {
+    "id": "mantra",
+    "name": "Mantra",
+    "system": "FF2E",
+    "source": "FF2E (Celebrant Key Terms)",
+    "description": "A mantra is a magical chant that you can Sustain for some time. You can enter a mantra or have it active in either encounter mode or exploration mode, but switching between these modes ends your current mantra. Feats with the mantra trait add additional effects or options to your mantra. Despite being an auditory effect, chanting a mantra (or Sustaining it) is not affected by the deafened condition, and does not prevent you from speaking normally or using other auditory effects."
+  },
+  {
     "id": "maraquoi",
     "name": "Maraquoi",
     "system": "PF2E",
     "description": "A creature with this trait is a member of the maraquoi ancestry. They are tailed simian humanoids with seven reproductive sexes who cherish family, deeply mourn the dead, and detect sound through their skin. An ability with this trait can be used or selected only by maraquois."
+  },
+  {
+    "id": "mark",
+    "name": "Mark",
+    "system": "FF2E",
+    "source": "FF2E (Attacker Key Terms)",
+    "description": "The target of your Blitz."
   },
   {
     "id": "materia",
@@ -1998,6 +2194,13 @@
     "description": "This armor discharges a burst of compressed air or fuel to tactically reposition at the start of combat. Whenever you roll for initiative, you can Fly up to 15 feet as a free action."
   },
   {
+    "id": "mod",
+    "name": "Mod",
+    "system": "FF2E",
+    "source": "FF2E (Machinist Key Terms)",
+    "description": "Actions with this trait are special customizations that change how items work. You use the Modify action to apply customizations, or mods. This action has the\nmanipulate trait"
+  },
+  {
     "id": "modification",
     "name": "Modification",
     "system": "PF2E",
@@ -2044,6 +2247,13 @@
     "name": "Mortic",
     "system": "PF2E",
     "description": "Mortics are living humanoids with close ties to undeath. They have darkvision, negative healing, and vulnerabilities to sacred ground, and they can become undead by holding their breath."
+  },
+  {
+    "id": "motif",
+    "name": "Motif",
+    "system": "FF2E",
+    "source": "FF2E (Bard Key Terms)",
+    "description": "Motifs shape your performances, much like a stance affects a fighter. To use a motif, your musical aura must be active. Once you use an action with the motif trait, you remain in place until you get knocked out, until any requirements (if any) are violated, until you use a new motif, or until the encounter or your performance ends, whichever comes first. Once you use an action with the motif trait, you can't use another one for 1 round."
   },
   {
     "id": "mounted",
@@ -2097,7 +2307,7 @@
     "id": "mystic",
     "name": "Mystic",
     "system": "FF2E",
-    "description": "A magical weapon trait allowing spellcasters to channel their casting modifier or magical properties through the weapon."
+    "description": "Weapons and attacks with the mystic trait rely on magical power to attack, rather than brute strength. Typically, when wielding a mystic weapon, you must use your Intelligence modifier on attack rolls using the weapon, rather than any other ability modifier. If you have access to spellcasting from a magical tradition, you may instead use the ability modifier that you use to determine your spell DC or spell attack rolls.\n\nAs a rune fencer, you use your Charisma modifier for these attacks.\n\nAdditionally, you may add half the modifier you use to determine your attack roll to the weapon’s damage, but cannot add any other ability modifier to the damage roll, even if another effect would normally allow you to. Finally, the weapon counts as having the Magical tag for overcoming resistance."
   },
   {
     "id": "mythic",
@@ -2472,6 +2682,13 @@
     "description": "A family of monitors spawned within the Boneyard to convey souls to the Outer Planes. They typically have darkvision, lifesense, and shepherd's touch, and they are immune to death effects."
   },
   {
+    "id": "purge",
+    "name": "Purge",
+    "system": "FF2E",
+    "source": "FF2E (Elementalist Key Terms)",
+    "description": "Certain powerful abilities consume your current charge, purging it until you use an action with the charge trait. Purging your charge is severely taxing, and diminishes the potency of your elemental aura, reducing it from charged to active. Until your elemental aura is charged by using an action with the charge trait, you cannot use another purge action. Even if you recharge your aura, you can only perform one purge action per round."
+  },
+  {
     "id": "qlippoth",
     "name": "Qlippoth",
     "system": "PF2E",
@@ -2632,6 +2849,13 @@
     "name": "Runesmith",
     "system": "PF2E",
     "description": "This indicates abilities from the runesmith class."
+  },
+  {
+    "id": "runic",
+    "name": "Runic",
+    "system": "FF2E",
+    "source": "FF2E (Rune Fencer Key Terms)",
+    "description": "Effects and abilities with the runic trait relate to the application or manipulation of runic power. Actions with the runic trait might allow you to harbor a rune, change the way your harbored runes function, or allow you to Cast a Spell by tapping into runic power.\n\nUnless otherwise specified, all actions with the Runic trait also have the arcanima, concentrate, and geomancy traits."
   },
   {
     "id": "ryphorian",
@@ -2820,6 +3044,13 @@
     "description": "Actions and abilities with the social trait can be used only while a vigilante is in their social identity."
   },
   {
+    "id": "song",
+    "name": "Song",
+    "system": "FF2E",
+    "source": "FF2E (Bard Key Terms)",
+    "description": "Songs are magical actions used by bards, and are produced from a type of Performance. You must be capable of a performance, from a dramatic monologue, to singing a song, playing an instrument, dancing, or pantomiming. If your performance is audible, your song gains the auditory trait, and can only affect creatures that can hear it. If your performance is visual, it gains the visual trait, and can only affect creatures that can see it. An effect with the song trait also has the Concentrate or Manipulate trait, as appropriate for your performance.\n\nWhile most songs are located in the list here, certain bard actions also have the song trait. These actions gain the above effects and requirements."
+  },
+  {
     "id": "sonic",
     "name": "Sonic",
     "system": "PF2E",
@@ -2842,6 +3073,13 @@
     "name": "Spell Server",
     "system": "PF2E",
     "description": "Spell servers contain a number of permanently installed spell chips listed in their description that can contain cantrips and can't be overclocked. During daily preparations, you can prepare a spell server to add charges to it for free equal to your highest level spell slot. In order to Cast a Spell from a spell server, you must also expend either a spell slot of at least the spell's rank or a number of charges from the spell server equal to the spell's rank. You don't need to expend spell slots or charges to cast a cantrip this way."
+  },
+  {
+    "id": "spellblade",
+    "name": "Spellblade",
+    "system": "FF2E",
+    "source": "FF2E (Rune Fencer Key Terms)",
+    "description": "The Spellblade trait applies to spells, granting that spell a martial component. A spell with the spellblade trait also has the Manipulate trait; you must use a weapon or unarmed attack as part of Casting the Spell, channeling the power of the spell through that attack.\n\nThe attack remains a spell attack, but adds all bonuses or penalties to your weapon’s attack rolls to the attack. The range of the spell is equal to the weapon’s reach, and you add your weapon’s damage to the damage of the spell.\n\nIf your weapon has the Mystic trait, you can add your full spellcasting ability modifier to your weapon’s damage, rather than half."
   },
   {
     "id": "spellgun",
@@ -3270,6 +3508,13 @@
     "description": "Pure non-elemental aetheric damage or energy that bypasses elemental resistances unless specifically noted."
   },
   {
+    "id": "unchained",
+    "name": "Unchained",
+    "system": "FF2E",
+    "source": "FF2E (Reaper Key Terms)",
+    "description": "Certain actions have the chained or unchained traits, which require making a chained or unchained Strike in that ability’s description.\n\nAbilities with the chained trait typically allow you to make multiple chained Strikes. All chained Strikes share the same multiple attack penalty as the first chained Strike of that action. Each chained Strike counts against your multiple attack penalty, but your penalty only increases after all chained Strikes of that action are resolved.\n\nAbilities with the unchained trait are typically reactions, and involve making a single Strike. Unchained Strikes ignore your current multiple attack penalty, and your multiple attack penalty doesn’t increase after the Strike."
+  },
+  {
     "id": "uncommon",
     "name": "Uncommon",
     "system": "PF2E",
@@ -3340,6 +3585,13 @@
     "name": "Vanara",
     "system": "PF2E",
     "description": "An inquisitive ancestry with primate-like features and prehensile tails."
+  },
+  {
+    "id": "variation",
+    "name": "Variation",
+    "system": "FF2E",
+    "source": "FF2E (Bard Key Terms)",
+    "description": "Variations tweak the properties and effects of your songs. If a variation action affects your next-performed song, it must be used directly before the use of that song. If you use any action (including free actions and reactions) other than to perform a song directly after, you waste the benefits of the variation action. The benefit is also lost if your turn ends before you perform a song. Any additional effects added by a variation action are part of the song's effect, not of the variation action itself.\n\nSome variation actions instead affect ongoing songs. When used in such a way, the variation only affects that song. If the variation has a duration, if the song is Dismissed for any reason, including if that song was replaced by another song of the same type, that variation immediately ends."
   },
   {
     "id": "vehicular",

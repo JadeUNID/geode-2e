@@ -1,8 +1,13 @@
 import React, { useMemo, useState } from "react";
 import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
 import TraitList from "./TraitBadge";
+import FormattedRulesText from "./FormattedRulesText";
 import { computeInvestitureStats } from "../engine/featEffectsEngine";
-import { itemRequiresInvestiture } from "../engine/gearEffectsEngine";
+import {
+  itemRequiresInvestiture,
+  isApexItem,
+  parseApexItemInfo
+} from "../engine/gearEffectsEngine";
 
 const PB_PRIMARY_TABS = ["Gear", "Consumables", "Magic Items", "All", "Custom"];
 
@@ -112,6 +117,9 @@ export default function GearTab({
   const [showContainerModal, setShowContainerModal] = useState(false);
   const [showFormulaModal, setShowFormulaModal] = useState(false);
   const [showInvestMath, setShowInvestMath] = useState(false);
+  const [inspectingItem, setInspectingItem] = useState(null);
+  const [apexPrompt, setApexPrompt] = useState(null); // { item, attrs, chosenAttr }
+  const [apexNotice, setApexNotice] = useState("");
 
   const [customItem, setCustomItem] = useState({
     name: "",
@@ -131,6 +139,7 @@ export default function GearTab({
   const inventory = Array.isArray(character.inventory) ? character.inventory : [];
   const containers = Array.isArray(character.containers) ? character.containers : [];
   const formulas = Array.isArray(character.formulas) ? character.formulas : [];
+  const activeApexBoost = character?.apexBoost || null;
 
   const investitureStats = useMemo(
     () => computeInvestitureStats(character),
@@ -145,17 +154,55 @@ export default function GearTab({
   const isOverInvested = investedCount > investitureStats.maxInvested;
 
   const toggleItemInvested = (uid) => {
+    const targetItem = inventory.find((it) => it.uid === uid);
+    if (!targetItem) return;
+    const willInvest = !targetItem.invested;
+
+    // Invest/uninvest the item
     onUpdateCharacter((prev) => ({
       ...prev,
       inventory: (Array.isArray(prev.inventory) ? prev.inventory : []).map(
-        (it) => (it.uid === uid ? { ...it, invested: !it.invested } : it)
+        (it) => (it.uid === uid ? { ...it, invested: willInvest } : it)
       )
     }));
+
+    // If investing in an Apex item: prompt to apply the Apex attribute boost (once per day!)
+    if (willInvest && isApexItem(targetItem)) {
+      const info = parseApexItemInfo(targetItem);
+      if (activeApexBoost?.attr) {
+        setApexNotice(
+          `Your daily Apex boost (${activeApexBoost.attr} from ${activeApexBoost.itemName}) is already active. Click "Reset All Invested" to switch Apex items.`
+        );
+      } else if (info && info.attrs.length > 0) {
+        setApexNotice("");
+        setApexPrompt({
+          item: targetItem,
+          attrs: info.attrs,
+          chosenAttr: info.attrs[0]
+        });
+      }
+    }
+  };
+
+  const applyApexChoice = (apply) => {
+    if (apply && apexPrompt?.chosenAttr) {
+      onUpdateCharacter((prev) => ({
+        ...prev,
+        apexBoost: {
+          attr: apexPrompt.chosenAttr,
+          itemUid: apexPrompt.item.uid,
+          itemName: apexPrompt.item.name
+        }
+      }));
+    }
+    setApexPrompt(null);
   };
 
   const resetAllInvested = () => {
+    setApexNotice("");
     onUpdateCharacter((prev) => ({
       ...prev,
+      apexBoost: null,
       inventory: (Array.isArray(prev.inventory) ? prev.inventory : []).map(
         (it) => (it.invested ? { ...it, invested: false } : it)
       )
@@ -482,14 +529,20 @@ export default function GearTab({
             {investitureStats.activeBadges.map((b, i) => (
               <BuffBadge key={i} label={b.label} type={b.type} />
             ))}
+            {activeApexBoost?.attr && (
+              <BuffBadge
+                label={`Apex: ${activeApexBoost.attr} (+1 / +4)`}
+                type="item"
+              />
+            )}
             {isOverInvested && (
               <BuffBadge label="Over Invested Cap" type="penalty" />
             )}
             <button
               type="button"
               onClick={resetAllInvested}
-              disabled={investedCount === 0}
-              title="Clear all invested item slots for daily preparations"
+              disabled={investedCount === 0 && !activeApexBoost}
+              title="Clear all invested item slots and daily Apex boost for daily preparations"
               className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-1 text-[11px] font-bold text-amber-200 transition hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Reset All Invested
@@ -497,6 +550,19 @@ export default function GearTab({
           </div>
         </div>
       </div>
+
+      {apexNotice && (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
+          <span>{apexNotice}</span>
+          <button
+            type="button"
+            onClick={() => setApexNotice("")}
+            className="shrink-0 rounded border border-amber-500/40 px-2 py-0.5 text-[11px] font-bold hover:bg-amber-500/20"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Inventory & Containers */}
       <div className="space-y-4">
@@ -518,41 +584,58 @@ export default function GearTab({
               <div className="space-y-2">
                 {sec.items.map((item) => {
                   const needsInvest = itemRequiresInvestiture(item);
+                  const isApex = isApexItem(item);
+                  const isActiveApexItem =
+                    activeApexBoost?.itemUid &&
+                    activeApexBoost.itemUid === item.uid;
                   return (
                   <div
                     key={item.uid}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/90 bg-slate-900/70 px-3 py-2 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/90 bg-slate-900/70 px-3 py-2 text-xs transition hover:border-slate-700"
                   >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-bold text-white">{item.name}</span>
-                      {item.invested && (
+                    <button
+                      type="button"
+                      onClick={() => setInspectingItem(item)}
+                      title="Click to inspect full item description"
+                      className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-left"
+                    >
+                      <span className="font-bold text-white underline-offset-2 hover:text-amber-300 hover:underline">
+                        {item.name}
+                      </span>
+                      {item.invested && needsInvest && (
                         <BuffBadge label="Invested • Active" type="item" />
+                      )}
+                      {isActiveApexItem && (
+                        <BuffBadge
+                          label={`Apex ${activeApexBoost.attr}`}
+                          type="feat"
+                        />
                       )}
                       {needsInvest && !item.invested && (
                         <span className="rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300/80">
-                          Invest to activate
+                          {isApex ? "Invest (Apex)" : "Invest to activate"}
                         </span>
                       )}
                       <span className="text-slate-400">
                         Bulk: {item.bulk ?? "—"} • {Number(item.priceGil) || 0} Gil
                       </span>
-                    </div>
+                    </button>
 
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => toggleItemInvested(item.uid)}
-                        className={`rounded border px-2 py-0.5 text-[11px] font-semibold transition ${
-                          item.invested
-                            ? "border-amber-400/60 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30"
-                            : needsInvest
-                            ? "border-amber-500/40 bg-slate-950 text-amber-200 hover:bg-amber-500/15"
-                            : "border-slate-700 bg-slate-950 text-slate-400 hover:border-amber-400/60 hover:text-slate-200"
-                        }`}
-                        title="Toggle magic item investiture"
-                      >
-                        {item.invested ? "Invested" : "Invest"}
-                      </button>
+                      {needsInvest && (
+                        <button
+                          type="button"
+                          onClick={() => toggleItemInvested(item.uid)}
+                          className={`rounded border px-2 py-0.5 text-[11px] font-semibold transition ${
+                            item.invested
+                              ? "border-amber-400/60 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30"
+                              : "border-amber-500/40 bg-slate-950 text-amber-200 hover:bg-amber-500/15"
+                          }`}
+                          title="Toggle magic item investiture"
+                        >
+                          {item.invested ? "Invested" : "Invest"}
+                        </button>
+                      )}
 
                       <select
                         aria-label={`Move ${item.name}`}
@@ -1137,6 +1220,150 @@ export default function GearTab({
           </div>
         </div>
       )}
+      {/* Inventory Item Full Description Modal */}
+      {inspectingItem && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          onClick={() => setInspectingItem(null)}
+        >
+          <div
+            className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-800 bg-slate-950 px-5 py-4">
+              <div>
+                <h3 className="text-base font-extrabold text-white">
+                  {inspectingItem.name}
+                </h3>
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                  <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono font-bold text-amber-300">
+                    Item Lv {inspectingItem.level ?? 0}
+                  </span>
+                  <span>{formatGil(inspectingItem.priceGil)} Gil</span>
+                  <span>•</span>
+                  <span>Bulk {inspectingItem.bulk ?? "—"}</span>
+                  {inspectingItem.pbSubcategory && (
+                    <>
+                      <span>•</span>
+                      <span>{inspectingItem.pbSubcategory}</span>
+                    </>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectingItem(null)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-200 hover:border-amber-400"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 space-y-3 overflow-y-auto p-5">
+              {(inspectingItem.traits || []).length > 0 && (
+                <TraitList traits={inspectingItem.traits} size="xs" />
+              )}
+              <FormattedRulesText
+                text={
+                  inspectingItem.description ||
+                  "No additional description recorded for this item."
+                }
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Apex Item Attribute Boost Confirmation Modal (PF2E Remaster: +1 or +4, once per day) */}
+      {apexPrompt && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+          <div className="w-full max-w-md space-y-4 rounded-2xl border border-amber-400/50 bg-slate-900 p-5 shadow-2xl">
+            <div className="border-b border-slate-800 pb-3">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                Apex Magic Item Invested
+              </div>
+              <h3 className="mt-0.5 text-lg font-extrabold text-white">
+                {apexPrompt.item.name}
+              </h3>
+            </div>
+
+            <p className="text-xs leading-relaxed text-slate-300">
+              Would you like to apply this item&apos;s{" "}
+              <strong className="text-amber-300">Apex attribute boost</strong>{" "}
+              (increases your attribute modifier by <strong>+1</strong> or raises
+              it to <strong>+4</strong>, whichever is higher)? You can only
+              benefit from <strong>one</strong> Apex attribute boost per day
+              until you click <strong>Reset All Invested</strong>.
+            </p>
+
+            {apexPrompt.attrs.length > 1 && (
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Choose Attribute
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {apexPrompt.attrs.map((attr) => {
+                    const selected = apexPrompt.chosenAttr === attr;
+                    const cur = Number(mods?.[attr]) || 0;
+                    const nextVal = Math.max(cur + 1, 4);
+                    return (
+                      <button
+                        key={attr}
+                        type="button"
+                        onClick={() =>
+                          setApexPrompt((prev) => ({ ...prev, chosenAttr: attr }))
+                        }
+                        className={`rounded-lg border px-2.5 py-2 text-center text-xs font-bold transition ${
+                          selected
+                            ? "border-amber-400 bg-amber-500/20 text-amber-200"
+                            : "border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500"
+                        }`}
+                      >
+                        <div>{attr}</div>
+                        <div className="font-mono text-[11px] text-emerald-300">
+                          {cur >= 0 ? `+${cur}` : cur} → +{nextVal}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {apexPrompt.attrs.length === 1 && (
+              <div className="flex items-center justify-between rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs">
+                <span className="font-bold text-emerald-200">
+                  {apexPrompt.chosenAttr} Modifier Preview
+                </span>
+                <span className="font-mono text-sm font-extrabold text-white">
+                  {(() => {
+                    const cur = Number(mods?.[apexPrompt.chosenAttr]) || 0;
+                    const nextVal = Math.max(cur + 1, 4);
+                    return `${cur >= 0 ? `+${cur}` : cur} → +${nextVal}`;
+                  })()}
+                </span>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => applyApexChoice(false)}
+                className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700"
+              >
+                No, Skip Boost
+              </button>
+              <button
+                type="button"
+                onClick={() => applyApexChoice(true)}
+                className="rounded-lg border border-amber-400 bg-amber-500 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-400"
+              >
+                Yes, Apply Apex Boost
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <StatBreakdownModal
         isOpen={showInvestMath}
         onClose={() => setShowInvestMath(false)}

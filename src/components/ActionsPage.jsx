@@ -4,16 +4,14 @@
  * Displays character actions grouped into the 6 core categories:
  *   Class | Skill | Gear | Basic | Exploration | Activities
  *
- * Key learning concepts demonstrated here:
- * 1. Normalizing multiple data sources (built-in actions, selected feats, and
- *    equipped items) into a single common shape so the UI renders them with
- *    one consistent card layout and `<ActionGlyph />`.
- * 2. Category + text filtering with `useMemo` for responsive filtering.
+ * Compact, uncluttered list: each row shows only the Action Name, Source,
+ * and Action Glyph — clicking opens the full description & clickable traits.
  * ---------------------------------------------------------------------------
  */
 
 import React, { useMemo, useState } from "react";
 import ActionGlyph from "./ActionGlyph";
+import TraitList from "./TraitBadge";
 import FormattedRulesText from "./FormattedRulesText";
 
 export const ACTION_CATEGORIES = [
@@ -25,19 +23,21 @@ export const ACTION_CATEGORIES = [
   "Activities"
 ];
 
-// Core baseline actions available to characters by default
 const DEFAULT_ACTIONS = [
   {
     id: "basic-strike",
     name: "Strike",
+    sourceLabel: "Basic Action",
     category: "Basic",
     actionCost: "1",
     traits: ["Attack"],
-    description: "Make an attack roll with a weapon or unarmed attack against a target within reach or range."
+    description:
+      "Make an attack roll with a weapon or unarmed attack against a target within reach or range."
   },
   {
     id: "basic-stride",
     name: "Stride",
+    sourceLabel: "Basic Action",
     category: "Basic",
     actionCost: "1",
     traits: ["Move"],
@@ -46,66 +46,82 @@ const DEFAULT_ACTIONS = [
   {
     id: "basic-step",
     name: "Step",
+    sourceLabel: "Basic Action",
     category: "Basic",
     actionCost: "1",
     traits: ["Move"],
-    description: "Carefully move 5 feet without triggering reactions that respond to movement."
+    description:
+      "Carefully move 5 feet without triggering reactions that respond to movement."
   },
   {
     id: "basic-seek",
     name: "Seek",
+    sourceLabel: "Basic Action",
     category: "Basic",
     actionCost: "1",
     traits: ["Concentrate", "Secret"],
-    description: "Scan an area or look for hidden or undetected creatures or hazards."
+    description:
+      "Scan an area or look for hidden or undetected creatures or hazards."
   },
   {
     id: "skill-demoralize",
     name: "Demoralize",
+    sourceLabel: "Intimidation",
     category: "Skill",
     actionCost: "1",
     traits: ["Auditory", "Concentrate", "Emotion", "Fear", "Mental"],
-    description: "Roll Intimidation against a target's Will DC to inflict the frightened condition."
+    description:
+      "Roll Intimidation against a target's Will DC to inflict the frightened condition."
   },
   {
     id: "skill-treat-wounds",
     name: "Treat Wounds",
+    sourceLabel: "Medicine",
     category: "Skill",
     actionCost: "exploration",
     traits: ["Exploration", "Healing", "Manipulate"],
-    description: "Spend 10 minutes using Medicine to restore Hit Points to a wounded creature."
+    description:
+      "Spend 10 minutes using Medicine to restore Hit Points to a wounded creature."
   },
   {
     id: "exp-avoid-notice",
     name: "Avoid Notice",
+    sourceLabel: "Stealth • Exploration",
     category: "Exploration",
     actionCost: "exploration",
     traits: ["Exploration", "Stealth"],
-    description: "Move stealthily during exploration to roll Stealth instead of Perception for initiative."
+    description:
+      "Move stealthily during exploration to roll Stealth instead of Perception for initiative."
   },
   {
     id: "exp-scout",
     name: "Scout",
+    sourceLabel: "Exploration",
     category: "Exploration",
     actionCost: "exploration",
     traits: ["Exploration", "Investigate"],
-    description: "Watch ahead and around the party to grant allies a +1 circumstance bonus to initiative."
+    description:
+      "Watch ahead and around the party to grant allies a +1 circumstance bonus to initiative."
   },
   {
     id: "act-craft",
     name: "Craft",
+    sourceLabel: "Crafting • Downtime",
     category: "Activities",
     actionCost: "exploration",
     traits: ["Downtime", "Exploration", "Manipulate"],
-    description: "Use Crafting to create items, gadgets, consumables, or repairs over time."
+    description:
+      "Use Crafting to create items, gadgets, consumables, or repairs over time."
   },
   {
     id: "act-refocus",
     name: "Refocus",
+    sourceLabel: "Focus Activity",
     category: "Activities",
     actionCost: "exploration",
     traits: ["Concentrate", "Downtime", "Exploration"],
-    description: "Spend 10 minutes focusing your mind or spirit to recover Focus Points."
+    description:
+      "Spend 10 minutes focusing your mind or spirit to recover Focus Points."
   }
 ];
 
@@ -118,14 +134,17 @@ export default function ActionsPage({
 }) {
   const [activeCategory, setActiveCategory] = useState("Class");
   const [searchQuery, setSearchQuery] = useState("");
+  const [expandedId, setExpandedId] = useState(null);
 
-  // Combine built-in actions, actions/feats granted by build & gear, and custom actions
   const allActions = useMemo(() => {
     const featActions = selectedFeats
       .filter((f) => f && f.actionCost && f.actionCost !== "passive")
       .map((f) => ({
         id: `feat-${f.id}`,
         name: f.name,
+        sourceLabel: f.pickerMode
+          ? `${String(f.pickerMode).replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())} (Lv ${f.level ?? 1})`
+          : `Feat (Lv ${f.level ?? 1})`,
         category: f.actionCategory || "Class",
         actionCost: f.actionCost,
         traits: f.traits || [],
@@ -137,6 +156,7 @@ export default function ActionsPage({
       .map((g) => ({
         id: `granted-${g.id}`,
         name: g.name,
+        sourceLabel: `${g.sourceName || g.source || "Granted"} (Lv ${g.level ?? 1})`,
         category:
           g.source === "Class" || g.source === "Subclass"
             ? "Class"
@@ -154,6 +174,7 @@ export default function ActionsPage({
           ? {
               id: `gear-${item.id}-${idx}`,
               name: act,
+              sourceLabel: item.name || "Gear",
               category: "Gear",
               actionCost: "1",
               traits: item.traits || [],
@@ -162,6 +183,7 @@ export default function ActionsPage({
           : {
               id: `gear-${item.id}-${act.id || idx}`,
               name: act.name,
+              sourceLabel: item.name || "Gear",
               category: "Gear",
               actionCost: act.actionCost || "1",
               traits: act.traits || item.traits || [],
@@ -170,15 +192,22 @@ export default function ActionsPage({
       )
     );
 
-    // Deduplicate by lowercase name so e.g. Shield Block doesn't duplicate if also picked
+    const normalizedItemActions = (Array.isArray(itemActions) ? itemActions : []).map(
+      (a) => ({
+        ...a,
+        sourceLabel: a.sourceLabel || "Inventory Gear"
+      })
+    );
+
     const merged = [
       ...DEFAULT_ACTIONS,
       ...featActions,
       ...grantedActions,
       ...gearActions,
-      ...(Array.isArray(itemActions) ? itemActions : []),
+      ...normalizedItemActions,
       ...customActions
     ];
+
     const seen = new Set();
     return merged.filter((a) => {
       const k = `${String(a.category || "").toLowerCase()}::${String(a.name || "").toLowerCase()}`;
@@ -188,7 +217,6 @@ export default function ActionsPage({
     });
   }, [selectedFeats, grantedAbilities, equippedItems, itemActions, customActions]);
 
-  // Filter by active category tab and search query
   const visibleActions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return allActions.filter((action) => {
@@ -198,6 +226,7 @@ export default function ActionsPage({
       if (!q) return true;
       return (
         (action.name || "").toLowerCase().includes(q) ||
+        (action.sourceLabel || "").toLowerCase().includes(q) ||
         (action.description || "").toLowerCase().includes(q) ||
         (action.traits || []).join(" ").toLowerCase().includes(q)
       );
@@ -217,7 +246,10 @@ export default function ActionsPage({
             <button
               key={category}
               type="button"
-              onClick={() => setActiveCategory(category)}
+              onClick={() => {
+                setActiveCategory(category);
+                setExpandedId(null);
+              }}
               className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold transition ${
                 isActive
                   ? "bg-amber-500 text-slate-950"
@@ -248,41 +280,58 @@ export default function ActionsPage({
         />
       </div>
 
-      {/* Action Cards */}
+      {/* Collapsible Compact Action Cards */}
       {visibleActions.length === 0 ? (
         <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 text-center text-sm text-slate-400">
           No {activeCategory} actions match your current filter.
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {visibleActions.map((action) => (
-            <div
-              key={action.id}
-              className="rounded-xl border border-slate-800 bg-slate-900/90 p-4"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <h3 className="text-sm font-bold text-white">{action.name}</h3>
-                <ActionGlyph cost={action.actionCost} />
-              </div>
-
-              {(action.traits || []).length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1">
-                  {action.traits.map((trait) => (
-                    <span
-                      key={trait}
-                      className="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-sky-300 border border-slate-700"
-                    >
-                      {trait}
+        <div className="space-y-2">
+          {visibleActions.map((action) => {
+            const isOpen = expandedId === action.id;
+            return (
+              <div
+                key={action.id}
+                className={`rounded-xl border transition ${
+                  isOpen
+                    ? "border-amber-500/50 bg-slate-900"
+                    : "border-slate-800 bg-slate-900/85 hover:border-slate-700"
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setExpandedId(isOpen ? null : action.id)}
+                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+                >
+                  <div className="min-w-0 flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-bold text-white">
+                      {action.name}
                     </span>
-                  ))}
-                </div>
-              )}
+                    {action.sourceLabel && (
+                      <span className="rounded border border-slate-700 bg-slate-950 px-2 py-0.5 text-[11px] font-medium text-slate-400">
+                        {action.sourceLabel}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2.5">
+                    <ActionGlyph cost={action.actionCost} />
+                    <span className="font-mono text-xs text-slate-400">
+                      {isOpen ? "▾" : "▸"}
+                    </span>
+                  </div>
+                </button>
 
-              <div className="mt-2.5">
-                <FormattedRulesText text={action.description} compact />
+                {isOpen && (
+                  <div className="space-y-3 border-t border-slate-800 px-4 py-3.5">
+                    {(action.traits || []).length > 0 && (
+                      <TraitList traits={action.traits} size="xs" />
+                    )}
+                    <FormattedRulesText text={action.description} compact />
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

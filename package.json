@@ -1,7 +1,7 @@
 {
   "name": "ff2e-builder",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Pathbuilder 2E equivalent character builder for the FF2E & PF2E system",
   "type": "module",
   "main": "electron/main.cjs",

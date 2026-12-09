@@ -49636,7 +49636,8 @@
         "tenets": [
           "You must never betray your lord, nor allow your lord to betray themselves.",
           "You must accept any challenge of your skill, unless you are truly incapable of rising to it."
-        ]
+        ],
+        "description": "You follow the Code of the Bushi, devoting yourself to unshakable honor and service to your lord.\n\nTenets (in order of importance):\n• You must never betray your lord, nor allow your lord to betray themselves.\n• You must accept any challenge of your skill, unless you are truly incapable of rising to it.\n\nNote: If two tenets conflict, follow the higher tenet (for example, you can deny a challenge if it would result in harm to your lord). Violating your Bushido Code causes you to lose your focus pool until you complete an atonement ritual."
       },
       {
         "id": "code-of-the-junshi",
@@ -49644,7 +49645,8 @@
         "tenets": [
           "You must destroy those who harm your lord, or those precious to them.",
           "You must never allow anyone that you know intends to harm your lord to escape unimpeded."
-        ]
+        ],
+        "description": "You follow the Code of the Junshi, swearing ruthless vengeance against any who threaten your lord.\n\nTenets (in order of importance):\n• You must destroy those who harm your lord, or those precious to them.\n• You must never allow anyone that you know intends to harm your lord to escape unimpeded.\n\nNote: Violating your Bushido Code causes you to lose your focus pool until you complete an atonement ritual."
       },
       {
         "id": "code-of-the-ronin",
@@ -49652,7 +49654,8 @@
         "tenets": [
           "You must do your utmost to deliver those under the yoke of an unjust lord to freedom.",
           "You must never coerce another by force, of either arms or will."
-        ]
+        ],
+        "description": "You follow the Code of the Ronin, championing liberty and opposing tyranny without a master.\n\nTenets (in order of importance):\n• You must do your utmost to deliver those under the yoke of an unjust lord to freedom.\n• You must never coerce another by force, of either arms or will.\n\nNote: Violating your Bushido Code causes you to lose your focus pool until you complete an atonement ritual."
       },
       {
         "id": "code-of-the-yojimbo",
@@ -49660,7 +49663,8 @@
         "tenets": [
           "You must never allow harm to come to those to whom you swear loyalty, or those important to them, if you can prevent it.",
           "You must protect the innocent, and those who follow or revere the same lord or deity."
-        ]
+        ],
+        "description": "You follow the Code of the Yojimbo, serving as a steadfast guardian and shield for your charges and the innocent.\n\nTenets (in order of importance):\n• You must never allow harm to come to those to whom you swear loyalty, or those important to them, if you can prevent it.\n• You must protect the innocent, and those who follow or revere the same lord or deity.\n\nNote: Violating your Bushido Code causes you to lose your focus pool until you complete an atonement ritual."
       }
     ],
     "grantedFeatures": [

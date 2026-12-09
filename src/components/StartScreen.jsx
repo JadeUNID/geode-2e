@@ -1,114 +1,198 @@
 import React, { useState } from "react";
+import packageJson from "../../package.json";
+import { APP_THEMES } from "./MenuSettingsDrawer";
+
+function CrystalLogo({ className = "h-12 w-12" }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id="ff2e-crystal-g1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#fde047" />
+          <stop offset="50%" stopColor="#f59e0b" />
+          <stop offset="100%" stopColor="#b45309" />
+        </linearGradient>
+        <linearGradient id="ff2e-crystal-g2" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#fef9c3" stopOpacity="0.95" />
+          <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.15" />
+        </linearGradient>
+      </defs>
+      <polygon
+        points="32,4 54,32 32,60 10,32"
+        fill="url(#ff2e-crystal-g1)"
+        stroke="#fcd34d"
+        strokeWidth="2"
+      />
+      <polygon points="32,4 54,32 32,32" fill="url(#ff2e-crystal-g2)" />
+      <polygon points="32,16 42,32 32,48 22,32" fill="#fef9c3" opacity="0.45" />
+    </svg>
+  );
+}
 
 export default function StartScreen({
   savedCharacters = [],
+  ancestries = [],
+  classes = [],
+  theme = "dark",
+  onChangeTheme,
   onNewCharacter,
   onLoadCharacter,
-  onDeleteCharacter
+  onDeleteCharacter,
+  onOpenQuickSearch
 }) {
   const [showLoadList, setShowLoadList] = useState(false);
   const [pendingDelete, setPendingDelete] = useState(null);
 
+  const latestChar = savedCharacters[0] || null;
+  const resolveLabel = (list, id, fallback) =>
+    list.find((x) => x.id === id)?.name || id || fallback;
+
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-950 px-4 py-10 text-slate-100">
-      <div className="w-full max-w-md space-y-4">
-        {/* Top System Pill Badge */}
-        <div className="flex justify-center pb-2">
-          <div className="inline-flex items-center gap-3 rounded-full border border-sky-500/40 bg-slate-900 px-6 py-2.5 shadow-lg">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-500/20 font-mono text-xs font-extrabold text-amber-300 border border-amber-400/50">
-              FF2E
-            </span>
-            <div className="text-center">
-              <div className="text-sm font-extrabold tracking-wider text-white">
-                FINAL FANTASY 2E
-              </div>
-              <div className="text-[10px] font-semibold uppercase tracking-widest text-sky-300">
-                Character Builder
-              </div>
+    <div className="mobile-safe-top mobile-safe-bottom relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-slate-950 px-4 py-8 text-slate-100">
+      {/* Subtle Ambient Glow */}
+      <div className="pointer-events-none absolute -top-32 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-amber-500/10 blur-3xl" />
+
+      <div className="relative z-10 w-full max-w-lg space-y-5">
+        {/* Hero Header */}
+        <div className="flex flex-col items-center text-center space-y-3 pb-1">
+          <div className="flex h-18 w-18 items-center justify-center rounded-2xl border border-amber-500/40 bg-slate-900 shadow-xl">
+            <CrystalLogo className="h-12 w-12" />
+          </div>
+          <div>
+            <div className="text-[11px] font-extrabold uppercase tracking-[0.25em] text-amber-300">
+              Final Fantasy 2E • Pathfinder 2E
             </div>
+            <h1 className="mt-1 text-3xl font-black tracking-tight text-white">
+              FF2E Character Builder
+            </h1>
+            <p className="mt-1 text-xs text-slate-400">
+              38 Jobs • 30 Ancestries • 333 Backgrounds • Full PF2E + FF2E Compendium
+            </p>
           </div>
         </div>
 
-        {/* Banner Card 1: NEW CHARACTER */}
-        <button
-          type="button"
-          onClick={onNewCharacter}
-          className="group relative flex h-40 w-full flex-col justify-end overflow-hidden rounded-2xl border border-slate-700 bg-gradient-to-br from-slate-800 via-sky-950 to-slate-950 p-6 text-right shadow-xl transition hover:border-amber-400 hover:shadow-amber-500/10"
-        >
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_25%_30%,rgba(56,189,248,0.22),transparent_60%)] transition group-hover:opacity-90" />
-          <div className="relative z-10">
-            <div className="text-2xl font-extrabold tracking-wide text-white drop-shadow">
-              NEW
+        {/* Quick Continue Card (if saved characters exist) */}
+        {latestChar && (
+          <button
+            type="button"
+            onClick={() => onLoadCharacter(latestChar)}
+            className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-amber-500/45 bg-slate-900 px-5 py-4 text-left shadow-lg transition hover:border-amber-400"
+          >
+            <div className="min-w-0">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+                Continue Latest Build
+              </div>
+              <div className="mt-0.5 truncate text-lg font-extrabold text-white">
+                {latestChar.name || "Unnamed Adventurer"}
+              </div>
+              <div className="text-xs text-slate-400">
+                Level {latestChar.level ?? 1} •{" "}
+                {resolveLabel(ancestries, latestChar.ancestryId, "No Ancestry")} •{" "}
+                {resolveLabel(classes, latestChar.classId, "No Class")}
+              </div>
             </div>
-            <div className="text-2xl font-extrabold tracking-wide text-amber-300 drop-shadow">
-              CHARACTER
-            </div>
-          </div>
-        </button>
+            <span className="shrink-0 rounded-xl border border-amber-400/50 bg-amber-500/15 px-3.5 py-2 text-xs font-extrabold text-amber-200 transition group-hover:bg-amber-500 group-hover:text-slate-950">
+              Resume →
+            </span>
+          </button>
+        )}
 
-        {/* Banner Card 2: LOAD CHARACTER */}
-        <button
-          type="button"
-          onClick={() => setShowLoadList((prev) => !prev)}
-          className="group relative flex h-40 w-full flex-col justify-end overflow-hidden rounded-2xl border border-slate-700 bg-gradient-to-br from-slate-800 via-indigo-950 to-slate-950 p-6 text-right shadow-xl transition hover:border-amber-400 hover:shadow-amber-500/10"
-        >
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_25%_30%,rgba(129,140,248,0.22),transparent_60%)] transition group-hover:opacity-90" />
-          <div className="relative z-10">
-            <div className="text-xs font-semibold text-sky-300">
-              {savedCharacters.length} saved
+        {/* Primary Action Grid */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={onNewCharacter}
+            className="group relative flex h-36 flex-col justify-between overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 p-5 text-left shadow-lg transition hover:border-amber-400"
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-lg font-extrabold text-emerald-300">
+              +
+            </span>
+            <div>
+              <div className="text-lg font-extrabold text-white group-hover:text-amber-300">
+                New Character
+              </div>
+              <div className="text-xs text-slate-400">
+                Start a fresh Level 1–20 build
+              </div>
             </div>
-            <div className="text-2xl font-extrabold tracking-wide text-white drop-shadow">
-              LOAD
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowLoadList((prev) => !prev)}
+            className="group relative flex h-36 flex-col justify-between overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 p-5 text-left shadow-lg transition hover:border-amber-400"
+          >
+            <div className="flex items-center justify-between">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-500/40 bg-sky-500/15 font-mono text-sm font-extrabold text-sky-300">
+                {savedCharacters.length}
+              </span>
+              <span className="text-xs font-bold text-slate-400">
+                {showLoadList ? "Hide ▾" : "Browse ▸"}
+              </span>
             </div>
-            <div className="text-2xl font-extrabold tracking-wide text-amber-300 drop-shadow">
-              CHARACTER
+            <div>
+              <div className="text-lg font-extrabold text-white group-hover:text-amber-300">
+                Load Character
+              </div>
+              <div className="text-xs text-slate-400">
+                Open a saved build ({savedCharacters.length})
+              </div>
             </div>
-          </div>
-        </button>
+          </button>
+        </div>
 
         {/* Expandable Saved Characters Drawer */}
         {showLoadList && (
-          <div className="rounded-xl border border-slate-800 bg-slate-900/95 p-3 space-y-2">
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Saved Characters
+          <div className="space-y-2 rounded-2xl border border-slate-800 bg-slate-900 p-4 shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                Saved Characters
+              </span>
+              <span className="font-mono text-[11px] text-slate-500">
+                {savedCharacters.length} total
+              </span>
             </div>
             {savedCharacters.length === 0 ? (
-              <p className="py-2 text-xs text-slate-400">
-                No saved characters yet. Start a new character and click{" "}
-                <strong className="text-slate-200">Save Character</strong> inside the builder!
+              <p className="py-3 text-center text-xs text-slate-400">
+                No saved characters yet. Create a character and use{" "}
+                <strong className="text-slate-200">Menu → Save Character</strong>.
               </p>
             ) : (
-              savedCharacters.map((entry) => (
-                <div
-                  key={entry.saveId}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2"
-                >
-                  <button
-                    type="button"
-                    onClick={() => onLoadCharacter(entry)}
-                    className="min-w-0 flex-1 text-left"
+              <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
+                {savedCharacters.map((entry) => (
+                  <div
+                    key={entry.saveId}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5"
                   >
-                    <div className="truncate text-sm font-bold text-amber-200">
-                      {entry.name || "Unnamed Adventurer"}
-                    </div>
-                    <div className="text-[11px] text-slate-400">
-                      Level {entry.level ?? 1} • {entry.ancestryId} • {entry.classId}
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPendingDelete(entry)}
-                    className="rounded border border-rose-500/40 px-2 py-1 text-[11px] text-rose-300 hover:bg-rose-500/15"
-                  >
-                    Delete
-                  </button>
-                </div>
-              ))
+                    <button
+                      type="button"
+                      onClick={() => onLoadCharacter(entry)}
+                      className="min-w-0 flex-1 text-left"
+                    >
+                      <div className="truncate text-sm font-bold text-amber-200 hover:underline">
+                        {entry.name || "Unnamed Adventurer"}
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        Lv {entry.level ?? 1} •{" "}
+                        {resolveLabel(ancestries, entry.ancestryId, "No Ancestry")} •{" "}
+                        {resolveLabel(classes, entry.classId, "No Class")}
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPendingDelete(entry)}
+                      className="rounded-lg border border-rose-500/40 px-2.5 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/15"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                ))}
+              </div>
             )}
+
             {pendingDelete && (
-              <div className="rounded-lg border border-rose-500/50 bg-rose-950/40 p-3 space-y-2.5">
-                <p className="text-xs text-rose-100">
-                  Are you sure you want to delete{" "}
+              <div className="space-y-2.5 rounded-xl border border-rose-500/50 bg-rose-950/30 p-3">
+                <p className="text-xs text-rose-200">
+                  Delete{" "}
                   <strong className="font-bold text-white">
                     {pendingDelete.name || "Unnamed Adventurer"}
                   </strong>
@@ -118,7 +202,7 @@ export default function StartScreen({
                   <button
                     type="button"
                     onClick={() => setPendingDelete(null)}
-                    className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-200 hover:border-slate-500"
+                    className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-semibold text-slate-200"
                   >
                     Cancel
                   </button>
@@ -128,7 +212,7 @@ export default function StartScreen({
                       onDeleteCharacter(pendingDelete.saveId);
                       setPendingDelete(null);
                     }}
-                    className="rounded border border-rose-500 bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-500"
+                    className="rounded-lg border border-rose-500 bg-rose-600 px-3 py-1 text-xs font-bold text-white"
                   >
                     Yes, Delete
                   </button>
@@ -138,11 +222,50 @@ export default function StartScreen({
           </div>
         )}
 
-        {/* Utility Bars matching Pathbuilder 2e */}
-        <div className="space-y-2 pt-1">
-          <div className="w-full rounded-lg border border-slate-800 bg-slate-900 py-2 text-center text-xs font-medium text-slate-300">
-            FF2E Ruleset • v1.0 Prototype
+        {/* Compendium Quick Search + Theme Strip */}
+        <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
+          {onOpenQuickSearch && (
+            <button
+              type="button"
+              onClick={onOpenQuickSearch}
+              className="flex w-full items-center justify-between rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-amber-400 hover:text-white"
+            >
+              <span>Quick Search Rules Compendium</span>
+              <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+                Ctrl+K
+              </kbd>
+            </button>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Theme
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {APP_THEMES.map((t) => {
+                const active = theme === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => onChangeTheme?.(t.id)}
+                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                      active
+                        ? "border-amber-400 bg-amber-500/20 text-amber-200"
+                        : "border-slate-700 bg-slate-950 text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    {t.name.split(" ")[0]}
+                  </button>
+                );
+              })}
+            </div>
           </div>
+        </div>
+
+        {/* Live Synced Version Pill */}
+        <div className="text-center text-xs font-semibold text-slate-500">
+          FF2E Character Builder • v{packageJson.version}
         </div>
       </div>
     </div>

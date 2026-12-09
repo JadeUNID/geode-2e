@@ -1,23 +1,164 @@
 @import "tailwindcss";
 
-@media print {
-  body {
-    background: #ffffff !important;
-    color: #0f172a !important;
+/* ---------------------------------------------------------------------------
+ * Theme System (Obsidian Dark | Neutral Grey | Clean Light | Warm Parchment | Classic)
+ * Overrides Tailwind v4 slate palette tokens globally so every tab & modal
+ * stays cohesive while letting colorful Class/Ancestry/Skill badges pop cleanly.
+ * --------------------------------------------------------------------------- */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-slate-950: #09090b;
+  --color-slate-900: #131316;
+  --color-slate-800: #222227;
+  --color-slate-700: #34343c;
+  --color-slate-600: #52525b;
+  --color-slate-500: #71717a;
+  --color-slate-400: #a1a1aa;
+  --color-slate-300: #d4d4d8;
+  --color-slate-200: #e4e4e7;
+  --color-slate-100: #f4f4f5;
+}
+
+[data-theme="neutral"] {
+  color-scheme: dark;
+  --color-slate-950: #18181b;
+  --color-slate-900: #222226;
+  --color-slate-800: #323238;
+  --color-slate-700: #46464f;
+  --color-slate-600: #63636e;
+  --color-slate-500: #878794;
+  --color-slate-400: #b2b2be;
+  --color-slate-300: #d8d8e0;
+  --color-slate-200: #ebebef;
+  --color-slate-100: #f7f7f9;
+}
+
+[data-theme="classic"] {
+  color-scheme: dark;
+  --color-slate-950: #020617;
+  --color-slate-900: #0f172a;
+  --color-slate-800: #1e293b;
+  --color-slate-700: #334155;
+  --color-slate-600: #475569;
+  --color-slate-500: #64748b;
+  --color-slate-400: #94a3b8;
+  --color-slate-300: #cbd5e1;
+  --color-slate-200: #e2e8f0;
+  --color-slate-100: #f1f5f9;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --color-slate-950: #f3f4f6;
+  --color-slate-900: #ffffff;
+  --color-slate-800: #e5e7eb;
+  --color-slate-700: #cbd5e1;
+  --color-slate-600: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-400: #475569;
+  --color-slate-300: #334155;
+  --color-slate-200: #1e293b;
+  --color-slate-100: #0f172a;
+}
+
+[data-theme="parchment"] {
+  color-scheme: light;
+  --color-slate-950: #efe8d8;
+  --color-slate-900: #faf6ec;
+  --color-slate-800: #dfd5be;
+  --color-slate-700: #c7b99b;
+  --color-slate-600: #96866a;
+  --color-slate-500: #6f6048;
+  --color-slate-400: #544734;
+  --color-slate-300: #3d3324;
+  --color-slate-200: #2b2318;
+  --color-slate-100: #1c160e;
+}
+
+/* Readable dark ink & accent contrast for Light & Parchment modes */
+[data-theme="light"] .text-white,
+[data-theme="parchment"] .text-white {
+  color: #111827 !important;
+}
+[data-theme="light"] .bg-amber-500 .text-white,
+[data-theme="light"] .bg-rose-500.text-white,
+[data-theme="light"] .bg-rose-600.text-white,
+[data-theme="light"] .bg-orange-500.text-white,
+[data-theme="light"] .bg-purple-500.text-white,
+[data-theme="parchment"] .bg-amber-500 .text-white,
+[data-theme="parchment"] .bg-rose-500.text-white,
+[data-theme="parchment"] .bg-rose-600.text-white,
+[data-theme="parchment"] .bg-orange-500.text-white,
+[data-theme="parchment"] .bg-purple-500.text-white {
+  color: #ffffff !important;
+}
+[data-theme="light"] .text-amber-300,
+[data-theme="light"] .text-amber-200,
+[data-theme="parchment"] .text-amber-300,
+[data-theme="parchment"] .text-amber-200 {
+  color: #b45309 !important;
+}
+[data-theme="light"] .text-emerald-300,
+[data-theme="light"] .text-emerald-200,
+[data-theme="parchment"] .text-emerald-300,
+[data-theme="parchment"] .text-emerald-200 {
+  color: #047857 !important;
+}
+[data-theme="light"] .text-sky-300,
+[data-theme="light"] .text-sky-200,
+[data-theme="parchment"] .text-sky-300,
+[data-theme="parchment"] .text-sky-200 {
+  color: #0369a1 !important;
+}
+[data-theme="light"] .text-rose-300,
+[data-theme="light"] .text-rose-200,
+[data-theme="parchment"] .text-rose-300,
+[data-theme="parchment"] .text-rose-200 {
+  color: #be123c !important;
+}
+[data-theme="light"] .text-fuchsia-300,
+[data-theme="light"] .text-fuchsia-200,
+[data-theme="parchment"] .text-fuchsia-300,
+[data-theme="parchment"] .text-fuchsia-200 {
+  color: #a21caf !important;
+}
+[data-theme="light"] .text-cyan-300,
+[data-theme="light"] .text-cyan-200,
+[data-theme="parchment"] .text-cyan-300,
+[data-theme="parchment"] .text-cyan-200 {
+  color: #0e7490 !important;
+}
+
+/* ---------------------------------------------------------------------------
+ * Mobile Safe-Area & Touch Comfort
+ * Ensures top controls never hide beneath Android/iOS status/notification bars.
+ * --------------------------------------------------------------------------- */
+body {
+  background-color: var(--color-slate-950);
+  color: var(--color-slate-100);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+@media (max-width: 768px) {
+  .mobile-safe-top {
+    padding-top: max(env(safe-area-inset-top, 0px), 28px);
   }
-  header nav,
-  footer,
-  .no-print {
-    display: none !important;
-  }
-  header {
-    position: static !important;
-    background: #ffffff !important;
-    border-color: #cbd5e1 !important;
-  }
-  section,
-  aside,
-  div {
-    break-inside: avoid;
-  }
+}
+
+.mobile-safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 16px);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
