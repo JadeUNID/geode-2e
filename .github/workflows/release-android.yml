@@ -47,12 +47,12 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
-          # Copy PWA icons into Android launcher mipmap directories if present
-          for dir in android/app/src/main/res/mipmap-*; do
+          # Overwrite density PNG launcher icons only (skip mipmap-anydpi-v26 XML folder)
+          for dir in android/app/src/main/res/mipmap-*dpi; do
             if [ -d "$dir" ]; then
-              cp public/icon-192.png "$dir/ic_launcher.png" || true
-              cp public/icon-192.png "$dir/ic_launcher_round.png" || true
-              cp public/icon-192.png "$dir/ic_launcher_foreground.png" || true
+              [ -f "$dir/ic_launcher.png" ] && cp public/icon-192.png "$dir/ic_launcher.png"
+              [ -f "$dir/ic_launcher_round.png" ] && cp public/icon-192.png "$dir/ic_launcher_round.png"
+              [ -f "$dir/ic_launcher_foreground.png" ] && cp public/icon-192.png "$dir/ic_launcher_foreground.png"
             fi
           done
 
