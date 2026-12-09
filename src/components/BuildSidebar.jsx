@@ -5,11 +5,14 @@
  * ---------------------------------------------------------------------------
  */
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
+import ActionGlyph from "./ActionGlyph";
+import TraitList from "./TraitBadge";
 import {
   doesWeaponProficiencyNeedAdvancedChoice,
   getAdoptedAncestryId
 } from "../engine/featEffectsEngine";
+import { getGrantedAbilitiesAtLevel } from "../engine/grantedAbilitiesEngine";
 
 const ABILITY_BOOST_LEVELS = new Set([5, 10, 15, 20]);
 const ANCESTRY_FEAT_LEVELS = new Set([5, 9, 13, 17]);
@@ -232,6 +235,25 @@ function GeneralPlusIcon({ className = "h-4 w-4" }) {
       aria-hidden="true"
     >
       <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+function AttributeBoostIcon({ className = "h-4 w-4" }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M12 19V5" />
+      <path d="M6 11l6-6 6 6" />
+      <path d="M5 19h14" />
     </svg>
   );
 }
@@ -481,8 +503,11 @@ export default function BuildSidebar({
   mods,
   resolvedNames = {},
   allAncestries = [],
-  catalogWeapons = []
+  catalogWeapons = [],
+  grantedAbilities = []
 }) {
+  const [inspectingGranted, setInspectingGranted] = useState(null);
+
   const subChoiceContext = useMemo(
     () => ({
       activeClass,
@@ -491,6 +516,11 @@ export default function BuildSidebar({
       catalogWeapons
     }),
     [activeClass, ancestry, allAncestries, catalogWeapons]
+  );
+
+  const levelGrantedAbilities = useMemo(
+    () => getGrantedAbilitiesAtLevel(grantedAbilities, selectedLevel),
+    [grantedAbilities, selectedLevel]
   );
 
   const levels = useMemo(() => Array.from({ length: 20 }, (_, i) => i + 1), []);
@@ -1046,6 +1076,39 @@ export default function BuildSidebar({
               );
             }
 
+            if (slot.pickerMode === "ability-boosts") {
+              const pickedBoosts = Array.isArray(
+                character?.levelBoosts?.[String(slot.level)]
+              )
+                ? character.levelBoosts[String(slot.level)].filter(Boolean)
+                : [];
+              const boostSummary =
+                pickedBoosts.length > 0
+                  ? `${pickedBoosts.join(", ")} (${pickedBoosts.length}/4)`
+                  : resolvedNames[slot.key] || "Choose 4 Attribute Boosts";
+
+              return (
+                <button
+                  key={slot.key}
+                  type="button"
+                  onClick={() => onOpenPicker?.(slot)}
+                  className="flex w-full items-center gap-3 rounded-xl border border-emerald-500/35 bg-slate-950/85 px-3 py-2 text-left transition hover:border-emerald-400"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-emerald-500/50 bg-emerald-500/15 text-emerald-300">
+                    <AttributeBoostIcon className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-bold text-emerald-200">
+                      {slot.label}
+                    </div>
+                    <div className="truncate text-xs text-slate-300">
+                      {boostSummary}
+                    </div>
+                  </div>
+                </button>
+              );
+            }
+
             if (slot.pickerMode === "limit-feat") {
               return renderLimitBreakFeatButton(
                 slot,
@@ -1077,7 +1140,116 @@ export default function BuildSidebar({
             );
           })}
         </div>
+
+        {/* Automatic / Free Granted Abilities for this Level */}
+        {levelGrantedAbilities.length > 0 && (
+          <div className="mt-4 space-y-2 border-t border-slate-800 pt-3">
+            <div className="flex items-center justify-between">
+              <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                Granted at Level {selectedLevel}
+              </h4>
+              <span className="font-mono text-[10px] text-slate-500">
+                {levelGrantedAbilities.length} automatic
+              </span>
+            </div>
+
+            <div className="space-y-1.5">
+              {levelGrantedAbilities.map((ability) => {
+                const routeLabel =
+                  ability.kind === "feat"
+                    ? "Feats"
+                    : ability.kind === "action"
+                    ? "Actions"
+                    : "Notes";
+                return (
+                  <button
+                    key={ability.id}
+                    type="button"
+                    onClick={() => setInspectingGranted(ability)}
+                    className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-800/90 bg-slate-950/60 px-3 py-2 text-left transition hover:border-amber-400/60 hover:bg-slate-900/90"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate text-xs font-bold text-slate-100">
+                          {ability.name}
+                        </span>
+                        {ability.actionCost &&
+                          ability.actionCost !== "passive" && (
+                            <ActionGlyph cost={ability.actionCost} />
+                          )}
+                      </div>
+                      <div className="text-[10px] text-slate-400">
+                        {ability.source} • Added to {routeLabel}
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded bg-slate-800/90 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+                      Info
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
+
+      {/* Granted Ability Full Description Modal */}
+      {inspectingGranted && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+          <div className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl">
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-800 bg-slate-950 px-5 py-4">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-base font-extrabold text-white">
+                    {inspectingGranted.name}
+                  </h3>
+                  {inspectingGranted.actionCost &&
+                    inspectingGranted.actionCost !== "passive" && (
+                      <ActionGlyph cost={inspectingGranted.actionCost} />
+                    )}
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
+                  <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono font-bold text-amber-300">
+                    Level {inspectingGranted.level}
+                  </span>
+                  <span>
+                    Granted by {inspectingGranted.source} (
+                    {inspectingGranted.sourceName})
+                  </span>
+                  <span>•</span>
+                  <span className="font-semibold text-emerald-300">
+                    Shown on{" "}
+                    {inspectingGranted.kind === "feat"
+                      ? "Feats"
+                      : inspectingGranted.kind === "action"
+                      ? "Actions"
+                      : "Notes"}{" "}
+                    tab
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectingGranted(null)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-200 hover:border-amber-400"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="flex-1 space-y-3 overflow-y-auto p-5">
+              {Array.isArray(inspectingGranted.traits) &&
+                inspectingGranted.traits.length > 0 && (
+                  <TraitList traits={inspectingGranted.traits} size="xs" />
+                )}
+              <p className="whitespace-pre-line text-sm leading-relaxed text-slate-200">
+                {inspectingGranted.description ||
+                  "Automatic feature granted at this level."}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </aside>
   );
 }

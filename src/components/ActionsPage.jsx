@@ -111,7 +111,8 @@ const DEFAULT_ACTIONS = [
 export default function ActionsPage({
   selectedFeats = [],
   equippedItems = [],
-  customActions = []
+  customActions = [],
+  grantedAbilities = []
 }) {
   const [activeCategory, setActiveCategory] = useState("Class");
   const [searchQuery, setSearchQuery] = useState("");
@@ -127,6 +128,22 @@ export default function ActionsPage({
         actionCost: f.actionCost,
         traits: f.traits || [],
         description: f.description || ""
+      }));
+
+    const grantedActions = (grantedAbilities || [])
+      .filter((g) => g && g.actionCost && g.actionCost !== "passive")
+      .map((g) => ({
+        id: `granted-${g.id}`,
+        name: g.name,
+        category:
+          g.source === "Class" || g.source === "Subclass"
+            ? "Class"
+            : g.source === "Background"
+            ? "Skill"
+            : "Basic",
+        actionCost: g.actionCost,
+        traits: g.traits || [g.sourceName || g.source].filter(Boolean),
+        description: g.description || ""
       }));
 
     const gearActions = equippedItems.flatMap((item) =>
@@ -151,8 +168,22 @@ export default function ActionsPage({
       )
     );
 
-    return [...DEFAULT_ACTIONS, ...featActions, ...gearActions, ...customActions];
-  }, [selectedFeats, equippedItems, customActions]);
+    // Deduplicate by lowercase name so e.g. Shield Block doesn't duplicate if also picked
+    const merged = [
+      ...DEFAULT_ACTIONS,
+      ...featActions,
+      ...grantedActions,
+      ...gearActions,
+      ...customActions
+    ];
+    const seen = new Set();
+    return merged.filter((a) => {
+      const k = `${String(a.category || "").toLowerCase()}::${String(a.name || "").toLowerCase()}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }, [selectedFeats, grantedAbilities, equippedItems, customActions]);
 
   // Filter by active category tab and search query
   const visibleActions = useMemo(() => {

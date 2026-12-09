@@ -62,9 +62,12 @@ export function getAvailableSpellsForSlot(allSpells = [], allowedTraditions = []
   const allowedSet = new Set(allowedTraditions.map((t) => t.toLowerCase()));
 
   return allSpells.filter((spell) => {
+    if (spell.isFocus) return false;
     const spellTraditions = (spell.traditions || []).map((t) => t.toLowerCase());
     const matchesTradition = spellTraditions.some((t) => allowedSet.has(t));
-    const withinRank = (spell.rank ?? 0) <= slotRank;
+    const spRank = Number(spell.rank ?? 0);
+    const withinRank =
+      slotRank === 0 ? spRank === 0 : spRank >= 1 && spRank <= slotRank;
     return matchesTradition && withinRank;
   });
 }

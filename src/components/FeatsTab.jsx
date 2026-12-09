@@ -8,7 +8,8 @@ export default function FeatsTab({
   heritage,
   background,
   classObj,
-  subclass
+  subclass,
+  grantedAbilities = []
 }) {
   const [expandedId, setExpandedId] = useState(null);
 
@@ -55,8 +56,31 @@ export default function FeatsTab({
       });
     }
 
+    // Also include free/automatic feats granted by Background, Class, Ancestry, or Heritage
+    for (const g of grantedAbilities || []) {
+      if (g?.kind !== "feat") continue;
+      const targetGroup =
+        g.featCategory && groups[g.featCategory]
+          ? g.featCategory
+          : g.source === "Background"
+          ? "SKILL FEAT"
+          : "GENERAL FEAT";
+      const alreadyPresent = groups[targetGroup].some(
+        (existing) =>
+          String(existing.name || "").toLowerCase() ===
+          String(g.name || "").toLowerCase()
+      );
+      if (!alreadyPresent) {
+        groups[targetGroup].push({
+          ...g,
+          _slotKey: `granted-${g.id}`,
+          _subLabel: `Granted by ${g.sourceName || g.source}`
+        });
+      }
+    }
+
     return groups;
-  }, [character]);
+  }, [character, grantedAbilities]);
 
   const specials = useMemo(() => {
     const list = [];

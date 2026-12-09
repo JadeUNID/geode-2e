@@ -2,7 +2,9 @@ import React, { useMemo, useState } from "react";
 import ActionGlyph from "./ActionGlyph";
 import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
 import TraitList from "./TraitBadge";
+import EquipmentUpgradeModal from "./EquipmentUpgradeModal";
 import conditionsData from "../data/conditions.json";
+import runesData from "../data/runes.json";
 import {
   getCannyAcumenInfo,
   computeArmorProficiencies,
@@ -434,8 +436,42 @@ export default function DefenseTab({
       bulk: "L"
     };
 
-  const armorRune =
-    ARMOR_RUNES.find((r) => r.id === character.armorRuneId) || ARMOR_RUNES[0];
+  const rawArmorUp = character.armorUpgrades || {};
+  const armorUpgradeMode = rawArmorUp.upgradeMode || "pf2e";
+  const resolvedArmorPotencyId =
+    rawArmorUp.potencyId ||
+    (character.armorRuneId === "potency-1"
+      ? "armor-potency-1"
+      : character.armorRuneId === "potency-2"
+      ? "armor-potency-2"
+      : character.armorRuneId === "potency-3"
+      ? "armor-potency-3"
+      : "none");
+  const resolvedArmorResilientId = rawArmorUp.resilientId || "none";
+
+  const armorPotencyObj =
+    runesData.armorPotency.find((r) => r.id === resolvedArmorPotencyId) ||
+    runesData.armorPotency[0];
+  const armorResilientObj =
+    runesData.armorResilient.find((r) => r.id === resolvedArmorResilientId) ||
+    runesData.armorResilient[0];
+  const armorPropRuneObjs = (rawArmorUp.propertyRuneIds || [])
+    .map((id) => runesData.armorPropertyRunes.find((r) => r.id === id))
+    .filter(Boolean);
+  const armorSpellheartObj = rawArmorUp.spellheartId
+    ? runesData.spellhearts.find((s) => s.id === rawArmorUp.spellheartId) || null
+    : null;
+  const armorMateriaObjs = (rawArmorUp.materiaIds || [])
+    .map((id) => runesData.materia.find((m) => m.id === id))
+    .filter(Boolean);
+
+  // Maintain compatibility with breakdown label objects
+  const armorRune = {
+    id: armorPotencyObj.id,
+    name: armorPotencyObj.name,
+    acBonus: armorPotencyObj.acBonus || 0,
+    saveBonus: armorResilientObj.saveBonus || 0
+  };
   const armorMateria =
     ARMOR_MATERIA.find((m) => m.id === character.armorMateriaId) || ARMOR_MATERIA[0];
 
@@ -1390,8 +1426,49 @@ export default function DefenseTab({
                 Category: {equippedArmor.category || "Light"} • Item AC +{itemAcBonus} •
                 Dex Cap {equippedArmor.dexCap ?? 5}
               </div>
-              <div className="mt-1 text-[11px] text-amber-300">
-                Rune: {armorRune.name} • Materia: {armorMateria.name}
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {armorPotencyObj.id !== "none" && (
+                  <span className="rounded border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-200">
+                    {armorPotencyObj.name}
+                  </span>
+                )}
+                {armorResilientObj.id !== "none" && (
+                  <span className="rounded border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-200">
+                    {armorResilientObj.name}
+                  </span>
+                )}
+                {armorUpgradeMode === "pf2e" &&
+                  armorPropRuneObjs.map((r) => (
+                    <span
+                      key={r.id}
+                      className="rounded border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold text-sky-200"
+                    >
+                      Rune: {r.name}
+                    </span>
+                  ))}
+                {armorUpgradeMode === "pf2e" && armorSpellheartObj && (
+                  <span className="rounded border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 text-[11px] font-semibold text-violet-200">
+                    Spellheart: {armorSpellheartObj.name}
+                  </span>
+                )}
+                {armorUpgradeMode === "materia" &&
+                  armorMateriaObjs.map((m, mi) => (
+                    <span
+                      key={`${m.id}-${mi}`}
+                      className="rounded border border-fuchsia-500/40 bg-fuchsia-500/15 px-2 py-0.5 text-[11px] font-semibold text-fuchsia-200"
+                    >
+                      Materia: {m.name}
+                    </span>
+                  ))}
+                {armorPotencyObj.id === "none" &&
+                  armorResilientObj.id === "none" &&
+                  armorPropRuneObjs.length === 0 &&
+                  !armorSpellheartObj &&
+                  armorMateriaObjs.length === 0 && (
+                    <span className="text-[11px] text-slate-500">
+                      No runes, spellheart, or materia equipped
+                    </span>
+                  )}
               </div>
             </div>
           </div>
@@ -1399,16 +1476,16 @@ export default function DefenseTab({
             <button
               type="button"
               onClick={() => setShowArmorModal(true)}
-              className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:border-amber-400"
+              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-semibold text-slate-200 hover:border-amber-400"
             >
               Armor
             </button>
             <button
               type="button"
               onClick={() => setShowRunesModal(true)}
-              className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:border-amber-400"
+              className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
             >
-              Runes & Materia
+              Runes / Spellhearts / Materia
             </button>
           </div>
         </div>
@@ -1952,67 +2029,29 @@ export default function DefenseTab({
         </div>
       )}
 
-      {/* Armor Runes & Materia Modal */}
-      {showRunesModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-lg rounded-xl border border-slate-700 bg-slate-900 p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-              <h3 className="text-base font-bold text-white">Armor Runes & Materia</h3>
-              <button
-                type="button"
-                onClick={() => setShowRunesModal(false)}
-                className="rounded border border-slate-700 px-2.5 py-1 text-xs text-slate-300"
-              >
-                Done
-              </button>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase text-slate-400">
-                Potency Rune
-              </label>
-              <select
-                value={character.armorRuneId || "none"}
-                onChange={(e) =>
-                  onUpdateCharacter((prev) => ({
-                    ...prev,
-                    armorRuneId: e.target.value
-                  }))
-                }
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 p-2.5 text-sm text-white"
-              >
-                {ARMOR_RUNES.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name} (+{r.acBonus} AC)
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase text-slate-400">
-                Materia Slot
-              </label>
-              <select
-                value={character.armorMateriaId || "none"}
-                onChange={(e) =>
-                  onUpdateCharacter((prev) => ({
-                    ...prev,
-                    armorMateriaId: e.target.value
-                  }))
-                }
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 p-2.5 text-sm text-white"
-              >
-                {ARMOR_MATERIA.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Full Armor Runes, Spellhearts, & Materia Modal */}
+      <EquipmentUpgradeModal
+        isOpen={showRunesModal}
+        onClose={() => setShowRunesModal(false)}
+        itemType="armor"
+        itemName={equippedArmor.name}
+        config={{
+          upgradeMode: armorUpgradeMode,
+          potencyId: resolvedArmorPotencyId,
+          resilientId: resolvedArmorResilientId,
+          propertyRuneIds: rawArmorUp.propertyRuneIds || [],
+          spellheartId: rawArmorUp.spellheartId || null,
+          materiaIds: rawArmorUp.materiaIds || []
+        }}
+        onChange={(nextCfg) =>
+          onUpdateCharacter((prev) => ({
+            ...prev,
+            armorUpgrades: nextCfg,
+            armorRuneId: "none",
+            armorMateriaId: "none"
+          }))
+        }
+      />
     </section>
   );
 }

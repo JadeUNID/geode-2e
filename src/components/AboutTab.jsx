@@ -669,21 +669,6 @@ export default function AboutTab({
         )}
       </div>
 
-      {/* Notes */}
-      <div className="rounded-xl border border-slate-800 bg-slate-950 p-4">
-        <label className="block text-xs font-bold uppercase tracking-wider text-slate-400">
-          Notes
-        </label>
-        <textarea
-          rows={4}
-          placeholder="Character backstory, campaign notes, or reminders..."
-          value={character.notes || ""}
-          onChange={(e) =>
-            onUpdateCharacter((prev) => ({ ...prev, notes: e.target.value }))
-          }
-          className="mt-2 w-full rounded-lg border border-slate-800 bg-slate-900 p-3 text-sm text-slate-100 placeholder-slate-500 focus:border-amber-400 focus:outline-none"
-        />
-      </div>
       <StatBreakdownModal
         isOpen={showSpeedMath}
         onClose={() => setShowSpeedMath(false)}

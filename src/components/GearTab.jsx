@@ -105,6 +105,7 @@ export default function GearTab({
   const [subTab, setSubTab] = useState("Adventuring");
   const [systemFilter, setSystemFilter] = useState("ALL"); // "ALL" | "FF2E" | "PF2E"
   const [visibleLimit, setVisibleLimit] = useState(80);
+  const [expandedCatalogKey, setExpandedCatalogKey] = useState(null);
   const [showAddGearModal, setShowAddGearModal] = useState(false);
   const [showContainerModal, setShowContainerModal] = useState(false);
   const [showFormulaModal, setShowFormulaModal] = useState(false);
@@ -620,9 +621,6 @@ export default function GearTab({
                     {formatGil(gil)} Gil
                   </span>
                 </h3>
-                <p className="mt-0.5 text-xs text-slate-400">
-                  FF2E &amp; PF2E Equipment Catalog (1 Gil = 1 sp • 10 Gil = 1 gp • 0.1 Gil = 1 cp)
-                </p>
               </div>
               <button
                 type="button"
@@ -903,70 +901,97 @@ export default function GearTab({
                   </div>
                 </div>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {filteredCatalog.slice(0, visibleLimit).map((item) => {
                     const price = roundGil(item.priceGil);
                     const isFF2E = String(item.system || "").toUpperCase() === "FF2E";
+                    const itemKey = `${item.pbSubcategory}-${item.id}`;
+                    const isExpanded = expandedCatalogKey === itemKey;
                     return (
                       <div
-                        key={`${item.pbSubcategory}-${item.id}`}
-                        className="flex flex-col justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/90 p-4 transition hover:border-slate-700 sm:flex-row sm:items-start"
+                        key={itemKey}
+                        className={`rounded-xl border transition ${
+                          isExpanded
+                            ? "border-amber-500/50 bg-slate-950"
+                            : "border-slate-800 bg-slate-950/90 hover:border-slate-700"
+                        }`}
                       >
-                        <div className="min-w-0 flex-1 space-y-1.5">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-300">
-                              Lv {item.level ?? 0}
-                            </span>
-                            <span className="text-sm font-bold text-white">
-                              {item.name}
-                            </span>
-                            <span
-                              className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold uppercase ${
-                                isFF2E
-                                  ? "border border-fuchsia-500/40 bg-fuchsia-500/15 text-fuchsia-200"
-                                  : "border border-slate-700 bg-slate-800/80 text-slate-300"
-                              }`}
+                        <div className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            onClick={() =>
+                              setExpandedCatalogKey(isExpanded ? null : itemKey)
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                setExpandedCatalogKey(isExpanded ? null : itemKey);
+                              }
+                            }}
+                            className="min-w-0 flex-1 cursor-pointer space-y-1.5 text-left"
+                          >
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-300">
+                                Lv {item.level ?? 0}
+                              </span>
+                              <span className="text-sm font-bold text-white">
+                                {item.name}
+                              </span>
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                                  isFF2E
+                                    ? "border border-fuchsia-500/40 bg-fuchsia-500/15 text-fuchsia-200"
+                                    : "border border-slate-700 bg-slate-800/80 text-slate-300"
+                                }`}
+                              >
+                                {isFF2E ? "FF2E" : "PF2E"}
+                              </span>
+                              <span className="text-[11px] font-semibold text-slate-500">
+                                {isExpanded ? "▲ Hide details" : "▼ Click for details"}
+                              </span>
+                            </div>
+
+                            <div className="text-xs text-slate-400">
+                              {item.pbSubcategory || item.category || "Gear"} • Bulk:{" "}
+                              {item.bulk ?? "—"} • Cost:{" "}
+                              <span className="font-mono font-semibold text-amber-300">
+                                {formatGil(price)} Gil
+                              </span>
+                            </div>
+
+                            {Array.isArray(item.traits) && item.traits.length > 0 && (
+                              <div onClick={(e) => e.stopPropagation()}>
+                                <TraitList traits={item.traits} size="xs" />
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="flex shrink-0 gap-2 self-end sm:self-center">
+                            <button
+                              type="button"
+                              onClick={() => handleAddItem(item, "give")}
+                              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-amber-400 hover:text-white"
                             >
-                              {isFF2E ? "FF2E" : "PF2E"}
-                            </span>
+                              Give
+                            </button>
+                            <button
+                              type="button"
+                              disabled={gil + 1e-6 < price}
+                              onClick={() => handleAddItem(item, "buy")}
+                              className="rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30 disabled:opacity-40"
+                            >
+                              Buy ({formatGil(price)} Gil)
+                            </button>
                           </div>
-
-                          <div className="text-xs text-slate-400">
-                            {item.pbSubcategory || item.category || "Gear"} • Bulk:{" "}
-                            {item.bulk ?? "—"} • Cost:{" "}
-                            <span className="font-mono font-semibold text-amber-300">
-                              {formatGil(price)} Gil
-                            </span>
-                          </div>
-
-                          {Array.isArray(item.traits) && item.traits.length > 0 && (
-                            <TraitList traits={item.traits} size="xs" />
-                          )}
-
-                          {item.description && (
-                            <p className="line-clamp-3 whitespace-pre-line text-xs leading-relaxed text-slate-300">
-                              {item.description}
-                            </p>
-                          )}
                         </div>
 
-                        <div className="flex shrink-0 gap-2 self-end sm:self-start">
-                          <button
-                            type="button"
-                            onClick={() => handleAddItem(item, "give")}
-                            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-amber-400 hover:text-white"
-                          >
-                            Give
-                          </button>
-                          <button
-                            type="button"
-                            disabled={gil + 1e-6 < price}
-                            onClick={() => handleAddItem(item, "buy")}
-                            className="rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30 disabled:opacity-40"
-                          >
-                            Buy ({formatGil(price)} Gil)
-                          </button>
-                        </div>
+                        {isExpanded && (
+                          <div className="border-t border-slate-800/90 bg-slate-900/50 px-4 py-3.5 text-xs leading-relaxed text-slate-200 whitespace-pre-line">
+                            {item.description ||
+                              "No additional rules description recorded for this item."}
+                          </div>
+                        )}
                       </div>
                     );
                   })}

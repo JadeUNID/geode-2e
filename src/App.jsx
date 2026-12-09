@@ -24,6 +24,10 @@ import {
   getAncestralParagonFeats
 } from "./engine/featEffectsEngine";
 import {
+  getGrantedAbilitiesForCharacter,
+  getActiveGrantedAbilities
+} from "./engine/grantedAbilitiesEngine";
+import {
   buildPrimarySpellSlots,
   getEligibleTraditions
 } from "./engine/spellEngine";
@@ -729,6 +733,33 @@ export default function App() {
       ...getAncestralParagonFeats(effectiveCharacter)
     ],
     [effectiveCharacter]
+  );
+
+  const allGrantedAbilities = useMemo(
+    () =>
+      getGrantedAbilitiesForCharacter({
+        character,
+        ancestry: activeAncestry,
+        heritage: activeHeritage,
+        background: activeBackground,
+        activeClass,
+        subclass: activeSubclass,
+        skillFeats: skillFeatsData,
+        generalFeats: generalFeatsData
+      }),
+    [
+      character,
+      activeAncestry,
+      activeHeritage,
+      activeBackground,
+      activeClass,
+      activeSubclass
+    ]
+  );
+
+  const activeGrantedAbilities = useMemo(
+    () => getActiveGrantedAbilities(allGrantedAbilities, effectiveCharacter.level),
+    [allGrantedAbilities, effectiveCharacter.level]
   );
 
   const inspectingBreakdown = useMemo(() => {
@@ -1483,6 +1514,7 @@ export default function App() {
                 resolvedNames={resolvedNames}
                 allAncestries={ancestriesData}
                 catalogWeapons={CATALOG_WEAPONS}
+                grantedAbilities={allGrantedAbilities}
               />
             </div>
 
@@ -1599,6 +1631,7 @@ export default function App() {
             background={activeBackground}
             classObj={activeClass}
             subclass={activeSubclass}
+            grantedAbilities={activeGrantedAbilities}
           />
         )}
 
@@ -1606,6 +1639,7 @@ export default function App() {
           <ActionsPage
             selectedFeats={chosenFeatObjects}
             equippedItems={CATALOG_SHIELDS[0] ? [CATALOG_SHIELDS[0]] : []}
+            grantedAbilities={activeGrantedAbilities}
           />
         )}
 
@@ -1613,6 +1647,7 @@ export default function App() {
           <NotesTab
             character={effectiveCharacter}
             onUpdateCharacter={setCharacter}
+            grantedAbilities={activeGrantedAbilities}
           />
         )}
 

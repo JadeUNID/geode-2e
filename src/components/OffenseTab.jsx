@@ -2,6 +2,8 @@ import React, { useMemo, useState } from "react";
 import { computeConditionPenalties } from "./DefenseTab";
 import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
 import TraitList, { lookupTrait } from "./TraitBadge";
+import EquipmentUpgradeModal from "./EquipmentUpgradeModal";
+import runesData from "../data/runes.json";
 import {
   computePerceptionStats,
   computeInitiativeStats,
@@ -602,9 +604,35 @@ export default function OffenseTab({
       {/* Weapon Cards */}
       <div className="space-y-3">
         {activeWeapons.map((wep, idx) => {
-          const rune =
-            WEAPON_RUNES.find((r) => r.id === wep.runeId) || WEAPON_RUNES[0];
-          const materia =
+          // Resolve full PF2E Runes & Spellhearts vs FF2E Materia config (with legacy fallback)
+          const rawUp = wep.upgrades || {};
+          const upgradeMode = rawUp.upgradeMode || "pf2e";
+          const resolvedPotencyId =
+            rawUp.potencyId ||
+            (wep.runeId === "potency-1" || wep.runeId === "potency-1-striking"
+              ? "weapon-potency-1"
+              : "none");
+          const resolvedStrikingId =
+            rawUp.strikingId ||
+            (wep.runeId === "striking-1" || wep.runeId === "potency-1-striking"
+              ? "striking"
+              : "none");
+          const potencyObj =
+            runesData.weaponPotency.find((r) => r.id === resolvedPotencyId) ||
+            runesData.weaponPotency[0];
+          const strikingObj =
+            runesData.weaponStriking.find((r) => r.id === resolvedStrikingId) ||
+            runesData.weaponStriking[0];
+          const propRuneObjs = (rawUp.propertyRuneIds || [])
+            .map((rid) => runesData.weaponPropertyRunes.find((r) => r.id === rid))
+            .filter(Boolean);
+          const spellheartObj = rawUp.spellheartId
+            ? runesData.spellhearts.find((s) => s.id === rawUp.spellheartId) || null
+            : null;
+          const materiaObjs = (rawUp.materiaIds || [])
+            .map((mid) => runesData.materia.find((m) => m.id === mid))
+            .filter(Boolean);
+          const legacyMateria =
             WEAPON_MATERIA.find((m) => m.id === wep.materiaId) || WEAPON_MATERIA[0];
 
           const baseDamageDie = wep.damageDie || wep.damage || "1d6";
@@ -612,9 +640,26 @@ export default function OffenseTab({
           const canUseTwoHands = Boolean(twoHandDie);
           const usingTwoHands = Boolean(canUseTwoHands && wep.twoHands);
 
-          const effectiveDamageDice = usingTwoHands
+          const dieAdjusted = usingTwoHands
             ? applyDieSizeToDamage(baseDamageDie, twoHandDie)
             : baseDamageDie;
+
+          // Apply Striking extra dice directly to damage dice expression (e.g., 1d8 -> 2d8 / 3d8 / 4d8)
+          const extraDiceCount = Number(strikingObj?.extraDice) || 0;
+          const effectiveDamageDice =
+            extraDiceCount > 0 && /^(\d*)d(\d+)$/i.test(dieAdjusted.trim())
+              ? dieAdjusted
+                  .trim()
+                  .replace(
+                    /^(\d*)d(\d+)$/i,
+                    (_, cnt, size) => `${(Number(cnt) || 1) + extraDiceCount}d${size}`
+                  )
+              : dieAdjusted;
+
+          const extraPropDamageLabels =
+            upgradeMode === "pf2e"
+              ? propRuneObjs.map((r) => r.extraDamage).filter(Boolean)
+              : [];
 
           const isFinesseOrRanged =
             (wep.traits || []).some((t) =>
@@ -649,7 +694,7 @@ export default function OffenseTab({
 
           const profBonus = profRankNum > 0 ? profRankNum * 2 + level : 0;
           const itemAttackBonus =
-            (rune.attackBonus || 0) + (materia.attackBonus || 0);
+            (potencyObj?.attackBonus || 0) + (legacyMateria.attackBonus || 0);
           const totalAttack =
             abilityMod +
             profBonus +
@@ -657,7 +702,7 @@ export default function OffenseTab({
             condPenalties.attackPenalty;
 
           const flatDamage =
-            Math.max(0, abilityMod + (materia.damageBonus || 0)) -
+            Math.max(0, abilityMod + (legacyMateria.damageBonus || 0)) -
             condPenalties.damagePenalty;
 
           const openAttackBreakdown = () => {
@@ -684,10 +729,10 @@ export default function OffenseTab({
             ];
             if (itemAttackBonus !== 0) {
               steps.push({
-                source: "Weapon Rune / Materia",
+                source: "Weapon Potency / Enhancement",
                 note: [
-                  rune.attackBonus ? rune.name : null,
-                  materia.attackBonus ? materia.name : null
+                  potencyObj?.attackBonus ? potencyObj.name : null,
+                  legacyMateria.attackBonus ? legacyMateria.name : null
                 ]
                   .filter(Boolean)
                   .join(" • "),
@@ -794,7 +839,7 @@ export default function OffenseTab({
                 </div>
               </div>
 
-              {/* Clickable Traits & Rune/Materia Badges */}
+              {/* Clickable Traits & Active Runes / Spellheart / Materia Badges */}
               <div className="flex flex-wrap items-center gap-1.5">
                 {(wep.traits || []).map((trait) => (
                   <button
@@ -812,16 +857,39 @@ export default function OffenseTab({
                     {trait}
                   </button>
                 ))}
-                {rune.id !== "none" && (
-                  <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-amber-200">
-                    {rune.name}
+                {potencyObj?.id !== "none" && (
+                  <span className="rounded border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-200">
+                    {potencyObj.name}
                   </span>
                 )}
-                {materia.id !== "none" && (
-                  <span className="rounded bg-purple-500/20 px-2 py-0.5 text-[11px] font-semibold text-purple-200">
-                    {materia.name}
+                {strikingObj?.id !== "none" && (
+                  <span className="rounded border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-200">
+                    {strikingObj.name}
                   </span>
                 )}
+                {upgradeMode === "pf2e" &&
+                  propRuneObjs.map((pr) => (
+                    <span
+                      key={pr.id}
+                      className="rounded border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold text-sky-200"
+                    >
+                      Rune: {pr.name}
+                    </span>
+                  ))}
+                {upgradeMode === "pf2e" && spellheartObj && (
+                  <span className="rounded border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 text-[11px] font-semibold text-violet-200">
+                    Spellheart: {spellheartObj.name}
+                  </span>
+                )}
+                {upgradeMode === "materia" &&
+                  materiaObjs.map((m, mi) => (
+                    <span
+                      key={`${m.id}-${mi}`}
+                      className="rounded border border-fuchsia-500/40 bg-fuchsia-500/15 px-2 py-0.5 text-[11px] font-semibold text-fuchsia-200"
+                    >
+                      Materia: {m.name}
+                    </span>
+                  ))}
               </div>
 
               {/* Two-Hand Checkbox for weapons with a Two-Hand die */}
@@ -869,13 +937,15 @@ export default function OffenseTab({
                   <span className="text-xs text-slate-400">Damage: </span>
                   <span className="font-mono text-base font-bold text-white">
                     {effectiveDamageDice}
-                    {rune.extraDice ? ` (${rune.extraDice})` : ""}
                     {flatDamage !== 0
                       ? flatDamage > 0
                         ? `+${flatDamage}`
                         : flatDamage
                       : ""}{" "}
                     {wep.damageType || "P"}
+                    {extraPropDamageLabels.length > 0
+                      ? ` ${extraPropDamageLabels.join(" ")}`
+                      : ""}
                   </span>
                 </div>
                 {wep.range && (
@@ -887,14 +957,10 @@ export default function OffenseTab({
               <div className="flex flex-wrap gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() =>
-                    setEditingWeaponUid(
-                      editingWeaponUid === wep.uid ? null : wep.uid
-                    )
-                  }
-                  className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:border-amber-400"
+                  onClick={() => setEditingWeaponUid(wep.uid)}
+                  className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
                 >
-                  Runes & Materia
+                  Runes / Spellhearts / Materia
                 </button>
                 <button
                   type="button"
@@ -907,7 +973,7 @@ export default function OffenseTab({
                       )
                     )
                   }
-                  className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200"
+                  className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-semibold text-slate-200 hover:border-slate-500"
                 >
                   {wep.stowed ? "Draw" : "Stow"}
                 </button>
@@ -918,70 +984,58 @@ export default function OffenseTab({
                       list.filter((item) => item.uid !== wep.uid)
                     )
                   }
-                  className="rounded border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-200"
+                  className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1 text-xs font-semibold text-rose-200 hover:bg-rose-500/20"
                 >
                   Remove
                 </button>
               </div>
-
-              {/* Inline Rune & Materia Selector */}
-              {editingWeaponUid === wep.uid && (
-                <div className="grid grid-cols-1 gap-3 border-t border-slate-800 pt-3 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-[11px] font-bold uppercase text-slate-400">
-                      Weapon Rune
-                    </label>
-                    <select
-                      value={wep.runeId || "none"}
-                      onChange={(e) =>
-                        updateWeaponsList((list) =>
-                          list.map((item) =>
-                            item.uid === wep.uid
-                              ? { ...item, runeId: e.target.value }
-                              : item
-                          )
-                        )
-                      }
-                      className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-xs text-white"
-                    >
-                      {WEAPON_RUNES.map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {r.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-bold uppercase text-slate-400">
-                      Materia Slot
-                    </label>
-                    <select
-                      value={wep.materiaId || "none"}
-                      onChange={(e) =>
-                        updateWeaponsList((list) =>
-                          list.map((item) =>
-                            item.uid === wep.uid
-                              ? { ...item, materiaId: e.target.value }
-                              : item
-                          )
-                        )
-                      }
-                      className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-xs text-white"
-                    >
-                      {WEAPON_MATERIA.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              )}
             </div>
           );
         })}
       </div>
+
+      {/* Full Weapon Runes, Spellhearts, & Materia Modal */}
+      {(() => {
+        const editingWeapon = activeWeapons.find((w) => w.uid === editingWeaponUid);
+        if (!editingWeapon) return null;
+        const rawUp = editingWeapon.upgrades || {};
+        const mergedConfig = {
+          upgradeMode: rawUp.upgradeMode || "pf2e",
+          potencyId:
+            rawUp.potencyId ||
+            (editingWeapon.runeId === "potency-1" ||
+            editingWeapon.runeId === "potency-1-striking"
+              ? "weapon-potency-1"
+              : "none"),
+          strikingId:
+            rawUp.strikingId ||
+            (editingWeapon.runeId === "striking-1" ||
+            editingWeapon.runeId === "potency-1-striking"
+              ? "striking"
+              : "none"),
+          propertyRuneIds: rawUp.propertyRuneIds || [],
+          spellheartId: rawUp.spellheartId || null,
+          materiaIds: rawUp.materiaIds || []
+        };
+        return (
+          <EquipmentUpgradeModal
+            isOpen={true}
+            onClose={() => setEditingWeaponUid(null)}
+            itemType="weapon"
+            itemName={editingWeapon.name}
+            config={mergedConfig}
+            onChange={(nextCfg) =>
+              updateWeaponsList((list) =>
+                list.map((item) =>
+                  item.uid === editingWeapon.uid
+                    ? { ...item, upgrades: nextCfg, runeId: "none", materiaId: "none" }
+                    : item
+                )
+              )
+            }
+          />
+        );
+      })()}
 
       {/* Trait Description Modal */}
       {activeTraitModal && (

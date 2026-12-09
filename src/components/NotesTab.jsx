@@ -2,9 +2,15 @@ import React, { useMemo, useState } from "react";
 import ActionGlyph from "./ActionGlyph";
 import { getSituationalFeatNotes } from "../engine/featEffectsEngine";
 
-export default function NotesTab({ character, onUpdateCharacter }) {
+export default function NotesTab({
+  character,
+  onUpdateCharacter,
+  grantedAbilities = []
+}) {
   const [expandedFeatId, setExpandedFeatId] = useState(null);
+  const [expandedPassiveId, setExpandedPassiveId] = useState(null);
   const [featSearch, setFeatSearch] = useState("");
+  const [passiveSearch, setPassiveSearch] = useState("");
   const [newNoteTitle, setNewNoteTitle] = useState("");
   const [newNoteBody, setNewNoteBody] = useState("");
   const [showAddCard, setShowAddCard] = useState(false);
@@ -13,6 +19,23 @@ export default function NotesTab({ character, onUpdateCharacter }) {
     () => getSituationalFeatNotes(character),
     [character]
   );
+
+  const passiveAbilities = useMemo(
+    () => (grantedAbilities || []).filter((g) => g && g.kind === "passive"),
+    [grantedAbilities]
+  );
+
+  const filteredPassives = useMemo(() => {
+    const q = passiveSearch.trim().toLowerCase();
+    if (!q) return passiveAbilities;
+    return passiveAbilities.filter(
+      (p) =>
+        String(p.name || "").toLowerCase().includes(q) ||
+        String(p.source || "").toLowerCase().includes(q) ||
+        String(p.sourceName || "").toLowerCase().includes(q) ||
+        String(p.description || "").toLowerCase().includes(q)
+    );
+  }, [passiveAbilities, passiveSearch]);
 
   const filteredFeatNotes = useMemo(() => {
     const q = featSearch.trim().toLowerCase();
@@ -75,19 +98,94 @@ export default function NotesTab({ character, onUpdateCharacter }) {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
         <div>
           <h2 className="text-base font-bold text-white">
-            Character & Feat Notes
+            Character &amp; Passive Notes
           </h2>
           <p className="text-xs text-slate-400">
-            Quick-reference situational feat rules plus your own personal campaign notes
+            Automatic passive abilities, situational feat rules, and your own campaign notes
           </p>
         </div>
-        <span className="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 font-mono text-xs text-amber-300">
-          {featNotes.length} Feat Note{featNotes.length === 1 ? "" : "s"}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 font-mono text-xs text-emerald-300">
+            {passiveAbilities.length} Passive{passiveAbilities.length === 1 ? "" : "s"}
+          </span>
+          <span className="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 font-mono text-xs text-amber-300">
+            {featNotes.length} Feat Note{featNotes.length === 1 ? "" : "s"}
+          </span>
+        </div>
       </div>
 
-      {/* Section 1: Situational & Passive Feat Notes */}
+      {/* Section 1: Automatic Passive Abilities (Class, Ancestry, Heritage, Subclass) */}
       <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-extrabold uppercase tracking-wider text-emerald-300">
+              Granted Passive Abilities
+            </h3>
+            <p className="text-xs text-slate-400">
+              Passive features automatically granted by your Ancestry, Heritage, Class, and Subclass up to Level {character?.level ?? 1}.
+            </p>
+          </div>
+          {passiveAbilities.length > 0 && (
+            <input
+              type="text"
+              value={passiveSearch}
+              onChange={(e) => setPassiveSearch(e.target.value)}
+              placeholder="Filter passives..."
+              className="w-full max-w-xs rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+            />
+          )}
+        </div>
+
+        {filteredPassives.length === 0 ? (
+          <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-4 text-xs text-slate-400">
+            {passiveAbilities.length === 0
+              ? "No passive class, ancestry, or heritage features active yet."
+              : "No passive abilities match your search filter."}
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {filteredPassives.map((item) => {
+              const isOpen = expandedPassiveId === item.id;
+              return (
+                <div
+                  key={item.id}
+                  className="rounded-xl border border-slate-800 bg-slate-950 p-3.5"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setExpandedPassiveId(isOpen ? null : item.id)}
+                    className="flex w-full items-center justify-between gap-3 text-left"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-bold text-white">
+                        {item.name}
+                      </span>
+                      <span className="rounded border border-emerald-500/35 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200">
+                        {item.source}: {item.sourceName}
+                      </span>
+                      <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                        Lv {item.level}
+                      </span>
+                    </div>
+                    <span className="shrink-0 rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-300">
+                      {isOpen ? "Hide" : "Full Rules"}
+                    </span>
+                  </button>
+
+                  {isOpen && (
+                    <div className="mt-3 whitespace-pre-line border-t border-slate-800 pt-2.5 text-xs leading-relaxed text-slate-300">
+                      {item.description}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Section 2: Situational Feat Notes */}
+      <div className="space-y-3 border-t border-slate-800 pt-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-extrabold uppercase tracking-wider text-amber-300">
@@ -175,7 +273,7 @@ export default function NotesTab({ character, onUpdateCharacter }) {
         )}
       </div>
 
-      {/* Section 2: Player Personal Notes */}
+      {/* Section 3: Player Personal Notes */}
       <div className="space-y-3 border-t border-slate-800 pt-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
