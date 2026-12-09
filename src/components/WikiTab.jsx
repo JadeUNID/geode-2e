@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import TraitList from "./TraitBadge";
+import FormattedRulesText from "./FormattedRulesText";
 import traitsData from "../data/traits.json";
 import conditionsData from "../data/conditions.json";
 
@@ -355,9 +356,7 @@ export default function WikiTab({
                   {(item.traits || []).length > 0 && (
                     <TraitList traits={item.traits} size="xs" />
                   )}
-                  <p className="whitespace-pre-line leading-relaxed">
-                    {item.body}
-                  </p>
+                  <FormattedRulesText text={item.body} compact />
                 </div>
               )}
             </div>

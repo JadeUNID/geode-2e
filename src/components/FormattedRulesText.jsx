@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import traitsData from "../data/traits.json";
+import conditionsData from "../data/conditions.json";
 import { TraitDefinitionModal, lookupTrait } from "./TraitBadge";
 
 /**
@@ -11,9 +12,12 @@ import { TraitDefinitionModal, lookupTrait } from "./TraitBadge";
  *    text cleanly underneath (no bulky yellow bubble boxes).
  *  - Distinct separated section headers for embedded higher-level abilities
  *    (e.g., "Masterful Hunter Upgrade" + "Level 17" pill).
+ *  - Clickable inline Condition highlights (e.g., Frightened 2, Sickened 1,
+ *    Off-Guard, Flat-Footed, Dazzled, Paralyzed, Prone, etc.) that open the
+ *    Condition Definition modal in-place.
  *  - Clickable inline FF2E Key Term / Trait highlights (e.g., Enshrouded,
- *    Hunter's Shroud, Tandem, Darkside, Runic, etc.) that open the trait
- *    glossary modal when clicked.
+ *    Hunter's Shroud, Darkside, Furinkazan, Runic, etc.) that open the Trait
+ *    Definition modal in-place.
  * ---------------------------------------------------------------------------
  */
 
@@ -23,10 +27,59 @@ const MILESTONE_LINE_REGEX =
 const DEGREE_LINE_REGEX =
   /^(Critical Success|Success|Failure|Critical Failure)\b\s*[:\-–]?\s*(.*)$/i;
 
-// Build clickable inline FF2E Key Term regex once from traits.json (FF2E system traits)
+// ---------------------------------------------------------------------------
+// Condition Lookup & Regex (all 43 PF2E/FF2E conditions + legacy Flat-Footed)
+// ---------------------------------------------------------------------------
+const CONDITION_MAP = new Map();
+for (const c of conditionsData || []) {
+  const key = String(c.name || "").trim().toLowerCase();
+  if (key) {
+    CONDITION_MAP.set(key, c);
+    CONDITION_MAP.set(String(c.id || "").trim().toLowerCase(), c);
+  }
+}
+// Legacy PF2E alias: "flat-footed" / "flat footed" -> "Off-Guard"
+const OFF_GUARD_COND = CONDITION_MAP.get("off-guard");
+if (OFF_GUARD_COND) {
+  CONDITION_MAP.set("flat-footed", OFF_GUARD_COND);
+  CONDITION_MAP.set("flat footed", OFF_GUARD_COND);
+  CONDITION_MAP.set("off guard", OFF_GUARD_COND);
+}
+
+export function lookupCondition(rawText) {
+  const clean = String(rawText || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+\d+$/, "")
+    .trim();
+  if (!clean) return null;
+  return CONDITION_MAP.get(clean) || null;
+}
+
+const CONDITION_PATTERNS = (() => {
+  const items = [];
+  for (const c of conditionsData || []) {
+    const name = String(c.name || "").trim();
+    if (!name) continue;
+    const escaped = name
+      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+      .replace(/[-\s]+/g, "[-\\s]+");
+    items.push({
+      sortLen: name.length,
+      pattern: c.valued ? `${escaped}(?:\\s+\\d+)?` : escaped
+    });
+  }
+  // Legacy PF2E "flat-footed" alias -> Off-Guard
+  items.push({ sortLen: 11, pattern: "flat[-\\s]+footed" });
+  items.sort((a, b) => b.sortLen - a.sortLen);
+  return items.map((x) => x.pattern);
+})();
+
+// Build clickable inline FF2E Key Term regex (strictly mechanical key terms, skipping everyday words & class/ancestry nouns)
 const FF2E_INLINE_TERMS = (() => {
   const terms = [];
   const skipGeneric = new Set([
+    // Generic English / everyday game words
     "charge",
     "mark",
     "mod",
@@ -43,29 +96,121 @@ const FF2E_INLINE_TERMS = (() => {
     "motif",
     "adaptation",
     "avatar",
-    "ff2e"
+    "ff2e",
+    "time",
+    "ice",
+    "wind",
+    "white",
+    "black",
+    "blue",
+    "green",
+    "holy",
+    "shadow",
+    "cycle",
+    "palette",
+    "reckless",
+    "professional",
+    "summoning",
+    "conjury",
+    "geomancy",
+    "necromancy",
+    "thaumaturgy",
+    "arcanima",
+    "bardic",
+    "mystic",
+    // Class & Ancestry nouns (those show as badges on cards, not noisy inline prose links)
+    "arcanist",
+    "astrologian",
+    "attacker",
+    "bard",
+    "beastmaster",
+    "berserker",
+    "blaster",
+    "blue mage",
+    "celebrant",
+    "chemist",
+    "conjurer",
+    "culinarian",
+    "dancer",
+    "defender",
+    "disciple",
+    "dragoon",
+    "elementalist",
+    "engineer",
+    "enhancer",
+    "fighter",
+    "gunner",
+    "healer",
+    "illusionist",
+    "jammer",
+    "knight",
+    "machinist",
+    "monk",
+    "ranger",
+    "reaper",
+    "red mage",
+    "rune fencer",
+    "sage",
+    "samurai",
+    "seed",
+    "sword saint",
+    "thaumaturge",
+    "thief",
+    "viper",
+    "warmage",
+    "au ra",
+    "elezen",
+    "hrothgar",
+    "hyur",
+    "lalafell",
+    "miqo'te",
+    "roegadyn",
+    "viera",
+    "aetherkin",
+    "android",
+    "animated",
+    "bangaa",
+    "burmecian",
+    "chocokin",
+    "cloudkin",
+    "dwarf",
+    "forgekin",
+    "gria",
+    "loporrit",
+    "lupin",
+    "lynian",
+    "mandragora",
+    "moogle",
+    "nimblekin",
+    "nu mou",
+    "proudkin",
+    "qu",
+    "slood",
+    "wavekin",
+    "yeti"
   ]);
   for (const t of traitsData || []) {
     if (t.system !== "FF2E") continue;
     const name = String(t.name || "").trim();
     if (!name || name.length < 3) continue;
     if (skipGeneric.has(name.toLowerCase())) continue;
+    // Skip if already matched as a condition (e.g., Cursebound)
+    if (CONDITION_MAP.has(name.toLowerCase())) continue;
     terms.push(name);
   }
-  // Always include Enshrouded & Enshroud & Hunter's Shroud first (longest first)
-  const unique = Array.from(new Set(terms)).sort((a, b) => b.length - a.length);
-  return unique;
+  return Array.from(new Set(terms)).sort((a, b) => b.length - a.length);
 })();
 
-const INLINE_TRAIT_REGEX =
-  FF2E_INLINE_TERMS.length > 0
-    ? new RegExp(
-        `\\b(${FF2E_INLINE_TERMS.map((t) =>
-          t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/['’]/g, "['’]")
-        ).join("|")})\\b`,
-        "gi"
-      )
-    : null;
+const TRAIT_PATTERNS = FF2E_INLINE_TERMS.map((t) =>
+  t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/['’]/g, "['’]")
+);
+
+// Combined single-pass regex matching BOTH Conditions and FF2E Key Terms (longest first)
+const COMBINED_INLINE_REGEX = (() => {
+  const all = [...CONDITION_PATTERNS, ...TRAIT_PATTERNS];
+  if (all.length === 0) return null;
+  return new RegExp(`\\b(${all.join("|")})\\b`, "gi");
+})();
 
 function capitalizeFirst(str) {
   const s = String(str || "").trim();
@@ -73,36 +218,56 @@ function capitalizeFirst(str) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-function renderTextWithClickableTraits(text, onClickTrait) {
-  if (!text || !INLINE_TRAIT_REGEX) return text;
+function renderTextWithClickableTerms(text, onClickTrait, onClickCondition) {
+  if (!text || !COMBINED_INLINE_REGEX) return text;
   const parts = [];
   let lastIndex = 0;
   let match;
-  INLINE_TRAIT_REGEX.lastIndex = 0;
+  COMBINED_INLINE_REGEX.lastIndex = 0;
 
-  while ((match = INLINE_TRAIT_REGEX.exec(text)) !== null) {
+  while ((match = COMBINED_INLINE_REGEX.exec(text)) !== null) {
     if (match.index > lastIndex) {
       parts.push(text.slice(lastIndex, match.index));
     }
     const matchedText = match[0];
-    const traitInfo = lookupTrait(matchedText);
-    if (traitInfo) {
+
+    // Check Condition first (covers valued conditions like "frightened 2" & "flat-footed")
+    const condInfo = lookupCondition(matchedText);
+    if (condInfo) {
       parts.push(
         <button
-          key={`${match.index}-${matchedText}`}
+          key={`cond-${match.index}-${matchedText}`}
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            onClickTrait(matchedText, traitInfo);
+            onClickCondition(matchedText, condInfo);
           }}
-          title={`Click to view ${traitInfo.name} trait rules`}
-          className="inline cursor-pointer font-semibold text-fuchsia-300 underline decoration-fuchsia-400/80 decoration-dotted underline-offset-2 transition hover:text-fuchsia-200"
+          title={`Click to view ${condInfo.name} condition rules`}
+          className="inline cursor-pointer font-semibold text-rose-300 underline decoration-rose-400/80 decoration-dotted underline-offset-2 transition hover:text-rose-200"
         >
           {matchedText}
         </button>
       );
     } else {
-      parts.push(matchedText);
+      const traitInfo = lookupTrait(matchedText);
+      if (traitInfo) {
+        parts.push(
+          <button
+            key={`trait-${match.index}-${matchedText}`}
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClickTrait(matchedText, traitInfo);
+            }}
+            title={`Click to view ${traitInfo.name} trait rules`}
+            className="inline cursor-pointer font-semibold text-fuchsia-300 underline decoration-fuchsia-400/80 decoration-dotted underline-offset-2 transition hover:text-fuchsia-200"
+          >
+            {matchedText}
+          </button>
+        );
+      } else {
+        parts.push(matchedText);
+      }
     }
     lastIndex = match.index + matchedText.length;
   }
@@ -111,6 +276,70 @@ function renderTextWithClickableTraits(text, onClickTrait) {
     parts.push(text.slice(lastIndex));
   }
   return parts;
+}
+
+export function ConditionDefinitionModal({
+  matchedLabel,
+  conditionInfo,
+  onClose,
+  onSelectCondition,
+  onSelectTrait
+}) {
+  if (!conditionInfo) return null;
+  const isLegacyFlatFooted = /flat[-\s]?footed/i.test(String(matchedLabel || ""));
+  const valueMatch = String(matchedLabel || "").match(/\s+(\d+)$/);
+  const matchedVal = valueMatch ? valueMatch[1] : null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[75] flex items-center justify-center bg-black/75 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="max-h-[82vh] w-full max-w-md overflow-y-auto rounded-2xl border border-rose-500/45 bg-slate-900 p-5 text-slate-100 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded bg-rose-500/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300">
+                Condition
+              </span>
+              {conditionInfo.valued && (
+                <span className="rounded border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-200">
+                  {matchedVal ? `Value ${matchedVal}` : "Valued"}
+                </span>
+              )}
+              {isLegacyFlatFooted && (
+                <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
+                  Remaster: Off-Guard
+                </span>
+              )}
+            </div>
+            <h3 className="mt-1.5 text-lg font-extrabold text-white">
+              {conditionInfo.name}
+              {matchedVal ? ` ${matchedVal}` : ""}
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-bold text-slate-300 hover:border-rose-400 hover:text-white"
+          >
+            Close
+          </button>
+        </div>
+
+        <div className="mt-3.5 text-sm leading-relaxed text-slate-200">
+          {renderTextWithClickableTerms(
+            conditionInfo.description || "No condition rules description available.",
+            (lbl, info) => onSelectTrait?.(lbl, info),
+            (lbl, info) => onSelectCondition?.(lbl, info)
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -208,12 +437,20 @@ export default function FormattedRulesText({
   compact = false
 }) {
   const [activeTrait, setActiveTrait] = useState(null);
+  const [activeCondition, setActiveCondition] = useState(null);
 
   const blocks = useMemo(() => parseStructuredBlocks(text), [text]);
   if (!text || blocks.length === 0) return null;
 
   const textSize = compact ? "text-xs" : "text-sm";
-  const openTrait = (label, info) => setActiveTrait({ label, info });
+  const openTrait = (label, info) => {
+    setActiveCondition(null);
+    setActiveTrait({ label, info });
+  };
+  const openCondition = (label, info) => {
+    setActiveTrait(null);
+    setActiveCondition({ label, info });
+  };
 
   return (
     <>
@@ -245,7 +482,11 @@ export default function FormattedRulesText({
                   <p
                     className={`whitespace-pre-line leading-relaxed text-slate-200 ${textSize}`}
                   >
-                    {renderTextWithClickableTraits(blk.body, openTrait)}
+                    {renderTextWithClickableTerms(
+                      blk.body,
+                      openTrait,
+                      openCondition
+                    )}
                   </p>
                 )}
               </div>
@@ -270,7 +511,11 @@ export default function FormattedRulesText({
                 >
                   {blk.traitName}:
                 </button>
-                {renderTextWithClickableTraits(blk.body, openTrait)}
+                {renderTextWithClickableTerms(
+                  blk.body,
+                  openTrait,
+                  openCondition
+                )}
               </p>
             );
           }
@@ -291,7 +536,11 @@ export default function FormattedRulesText({
                 <strong className={`font-extrabold ${color}`}>
                   {blk.label}:
                 </strong>{" "}
-                {renderTextWithClickableTraits(blk.body, openTrait)}
+                {renderTextWithClickableTerms(
+                  blk.body,
+                  openTrait,
+                  openCondition
+                )}
               </p>
             );
           }
@@ -301,7 +550,11 @@ export default function FormattedRulesText({
               key={idx}
               className={`whitespace-pre-line leading-relaxed text-slate-200 ${textSize}`}
             >
-              {renderTextWithClickableTraits(blk.text, openTrait)}
+              {renderTextWithClickableTerms(
+                blk.text,
+                openTrait,
+                openCondition
+              )}
             </p>
           );
         })}
@@ -312,6 +565,16 @@ export default function FormattedRulesText({
           traitLabel={activeTrait.label}
           traitInfo={activeTrait.info}
           onClose={() => setActiveTrait(null)}
+        />
+      )}
+
+      {activeCondition && (
+        <ConditionDefinitionModal
+          matchedLabel={activeCondition.label}
+          conditionInfo={activeCondition.info}
+          onClose={() => setActiveCondition(null)}
+          onSelectCondition={openCondition}
+          onSelectTrait={openTrait}
         />
       )}
     </>
