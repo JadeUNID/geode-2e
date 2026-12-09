@@ -746,7 +746,7 @@ export default function App() {
     if (slot.pickerMode === "feat-subchoice") {
       return {
         title: slot.label || "Select Option",
-        mode: "feat",
+        mode: slot.subChoicePickerMode || "feat",
         options: slot.subChoiceOptions || []
       };
     }
@@ -770,13 +770,19 @@ export default function App() {
     if (slot.pickerMode === "ancestry") {
       return {
         title: "Choose Ancestry",
-        mode: "feat",
+        mode: "ancestry",
         options: ancestriesData.map((a) => ({
           id: a.id,
           name: a.name,
           level: 1,
           actionCost: "passive",
+          contentTier: a.contentTier || "core",
+          source:
+            a.contentTier === "additional"
+              ? "FF2E Additional Content"
+              : "FF2E Core",
           traits: a.traits || [],
+          rawAncestry: a,
           description: `${a.summary}\n\nHP: ${a.hp} • Speed: ${a.speed} ft • Size: ${a.size}`
         }))
       };

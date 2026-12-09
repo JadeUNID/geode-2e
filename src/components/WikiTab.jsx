@@ -20,13 +20,26 @@ export default function WikiTab({
     const items = [];
 
     for (const a of ancestries) {
+      const tierLabel =
+        a.contentTier === "additional" ? "Additional Content" : "Core Ancestry";
+      const heritageNames = (a.heritages || []).map((h) => h.name).join(", ");
+      const featureText = (a.ancestryFeatures || [])
+        .map((f) => `${f.name}: ${f.description}`)
+        .join("\n");
       items.push({
         id: `anc-${a.id}`,
         title: a.name,
         category: "Ancestries",
         system: a.system || "FF2E",
-        traits: a.traits || ["Ancestry"],
-        body: a.summary || `HP ${a.hp ?? 8} • Speed ${a.speed ?? 25} ft.`
+        traits: [tierLabel, ...(a.traits || ["Ancestry"])],
+        body: [
+          a.summary,
+          `HP: ${a.hp ?? 8} • Size: ${a.size || "Medium"} • Speed: ${a.speed ?? 25} ft${a.swimSpeed ? ` (Swim ${a.swimSpeed} ft)` : ""} • ${a.heritages?.length || 0} Heritages • ${a.feats?.length || 0} Ancestry Feats`,
+          heritageNames ? `Heritages: ${heritageNames}` : null,
+          featureText ? `Features:\n${featureText}` : null
+        ]
+          .filter(Boolean)
+          .join("\n\n")
       });
     }
 

@@ -284,6 +284,10 @@ function checkFeatPrerequisites(
 }
 
 function classifyFeatTab(feat, mode) {
+  if (mode === "ancestry") {
+    return feat?.contentTier === "additional" ? "additional" : "core";
+  }
+
   const explicit = String(feat?.category || feat?.tab || "").toLowerCase();
 
   if (mode === "general-feat") {
@@ -316,6 +320,166 @@ function classifyFeatTab(feat, mode) {
   }
 
   return "class";
+}
+
+function formatBoostCode(code) {
+  const up = String(code || "").toUpperCase();
+  if (up === "FREE") return "Free";
+  return FULL_STAT_NAMES[up] || code;
+}
+
+function AncestryDetailsSheet({ ancestryObj }) {
+  const raw = ancestryObj?.rawAncestry || ancestryObj;
+  const isAdditional = raw?.contentTier === "additional";
+  const boostsText = raw?.boostsFromHeritage
+    ? raw?.boosts?.length > 0
+      ? `${raw.boosts.map(formatBoostCode).join(", ")}, plus 1 boost based on your heritage`
+      : "Varies (determined by your chosen Heritage)"
+    : Array.isArray(raw?.boosts) && raw.boosts.length > 0
+    ? raw.boosts.map(formatBoostCode).join(", ")
+    : "Two Free";
+
+  const flawsText = raw?.boostsFromHeritage
+    ? "Varies by Heritage"
+    : Array.isArray(raw?.flaws) && raw.flaws.length > 0
+    ? raw.flaws.map(formatBoostCode).join(", ")
+    : "None";
+
+  const speedText = raw?.swimSpeed
+    ? `${raw.speed ?? 25} feet (Swim ${raw.swimSpeed} feet)`
+    : `${raw?.speed ?? 25} feet`;
+
+  const langText =
+    Array.isArray(raw?.languages) && raw.languages.length > 0
+      ? `${raw.languages.join(", ")} (+ Int modifier additional)`
+      : "Common";
+
+  const sensesText =
+    Array.isArray(raw?.senses) && raw.senses.length > 0
+      ? raw.senses.join(", ")
+      : "Normal Vision";
+
+  const heritages = Array.isArray(raw?.heritages) ? raw.heritages : [];
+  const features = Array.isArray(raw?.ancestryFeatures) ? raw.ancestryFeatures : [];
+  const featCount = Array.isArray(raw?.feats) ? raw.feats.length : 0;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <span
+          className={`rounded-md border px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide ${
+            isAdditional
+              ? "border-purple-500/50 bg-purple-500/15 text-purple-200"
+              : "border-emerald-500/50 bg-emerald-500/15 text-emerald-200"
+          }`}
+        >
+          {isAdditional ? "Additional Content (Non-Core)" : "Core FF2E Ancestry"}
+        </span>
+        {Array.isArray(raw?.traits) &&
+          raw.traits.map((trait) => (
+            <span
+              key={trait}
+              className="rounded border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-[11px] font-bold text-sky-200"
+            >
+              {trait}
+            </span>
+          ))}
+      </div>
+
+      {raw?.summary && (
+        <p className="text-sm leading-relaxed text-slate-200">{raw.summary}</p>
+      )}
+
+      <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 sm:grid-cols-3">
+        <div>
+          <div className="text-[10px] font-extrabold uppercase tracking-wider text-orange-400">
+            Hit Points
+          </div>
+          <div className="text-xs font-bold text-slate-100">{raw?.hp ?? 8}</div>
+        </div>
+        <div>
+          <div className="text-[10px] font-extrabold uppercase tracking-wider text-orange-400">
+            Size
+          </div>
+          <div className="text-xs font-bold text-slate-100">
+            {raw?.size || "Medium"}
+          </div>
+        </div>
+        <div>
+          <div className="text-[10px] font-extrabold uppercase tracking-wider text-orange-400">
+            Speed
+          </div>
+          <div className="text-xs font-bold text-slate-100">{speedText}</div>
+        </div>
+        <div className="col-span-2 sm:col-span-3">
+          <div className="text-[10px] font-extrabold uppercase tracking-wider text-orange-400">
+            Attribute Boosts
+          </div>
+          <div className="text-xs text-slate-100">{boostsText}</div>
+        </div>
+        <div>
+          <div className="text-[10px] font-extrabold uppercase tracking-wider text-orange-400">
+            Attribute Flaw
+          </div>
+          <div className="text-xs text-slate-100">{flawsText}</div>
+        </div>
+        <div className="col-span-1 sm:col-span-2">
+          <div className="text-[10px] font-extrabold uppercase tracking-wider text-orange-400">
+            Senses
+          </div>
+          <div className="text-xs text-slate-100">{sensesText}</div>
+        </div>
+        <div className="col-span-2 sm:col-span-3">
+          <div className="text-[10px] font-extrabold uppercase tracking-wider text-orange-400">
+            Languages
+          </div>
+          <div className="text-xs text-slate-100">{langText}</div>
+        </div>
+      </div>
+
+      {features.length > 0 && (
+        <div className="space-y-2 border-t border-slate-800 pt-3">
+          <div className="text-[11px] font-extrabold uppercase tracking-wider text-orange-400">
+            Ancestry Features
+          </div>
+          {features.map((feat, idx) => (
+            <div
+              key={`${feat.name}-${idx}`}
+              className="rounded-lg border border-slate-800 bg-slate-950/60 p-2.5"
+            >
+              <div className="text-xs font-bold text-amber-200">{feat.name}</div>
+              <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-slate-300">
+                {feat.description}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {heritages.length > 0 && (
+        <div className="space-y-1.5 border-t border-slate-800 pt-3">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-orange-400">
+              Heritages ({heritages.length})
+            </span>
+            <span className="text-[11px] font-semibold text-slate-400">
+              {featCount} Ancestry Feats Available
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {heritages.map((h) => (
+              <span
+                key={h.id}
+                className="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] font-semibold text-slate-200"
+              >
+                {h.name}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function ClassDetailsSheet({ classObj }) {
@@ -448,6 +612,7 @@ export default function PreviewAcceptModal({
 
   const showClassTabs = mode === "class-feat";
   const showGeneralTabs = mode === "general-feat";
+  const showAncestryTabs = mode === "ancestry";
 
   const enrichedOptions = useMemo(() => {
     return (options || []).map((opt) => {
@@ -491,6 +656,17 @@ export default function PreviewAcceptModal({
     return { general, skill, all: enrichedOptions.length };
   }, [enrichedOptions, showGeneralTabs]);
 
+  const ancestryCounts = useMemo(() => {
+    if (!showAncestryTabs) return { core: 0, additional: 0, all: 0 };
+    let core = 0;
+    let additional = 0;
+    for (const opt of enrichedOptions) {
+      if (opt._tab === "additional") additional += 1;
+      else core += 1;
+    }
+    return { core, additional, all: enrichedOptions.length };
+  }, [enrichedOptions, showAncestryTabs]);
+
   const filteredAndSorted = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
 
@@ -501,6 +677,9 @@ export default function PreviewAcceptModal({
       if (showGeneralTabs && activeTab !== "all" && opt._tab !== activeTab) {
         return false;
       }
+      if (showAncestryTabs && activeTab !== "all" && opt._tab !== activeTab) {
+        return false;
+      }
       if (!q) return true;
       const haystack = [
         opt.name,
@@ -509,7 +688,8 @@ export default function PreviewAcceptModal({
         opt.source,
         opt.subclass,
         ...(opt.subclasses || []),
-        ...(opt.traits || [])
+        ...(opt.traits || []),
+        ...(opt.rawAncestry?.heritages || []).map((h) => h.name)
       ]
         .filter(Boolean)
         .join(" ")
@@ -532,6 +712,7 @@ export default function PreviewAcceptModal({
     enrichedOptions,
     showClassTabs,
     showGeneralTabs,
+    showAncestryTabs,
     activeTab,
     searchQuery
   ]);
@@ -548,6 +729,8 @@ export default function PreviewAcceptModal({
       setActiveTab(matchedCurrent?._tab || "class");
     } else if (showGeneralTabs) {
       setActiveTab(matchedCurrent?._tab || "general");
+    } else if (showAncestryTabs) {
+      setActiveTab(matchedCurrent?._tab || "core");
     } else {
       setActiveTab("class");
     }
@@ -651,6 +834,46 @@ export default function PreviewAcceptModal({
           </div>
         )}
 
+        {/* Sub-Menu Tabs for Ancestries (Core Ancestries | Additional Content | All) */}
+        {showAncestryTabs && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950/70 px-5 py-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              {[
+                { id: "core", label: `Core Ancestries (${ancestryCounts.core})` },
+                {
+                  id: "additional",
+                  label: `Additional Content (${ancestryCounts.additional})`
+                },
+                { id: "all", label: `All (${ancestryCounts.all})` }
+              ].map((t) => {
+                const active = activeTab === t.id;
+                const isAdd = t.id === "additional";
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setActiveTab(t.id)}
+                    className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                      active
+                        ? isAdd
+                          ? "bg-purple-500 text-white"
+                          : "bg-amber-500 text-slate-950"
+                        : "border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+            <span className="text-[11px] text-slate-400">
+              {activeTab === "additional"
+                ? "Non-Core FF2E ancestries — check with your GM before selecting."
+                : "8 Core Eorzean Ancestries + 22 Additional Content Ancestries."}
+            </span>
+          </div>
+        )}
+
         {/* Two-Column Body: Left List + Right Detail Preview */}
         <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-12">
           {/* Left Column */}
@@ -660,7 +883,11 @@ export default function PreviewAcceptModal({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search by name, trait, prerequisite, or text..."
+                placeholder={
+                  showAncestryTabs
+                    ? "Search by ancestry, heritage, or trait..."
+                    : "Search by name, trait, prerequisite, or text..."
+                }
                 className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
               />
             </div>
@@ -669,6 +896,8 @@ export default function PreviewAcceptModal({
               {filteredAndSorted.map((item) => {
                 const isSelected = activeFeat?.id === item.id;
                 const isFaded = !item._qualified;
+                const isAdditionalAnc =
+                  showAncestryTabs && item.contentTier === "additional";
 
                 return (
                   <button
@@ -684,15 +913,21 @@ export default function PreviewAcceptModal({
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <span
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded font-mono text-xs font-extrabold ${
-                          isFaded
-                            ? "bg-amber-950/60 text-amber-300/60"
-                            : "bg-slate-800 text-amber-300"
-                        }`}
-                      >
-                        {item.level ?? 1}
-                      </span>
+                      {showAncestryTabs ? (
+                        <span className="flex h-6 min-w-[2.5rem] shrink-0 items-center justify-center rounded bg-slate-800 px-1.5 font-mono text-[11px] font-extrabold text-emerald-300">
+                          {item.rawAncestry?.hp ?? 8} HP
+                        </span>
+                      ) : (
+                        <span
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded font-mono text-xs font-extrabold ${
+                            isFaded
+                              ? "bg-amber-950/60 text-amber-300/60"
+                              : "bg-slate-800 text-amber-300"
+                          }`}
+                        >
+                          {item.level ?? 1}
+                        </span>
+                      )}
                       <span
                         className={`truncate text-sm font-bold ${
                           isFaded ? "text-slate-500" : "text-slate-100"
@@ -703,9 +938,21 @@ export default function PreviewAcceptModal({
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1.5">
-                      {item.actionCost && item.actionCost !== "passive" && (
-                        <ActionGlyph cost={item.actionCost} />
+                      {isAdditionalAnc && (
+                        <span className="rounded border border-purple-500/40 bg-purple-500/15 px-1.5 py-0.5 text-[10px] font-bold text-purple-200">
+                          Additional
+                        </span>
                       )}
+                      {showAncestryTabs && item.rawAncestry && (
+                        <span className="font-mono text-[10px] text-slate-400">
+                          {item.rawAncestry.speed ?? 25}ft
+                        </span>
+                      )}
+                      {!showAncestryTabs &&
+                        item.actionCost &&
+                        item.actionCost !== "passive" && (
+                          <ActionGlyph cost={item.actionCost} />
+                        )}
                       {isFaded && (
                         <span className="text-[10px] font-medium text-slate-500">
                           Prereqs
@@ -718,19 +965,21 @@ export default function PreviewAcceptModal({
 
               {filteredAndSorted.length === 0 && (
                 <div className="py-8 text-center text-xs text-slate-500">
-                  No matching feats found.
+                  {showAncestryTabs
+                    ? "No matching ancestries found."
+                    : "No matching feats found."}
                 </div>
               )}
             </div>
           </div>
 
-          {/* Right Column: Feat/Class Detail & Accept */}
+          {/* Right Column: Feat/Class/Ancestry Detail & Accept */}
           <div className="flex min-h-0 flex-col justify-between overflow-y-auto p-5 md:col-span-7">
             {activeFeat ? (
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    {mode !== "class" && (
+                    {mode !== "class" && mode !== "ancestry" && (
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-amber-500 font-mono text-xs font-extrabold text-slate-950">
                         {activeFeat.level ?? 1}
                       </span>
@@ -745,6 +994,7 @@ export default function PreviewAcceptModal({
                         : activeFeat.name}
                     </h3>
                     {mode !== "class" &&
+                      mode !== "ancestry" &&
                       activeFeat.actionCost &&
                       activeFeat.actionCost !== "passive" && (
                         <ActionGlyph cost={activeFeat.actionCost} />
@@ -762,6 +1012,8 @@ export default function PreviewAcceptModal({
 
                 {mode === "class" ? (
                   <ClassDetailsSheet classObj={activeFeat} />
+                ) : mode === "ancestry" ? (
+                  <AncestryDetailsSheet ancestryObj={activeFeat} />
                 ) : (
                   <>
                     <div className="flex flex-wrap items-center justify-between gap-2">

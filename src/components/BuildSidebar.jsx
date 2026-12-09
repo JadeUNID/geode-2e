@@ -105,12 +105,19 @@ export function getSubChoicesForFeat(featObj, context = {}) {
       {
         key: "adoptedAncestry",
         label: "Select Adopted Ancestry",
+        pickerSubMode: "ancestry",
         options: candidates.map((a) => ({
           id: a.id,
           name: a.name,
           level: 1,
           actionCost: "passive",
+          contentTier: a.contentTier || "core",
+          source:
+            a.contentTier === "additional"
+              ? "FF2E Additional Content"
+              : "FF2E Core",
           traits: ["Adopted Ancestry", ...(a.traits || [])],
+          rawAncestry: a,
           description: `Unlock ${a.name} ancestry feats for future Ancestry Feat selections.\n\n${a.summary || ""}`
         }))
       }
@@ -416,6 +423,7 @@ function renderFeatSubChoices(
                 label: sub.label,
                 level: slot.level,
                 pickerMode: "feat-subchoice",
+                subChoicePickerMode: sub.pickerSubMode || "feat",
                 subChoiceOptions: sub.options || []
               })
             }
