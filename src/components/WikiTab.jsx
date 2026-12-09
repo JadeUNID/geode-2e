@@ -7,7 +7,9 @@ export default function WikiTab({
   archetypes = [],
   limitBreaks = {},
   equipment = {},
-  spells = []
+  spells = [],
+  generalFeats = [],
+  skillFeats = []
 }) {
   const [systemFilter, setSystemFilter] = useState("ALL"); // "ALL" | "FF2E" | "PF2E"
   const [categoryFilter, setCategoryFilter] = useState("All");
@@ -87,6 +89,40 @@ export default function WikiTab({
       });
     }
 
+    for (const gf of generalFeats) {
+      items.push({
+        id: `gfeat-${gf.id}`,
+        title: `${gf.name} (Lv ${gf.level ?? 1})`,
+        category: "General Feats",
+        system: gf.system || "PF2E",
+        traits: gf.traits || ["General"],
+        body: [
+          gf.prerequisites ? `Prerequisites: ${gf.prerequisites}` : null,
+          gf.description,
+          gf.source ? `Source: ${gf.source}` : null
+        ]
+          .filter(Boolean)
+          .join("\n\n")
+      });
+    }
+
+    for (const sf of skillFeats) {
+      items.push({
+        id: `sfeat-${sf.id}`,
+        title: `${sf.name} (Lv ${sf.level ?? 1})`,
+        category: "Skill Feats",
+        system: sf.system || "PF2E",
+        traits: sf.traits || ["General", "Skill"],
+        body: [
+          sf.prerequisites ? `Prerequisites: ${sf.prerequisites}` : null,
+          sf.description,
+          sf.source ? `Source: ${sf.source}` : null
+        ]
+          .filter(Boolean)
+          .join("\n\n")
+      });
+    }
+
     const eqGroups = [
       ...(equipment.weapons || []).map((w) => ({ ...w, _cat: "Equipment" })),
       ...(equipment.armor || []).map((a) => ({ ...a, _cat: "Equipment" })),
@@ -117,7 +153,17 @@ export default function WikiTab({
     }
 
     return items;
-  }, [ancestries, classes, backgrounds, archetypes, limitBreaks, equipment, spells]);
+  }, [
+    ancestries,
+    classes,
+    backgrounds,
+    archetypes,
+    limitBreaks,
+    equipment,
+    spells,
+    generalFeats,
+    skillFeats
+  ]);
 
   const categories = useMemo(() => {
     const set = new Set(["All"]);

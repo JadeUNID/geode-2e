@@ -1,0 +1,1244 @@
+/**
+ * featEffectsEngine.js
+ * ---------------------------------------------------------------------------
+ * Central calculator for how General Feats (and later Skill Feats) modify
+ * character numbers (Speed, Max HP, Perception, Initiative, Saving Throws,
+ * and Skill Proficiencies).
+ *
+ * Why keep this in its own file?
+ * Instead of repeating math inside 5 different UI tabs, every tab asks this
+ * engine for both:
+ *   1. The final number (e.g., Initiative +9)
+ *   2. Visible "buff badges" (e.g., "+2 Circumstance • Incredible Initiative")
+ *   3. A step-by-step `breakdown` array so clicking the stat opens a clear
+ *      Math Breakdown modal showing exactly how the number was calculated.
+ * ---------------------------------------------------------------------------
+ */
+
+export const RANK_NUM_TO_CODE = {
+  0: "U",
+  1: "T",
+  2: "E",
+  3: "M",
+  4: "L"
+};
+
+export const RANK_NUM_TO_LABEL = {
+  0: "Untrained",
+  1: "Trained",
+  2: "Expert",
+  3: "Master",
+  4: "Legendary"
+};
+
+export const RANK_TOKEN_TO_NUM = {
+  U: 0,
+  T: 1,
+  E: 2,
+  M: 3,
+  L: 4,
+  UNTRAINED: 0,
+  TRAINED: 1,
+  EXPERT: 2,
+  MASTER: 3,
+  LEGENDARY: 4
+};
+
+export const CORE_SKILL_NAMES = [
+  "Acrobatics",
+  "Arcana",
+  "Athletics",
+  "Crafting",
+  "Deception",
+  "Diplomacy",
+  "Intimidation",
+  "Medicine",
+  "Nature",
+  "Occultism",
+  "Performance",
+  "Religion",
+  "Society",
+  "Stealth",
+  "Survival",
+  "Thievery"
+];
+
+export function rankTokenToNum(raw) {
+  if (raw === undefined || raw === null) return 0;
+  if (typeof raw === "number") return Math.max(0, Math.min(4, raw));
+  const code = String(raw).trim().toUpperCase();
+  if (RANK_TOKEN_TO_NUM[code] !== undefined) return RANK_TOKEN_TO_NUM[code];
+  if (code.includes("LEGENDARY")) return 4;
+  if (code.includes("MASTER")) return 3;
+  if (code.includes("EXPERT")) return 2;
+  if (code.includes("TRAINED")) return 1;
+  return 0;
+}
+
+export function formatSigned(num) {
+  const n = Number(num) || 0;
+  return n >= 0 ? `+${n}` : `${n}`;
+}
+
+/**
+ * Checks if the character currently has a given feat active (by id or name).
+ */
+export function hasActiveFeat(selectedFeats = {}, targetIdOrName = "") {
+  const needle = String(targetIdOrName || "").trim().toLowerCase();
+  if (!needle) return false;
+  return Object.values(selectedFeats || {}).some((entry) => {
+    if (!entry || typeof entry !== "object") return false;
+    const idMatch = String(entry.id || "").trim().toLowerCase() === needle;
+    const nameMatch = String(entry.name || "").trim().toLowerCase() === needle;
+    return idMatch || nameMatch;
+  });
+}
+
+/**
+ * Applies Pathfinder 2e / FF2E typed bonus stacking rules:
+ * - Bonuses of the SAME type ("circumstance", "status", "item") do NOT stack:
+ *   only the highest bonus of each type applies.
+ * - "untyped" bonuses always stack.
+ *
+ * Each bonus object looks like:
+ *   { source: "Incredible Initiative", type: "circumstance", value: 2, note: "..." }
+ */
+export function resolveTypedBonuses(bonuses = []) {
+  const bestByType = {};
+  const untyped = [];
+  const suppressed = [];
+
+  for (const b of bonuses) {
+    if (!b || !b.value) continue;
+    const type = String(b.type || "untyped").toLowerCase();
+    if (type === "untyped") {
+      untyped.push(b);
+      continue;
+    }
+    const existing = bestByType[type];
+    if (!existing || b.value > existing.value) {
+      if (existing) suppressed.push(existing);
+      bestByType[type] = b;
+    } else {
+      suppressed.push(b);
+    }
+  }
+
+  const active = [...Object.values(bestByType), ...untyped];
+  const total = active.reduce((sum, item) => sum + (Number(item.value) || 0), 0);
+
+  return {
+    total,
+    active,
+    suppressed
+  };
+}
+
+/**
+ * Finds whether Canny Acumen is selected for a given target
+ * ("perception", "fortitude", "reflex", or "will").
+ * Per PF2e rules: Expert at levels 1–16, upgrading to Master at level 17+.
+ */
+export function getCannyAcumenInfo(targetKey, character = {}) {
+  const target = String(targetKey || "").trim().toLowerCase();
+  const level = Number(character?.level) || 1;
+  const selectedFeats = character?.selectedFeats || {};
+  const featSubChoices = character?.featSubChoices || {};
+
+  for (const [slotKey, featObj] of Object.entries(selectedFeats)) {
+    if (!featObj || typeof featObj !== "object") continue;
+    const isCanny =
+      featObj.id === "canny-acumen" ||
+      String(featObj.name || "").trim().toLowerCase() === "canny acumen";
+    if (!isCanny) continue;
+
+    const sub = featSubChoices?.[slotKey]?.acumen;
+    const picked = String(
+      (typeof sub === "object" ? sub?.id || sub?.name : sub) ||
+        featObj.chosenOption ||
+        ""
+    )
+      .trim()
+      .toLowerCase();
+
+    if (picked === target) {
+      const rankNum = level >= 17 ? 3 : 2; // Expert, then Master at Level 17
+      return {
+        applied: true,
+        rankNum,
+        rankLabel: RANK_NUM_TO_LABEL[rankNum],
+        source: "Canny Acumen",
+        note:
+          level >= 17
+            ? "Canny Acumen upgrades this proficiency to Master at Level 17+"
+            : "Canny Acumen grants Expert proficiency (upgrades to Master at Lv 17)"
+      };
+    }
+  }
+
+  return {
+    applied: false,
+    rankNum: 0,
+    rankLabel: "Untrained",
+    source: null,
+    note: ""
+  };
+}
+
+/**
+ * Computes Speed plus active badges and a full math breakdown.
+ * Currently wired for: Fleet (+5 ft Speed).
+ */
+export function computeSpeedStats(character = {}, ancestry = null) {
+  const baseSpeed = Number(ancestry?.speed) || 25;
+  const hasFleet = hasActiveFeat(character.selectedFeats, "fleet");
+
+  const steps = [
+    {
+      source: ancestry?.name ? `Base Speed (${ancestry.name})` : "Base Speed",
+      note: "Starting ancestry land Speed",
+      bonusType: "Base",
+      delta: baseSpeed,
+      displayChange: `${baseSpeed} ft`
+    }
+  ];
+
+  const activeBadges = [];
+
+  if (hasFleet) {
+    steps.push({
+      source: "Fleet",
+      note: "General Feat: increases your Speed by 5 feet",
+      bonusType: "Feat",
+      delta: 5,
+      displayChange: "+5 ft"
+    });
+    activeBadges.push({
+      label: "+5 ft (Fleet)",
+      type: "feat",
+      source: "Fleet"
+    });
+  }
+
+  let running = 0;
+  const breakdown = steps.map((step) => {
+    running += step.delta;
+    return {
+      ...step,
+      runningTotal: `${running} ft`
+    };
+  });
+
+  return {
+    baseSpeed,
+    speedBonus: running - baseSpeed,
+    totalSpeed: running,
+    activeBadges,
+    breakdown
+  };
+}
+
+/**
+ * Computes Max HP plus active badges and a full math breakdown.
+ * Currently wired for: Toughness (+1 HP per level, recovery check DC -1).
+ */
+export function computeMaxHPStats(
+  character = {},
+  mods = {},
+  ancestry = null,
+  heritage = null,
+  activeClass = null,
+  condPenalties = {}
+) {
+  const level = Number(character.level) || 1;
+  const ancestryHP = heritage?.hpOverride ?? ancestry?.hp ?? 8;
+  const classHPPerLevel = activeClass?.hpPerLevel ?? 8;
+  const conMod = Number(mods?.CON) || 0;
+  const classAndConPerLevel = Math.max(1, classHPPerLevel + conMod);
+  const classAndConTotal = classAndConPerLevel * level;
+
+  const hasToughness = hasActiveFeat(character.selectedFeats, "toughness");
+  const toughnessBonus = hasToughness ? level : 0;
+  const drainedLoss = (Number(condPenalties?.hpPenaltyPerLevel) || 0) * level;
+
+  const steps = [
+    {
+      source: ancestry?.name
+        ? `Ancestry HP (${ancestry.name})`
+        : "Ancestry Base HP",
+      note: "One-time starting Hit Points from ancestry",
+      bonusType: "Base",
+      delta: ancestryHP,
+      displayChange: `+${ancestryHP}`
+    },
+    {
+      source: activeClass?.name
+        ? `Class + CON (${activeClass.name})`
+        : "Class + CON per Level",
+      note: `(${classHPPerLevel} Class ${conMod >= 0 ? `+ ${conMod}` : `- ${Math.abs(conMod)}`} CON) × Level ${level}`,
+      bonusType: "Level",
+      delta: classAndConTotal,
+      displayChange: `+${classAndConTotal}`
+    }
+  ];
+
+  const activeBadges = [];
+  const extraNotes = [];
+
+  if (hasToughness) {
+    steps.push({
+      source: "Toughness",
+      note: `General Feat: +1 Max HP per level (Level ${level})`,
+      bonusType: "Feat",
+      delta: toughnessBonus,
+      displayChange: `+${toughnessBonus}`
+    });
+    activeBadges.push({
+      label: `+${toughnessBonus} HP (Toughness)`,
+      type: "feat",
+      source: "Toughness"
+    });
+    extraNotes.push(
+      "Toughness: Recovery check DC is reduced by 1 (DC 9 + dying value instead of 10 + dying value)."
+    );
+  }
+
+  if (drainedLoss > 0) {
+    steps.push({
+      source: "Drained Condition",
+      note: `Reduces Max HP by ${condPenalties.hpPenaltyPerLevel} per level`,
+      bonusType: "Penalty",
+      delta: -drainedLoss,
+      displayChange: `-${drainedLoss}`
+    });
+    activeBadges.push({
+      label: `-${drainedLoss} HP (Drained)`,
+      type: "penalty",
+      source: "Drained"
+    });
+  }
+
+  let running = 0;
+  const breakdown = steps.map((step) => {
+    running += step.delta;
+    return {
+      ...step,
+      runningTotal: `${Math.max(1, running)} HP`
+    };
+  });
+
+  return {
+    totalMaxHP: Math.max(1, running),
+    toughnessBonus,
+    drainedLoss,
+    activeBadges,
+    extraNotes,
+    breakdown
+  };
+}
+
+/**
+ * Checks class features up to `level` for Perception proficiency upgrades.
+ */
+function getClassFeaturePerceptionRank(classObj, level) {
+  let rank = 0;
+  let sourceName = null;
+  const features = Array.isArray(classObj?.classFeatures)
+    ? classObj.classFeatures
+    : [];
+
+  for (const feat of features) {
+    const featLvl = Number(feat?.level) || 1;
+    if (featLvl > level) continue;
+    const text = `${feat?.name || ""} ${feat?.description || ""}`.toLowerCase();
+
+    if (
+      /perception[^.;]*?(?:increase|increases|becomes)[^.;]*?legendary/.test(text) ||
+      text.includes("perception mastery (legendary)") ||
+      text.includes("legendary in perception")
+    ) {
+      if (4 > rank) {
+        rank = 4;
+        sourceName = feat.name;
+      }
+    } else if (
+      /perception[^.;]*?(?:increase|increases|becomes)[^.;]*?master/.test(text) ||
+      text.includes("perception mastery")
+    ) {
+      if (3 > rank) {
+        rank = 3;
+        sourceName = feat.name;
+      }
+    } else if (
+      /perception[^.;]*?(?:increase|increases|becomes)[^.;]*?expert/.test(text) ||
+      text.includes("perception expertise")
+    ) {
+      if (2 > rank) {
+        rank = 2;
+        sourceName = feat.name;
+      }
+    }
+  }
+
+  return { rank, sourceName };
+}
+
+/**
+ * Computes Perception proficiency rank, modifier, buff badges, and math breakdown.
+ * Wired for: Class initial proficiency, Class features (Perception Expertise),
+ * and Canny Acumen (Perception -> Expert, Master at Lv 17).
+ */
+export function computePerceptionStats(
+  character = {},
+  mods = {},
+  activeClass = null,
+  condPenalties = {}
+) {
+  const level = Number(character?.level) || 1;
+  const wisMod = Number(mods?.WIS) || 0;
+
+  // Base rank from class (defaults to Trained = 1 if no class picked yet)
+  const initialRank = activeClass?.initialProficiencies?.perception
+    ? rankTokenToNum(activeClass.initialProficiencies.perception)
+    : 1;
+
+  const featureInfo = getClassFeaturePerceptionRank(activeClass, level);
+  const cannyInfo = getCannyAcumenInfo("perception", character);
+
+  let bestRank = initialRank;
+  let rankSource = activeClass?.name
+    ? `${activeClass.name} Initial Proficiency`
+    : "Base Trained Proficiency";
+
+  if (featureInfo.rank > bestRank) {
+    bestRank = featureInfo.rank;
+    rankSource = featureInfo.sourceName || "Class Feature";
+  }
+
+  let cannyUpgraded = false;
+  if (cannyInfo.applied && cannyInfo.rankNum > bestRank) {
+    bestRank = cannyInfo.rankNum;
+    rankSource = `Canny Acumen (${cannyInfo.rankLabel})`;
+    cannyUpgraded = true;
+  }
+
+  const profBonus = bestRank > 0 ? bestRank * 2 + level : 0;
+
+  // Condition penalties that apply to all checks (Frightened / Sickened)
+  const allChecksPenalty = (character.conditions || []).reduce((maxPen, c) => {
+    if (c.id === "frightened" || c.id === "sickened") {
+      return Math.max(maxPen, Math.max(1, Number(c.value) || 1));
+    }
+    return maxPen;
+  }, 0);
+
+  const steps = [
+    {
+      source: `Proficiency (${RANK_NUM_TO_LABEL[bestRank]})`,
+      note:
+        bestRank > 0
+          ? `${rankSource} • Level ${level} + ${bestRank * 2}`
+          : "Untrained (+0)",
+      bonusType: cannyUpgraded ? "Feat" : "Proficiency",
+      delta: profBonus,
+      displayChange: `+${profBonus}`
+    },
+    {
+      source: "WIS Modifier",
+      note: "Wisdom modifier added to Perception",
+      bonusType: "Attribute",
+      delta: wisMod,
+      displayChange: formatSigned(wisMod)
+    }
+  ];
+
+  const activeBadges = [];
+  if (cannyUpgraded) {
+    activeBadges.push({
+      label: `Canny Acumen (${RANK_NUM_TO_LABEL[bestRank]})`,
+      type: "feat",
+      source: "Canny Acumen"
+    });
+  }
+
+  if (allChecksPenalty > 0) {
+    steps.push({
+      source: "Condition Penalty",
+      note: "Frightened / Sickened status penalty to checks",
+      bonusType: "Penalty",
+      delta: -allChecksPenalty,
+      displayChange: `-${allChecksPenalty}`
+    });
+    activeBadges.push({
+      label: `-${allChecksPenalty} (Condition)`,
+      type: "penalty",
+      source: "Condition"
+    });
+  }
+
+  let running = 0;
+  const breakdown = steps.map((step) => {
+    running += step.delta;
+    return {
+      ...step,
+      runningTotal: formatSigned(running)
+    };
+  });
+
+  return {
+    rankNum: bestRank,
+    rankCode: RANK_NUM_TO_CODE[bestRank],
+    rankLabel: RANK_NUM_TO_LABEL[bestRank],
+    rankSource,
+    wisMod,
+    profBonus,
+    cannyUpgraded,
+    total: running,
+    activeBadges,
+    breakdown
+  };
+}
+
+/**
+ * Computes Initiative (base Perception + typed bonuses such as Incredible Initiative)
+ * with explicit bonus-type badges and a full math breakdown.
+ */
+export function computeInitiativeStats(character = {}, perceptionStats = null) {
+  const basePerception = perceptionStats?.total ?? 0;
+  const bonusList = [];
+
+  if (hasActiveFeat(character.selectedFeats, "incredible-initiative")) {
+    bonusList.push({
+      source: "Incredible Initiative",
+      type: "circumstance",
+      value: 2,
+      note: "General Feat: +2 circumstance bonus to initiative rolls"
+    });
+  }
+
+  const resolved = resolveTypedBonuses(bonusList);
+
+  const steps = [
+    {
+      source: "Base Initiative (Perception)",
+      note: perceptionStats
+        ? `WIS (${formatSigned(perceptionStats.wisMod)}) + Perception ${perceptionStats.rankLabel} (+${perceptionStats.profBonus})`
+        : "Uses Perception modifier by default",
+      bonusType: "Base",
+      delta: basePerception,
+      displayChange: formatSigned(basePerception)
+    }
+  ];
+
+  const activeBadges = [];
+
+  for (const b of resolved.active) {
+    const typeLabel =
+      b.type.charAt(0).toUpperCase() + b.type.slice(1);
+    steps.push({
+      source: b.source,
+      note: b.note,
+      bonusType: typeLabel,
+      delta: b.value,
+      displayChange: formatSigned(b.value)
+    });
+    activeBadges.push({
+      label: `${formatSigned(b.value)} ${typeLabel} (${b.source})`,
+      shortLabel: `${formatSigned(b.value)} ${b.type === "circumstance" ? "Circ." : typeLabel}`,
+      type: b.type,
+      source: b.source
+    });
+  }
+
+  let running = 0;
+  const breakdown = steps.map((step) => {
+    running += step.delta;
+    return {
+      ...step,
+      runningTotal: formatSigned(running)
+    };
+  });
+
+  const extraNotes = [];
+  if (resolved.suppressed.length > 0) {
+    extraNotes.push(
+      `Non-stacking bonuses ignored: ${resolved.suppressed
+        .map((s) => `${s.source} (${formatSigned(s.value)} ${s.type})`)
+        .join(", ")}`
+    );
+  }
+
+  return {
+    basePerception,
+    bonusTotal: resolved.total,
+    total: running,
+    activeBadges,
+    extraNotes,
+    breakdown
+  };
+}
+
+/**
+ * Computes every core skill's proficiency rank number (0=U, 1=T, 2=E, 3=M, 4=L).
+ * Used by both SkillsTab and PreviewAcceptModal (for prerequisite checks!).
+ */
+export function computeSkillRankMap(
+  character = {},
+  activeClass = null,
+  ancestry = null,
+  heritage = null,
+  background = null
+) {
+  const automaticTrainedSet = new Set();
+  const classAuto = Array.isArray(activeClass?.automaticTrainedSkills)
+    ? activeClass.automaticTrainedSkills
+    : String(activeClass?.id || activeClass?.name || "")
+        .toLowerCase()
+        .includes("samurai")
+    ? ["Society"]
+    : [];
+
+  classAuto.forEach((s) => automaticTrainedSet.add(s));
+  (background?.trainedSkills || []).forEach((s) => automaticTrainedSet.add(s));
+  (heritage?.trainedSkills || []).forEach((s) => automaticTrainedSet.add(s));
+  (ancestry?.trainedSkills || []).forEach((s) => automaticTrainedSet.add(s));
+
+  const classTrainedSet = new Set(
+    Array.isArray(character?.classTrainedSkills)
+      ? character.classTrainedSkills
+      : []
+  );
+
+  const map = {};
+  for (const skillName of CORE_SKILL_NAMES) {
+    const isBaseTrained =
+      automaticTrainedSet.has(skillName) || classTrainedSet.has(skillName);
+    const increases = Number(character?.skillIncreasesBySkill?.[skillName]) || 0;
+    const explicitRank = Number(character?.skillRanks?.[skillName]) || 0;
+
+    let rank;
+    if (increases > 0) {
+      const baseRank = isBaseTrained ? 1 : 0;
+      rank = Math.min(4, Math.max(baseRank + increases, explicitRank));
+    } else if (isBaseTrained) {
+      rank = Math.min(4, Math.max(1, explicitRank));
+    } else {
+      rank = Math.min(4, Math.max(0, explicitRank));
+    }
+    map[skillName.toLowerCase()] = rank;
+  }
+
+  // Also track Lore proficiency (from background lore or custom lores)
+  let bestLoreRank = background?.loreSkill ? 1 : 0;
+  for (const lore of character?.customLores || []) {
+    const loreKey = lore.name.startsWith("Lore:")
+      ? lore.name
+      : `Lore: ${lore.name}`;
+    const inc = Number(character?.skillIncreasesBySkill?.[loreKey]) || 0;
+    const explicit = Number(character?.skillRanks?.[loreKey]) || 1;
+    bestLoreRank = Math.max(bestLoreRank, Math.min(4, Math.max(1 + inc, explicit)));
+  }
+  map.lore = bestLoreRank;
+
+  return map;
+}
+
+/**
+ * Helper: returns all active feat entries matching a given feat id or name,
+ * sorted by slot level ascending so repeatable feats (Armor Proficiency,
+ * Weapon Proficiency) apply in progression order.
+ */
+export function getActiveFeatEntries(selectedFeats = {}, targetIdOrName = "") {
+  const needle = String(targetIdOrName || "").trim().toLowerCase();
+  if (!needle) return [];
+  return Object.entries(selectedFeats || {})
+    .filter(([, entry]) => {
+      if (!entry || typeof entry !== "object") return false;
+      const idMatch = String(entry.id || "").trim().toLowerCase() === needle;
+      const nameMatch = String(entry.name || "").trim().toLowerCase() === needle;
+      return idMatch || nameMatch;
+    })
+    .sort(([, a], [, b]) => {
+      const lvlA = Number(a?.slotLevel ?? a?.level ?? 1);
+      const lvlB = Number(b?.slotLevel ?? b?.level ?? 1);
+      return lvlA - lvlB;
+    });
+}
+
+/**
+ * Computes all 4 Armor Proficiencies (Unarmored, Light, Medium, Heavy) from
+ * class initial proficiencies, class features up to active level, and the
+ * Armor Proficiency General Feat (repeatable; upgrades to Expert at Lv 13+).
+ */
+export function computeArmorProficiencies(character = {}, activeClass = null) {
+  const level = Number(character?.level) || 1;
+  const initDef = activeClass?.initialProficiencies?.defenses || {};
+
+  const categories = {
+    unarmored: {
+      key: "unarmored",
+      label: "Unarmored",
+      rankNum: initDef.unarmored ? rankTokenToNum(initDef.unarmored) : 1,
+      source: activeClass?.name ? `${activeClass.name} Initial` : "Base",
+      upgradedByFeat: false
+    },
+    light: {
+      key: "light",
+      label: "Light Armor",
+      rankNum: initDef.light ? rankTokenToNum(initDef.light) : 0,
+      source: initDef.light ? `${activeClass?.name || "Class"} Initial` : "Untrained",
+      upgradedByFeat: false
+    },
+    medium: {
+      key: "medium",
+      label: "Medium Armor",
+      rankNum: initDef.medium ? rankTokenToNum(initDef.medium) : 0,
+      source: initDef.medium ? `${activeClass?.name || "Class"} Initial` : "Untrained",
+      upgradedByFeat: false
+    },
+    heavy: {
+      key: "heavy",
+      label: "Heavy Armor",
+      rankNum: initDef.heavy ? rankTokenToNum(initDef.heavy) : 0,
+      source: initDef.heavy ? `${activeClass?.name || "Class"} Initial` : "Untrained",
+      upgradedByFeat: false
+    }
+  };
+
+  // Check class features up to current level for armor proficiency upgrades
+  const features = Array.isArray(activeClass?.classFeatures)
+    ? activeClass.classFeatures
+    : [];
+
+  for (const feat of features) {
+    const featLvl = Number(feat?.level) || 1;
+    if (featLvl > level) continue;
+    const text = `${feat?.name || ""} ${feat?.description || ""}`.toLowerCase();
+
+    let targetRank = 0;
+    if (
+      text.includes("legendary armor") ||
+      /armor[^.;]*?(?:increase|becomes)[^.;]*?legendary/.test(text) ||
+      /unarmored defense[^.;]*?(?:increase|becomes)[^.;]*?legendary/.test(text)
+    ) {
+      targetRank = 4;
+    } else if (
+      text.includes("armor mastery") ||
+      /armor[^.;]*?(?:increase|becomes)[^.;]*?master/.test(text) ||
+      /unarmored defense[^.;]*?(?:increase|becomes)[^.;]*?master/.test(text)
+    ) {
+      targetRank = 3;
+    } else if (
+      text.includes("armor expertise") ||
+      /armor[^.;]*?(?:increase|becomes)[^.;]*?expert/.test(text) ||
+      /unarmored defense[^.;]*?(?:increase|becomes)[^.;]*?expert/.test(text)
+    ) {
+      targetRank = 2;
+    }
+
+    if (targetRank <= 0) continue;
+
+    const allArmorsMentioned =
+      text.includes("all armors") ||
+      text.includes("armor proficiencies become") ||
+      (text.includes("light") && text.includes("medium") && text.includes("heavy"));
+
+    if (allArmorsMentioned) {
+      for (const k of ["unarmored", "light", "medium", "heavy"]) {
+        if (categories[k].rankNum > 0 && targetRank > categories[k].rankNum) {
+          categories[k].rankNum = targetRank;
+          categories[k].source = feat.name;
+        }
+      }
+    } else {
+      if (text.includes("unarmored") && targetRank > categories.unarmored.rankNum) {
+        categories.unarmored.rankNum = targetRank;
+        categories.unarmored.source = feat.name;
+      }
+      if (text.includes("light armor") && targetRank > categories.light.rankNum) {
+        categories.light.rankNum = targetRank;
+        categories.light.source = feat.name;
+      }
+      if (text.includes("medium armor") && targetRank > categories.medium.rankNum) {
+        categories.medium.rankNum = targetRank;
+        categories.medium.source = feat.name;
+      }
+      if (text.includes("heavy armor") && targetRank > categories.heavy.rankNum) {
+        categories.heavy.rankNum = targetRank;
+        categories.heavy.source = feat.name;
+      }
+    }
+  }
+
+  // Apply Armor Proficiency General Feat(s): Light -> Medium -> Heavy
+  // Remaster rule: Trained, scaling to Expert at Level 13+.
+  const armorFeatEntries = getActiveFeatEntries(
+    character?.selectedFeats,
+    "armor-proficiency"
+  );
+  const featGrantedRank = level >= 13 ? 2 : 1;
+  const featGrantedLabel = RANK_NUM_TO_LABEL[featGrantedRank];
+
+  for (let i = 0; i < armorFeatEntries.length; i += 1) {
+    const nextTier =
+      categories.light.rankNum === 0
+        ? "light"
+        : categories.medium.rankNum === 0
+        ? "medium"
+        : categories.heavy.rankNum === 0
+        ? "heavy"
+        : null;
+
+    if (nextTier) {
+      categories[nextTier].rankNum = Math.max(
+        categories[nextTier].rankNum,
+        featGrantedRank
+      );
+      categories[nextTier].source = `Armor Proficiency (${featGrantedLabel})`;
+      categories[nextTier].upgradedByFeat = true;
+      categories[nextTier].featBadge = `Armor Proficiency (${featGrantedLabel})`;
+    }
+  }
+
+  // Finalize codes & labels
+  for (const cat of Object.values(categories)) {
+    cat.rankCode = RANK_NUM_TO_CODE[cat.rankNum];
+    cat.rankLabel = RANK_NUM_TO_LABEL[cat.rankNum];
+  }
+
+  return categories;
+}
+
+/**
+ * Helper: checks whether the character's class is already trained in Martial weapons
+ * (used to decide if the FIRST Weapon Proficiency feat immediately unlocks an
+ * Advanced Weapon sub-choice!).
+ */
+export function isClassTrainedInMartial(activeClass = null) {
+  const initAtk = activeClass?.initialProficiencies?.attacks || {};
+  return rankTokenToNum(initAtk.martial) >= 1;
+}
+
+/**
+ * Helper: returns true if the specific Weapon Proficiency feat slot at `slotKey`
+ * should display the indented "Select Advanced Weapon" sub-choice UI.
+ */
+export function doesWeaponProficiencyNeedAdvancedChoice(
+  character = {},
+  activeClass = null,
+  slotKey = ""
+) {
+  if (isClassTrainedInMartial(activeClass)) {
+    return true;
+  }
+  const allEntries = getActiveFeatEntries(
+    character?.selectedFeats,
+    "weapon-proficiency"
+  );
+  const idx = allEntries.findIndex(([k]) => k === slotKey);
+  // 1st pick grants Martial weapons; 2nd+ pick grants a chosen Advanced weapon
+  return idx > 0;
+}
+
+/**
+ * Computes Weapon Category Proficiencies (Unarmed, Simple, Martial, Advanced)
+ * plus any specific Advanced Weapons granted by the Weapon Proficiency General Feat
+ * (Trained, scaling to Expert at Level 11+ per PF2e Remaster).
+ */
+export function computeWeaponProficiencies(character = {}, activeClass = null) {
+  const level = Number(character?.level) || 1;
+  const initAtk = activeClass?.initialProficiencies?.attacks || {};
+
+  const categories = {
+    unarmed: {
+      key: "unarmed",
+      label: "Unarmed",
+      rankNum: initAtk.unarmed ? rankTokenToNum(initAtk.unarmed) : 1,
+      source: activeClass?.name ? `${activeClass.name} Initial` : "Base",
+      upgradedByFeat: false
+    },
+    simple: {
+      key: "simple",
+      label: "Simple",
+      rankNum: initAtk.simple ? rankTokenToNum(initAtk.simple) : 1,
+      source: activeClass?.name ? `${activeClass.name} Initial` : "Base",
+      upgradedByFeat: false
+    },
+    martial: {
+      key: "martial",
+      label: "Martial",
+      rankNum: initAtk.martial ? rankTokenToNum(initAtk.martial) : 0,
+      source: initAtk.martial ? `${activeClass?.name || "Class"} Initial` : "Untrained",
+      upgradedByFeat: false
+    },
+    advanced: {
+      key: "advanced",
+      label: "Advanced",
+      rankNum: initAtk.advanced ? rankTokenToNum(initAtk.advanced) : 0,
+      source: initAtk.advanced ? `${activeClass?.name || "Class"} Initial` : "Untrained",
+      upgradedByFeat: false
+    }
+  };
+
+  // Check class features up to active level
+  const features = Array.isArray(activeClass?.classFeatures)
+    ? activeClass.classFeatures
+    : [];
+
+  for (const feat of features) {
+    const featLvl = Number(feat?.level) || 1;
+    if (featLvl > level) continue;
+    const text = `${feat?.name || ""} ${feat?.description || ""}`.toLowerCase();
+
+    let targetRank = 0;
+    if (
+      /weapon[^.;]*?(?:increase|becomes)[^.;]*?legendary/.test(text) ||
+      /unarmed[^.;]*?(?:increase|becomes)[^.;]*?legendary/.test(text)
+    ) {
+      targetRank = 4;
+    } else if (
+      text.includes("weapon mastery") ||
+      text.includes("master strikes") ||
+      /weapon[^.;]*?(?:increase|becomes)[^.;]*?master/.test(text) ||
+      /unarmed[^.;]*?(?:increase|becomes)[^.;]*?master/.test(text)
+    ) {
+      targetRank = 3;
+    } else if (
+      text.includes("weapon expertise") ||
+      text.includes("expert strikes") ||
+      /weapon[^.;]*?(?:increase|becomes)[^.;]*?expert/.test(text) ||
+      /unarmed[^.;]*?(?:increase|becomes)[^.;]*?expert/.test(text)
+    ) {
+      targetRank = 2;
+    }
+
+    if (targetRank <= 0) continue;
+
+    if (text.includes("unarmed") && targetRank > categories.unarmed.rankNum) {
+      categories.unarmed.rankNum = targetRank;
+      categories.unarmed.source = feat.name;
+    }
+    if (text.includes("simple weapon") && targetRank > categories.simple.rankNum) {
+      categories.simple.rankNum = targetRank;
+      categories.simple.source = feat.name;
+    }
+    if (text.includes("martial weapon") && targetRank > categories.martial.rankNum) {
+      categories.martial.rankNum = targetRank;
+      categories.martial.source = feat.name;
+    }
+    if (text.includes("advanced weapon") && targetRank > categories.advanced.rankNum) {
+      categories.advanced.rankNum = targetRank;
+      categories.advanced.source = feat.name;
+    }
+  }
+
+  // Apply Weapon Proficiency General Feat(s)
+  // Remaster rule: Trained in all Martial weapons; if already trained in Martial,
+  // Trained in one chosen Advanced weapon. Upgrades to Expert at Level 11+.
+  const weaponFeatEntries = getActiveFeatEntries(
+    character?.selectedFeats,
+    "weapon-proficiency"
+  );
+  const featGrantedRank = level >= 11 ? 2 : 1;
+  const featGrantedLabel = RANK_NUM_TO_LABEL[featGrantedRank];
+  const specificWeapons = [];
+
+  for (const [slotKey] of weaponFeatEntries) {
+    if (categories.martial.rankNum === 0) {
+      categories.martial.rankNum = Math.max(
+        categories.martial.rankNum,
+        featGrantedRank
+      );
+      categories.martial.source = `Weapon Proficiency (${featGrantedLabel})`;
+      categories.martial.upgradedByFeat = true;
+      categories.martial.featBadge = `Weapon Proficiency (${featGrantedLabel})`;
+    } else {
+      const sub = character?.featSubChoices?.[slotKey]?.advancedWeapon;
+      if (sub) {
+        const wId = typeof sub === "object" ? sub.id : String(sub);
+        const wName = typeof sub === "object" ? sub.name : String(sub);
+        specificWeapons.push({
+          id: wId,
+          name: wName,
+          rankNum: featGrantedRank,
+          rankCode: RANK_NUM_TO_CODE[featGrantedRank],
+          rankLabel: featGrantedLabel,
+          source: "Weapon Proficiency"
+        });
+      }
+    }
+  }
+
+  for (const cat of Object.values(categories)) {
+    cat.rankCode = RANK_NUM_TO_CODE[cat.rankNum];
+    cat.rankLabel = RANK_NUM_TO_LABEL[cat.rankNum];
+  }
+
+  return {
+    categories,
+    specificWeapons,
+    classTrainedInMartial: isClassTrainedInMartial(activeClass)
+  };
+}
+
+/**
+ * Computes Untrained Improvisation bonus to Untrained skill checks.
+ * Per PF2e Remaster (Player Core pg. 264):
+ * - Level 1–4: level - 2 (minimum 0)
+ * - Level 5–6: level - 1
+ * - Level 7+:  full level
+ */
+export function computeUntrainedImprovisationStats(character = {}) {
+  const active = hasActiveFeat(character?.selectedFeats, "untrained-improvisation");
+  const level = Number(character?.level) || 1;
+  if (!active) {
+    return { active: false, bonus: 0, formulaLabel: "" };
+  }
+  if (level >= 7) {
+    return {
+      active: true,
+      bonus: level,
+      formulaLabel: `Full Level (+${level})`
+    };
+  }
+  if (level >= 5) {
+    return {
+      active: true,
+      bonus: Math.max(0, level - 1),
+      formulaLabel: `Level - 1 (+${Math.max(0, level - 1)})`
+    };
+  }
+  return {
+    active: true,
+    bonus: Math.max(0, level - 2),
+    formulaLabel: `Level - 2 (+${Math.max(0, level - 2)})`
+  };
+}
+
+/**
+ * Computes Diehard dying threshold (4 normally, 5 with Diehard).
+ */
+export function getDiehardInfo(character = {}) {
+  const active = hasActiveFeat(character?.selectedFeats, "diehard");
+  return {
+    active,
+    maxDying: active ? 5 : 4
+  };
+}
+
+/**
+ * Checks if Shield Block general feat is active.
+ */
+export function hasShieldBlockFeat(character = {}) {
+  return hasActiveFeat(character?.selectedFeats, "shield-block");
+}
+
+/**
+ * Checks if Pet general feat is active.
+ */
+export function hasPetFeat(character = {}) {
+  return hasActiveFeat(character?.selectedFeats, "pet");
+}
+
+/**
+ * Computes Invested Magic Item limit (10 base, +2 with Incredible Investiture = 12)
+ * with buff badges and clickable breakdown rows.
+ */
+export function computeInvestitureStats(character = {}) {
+  const baseLimit = 10;
+  const hasIncredible = hasActiveFeat(
+    character?.selectedFeats,
+    "incredible-investiture"
+  );
+  const bonus = hasIncredible ? 2 : 0;
+  const maxInvested = baseLimit + bonus;
+
+  const steps = [
+    {
+      source: "Base Invested Limit",
+      note: "Standard limit on invested magic items",
+      bonusType: "Base",
+      delta: baseLimit,
+      displayChange: `${baseLimit}`
+    }
+  ];
+
+  const activeBadges = [];
+  if (hasIncredible) {
+    steps.push({
+      source: "Incredible Investiture",
+      note: "General Feat (Lv 11): increases invested item limit from 10 to 12",
+      bonusType: "Feat",
+      delta: 2,
+      displayChange: "+2"
+    });
+    activeBadges.push({
+      label: "+2 Max (Incredible Investiture)",
+      type: "feat",
+      source: "Incredible Investiture"
+    });
+  }
+
+  let running = 0;
+  const breakdown = steps.map((step) => {
+    running += step.delta;
+    return {
+      ...step,
+      runningTotal: `${running} items`
+    };
+  });
+
+  return {
+    baseLimit,
+    bonus,
+    maxInvested,
+    activeBadges,
+    breakdown
+  };
+}
+
+/**
+ * Returns the Adopted Ancestry id (if the character took Adopted Ancestry and
+ * picked a secondary ancestry in its indented sub-choice).
+ */
+export function getAdoptedAncestryId(character = {}) {
+  const entries = getActiveFeatEntries(
+    character?.selectedFeats,
+    "adopted-ancestry"
+  );
+  for (const [slotKey] of entries) {
+    const sub = character?.featSubChoices?.[slotKey]?.adoptedAncestry;
+    if (sub) {
+      return typeof sub === "object" ? sub.id : String(sub);
+    }
+  }
+  return null;
+}
+
+/**
+ * Returns all bonus 1st-level Ancestry Feats selected via Ancestral Paragon.
+ */
+export function getAncestralParagonFeats(character = {}) {
+  const entries = getActiveFeatEntries(
+    character?.selectedFeats,
+    "ancestral-paragon"
+  );
+  const feats = [];
+  for (const [slotKey] of entries) {
+    const sub = character?.featSubChoices?.[slotKey]?.paragonFeat;
+    if (sub && typeof sub === "object") {
+      feats.push({
+        ...sub,
+        grantedBy: "Ancestral Paragon",
+        parentSlotKey: slotKey
+      });
+    }
+  }
+  return feats;
+}
+
+/**
+ * Quick-reference summaries for situational / passive General Feats that belong
+ * in the dedicated Notes tab's "Situational & Feat Notes" section.
+ */
+const SITUATIONAL_GENERAL_SUMMARIES = {
+  "breath-control": "Hold your breath 25× longer; +1 circumstance bonus to saves vs. inhaled threats (gain success on critical failure).",
+  "fast-recovery": "Regain 2× HP from rest (CON × 2 × level); improve recovery from diseases, poisons, and drained.",
+  "feather-step": "You can Step into difficult terrain.",
+  ride: "Automatically succeed at Command an Animal to make your mount move; mount moves on your command without a Nature check.",
+  "robust-health": "+level bonus to HP healed by Treat Wounds / Battle Medicine; immune to Battle Medicine for only 1 hour instead of 1 day.",
+  "thorough-search": "Spend twice as long Searching to gain a +2 circumstance bonus to Perception checks to find hidden things.",
+  "keen-follower": "Gain +2 circumstance bonus when Following the Expert (+3 if ally is Master, +4 if Legendary).",
+  "numb-to-death": "First time each day you regain HP while dying, gain extra HP equal to your level; reduce dying recovery DC.",
+  "incredible-scout": "When using the Scout exploration activity, grant allies a +2 circumstance bonus to initiative (instead of +1).",
+  "true-perception": "Constantly gain the effects of a 6th-rank Truesight spell using your Perception modifier.",
+  "prescient-planner": "Produce a piece of common adventuring gear you 'packed earlier' once you pay its cost.",
+  "prescient-consumable": "Use Prescient Planner to also procure common consumable items.",
+  "expeditious-search": "Search areas in half the normal time.",
+  "pick-up-the-pace": "Allies Hustling with you can Hustle for 20 minutes longer.",
+  "caravan-leader": "Allies Hustling with you can Hustle for twice as long.",
+  skitter: "Crawl up to half your Speed.",
+  supertaster: "Detect poisons or abnormalities in food and drink with a secret Perception check.",
+  "a-home-in-every-port": "Find free comfortable lodging in towns and villages you've visited.",
+  "improvised-repair": "3-action activity to hastily patch a broken item so it's usable until it takes damage again.",
+  "hireling-manager": "Your hirelings gain a +2 circumstance bonus to skill checks.",
+  "different-worlds": "Maintain a second identity with a different name, history, and background.",
+  "steel-your-resolve": "1-action: spend 1 Resolve Point to regain half your max Stamina Points.",
+  bloodsense: "Imprecise bloodsense (30 ft) to detect living bleeding creatures.",
+  "sanguine-tenacity": "Permanent regenerative resilience tied to your blood.",
+  toughness: "Recovery check DC reduced by 1 (DC 9 + dying value instead of 10 + dying value).",
+  diehard: "You die at Dying 5 instead of Dying 4."
+};
+
+// Pure stat-only feats that are fully represented on sheet numbers (unless they also have a situational note above)
+const PURE_STAT_ONLY_IDS = new Set([
+  "fleet",
+  "incredible-initiative",
+  "canny-acumen",
+  "armor-proficiency",
+  "weapon-proficiency",
+  "untrained-improvisation",
+  "adopted-ancestry",
+  "ancestral-paragon",
+  "shield-block",
+  "pet",
+  "incredible-investiture"
+]);
+
+/**
+ * Collects all active feats that provide situational bonuses, passive rules,
+ * or reminders for the Notes tab's "Feat Notes" section.
+ */
+export function getSituationalFeatNotes(character = {}) {
+  const notes = [];
+  const seen = new Set();
+
+  for (const [, feat] of Object.entries(character?.selectedFeats || {})) {
+    if (!feat || typeof feat !== "object") continue;
+    const id = String(feat.id || "").trim().toLowerCase();
+    if (!id || seen.has(id)) continue;
+
+    // Skip skill increase placeholders
+    if (feat.pickerMode === "skill-increase" || id.startsWith("skill-inc")) {
+      continue;
+    }
+
+    const customSummary = SITUATIONAL_GENERAL_SUMMARIES[id];
+    const isGeneralOrSkill =
+      feat.pickerMode === "general-feat" ||
+      feat.pickerMode === "skill-feat" ||
+      (feat.traits || []).some((t) =>
+        ["general", "skill"].includes(String(t).toLowerCase())
+      );
+
+    if (customSummary) {
+      seen.add(id);
+      notes.push({
+        id,
+        name: feat.name,
+        level: feat.level ?? 1,
+        traits: feat.traits || [],
+        actionCost: feat.actionCost || "passive",
+        quickSummary: customSummary,
+        description: feat.description || customSummary
+      });
+    } else if (isGeneralOrSkill && !PURE_STAT_ONLY_IDS.has(id)) {
+      seen.add(id);
+      const firstSentence = String(feat.description || "")
+        .split(/(?<=[.!?])\s+/)[0]
+        ?.slice(0, 180);
+      notes.push({
+        id,
+        name: feat.name,
+        level: feat.level ?? 1,
+        traits: feat.traits || [],
+        actionCost: feat.actionCost || "passive",
+        quickSummary: firstSentence || "Situational feat ability.",
+        description: feat.description || ""
+      });
+    }
+  }
+
+  return notes.sort((a, b) => (a.level - b.level) || a.name.localeCompare(b.name));
+}
+

@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { ATTRIBUTE_KEYS } from "../engine/statsEngine";
+import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
+import { computeSpeedStats } from "../engine/featEffectsEngine";
 
 export const FF2E_LANGUAGE_CATEGORIES = {
   common: [
@@ -210,9 +212,11 @@ export default function AboutTab({
   heritage,
   background,
   classObj,
-  subclass
+  subclass,
+  speedStats: speedStatsProp = null
 }) {
   const [showLangPicker, setShowLangPicker] = useState(false);
+  const [showSpeedMath, setShowSpeedMath] = useState(false);
   const [langSearch, setLangSearch] = useState("");
   const [openMenus, setOpenMenus] = useState({
     common: true,
@@ -226,8 +230,11 @@ export default function AboutTab({
   const intMod = mods?.INT ?? 0;
   const maxLanguages = 1 + Math.max(0, intMod);
 
-  const baseSpeed = Number(ancestry?.speed) || 25;
-  const computedSpeed = baseSpeed + (hasFleetFeat(character) ? 5 : 0);
+  const speedStats = useMemo(
+    () => speedStatsProp || computeSpeedStats(character, ancestry),
+    [speedStatsProp, character, ancestry]
+  );
+  const computedSpeed = speedStats.totalSpeed;
 
   const activeCommonEntry = selectedLanguages.find((entry) =>
     COMMON_VARIANTS.has(entry)
@@ -434,9 +441,32 @@ export default function AboutTab({
           <div className="text-[11px] font-bold uppercase text-slate-400">
             Background, Size, & Speed
           </div>
-          <div className="mt-0.5 text-sm font-bold text-sky-300">
-            {background?.name || "—"} • {ancestry?.size || "Medium"} •{" "}
-            {computedSpeed} ft.
+          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm font-bold text-sky-300">
+            <span>
+              {background?.name || "—"} • {ancestry?.size || "Medium"} •
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowSpeedMath(true)}
+              title="Click to view Speed math breakdown"
+              className="group inline-flex items-center gap-1 rounded px-1.5 py-0.5 transition hover:bg-slate-800"
+            >
+              <span
+                className={
+                  speedStats.activeBadges.length > 0
+                    ? "text-emerald-300"
+                    : "text-sky-300"
+                }
+              >
+                {computedSpeed} ft.
+              </span>
+              <span className="text-[9px] font-bold uppercase text-amber-400/80 opacity-0 transition group-hover:opacity-100">
+                Math
+              </span>
+            </button>
+            {speedStats.activeBadges.map((b, i) => (
+              <BuffBadge key={i} label={b.label} type={b.type} />
+            ))}
           </div>
         </div>
       </div>
@@ -654,6 +684,15 @@ export default function AboutTab({
           className="mt-2 w-full rounded-lg border border-slate-800 bg-slate-900 p-3 text-sm text-slate-100 placeholder-slate-500 focus:border-amber-400 focus:outline-none"
         />
       </div>
+      <StatBreakdownModal
+        isOpen={showSpeedMath}
+        onClose={() => setShowSpeedMath(false)}
+        title="Movement Speed"
+        subtitle={`Active Level ${character.level || 1} Speed Breakdown`}
+        breakdown={speedStats.breakdown}
+        finalLabel="Final Speed"
+        finalValue={`${speedStats.totalSpeed} ft`}
+      />
     </section>
   );
 }

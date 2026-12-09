@@ -1,0 +1,692 @@
+[
+  {
+    "id": "adopted-ancestry",
+    "name": "Adopted Ancestry",
+    "level": 1,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "",
+    "repeatable": false,
+    "source": "Pathfinder Player Core",
+    "system": "PF2E",
+    "description": "You're fully immersed in another ancestry's culture and traditions, whether born into them, earned through rite of passage, or bonded through a deep friendship or romance. Choose a common ancestry or another ancestry to which you have access. You can select ancestry feats from the ancestry you chose, in addition to your character's own ancestry, as long as the ancestry feats don't require any physiological feature that you lack, as determined by the GM."
+  },
+  {
+    "id": "armor-proficiency",
+    "name": "Armor Proficiency",
+    "level": 1,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "",
+    "repeatable": true,
+    "source": "Pathfinder Player Core",
+    "system": "PF2E",
+    "description": "You become trained in light armor. If you already were trained in light armor, you gain training in medium armor. If you were trained in both, you become trained in heavy armor. If you are at least 13th level, you become an expert in this armor type.\n\nSpecial: You can select this feat more than once. Each time, you become trained in the next type of armor, as detailed above."
+  },
+  {
+    "id": "breath-control",
+    "name": "Breath Control",
+    "level": 1,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "",
+    "repeatable": false,
+    "source": "Pathfinder Player Core",
+    "system": "PF2E",
+    "description": "You can breathe even in hazardous or sparse air. You can hold your breath for 25 times as long as usual before suffocating. You gain a +1 circumstance bonus to saving throws against inhaled threats, such as inhaled poisons, and if you roll a success on such a saving throw, you get a critical success instead."
+  },
+  {
+    "id": "canny-acumen",
+    "name": "Canny Acumen",
+    "level": 1,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "",
+    "repeatable": false,
+    "source": "Pathfinder Player Core",
+    "system": "PF2E",
+    "description": "Your avoidance or observation is beyond the ken of most in your profession. Choose Fortitude saves, Reflex saves, Will saves, or Perception. You become an expert in your choice. At 17th level, you become a master in your choice."
+  },
+  {
+    "id": "diehard",
+    "name": "Diehard",
+    "level": 1,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "",
+    "repeatable": false,
+    "source": "Pathfinder Player Core",
+    "system": "PF2E",
+    "description": "It takes more to kill you than most. You die from the Dying condition at dying 5, rather than dying 4."
+  },
+  {
+    "id": "different-worlds",
+    "name": "Different Worlds",
+    "level": 1,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Uncommon",
+    "traits": [
+      "General",
+      "Uncommon"
+    ],
+    "prerequisites": "ability to select ancestry feats from multiple ancestries",
+    "repeatable": false,
+    "source": "Pathfinder #147: Tomorrow Must Burn",
+    "system": "PF2E",
+    "description": "Your separate experiences in different societies have evolved into entirely separate lives. Create a second identity for yourself with a different name, history, and background. This identity must correspond to one of the ancestries whose ancestry feats you can select. You gain the trained proficiency rank in the Lore skill from the second background you chose (but you don't gain any of the background's other benefits), and you gain a +4 circumstance bonus to Deception checks when making a statement that would be true of your second identity or when disguising yourself as your second identity."
+  },
+  {
+    "id": "fast-recovery",
+    "name": "Fast Recovery",
+    "level": 1,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "Constitution +2",
+    "repeatable": false,
+    "source": "Pathfinder Player Core",
+    "system": "PF2E",
+    "description": "Your body quickly bounces back from afflictions. You regain twice as many Hit Points from resting. Each time you succeed at a Fortitude save against an ongoing disease or poison, you reduce its stage by 2, or by 1 against a virulent disease or poison. Each critical success you achieve against an ongoing disease or poison reduces its stage by 3, or by 2 against a virulent disease or poison. In addition, you reduce the severity of your drained condition by 2 when you rest for a night instead of by 1."
+  },
+  {
+    "id": "feather-step",
+    "name": "Feather Step",
+    "level": 1,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "Dexterity +2",
+    "repeatable": false,
+    "source": "Pathfinder Player Core",
+    "system": "PF2E",
+    "description": "You step carefully and quickly. You can Step into difficult terrain."
+  },
+  {
+    "id": "fleet",
+    "name": "Fleet",
+    "level": 1,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "",
+    "repeatable": false,
+    "source": "Pathfinder Player Core",
+    "system": "PF2E",
+    "description": "You move more quickly on foot. Your Speed increases by 5 feet."
+  },
+  {
+    "id": "incredible-initiative",
+    "name": "Incredible Initiative",
+    "level": 1,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "",
+    "repeatable": false,
+    "source": "Pathfinder Player Core",
+    "system": "PF2E",
+    "description": "You react more quickly than others can. You gain a +2 circumstance bonus to initiative rolls."
+  },
+  {
+    "id": "pet",
+    "name": "Pet",
+    "level": 1,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "",
+    "repeatable": false,
+    "source": "Pathfinder Player Core",
+    "system": "PF2E",
+    "description": "You have a pet—a Tiny animal of a type you choose, such as a cat, bird, or rodent. It has the minion trait, meaning it gains 2 actions during your turn if you use the Command an Animal action to command it; this replaces the usual effects of Command an Animal, and you don't need to attempt a Nature check. A pet can't take attack actions except to Escape or Force Open.\n\nLevel Your pet's level is equal to yours.\n\nModifiers and AC Your pet's save modifiers and AC are equal to yours before applying circumstance or status bonuses or penalties. It uses 3 + your level as its modifier for Perception, Acrobatics, and Stealth, and just your level as its modifier for other skill checks. It doesn't have or use its own attribute modifiers and can never benefit from item bonuses.\n\nHit Points Your pet has 5 Hit Points per level.\n\nSenses Your pet has low-light vision and can gain additional senses from pet abilities.\n\nSpeed Your pet has a Speed of 25 feet. You can choose to instead have an aquatic pet, which breathes in water instead of air and has the aquatic trait, no land Speed, and a swim Speed of 25 feet.\n\nPet Abilities When you gain your pet, choose two of the following abilities. If your pet is an animal that naturally has one of these abilities (for instance, an owl has a fly Speed), you must select that ability. Your pet can't be an animal that naturally has more pet abilities than the maximum. In some cases, the GM might add some familiar abilities to the pet abilities you can choose.\n\n• Amphibious It gains the amphibious trait, allowing it to breathe in both air and water, and has both a land Speed and a swim Speed, each equal to its highest land Speed or swim Speed.\n\n• Burrower It gains a burrow Speed of 5 feet, allowing it to dig Tiny holes.\n\n• Climber It gains a climb Speed of 25 feet.\n\n• Darkvision It gains darkvision.\n\n• Echolocation Your pet can use hearing as a precise sense within 20 feet.\n\n• Fast Movement Increase one of the pet's Speeds from 25 feet to 40 feet.\n\n• Flier It gains a fly Speed of 25 feet.\n\n• Manual Dexterity It can use up to two of its limbs as if they were hands to perform manipulate actions.\n\n• Scent Your pet can use scent as an imprecise sense within 30 feet\n\n• Tough Your pet's max HP increase by 2 per level.\n\nSpecial: You can gain a new pet by retraining this feat, releasing any previous pet you have. If you later gain a familiar or other companion that uses the Pet feat, you can immediately retrain this feat."
+  },
+  {
+    "id": "ride",
+    "name": "Ride",
+    "level": 1,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "",
+    "repeatable": false,
+    "source": "Pathfinder Player Core",
+    "system": "PF2E",
+    "description": "When you Command an Animal you're mounted on to take a move action (such as Stride), you automatically succeed instead of needing to attempt a check. Any animal you're mounted on acts on your turn, like a minion. If you Mount an animal in the middle of an encounter, it skips its next turn and then acts on your next turn."
+  },
+  {
+    "id": "shield-block",
+    "name": "Shield Block",
+    "level": 1,
+    "category": "general",
+    "actionCost": "reaction",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "",
+    "repeatable": false,
+    "source": "Pathfinder Player Core",
+    "system": "PF2E",
+    "description": "Trigger: While you have your shield raised, you would take physical damage (bludgeoning, piercing, or slashing) from an attack.\n\nYou snap your shield in place to ward off a blow. Your shield prevents you from taking an amount of damage up to the shield's Hardness. You and the shield each take any remaining damage, possibly breaking or destroying the shield."
+  },
+  {
+    "id": "toughness",
+    "name": "Toughness",
+    "level": 1,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "",
+    "repeatable": false,
+    "source": "Pathfinder Player Core",
+    "system": "PF2E",
+    "description": "Your body can withstand more punishment than most before succumbing. Increase your maximum Hit Points by your level. You reduce the DC of recovery checks by 1."
+  },
+  {
+    "id": "weapon-proficiency",
+    "name": "Weapon Proficiency",
+    "level": 1,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "",
+    "repeatable": true,
+    "source": "Pathfinder Player Core",
+    "system": "PF2E",
+    "description": "You become trained in all martial weapons. If you were already trained in all martial weapons, you become trained in one advanced weapon of your choice. If you are at least 11th level, you also become an expert in these weapons.\n\nSpecial: You can select this feat more than once. Each time you do, you become trained in an advanced weapon."
+  },
+  {
+    "id": "additional-circus-trick",
+    "name": "Additional Circus Trick",
+    "level": 3,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "Circus",
+      "General"
+    ],
+    "prerequisites": "You must have a signature trick",
+    "repeatable": false,
+    "source": "Pathfinder Extinction Curse Player's Guide",
+    "system": "PF2E",
+    "description": "Your signature trick can have one additional trait beyond the normal number. If the trick trait has an associated skill (such as Intimidation with the fire trait) and that skill is one of your trick checks, your checks with that skill to Perform a Trick aren't penalized if you Perform a Trick using a different skill. For example, if your signature trick has Acrobatics and Intimidation as trick checks and you take this feat to add the fire trait, you can Perform a Trick using Acrobatics (at no penalty), then Acrobatics again (at a -5 penalty), and then Intimidation (at no penalty)."
+  },
+  {
+    "id": "ancestral-paragon",
+    "name": "Ancestral Paragon",
+    "level": 3,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "",
+    "repeatable": false,
+    "source": "Pathfinder Player Core",
+    "system": "PF2E",
+    "description": "Whether through instinct, study, or magic, you feel a deeper connection to your ancestry. You gain a 1st-level ancestry feat."
+  },
+  {
+    "id": "hireling-manager",
+    "name": "Hireling Manager",
+    "level": 3,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "Charisma +2",
+    "repeatable": false,
+    "source": "Pathfinder Advanced Player's Guide",
+    "system": "PF2E",
+    "description": "You are able to find and secure better labor than most. When securing a hireling for a service, that hireling gains a +2 circumstance bonus to all skill checks. This circumstance bonus applies to both trained and untrained hirelings and has no effect on the cost of the service or labor provided."
+  },
+  {
+    "id": "improvised-repair",
+    "name": "Improvised Repair",
+    "level": 3,
+    "category": "general",
+    "actionCost": "3",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "",
+    "repeatable": false,
+    "source": "Pathfinder Player Core 2",
+    "system": "PF2E",
+    "description": "You can hastily patch damaged equipment together, but the temporary fix lacks the full care required for lasting repairs. You patch together a broken item possessed by you or an adjacent willing creature. Until the item takes damage again, it still functions as a shoddy item of its type. If it's a magic item or another item with activations, it can't be activated while patched together, but can be used for normal functions (such as Striking with a weapon or using Shield Block with a shield). This activity restores no Hit Points, so the item is easy to destroy. Once the item is Repaired normally such that it is no longer broken, it is also no longer shoddy."
+  },
+  {
+    "id": "keen-follower",
+    "name": "Keen Follower",
+    "level": 3,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "",
+    "repeatable": false,
+    "source": "Pathfinder Player Core 2",
+    "system": "PF2E",
+    "description": "Your keen observation of your allies has made you better at following their lead. When using the Follow the Expert activity in exploration mode, you gain a +3 circumstance bonus if the ally you are following is an expert and a +4 circumstance bonus if your ally is a master.\n\nYou can share your observations with others to help further coordinate the group. If the ally you are following has Quiet Allies or another skill feat that allows the group to roll a single skill check for an exploration activity and use the lowest modifier, they can instead use your modifier, even if it's not the lowest."
+  },
+  {
+    "id": "pick-up-the-pace",
+    "name": "Pick up the Pace",
+    "level": 3,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "Constitution +2",
+    "repeatable": false,
+    "source": "Pathfinder Player Core 2",
+    "system": "PF2E",
+    "description": "You lead by example and can help others push themselves beyond their normal limits. When Hustling in a group during exploration mode, your group can Hustle for as long as the member who could Hustle longest on their own."
+  },
+  {
+    "id": "prescient-planner",
+    "name": "Prescient Planner",
+    "level": 3,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "",
+    "repeatable": false,
+    "source": "Pathfinder Player Core",
+    "system": "PF2E",
+    "description": "Cost: the Price of the chosen item\n\nRequirements: You haven't used this ability since the last time you were able to purchase goods.\n\nYou regularly create convoluted plans and contingencies, using your resources to enact them. You take 1 minute to remove your backpack, then carefully remove an item you hadn't previously declared that you purchased—you intuited that you would come to need the item and purchased it at the latest opportunity. The item must be a piece of adventuring gear, and can't be a weapon, armor, alchemical item, magic item, or other treasure. It must be common with a level no higher than half your level, and its Bulk must be low enough that carrying it wouldn't have made you encumbered."
+  },
+  {
+    "id": "robust-health",
+    "name": "Robust Health",
+    "level": 3,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "",
+    "repeatable": false,
+    "source": "Pathfinder Player Core 2",
+    "system": "PF2E",
+    "description": "Your physiology responds well to first aid. You gain a circumstance bonus to the number of Hit Points you regain equal to your level from a successful attempt to Treat your Wounds or use Battle Medicine on you. After you or an ally use Battle Medicine on you, you become temporarily immune to that Battle Medicine for only 1 hour, instead of 1 day."
+  },
+  {
+    "id": "skitter",
+    "name": "Skitter",
+    "level": 3,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "Dexterity +3; Fleet",
+    "repeatable": false,
+    "source": "Pathfinder Advanced Player's Guide",
+    "system": "PF2E",
+    "description": "You can scoot swiftly across the ground. You can Crawl up to half your Speed."
+  },
+  {
+    "id": "steel-your-resolve",
+    "name": "Steel Your Resolve",
+    "level": 3,
+    "category": "general",
+    "actionCost": "1",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General",
+      "Stamina"
+    ],
+    "prerequisites": "",
+    "repeatable": false,
+    "source": "Pathfinder Gamemastery Guide",
+    "system": "PF2E",
+    "description": "Cost: 1 Resolve Point\n\nRegain Stamina Points equal to half your maximum.\n\nSteel Your Resolve"
+  },
+  {
+    "id": "thorough-search",
+    "name": "Thorough Search",
+    "level": 3,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "expert in Perception",
+    "repeatable": false,
+    "source": "Pathfinder Player Core 2",
+    "system": "PF2E",
+    "description": "You take your time searching to ensure you find everything. When Searching, you can take twice as long to search. Normally this means you Search at up to one quarter of your Speed, to a maximum of 150 feet per minute to check everything, or 75 feet per minute to check everything before you walk into an area. If you do and the GM rolls your secret check to Seek to notice something, you gain a +2 circumstance bonus to that Perception check and if you succeed, you get a critical success instead."
+  },
+  {
+    "id": "untrained-improvisation",
+    "name": "Untrained Improvisation",
+    "level": 3,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "",
+    "repeatable": false,
+    "source": "Pathfinder Player Core",
+    "system": "PF2E",
+    "description": "You've learned how to handle situations when you're out of your depth. Your proficiency bonus to untrained skill checks is equal to your level –2. This improves to your level –1 at 5th level and your full level at 7th level. This doesn't allow you to use the skill's trained actions."
+  },
+  {
+    "id": "bloodsense",
+    "name": "Bloodsense",
+    "level": 7,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Uncommon",
+    "traits": [
+      "General",
+      "Uncommon"
+    ],
+    "prerequisites": "master in Perception",
+    "repeatable": false,
+    "source": "Pathfinder #213: Thirst for Blood",
+    "system": "PF2E",
+    "description": "You're extraordinarily sensitive to the presence of blood. You gain bloodsense as an imprecise sense with a range of 15 feet. This allows you to sense the presence of creatures, living or dead, that have blood (this includes most creatures that aren't immune to bleed). You're similarly able to detect the presence of fresh blood in volumes of one pint or more, so long as it's no more than 24 hours old."
+  },
+  {
+    "id": "expeditious-search",
+    "name": "Expeditious Search",
+    "level": 7,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "master in Perception",
+    "repeatable": false,
+    "source": "Pathfinder Player Core",
+    "system": "PF2E",
+    "description": "You have a system that lets you search at great speed, finding details and secrets twice as quickly as others can. When Searching, you take half as long as usual to Search a given area. This means that while exploring, you double the Speed you can move while ensuring you've Searched an area before walking into it (up to half your Speed). If you're legendary in Perception, you instead Search areas four times as quickly."
+  },
+  {
+    "id": "numb-to-death",
+    "name": "Numb to Death",
+    "level": 7,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "Diehard; You have died at least once",
+    "repeatable": false,
+    "source": "Pathfinder Player Core 2",
+    "system": "PF2E",
+    "description": "Frequency: once per day\n\nYour past has left you numb to death's call. The first time each day that you regain Hit Points while you are dying, you gain a circumstance bonus to the number of Hit Points you regain equal to your level, and you neither gain the wounded condition nor increase the value of this condition."
+  },
+  {
+    "id": "prescient-consumable",
+    "name": "Prescient Consumable",
+    "level": 7,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "Prescient Planner",
+    "repeatable": false,
+    "source": "Pathfinder Player Core",
+    "system": "PF2E",
+    "description": "You can predict which consumables you might need in advance. When using Prescient Planner, you can procure a consumable item from your backpack, instead of a piece of adventuring gear. The consumable item must still be common with a level no higher than half your level, and its Bulk must be low enough that carrying it wouldn't have made you encumbered."
+  },
+  {
+    "id": "supertaster",
+    "name": "Supertaster",
+    "level": 7,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "master in Perception",
+    "repeatable": false,
+    "source": "Pathfinder Player Core 2",
+    "system": "PF2E",
+    "description": "You have refined your palate and have a discerning sense of taste that can detect abnormalities in the flavor and texture of food and beverages. When eating food or drinking a beverage, you automatically attempt to identify the ingredients, which might alert you to the presence of alterations or additives, such as poisons. The GM rolls a secret Perception check against a DC determined by the poison's level; if the food or drink is poisoned, on a success, you learn that the food or drink was poisoned, but not the specific poison used. If you successfully detect that the food or drink was poisoned, you can spit out the food or drink in time to not be exposed to that instance of the poison (unless you resume eating or drinking the poisoned food or beverage).\n\nIf you lick or taste something while Investigating or attempting to Recall Knowledge to identify something, and if the taste would provide relevant additional information (at the GM's discretion), you gain a +2 circumstance bonus to your check."
+  },
+  {
+    "id": "a-home-in-every-port",
+    "name": "A Home in Every Port",
+    "level": 11,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "Downtime",
+      "General"
+    ],
+    "prerequisites": "Charisma +3",
+    "repeatable": false,
+    "source": "Pathfinder Player Core 2",
+    "system": "PF2E",
+    "description": "You have a reputation in towns and villages you've visited, and residents are always willing to open their doors to you.\n\nWhen in a town or village, during downtime, you can spend 8 hours to locate a resident willing to provide lodging for you and up to six allies for up to 24 hours at no charge. The standard of living within the acquired lodging is comfortable, and square meals are provided at no cost.\n\nAfter 24 hours, you must pay standard prices for further lodging and meals or use this feat again to find a new resident willing to host you."
+  },
+  {
+    "id": "axumas-awakening",
+    "name": "Axuma's Awakening",
+    "level": 11,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Rare",
+    "traits": [
+      "General",
+      "Rare"
+    ],
+    "prerequisites": "Exposure to the Well of Axuma",
+    "repeatable": false,
+    "source": "Pathfinder #191: The Destiny War",
+    "system": "PF2E",
+    "description": "Choose two cantrips from the arcane spells list. You can cast these cantrips at will as arcane innate spells. A cantrip is heightened to a spell rank equal to half your level rounded up. Then, choose one 1st-rank spell and one 2nd-rank spell from the arcane spells list. You can cast each of these spells once per day as arcane innate spells. Spells gained from this feat must be common spells or spells to which you have access."
+  },
+  {
+    "id": "axumas-vigor",
+    "name": "Axuma's Vigor",
+    "level": 11,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Rare",
+    "traits": [
+      "General",
+      "Rare"
+    ],
+    "prerequisites": "",
+    "repeatable": false,
+    "source": "Pathfinder #191: The Destiny War",
+    "system": "PF2E",
+    "description": "Your vigor grants anyone using Medicine checks to Administer First Aid to you, or use any of the Treat actions on you, a +2 circumstance bonus to their check. During the Long-Term Rest activity, you heal at twice the normal rate."
+  },
+  {
+    "id": "caravan-leader",
+    "name": "Caravan Leader",
+    "level": 11,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "Pick Up the Pace",
+    "repeatable": false,
+    "source": "Pathfinder Player Core 2",
+    "system": "PF2E",
+    "description": "You know how to get the most effort out of your allies on the road. Your group can Hustle for an additional 20 minutes beyond the length of time that the member who could Hustle longest on their own."
+  },
+  {
+    "id": "incredible-investiture",
+    "name": "Incredible Investiture",
+    "level": 11,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General"
+    ],
+    "prerequisites": "Charisma +3",
+    "repeatable": false,
+    "source": "Pathfinder Player Core",
+    "system": "PF2E",
+    "description": "You have an incredible ability to invest more magic items. Increase your limit on invested items from 10 to 12."
+  },
+  {
+    "id": "incredible-scout",
+    "name": "Incredible Scout",
+    "level": 11,
+    "category": "general",
+    "actionCost": "exploration",
+    "actionCategory": "Exploration",
+    "rarity": "Common",
+    "traits": [
+      "Exploration",
+      "General"
+    ],
+    "prerequisites": "master in Perception",
+    "repeatable": false,
+    "source": "Pathfinder Player Core 2",
+    "system": "PF2E",
+    "description": "When you scout, you are particularly alert for danger, granting your allies precious moments to prepare to fight. When using the Scout exploration activity, you grant your allies a +2 circumstance bonus to their initiative rolls instead of a +1 circumstance bonus.\n\nEffect: Scout (Incredible Scout)"
+  },
+  {
+    "id": "sanguine-tenacity",
+    "name": "Sanguine Tenacity",
+    "level": 11,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Uncommon",
+    "traits": [
+      "General",
+      "Uncommon"
+    ],
+    "prerequisites": "Constitution +4",
+    "repeatable": false,
+    "source": "Pathfinder #213: Thirst for Blood",
+    "system": "PF2E",
+    "description": "Your blood carries permanent regenerative properties. The penalties from Enfeebled and the penalties and lost HP from Drained both affect you as if the condition values were 1 lower than they actually are. You also gain resistance 5 to persistent bleed damage and reduce the DC of checks to recover from persistent bleed damage to 11, or 6 if you have particularly effective assistance."
+  },
+  {
+    "id": "true-perception",
+    "name": "True Perception",
+    "level": 19,
+    "category": "general",
+    "actionCost": "passive",
+    "actionCategory": "Basic",
+    "rarity": "Common",
+    "traits": [
+      "General",
+      "Revelation"
+    ],
+    "prerequisites": "legendary in Perception",
+    "repeatable": false,
+    "source": "Pathfinder Player Core 2",
+    "system": "PF2E",
+    "description": "Your perceptive abilities and ability to process sensory information are so far beyond the pale that you notice minute discrepancies in all sorts of illusions and physical transformations. You are constantly under the effects of a 6th-rank Truesight spell, using your Perception modifier for the counteract check."
+  }
+]

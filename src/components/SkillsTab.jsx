@@ -1,4 +1,10 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
+import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
+import {
+  computePerceptionStats,
+  computeUntrainedImprovisationStats,
+  formatSigned
+} from "../engine/featEffectsEngine";
 
 const CORE_SKILLS = [
   { name: "Acrobatics", attr: "DEX" },
@@ -54,9 +60,26 @@ export default function SkillsTab({
   activeClass = null,
   ancestry = null,
   heritage = null,
-  background = null
+  background = null,
+  perceptionStats: perceptionStatsProp = null
 }) {
+  const [showPerceptionMath, setShowPerceptionMath] = useState(false);
+  const [inspectingSkill, setInspectingSkill] = useState(null);
   const level = Number(character?.level) || 1;
+
+  const perceptionStats = useMemo(
+    () =>
+      perceptionStatsProp ||
+      computePerceptionStats(character, mods, activeClass),
+    [perceptionStatsProp, character, mods, activeClass]
+  );
+
+  const untrainedImprov = useMemo(
+    () => computeUntrainedImprovisationStats(character),
+    [character]
+  );
+
+  const hasPercBuff = perceptionStats.activeBadges.length > 0;
 
   const automaticTrainedSet = useMemo(() => {
     const set = new Set();
@@ -118,12 +141,19 @@ export default function SkillsTab({
     <section className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/90 p-5 text-slate-100">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
         <div>
-          <h2 className="text-base font-bold text-white">
-            Skills & Proficiency Ranks
-          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-base font-bold text-white">
+              Perception & Skills
+            </h2>
+            {untrainedImprov.active && (
+              <BuffBadge
+                label={`Untrained Improvisation: ${untrainedImprov.formulaLabel}`}
+                type="feat"
+              />
+            )}
+          </div>
           <p className="text-xs text-slate-400">
-            Active Level {level} • Total = Attribute Mod + Proficiency Bonus
-            (Rank × 2 + Level)
+            Active Level {level} • Click Perception or any skill to inspect math
           </p>
         </div>
         <span className="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 font-mono text-xs text-amber-300">
@@ -131,30 +161,176 @@ export default function SkillsTab({
         </span>
       </div>
 
-      {/* Full Single-Column List with T / E / M / L Bubbles */}
+      {/* Perception Row (Clickable Math Breakdown — separate from trainable skills) */}
+      <button
+        type="button"
+        onClick={() => setShowPerceptionMath(true)}
+        title="Click to view Perception math breakdown"
+        className={`group flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition ${
+          hasPercBuff
+            ? "border-emerald-500/50 bg-emerald-500/5 hover:border-emerald-400"
+            : "border-slate-700/90 bg-slate-950/90 hover:border-amber-400/70"
+        }`}
+      >
+        <div className="min-w-[165px]">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-extrabold text-white">
+              Perception{" "}
+              <span
+                className={`font-mono ${
+                  hasPercBuff ? "text-emerald-300" : "text-amber-300"
+                }`}
+              >
+                {formatSigned(perceptionStats.total)}
+              </span>
+            </span>
+            <span className="text-[9px] font-bold uppercase text-amber-400/80 opacity-0 transition group-hover:opacity-100">
+              Math
+            </span>
+          </div>
+          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
+            <span>{perceptionStats.rankLabel}</span>
+            {hasPercBuff &&
+              perceptionStats.activeBadges.map((b, i) => (
+                <BuffBadge key={i} label={b.label} type={b.type} />
+              ))}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          {RANK_BADGES.map((badge) => {
+            const active = perceptionStats.rankNum >= badge.rank;
+            return (
+              <span
+                key={badge.label}
+                title={`${badge.label} (${RANK_LABELS[badge.rank]})`}
+                className={`flex h-6 w-6 items-center justify-center rounded-full font-mono text-[11px] font-extrabold transition ${
+                  active
+                    ? "bg-orange-500 text-white shadow-sm"
+                    : "border border-slate-700 bg-slate-900 text-slate-500"
+                }`}
+              >
+                {badge.label}
+              </span>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-4 text-center font-mono text-[11px]">
+          <div>
+            <div className="text-[10px] text-slate-400">Wis</div>
+            <div className="font-bold text-slate-200">
+              {formatSigned(perceptionStats.wisMod)}
+            </div>
+          </div>
+          <div>
+            <div className="text-[10px] text-slate-400">Prof</div>
+            <div className="font-bold text-slate-200">
+              +{perceptionStats.profBonus}
+            </div>
+          </div>
+          <div>
+            <div className="text-[10px] text-slate-400">Item</div>
+            <div className="font-bold text-slate-200">+0</div>
+          </div>
+        </div>
+      </button>
+
+      {/* Full Single-Column List with T / E / M / L Bubbles (Clickable Math) */}
       <div className="divide-y divide-slate-800/90 overflow-hidden rounded-xl border border-slate-800 bg-slate-950/75">
         {skillRows.map((row) => {
           const rank = resolveRank(row.name);
           const attrMod = Number(mods?.[row.attr]) || 0;
-          const profBonus = getProfBonus(rank, level);
+          const usingUntrainedImprov =
+            rank === 0 && untrainedImprov.active && untrainedImprov.bonus > 0;
+          const profBonus = usingUntrainedImprov
+            ? untrainedImprov.bonus
+            : getProfBonus(rank, level);
           const itemBonus = 0;
           const totalMod = attrMod + profBonus + itemBonus;
 
+          const openSkillBreakdown = () => {
+            const steps = [
+              {
+                source: `${row.attr} Modifier`,
+                note: `Key attribute for ${row.name}`,
+                bonusType: "Attribute",
+                delta: attrMod,
+                displayChange: formatSigned(attrMod)
+              },
+              usingUntrainedImprov
+                ? {
+                    source: "Untrained Improvisation",
+                    note: `General Feat (Lv 3): ${untrainedImprov.formulaLabel} on untrained checks (does not grant trained actions)`,
+                    bonusType: "Feat",
+                    delta: profBonus,
+                    displayChange: `+${profBonus}`
+                  }
+                : {
+                    source: `Proficiency (${RANK_LABELS[rank]})`,
+                    note:
+                      rank > 0
+                        ? `Level ${level} + ${rank * 2}`
+                        : "Untrained (+0)",
+                    bonusType: "Proficiency",
+                    delta: profBonus,
+                    displayChange: `+${profBonus}`
+                  }
+            ];
+
+            let running = 0;
+            const breakdown = steps.map((s) => {
+              running += s.delta;
+              return { ...s, runningTotal: formatSigned(running) };
+            });
+
+            setInspectingSkill({
+              name: row.name,
+              rankLabel: RANK_LABELS[rank],
+              total: totalMod,
+              breakdown
+            });
+          };
+
           return (
-            <div
+            <button
               key={row.name}
-              className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 transition hover:bg-slate-900/70"
+              type="button"
+              onClick={openSkillBreakdown}
+              title={`Click to view ${row.name} math breakdown`}
+              className={`group flex w-full flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-left transition ${
+                usingUntrainedImprov
+                  ? "bg-emerald-500/5 hover:bg-emerald-500/10"
+                  : "hover:bg-slate-900/70"
+              }`}
             >
               {/* Skill Name + Total Modifier */}
-              <div className="min-w-[165px]">
-                <span className="text-sm font-bold text-white">
-                  {row.name}{" "}
-                  <span className="font-mono text-amber-300">
-                    {totalMod >= 0 ? `+${totalMod}` : totalMod}
+              <div className="min-w-[180px]">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-sm font-bold text-white">
+                    {row.name}{" "}
+                    <span
+                      className={`font-mono ${
+                        usingUntrainedImprov
+                          ? "text-emerald-300"
+                          : "text-amber-300"
+                      }`}
+                    >
+                      {formatSigned(totalMod)}
+                    </span>
                   </span>
-                </span>
-                <div className="text-[11px] text-slate-400">
-                  {RANK_LABELS[rank]}
+                  <span className="text-[9px] font-bold uppercase text-amber-400/80 opacity-0 transition group-hover:opacity-100">
+                    Math
+                  </span>
+                </div>
+                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
+                  <span>{RANK_LABELS[rank]}</span>
+                  {usingUntrainedImprov && (
+                    <BuffBadge
+                      label={`+${untrainedImprov.bonus} (Untrained Improv.)`}
+                      type="feat"
+                    />
+                  )}
                 </div>
               </div>
 
@@ -185,22 +361,54 @@ export default function SkillsTab({
                     {ATTR_SHORT[row.attr] || row.attr}
                   </div>
                   <div className="font-bold text-slate-200">
-                    {attrMod >= 0 ? `+${attrMod}` : attrMod}
+                    {formatSigned(attrMod)}
                   </div>
                 </div>
                 <div>
                   <div className="text-[10px] text-slate-400">Prof</div>
-                  <div className="font-bold text-slate-200">+{profBonus}</div>
+                  <div
+                    className={`font-bold ${
+                      usingUntrainedImprov
+                        ? "text-emerald-300"
+                        : "text-slate-200"
+                    }`}
+                  >
+                    +{profBonus}
+                  </div>
                 </div>
                 <div>
                   <div className="text-[10px] text-slate-400">Item</div>
                   <div className="font-bold text-slate-200">+{itemBonus}</div>
                 </div>
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
+
+      <StatBreakdownModal
+        isOpen={showPerceptionMath}
+        onClose={() => setShowPerceptionMath(false)}
+        title="Perception"
+        subtitle={`Active Level ${level} Perception Breakdown`}
+        breakdown={perceptionStats.breakdown}
+        finalLabel="Final Perception"
+        finalValue={formatSigned(perceptionStats.total)}
+      />
+
+      <StatBreakdownModal
+        isOpen={Boolean(inspectingSkill)}
+        onClose={() => setInspectingSkill(null)}
+        title={inspectingSkill?.name || "Skill"}
+        subtitle={
+          inspectingSkill
+            ? `${inspectingSkill.rankLabel} • Active Level ${level} Skill Breakdown`
+            : ""
+        }
+        breakdown={inspectingSkill?.breakdown || []}
+        finalLabel={`Final ${inspectingSkill?.name || "Skill"} Modifier`}
+        finalValue={inspectingSkill ? formatSigned(inspectingSkill.total) : ""}
+      />
     </section>
   );
 }

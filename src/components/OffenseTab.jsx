@@ -1,5 +1,13 @@
 import React, { useMemo, useState } from "react";
 import { computeConditionPenalties } from "./DefenseTab";
+import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
+import {
+  computePerceptionStats,
+  computeInitiativeStats,
+  computeWeaponProficiencies,
+  RANK_NUM_TO_LABEL,
+  formatSigned
+} from "../engine/featEffectsEngine";
 
 const WEAPON_RUNES = [
   { id: "none", name: "No Weapon Potency", attackBonus: 0, extraDice: "" },
@@ -144,11 +152,15 @@ export default function OffenseTab({
   character,
   onUpdateCharacter,
   mods,
-  catalogWeapons = []
+  catalogWeapons = [],
+  activeClass = null,
+  perceptionStats: perceptionStatsProp = null,
+  initiativeStats: initiativeStatsProp = null
 }) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingWeaponUid, setEditingWeaponUid] = useState(null);
   const [activeTraitModal, setActiveTraitModal] = useState(null);
+  const [inspectingStat, setInspectingStat] = useState(null); // "perception" | "initiative" | null
 
   const level = Number(character.level) || 1;
   const gil = Number(character.gil) || 0;
@@ -227,27 +239,195 @@ export default function OffenseTab({
     setShowAddModal(false);
   };
 
-  const perceptionTotal = (mods.WIS ?? 0) + 2 + level;
+  const [inspectingWeaponAttack, setInspectingWeaponAttack] = useState(null);
+
+  const perceptionStats = useMemo(
+    () =>
+      perceptionStatsProp ||
+      computePerceptionStats(character, mods, activeClass, condPenalties),
+    [perceptionStatsProp, character, mods, activeClass, condPenalties]
+  );
+
+  const initiativeStats = useMemo(
+    () =>
+      initiativeStatsProp ||
+      computeInitiativeStats(character, perceptionStats),
+    [initiativeStatsProp, character, perceptionStats]
+  );
+
+  const weaponProfs = useMemo(
+    () => computeWeaponProficiencies(character, activeClass),
+    [character, activeClass]
+  );
+
+  const hasPercBuff = perceptionStats.activeBadges.length > 0;
+  const hasInitBuff = initiativeStats.activeBadges.length > 0;
 
   return (
     <section className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/90 p-5">
-      {/* Perception & Weapon Category Proficiencies */}
+      {/* Perception, Initiative & Weapon Category Proficiencies */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950 p-4">
-        <div>
-          <div className="text-xs font-bold uppercase text-slate-400">Perception</div>
-          <div className="font-mono text-2xl font-extrabold text-amber-300">
-            {perceptionTotal >= 0 ? `+${perceptionTotal}` : perceptionTotal}
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2 text-xs">
-          {["Simple", "Martial", "Advanced", "Unarmed"].map((cat) => (
-            <span
-              key={cat}
-              className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 font-semibold text-slate-200"
+        <div className="flex flex-wrap items-stretch gap-3">
+          {/* Clickable Perception Box */}
+          <button
+            type="button"
+            onClick={() => setInspectingStat("perception")}
+            title="Click to view Perception math breakdown"
+            className={`group flex items-center gap-4 rounded-xl border px-4 py-2.5 text-left transition ${
+              hasPercBuff
+                ? "border-emerald-500/50 bg-emerald-500/5 hover:border-emerald-400"
+                : "border-slate-800 bg-slate-900/70 hover:border-amber-400/70"
+            }`}
+          >
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-bold uppercase text-slate-400 group-hover:text-slate-200">
+                  Perception
+                </span>
+                <span className="text-[9px] font-bold uppercase text-amber-400/80 opacity-0 transition group-hover:opacity-100">
+                  Math
+                </span>
+              </div>
+              <div className="mt-1 flex items-center gap-1">
+                {RANK_CIRCLES.map((circle) => {
+                  const active = perceptionStats.rankNum >= circle.rank;
+                  return (
+                    <span
+                      key={circle.code}
+                      className={`flex h-4 w-4 items-center justify-center rounded-full font-mono text-[9px] font-extrabold ${
+                        active
+                          ? "bg-orange-500 text-white"
+                          : "border border-slate-700 bg-slate-950 text-slate-500"
+                      }`}
+                    >
+                      {circle.code}
+                    </span>
+                  );
+                })}
+                <span className="ml-1 text-[10px] text-slate-400">
+                  {perceptionStats.rankLabel}
+                </span>
+              </div>
+              {hasPercBuff && (
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  {perceptionStats.activeBadges.map((b, i) => (
+                    <BuffBadge key={i} label={b.label} type={b.type} />
+                  ))}
+                </div>
+              )}
+            </div>
+            <div
+              className={`font-mono text-2xl font-extrabold ${
+                hasPercBuff ? "text-emerald-300" : "text-amber-300"
+              }`}
             >
-              T {cat}
-            </span>
-          ))}
+              {formatSigned(perceptionStats.total)}
+            </div>
+          </button>
+
+          {/* Clickable Initiative Box (Right Next to Perception) */}
+          <button
+            type="button"
+            onClick={() => setInspectingStat("initiative")}
+            title="Click to view Initiative math breakdown"
+            className={`group flex items-center gap-4 rounded-xl border px-4 py-2.5 text-left transition ${
+              hasInitBuff
+                ? "border-cyan-400/60 bg-cyan-500/10 hover:border-cyan-300"
+                : "border-slate-800 bg-slate-900/70 hover:border-amber-400/70"
+            }`}
+          >
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-bold uppercase text-slate-400 group-hover:text-slate-200">
+                  Initiative
+                </span>
+                <span className="text-[9px] font-bold uppercase text-amber-400/80 opacity-0 transition group-hover:opacity-100">
+                  Math
+                </span>
+              </div>
+              <div className="mt-0.5 text-[11px] text-slate-400">
+                Uses Perception ({formatSigned(perceptionStats.total)})
+              </div>
+              {hasInitBuff && (
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  {initiativeStats.activeBadges.map((b, i) => (
+                    <BuffBadge key={i} label={b.label} type={b.type} />
+                  ))}
+                </div>
+              )}
+            </div>
+            <div
+              className={`font-mono text-2xl font-extrabold ${
+                hasInitBuff ? "text-cyan-300" : "text-amber-300"
+              }`}
+            >
+              {formatSigned(initiativeStats.total)}
+            </div>
+          </button>
+        </div>
+      </div>
+
+      {/* Weapon Category Proficiencies (T / E / M / L Bubbles) */}
+      <div className="rounded-xl border border-slate-800 bg-slate-950/90 p-3.5">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            Weapon Proficiencies
+          </span>
+          {weaponProfs.specificWeapons.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {weaponProfs.specificWeapons.map((sw) => (
+                <BuffBadge
+                  key={sw.id}
+                  label={`${sw.name}: ${sw.rankLabel} (Weapon Prof.)`}
+                  type="feat"
+                />
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          {["unarmed", "simple", "martial", "advanced"].map((key) => {
+            const prof = weaponProfs.categories[key];
+            return (
+              <div
+                key={key}
+                className={`rounded-lg border px-3 py-2.5 transition ${
+                  prof.upgradedByFeat
+                    ? "border-emerald-500/50 bg-emerald-500/5"
+                    : "border-slate-800 bg-slate-900/50"
+                }`}
+              >
+                <div className="text-xs font-bold text-slate-100">
+                  {prof.label}
+                </div>
+                <div className="mt-1.5 flex items-center gap-1">
+                  {RANK_CIRCLES.map((circle) => {
+                    const active = prof.rankNum >= circle.rank;
+                    return (
+                      <span
+                        key={circle.code}
+                        className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[10px] font-extrabold ${
+                          active
+                            ? "bg-orange-500 text-white"
+                            : "border border-slate-700 bg-slate-950 text-slate-500"
+                        }`}
+                      >
+                        {circle.code}
+                      </span>
+                    );
+                  })}
+                </div>
+                <div className="mt-1 text-[10px] text-slate-400">
+                  {prof.rankLabel}
+                </div>
+                {prof.upgradedByFeat && (
+                  <div className="mt-1">
+                    <BuffBadge label={prof.featBadge} type="feat" />
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
 
@@ -267,35 +447,115 @@ export default function OffenseTab({
           const materia =
             WEAPON_MATERIA.find((m) => m.id === wep.materiaId) || WEAPON_MATERIA[0];
 
+          const baseDamageDie = wep.damageDie || wep.damage || "1d6";
           const twoHandDie = extractTwoHandDie(wep);
           const canUseTwoHands = Boolean(twoHandDie);
           const usingTwoHands = Boolean(canUseTwoHands && wep.twoHands);
 
           const effectiveDamageDice = usingTwoHands
-            ? applyDieSizeToDamage(wep.damage || "1d6", twoHandDie)
-            : wep.damage || "1d6";
+            ? applyDieSizeToDamage(baseDamageDie, twoHandDie)
+            : baseDamageDie;
 
           const isFinesseOrRanged =
             (wep.traits || []).some((t) =>
               String(t).toLowerCase().includes("finesse")
             ) || String(wep.range || "").toLowerCase().includes("ft");
 
-          const abilityMod = isFinesseOrRanged
-            ? Math.max(mods.STR ?? 0, mods.DEX ?? 0)
-            : mods.STR ?? 0;
+          const useDex =
+            isFinesseOrRanged && (mods.DEX ?? 0) > (mods.STR ?? 0);
+          const abilityKey = useDex ? "DEX" : "STR";
+          const abilityMod = mods[abilityKey] ?? 0;
 
-          const profRankNum = resolveWeaponRank(wep);
+          // Resolve true weapon proficiency from Weapon Categories + Specific Advanced Weapon picks
+          const wepCat = String(wep.category || "simple").toLowerCase();
+          const catProf =
+            weaponProfs.categories[wepCat] || weaponProfs.categories.simple;
+          const specificMatch = weaponProfs.specificWeapons.find(
+            (sw) =>
+              sw.id === wep.id ||
+              String(sw.name || "").toLowerCase() ===
+                String(wep.name || "").toLowerCase()
+          );
+
+          let profRankNum = catProf?.rankNum ?? resolveWeaponRank(wep);
+          let profSource = catProf?.source || "Base";
+          let upgradedByFeat = Boolean(catProf?.upgradedByFeat);
+
+          if (specificMatch && specificMatch.rankNum > profRankNum) {
+            profRankNum = specificMatch.rankNum;
+            profSource = `Weapon Proficiency (${specificMatch.name})`;
+            upgradedByFeat = true;
+          }
+
           const profBonus = profRankNum > 0 ? profRankNum * 2 + level : 0;
+          const itemAttackBonus =
+            (rune.attackBonus || 0) + (materia.attackBonus || 0);
           const totalAttack =
             abilityMod +
             profBonus +
-            (rune.attackBonus || 0) +
-            (materia.attackBonus || 0) -
+            itemAttackBonus -
             condPenalties.attackPenalty;
 
           const flatDamage =
             Math.max(0, abilityMod + (materia.damageBonus || 0)) -
             condPenalties.damagePenalty;
+
+          const openAttackBreakdown = () => {
+            const steps = [
+              {
+                source: `${abilityKey} Modifier`,
+                note: isFinesseOrRanged
+                  ? "Finesse / Ranged weapon uses higher of STR or DEX"
+                  : "Melee weapon attack attribute",
+                bonusType: "Attribute",
+                delta: abilityMod,
+                displayChange: formatSigned(abilityMod)
+              },
+              {
+                source: `Proficiency (${RANK_NUM_TO_LABEL[profRankNum] || "Untrained"})`,
+                note:
+                  profRankNum > 0
+                    ? `${profSource} • Level ${level} + ${profRankNum * 2}`
+                    : `Untrained in ${wepCat} weapons (+0)`,
+                bonusType: upgradedByFeat ? "Feat" : "Proficiency",
+                delta: profBonus,
+                displayChange: `+${profBonus}`
+              }
+            ];
+            if (itemAttackBonus !== 0) {
+              steps.push({
+                source: "Weapon Rune / Materia",
+                note: [
+                  rune.attackBonus ? rune.name : null,
+                  materia.attackBonus ? materia.name : null
+                ]
+                  .filter(Boolean)
+                  .join(" • "),
+                bonusType: "Item",
+                delta: itemAttackBonus,
+                displayChange: formatSigned(itemAttackBonus)
+              });
+            }
+            if (condPenalties.attackPenalty > 0) {
+              steps.push({
+                source: "Condition Penalty",
+                note: "Active condition penalty to attacks",
+                bonusType: "Penalty",
+                delta: -condPenalties.attackPenalty,
+                displayChange: `-${condPenalties.attackPenalty}`
+              });
+            }
+            let running = 0;
+            const breakdown = steps.map((s) => {
+              running += s.delta;
+              return { ...s, runningTotal: formatSigned(running) };
+            });
+            setInspectingWeaponAttack({
+              name: wep.name,
+              total: totalAttack,
+              breakdown
+            });
+          };
 
           return (
             <div
@@ -324,6 +584,12 @@ export default function OffenseTab({
                       );
                     })}
                   </div>
+                  {upgradedByFeat && (
+                    <BuffBadge
+                      label={`Weapon Prof. (${RANK_NUM_TO_LABEL[profRankNum]})`}
+                      type="feat"
+                    />
+                  )}
                   {usingTwoHands && (
                     <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-200">
                       Two Hands ({twoHandDie})
@@ -421,12 +687,24 @@ export default function OffenseTab({
 
               {/* Attack & Damage Math */}
               <div className="flex flex-wrap items-center gap-6 text-sm">
-                <div>
+                <button
+                  type="button"
+                  onClick={openAttackBreakdown}
+                  title="Click to view Attack math breakdown"
+                  className="group flex items-center gap-1.5 rounded-lg px-2 py-1 text-left transition hover:bg-slate-900"
+                >
                   <span className="text-xs text-slate-400">Attack: </span>
-                  <span className="font-mono text-lg font-extrabold text-amber-300">
-                    {totalAttack >= 0 ? `+${totalAttack}` : totalAttack}
+                  <span
+                    className={`font-mono text-lg font-extrabold ${
+                      upgradedByFeat ? "text-emerald-300" : "text-amber-300"
+                    }`}
+                  >
+                    {formatSigned(totalAttack)}
                   </span>
-                </div>
+                  <span className="text-[9px] font-bold uppercase text-amber-400/80 opacity-0 transition group-hover:opacity-100">
+                    Math
+                  </span>
+                </button>
                 <div>
                   <span className="text-xs text-slate-400">Damage: </span>
                   <span className="font-mono text-base font-bold text-white">
@@ -622,6 +900,37 @@ export default function OffenseTab({
           </div>
         </div>
       )}
+      <StatBreakdownModal
+        isOpen={inspectingStat === "perception"}
+        onClose={() => setInspectingStat(null)}
+        title="Perception"
+        subtitle={`Active Level ${level} Perception Breakdown`}
+        breakdown={perceptionStats.breakdown}
+        finalLabel="Final Perception"
+        finalValue={formatSigned(perceptionStats.total)}
+      />
+
+      <StatBreakdownModal
+        isOpen={inspectingStat === "initiative"}
+        onClose={() => setInspectingStat(null)}
+        title="Initiative"
+        subtitle={`Active Level ${level} Initiative Breakdown`}
+        breakdown={initiativeStats.breakdown}
+        finalLabel="Final Initiative"
+        finalValue={formatSigned(initiativeStats.total)}
+        extraNotes={initiativeStats.extraNotes}
+      />
+      <StatBreakdownModal
+        isOpen={Boolean(inspectingWeaponAttack)}
+        onClose={() => setInspectingWeaponAttack(null)}
+        title={inspectingWeaponAttack ? `${inspectingWeaponAttack.name} Attack` : "Attack"}
+        subtitle={`Active Level ${level} Attack Roll Breakdown`}
+        breakdown={inspectingWeaponAttack?.breakdown || []}
+        finalLabel="Final Attack Modifier"
+        finalValue={
+          inspectingWeaponAttack ? formatSigned(inspectingWeaponAttack.total) : ""
+        }
+      />
     </section>
   );
 }

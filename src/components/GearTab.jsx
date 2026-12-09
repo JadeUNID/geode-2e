@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from "react";
+import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
+import { computeInvestitureStats } from "../engine/featEffectsEngine";
 
 const SAMPLE_FORMULAS = [
   {
@@ -56,6 +58,7 @@ export default function GearTab({
   const [showAddGearModal, setShowAddGearModal] = useState(false);
   const [showContainerModal, setShowContainerModal] = useState(false);
   const [showFormulaModal, setShowFormulaModal] = useState(false);
+  const [showInvestMath, setShowInvestMath] = useState(false);
 
   const [newContainerName, setNewContainerName] = useState("");
   const [sortContainersAlpha, setSortContainersAlpha] = useState(true);
@@ -64,6 +67,27 @@ export default function GearTab({
   const inventory = Array.isArray(character.inventory) ? character.inventory : [];
   const containers = Array.isArray(character.containers) ? character.containers : [];
   const formulas = Array.isArray(character.formulas) ? character.formulas : [];
+
+  const investitureStats = useMemo(
+    () => computeInvestitureStats(character),
+    [character]
+  );
+
+  const investedCount = useMemo(
+    () => inventory.filter((it) => Boolean(it.invested)).length,
+    [inventory]
+  );
+
+  const isOverInvested = investedCount > investitureStats.maxInvested;
+
+  const toggleItemInvested = (uid) => {
+    onUpdateCharacter((prev) => ({
+      ...prev,
+      inventory: (Array.isArray(prev.inventory) ? prev.inventory : []).map(
+        (it) => (it.uid === uid ? { ...it, invested: !it.invested } : it)
+      )
+    }));
+  };
 
   const strMod = mods.STR ?? 0;
   const encumberedThreshold = Math.max(1, 5 + strMod);
@@ -276,30 +300,73 @@ export default function GearTab({
         </button>
       </div>
 
-      {/* PF2E Bulk Bar */}
-      <div
-        className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-xs font-semibold ${
-          isOverMax
-            ? "border-rose-500/50 bg-rose-950/30 text-rose-200"
-            : isEncumbered
-            ? "border-amber-500/50 bg-amber-950/20 text-amber-200"
-            : "border-slate-800 bg-slate-950 text-slate-300"
-        }`}
-      >
-        <span>
-          Current Bulk:{" "}
-          <strong className="font-mono text-white">
-            {formatBulk(currentBulkTotal)}
-          </strong>
-        </span>
-        <span>
-          Encumbered:{" "}
-          <strong className="font-mono text-white">{encumberedThreshold}</strong>
-        </span>
-        <span>
-          Maximum:{" "}
-          <strong className="font-mono text-white">{maxBulkThreshold}</strong>
-        </span>
+      {/* PF2E Bulk Bar + Invested Items Tracker */}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-xs font-semibold ${
+            isOverMax
+              ? "border-rose-500/50 bg-rose-950/30 text-rose-200"
+              : isEncumbered
+              ? "border-amber-500/50 bg-amber-950/20 text-amber-200"
+              : "border-slate-800 bg-slate-950 text-slate-300"
+          }`}
+        >
+          <span>
+            Current Bulk:{" "}
+            <strong className="font-mono text-white">
+              {formatBulk(currentBulkTotal)}
+            </strong>
+          </span>
+          <span>
+            Encumbered:{" "}
+            <strong className="font-mono text-white">{encumberedThreshold}</strong>
+          </span>
+          <span>
+            Maximum:{" "}
+            <strong className="font-mono text-white">{maxBulkThreshold}</strong>
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowInvestMath(true)}
+          title="Click to view Investiture Limit math breakdown"
+          className={`group flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-left text-xs font-semibold transition ${
+            isOverInvested
+              ? "border-rose-500/50 bg-rose-950/30 text-rose-200"
+              : investitureStats.bonus > 0
+              ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-100 hover:border-emerald-400"
+              : "border-slate-800 bg-slate-950 text-slate-300 hover:border-amber-400/70"
+          }`}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span>
+              Invested Items:{" "}
+              <strong
+                className={`font-mono text-sm ${
+                  isOverInvested
+                    ? "text-rose-300"
+                    : investitureStats.bonus > 0
+                    ? "text-emerald-300"
+                    : "text-white"
+                }`}
+              >
+                {investedCount} / {investitureStats.maxInvested}
+              </strong>
+            </span>
+            <span className="text-[9px] font-bold uppercase text-amber-400/80 opacity-0 transition group-hover:opacity-100">
+              Math
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {investitureStats.activeBadges.map((b, i) => (
+              <BuffBadge key={i} label={b.label} type={b.type} />
+            ))}
+            {isOverInvested && (
+              <BuffBadge label="Over Invested Cap" type="penalty" />
+            )}
+          </div>
+        </button>
       </div>
 
       {/* Inventory & Containers */}
@@ -325,14 +392,30 @@ export default function GearTab({
                     key={item.uid}
                     className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/90 bg-slate-900/70 px-3 py-2 text-xs"
                   >
-                    <div>
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-bold text-white">{item.name}</span>
-                      <span className="ml-2 text-slate-400">
+                      {item.invested && (
+                        <BuffBadge label="Invested" type="item" />
+                      )}
+                      <span className="text-slate-400">
                         Bulk: {item.bulk ?? "—"} • {Number(item.priceGil) || 0} Gil
                       </span>
                     </div>
 
                     <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => toggleItemInvested(item.uid)}
+                        className={`rounded border px-2 py-0.5 text-[11px] font-semibold transition ${
+                          item.invested
+                            ? "border-amber-400/60 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30"
+                            : "border-slate-700 bg-slate-950 text-slate-400 hover:border-amber-400/60 hover:text-slate-200"
+                        }`}
+                        title="Toggle magic item investiture"
+                      >
+                        {item.invested ? "Invested" : "Invest"}
+                      </button>
+
                       <select
                         aria-label={`Move ${item.name}`}
                         value={item.containerId || "main"}
@@ -590,6 +673,15 @@ export default function GearTab({
           </div>
         </div>
       )}
+      <StatBreakdownModal
+        isOpen={showInvestMath}
+        onClose={() => setShowInvestMath(false)}
+        title="Invested Magic Item Limit"
+        subtitle={`Currently Invested: ${investedCount} / ${investitureStats.maxInvested}`}
+        breakdown={investitureStats.breakdown}
+        finalLabel="Maximum Invested Items"
+        finalValue={`${investitureStats.maxInvested} items`}
+      />
     </section>
   );
 }

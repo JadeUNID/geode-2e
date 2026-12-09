@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import ActionGlyph from "./ActionGlyph";
 
 const STAT_NAME_TO_KEY = {
   strength: "STR",
@@ -32,6 +33,33 @@ const PROF_CODE_LABELS = {
   L: "Legendary"
 };
 
+const PROF_WORD_TO_RANK = {
+  trained: 1,
+  expert: 2,
+  master: 3,
+  legendary: 4
+};
+
+const SKILL_NAME_SET = new Set([
+  "acrobatics",
+  "arcana",
+  "athletics",
+  "crafting",
+  "deception",
+  "diplomacy",
+  "intimidation",
+  "lore",
+  "medicine",
+  "nature",
+  "occultism",
+  "performance",
+  "religion",
+  "society",
+  "stealth",
+  "survival",
+  "thievery"
+]);
+
 function formatProfLabel(val) {
   if (!val) return "Untrained";
   const upper = String(val).trim().toUpperCase();
@@ -43,12 +71,18 @@ function checkFeatPrerequisites(
   character = {},
   mods = {},
   subclass = null,
-  allSubclasses = []
+  allSubclasses = [],
+  skillRanks = {},
+  perceptionRank = 1,
+  slotLevel = null
 ) {
+  const reasons = [];
   const charLevel = Number(character?.level) || 1;
+  const effectiveLevel = Math.max(charLevel, Number(slotLevel) || 1);
   const featLevel = Number(feat?.level) || 1;
-  if (featLevel > charLevel) {
-    return false;
+
+  if (featLevel > effectiveLevel) {
+    reasons.push(`Requires Level ${featLevel}`);
   }
 
   const activeSubId = String(subclass?.id || "").trim().toLowerCase();
@@ -71,14 +105,16 @@ function checkFeatPrerequisites(
         (activeSubName && activeSubName.includes(reqSub))
     );
     if (!matchesExplicitSub) {
-      return false;
+      reasons.push("Requires a specific subclass");
     }
   }
 
   const prereqText = String(
     feat?.prerequisites || feat?.prerequisite || ""
   ).trim();
-  if (!prereqText) return true;
+  if (!prereqText) {
+    return { met: reasons.length === 0, reasons };
+  }
 
   const prereqLower = prereqText.toLowerCase();
   const mentionedSubclasses = (allSubclasses || []).filter((sc) => {
@@ -100,30 +136,163 @@ function checkFeatPrerequisites(
       );
     });
     if (!matchesMentionedSub) {
-      return false;
+      reasons.push("Requires matching subclass");
     }
   }
 
+  // 1. Check Attribute prerequisites (supports both Remaster "+2" and Legacy "14")
   const statMatches = [
     ...prereqText.matchAll(
-      /\b(strength|dexterity|constitution|intelligence|wisdom|charisma|str|dex|con|int|wis|cha)\s*\+?(-?\d+)\b/gi
+      /\b(strength|dexterity|constitution|intelligence|wisdom|charisma|str|dex|con|int|wis|cha)\s*(\+)?(-?\d+)\b/gi
     )
   ];
 
   for (const match of statMatches) {
     const attrKey = STAT_NAME_TO_KEY[String(match[1]).toLowerCase()];
-    const requiredMod = Number(match[2]);
+    const hasPlus = Boolean(match[2]);
+    let rawNum = Number(match[3]);
+    if (!attrKey || Number.isNaN(rawNum)) continue;
+    // Convert legacy PF2e attribute score (e.g. Charisma 14 -> +2)
+    const requiredMod = !hasPlus && rawNum >= 10 ? Math.floor((rawNum - 10) / 2) : rawNum;
     const currentMod = Number(mods?.[attrKey]) ?? 0;
-    if (attrKey && !Number.isNaN(requiredMod) && currentMod < requiredMod) {
-      return false;
+    if (currentMod < requiredMod) {
+      reasons.push(
+        `Needs ${attrKey} +${requiredMod} (currently ${currentMod >= 0 ? `+${currentMod}` : currentMod})`
+      );
     }
   }
 
-  return true;
+  // 2. Check Skill & Perception proficiency prerequisites (e.g. "trained in Medicine", "expert in Perception")
+  // Split semicolon-separated clauses; handle "or" clauses inside each segment
+  const clauses = prereqText
+    .split(/[;,]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const ownedFeatNames = new Set(
+    Object.values(character?.selectedFeats || {})
+      .filter((f) => f && typeof f === "object")
+      .flatMap((f) => [
+        String(f.name || "").trim().toLowerCase(),
+        String(f.id || "").trim().toLowerCase()
+      ])
+      .filter(Boolean)
+  );
+
+  for (const clause of clauses) {
+    const clauseLower = clause.toLowerCase();
+
+    // Check "trained/expert/master/legendary in <target>" (supports "X or Y")
+    const rankRegex = /\b(trained|expert|master|legendary)\s+in\s+([a-z\s'-]+)/gi;
+    const rankMatches = [...clauseLower.matchAll(rankRegex)];
+
+    if (rankMatches.length > 0) {
+      const hasOr = /\bor\b/i.test(clauseLower);
+      const subChecks = [];
+
+      for (const rm of rankMatches) {
+        const reqRank = PROF_WORD_TO_RANK[rm[1].toLowerCase()] || 1;
+        const targetPhrase = rm[2].trim();
+
+        if (targetPhrase.startsWith("perception")) {
+          subChecks.push({
+            ok: (Number(perceptionRank) || 0) >= reqRank,
+            label: `${rm[1]} in Perception`
+          });
+        } else if (
+          targetPhrase.includes("at least one skill") ||
+          targetPhrase.includes("a skill")
+        ) {
+          const bestSkill = Math.max(0, ...Object.values(skillRanks || {}));
+          subChecks.push({
+            ok: bestSkill >= reqRank,
+            label: `${rm[1]} in at least one skill`
+          });
+        } else {
+          // Check if targetPhrase mentions any core skill or Lore
+          const matchedSkills = [];
+          for (const sk of SKILL_NAME_SET) {
+            if (new RegExp(`\\b${sk}\\b`, "i").test(targetPhrase)) {
+              matchedSkills.push(sk);
+            }
+          }
+          if (matchedSkills.length > 0) {
+            for (const sk of matchedSkills) {
+              const cur = Number(skillRanks?.[sk]) || 0;
+              subChecks.push({
+                ok: cur >= reqRank,
+                label: `${rm[1]} in ${sk.charAt(0).toUpperCase() + sk.slice(1)}`
+              });
+            }
+          }
+        }
+      }
+
+      if (subChecks.length > 0) {
+        const passed = hasOr
+          ? subChecks.some((c) => c.ok)
+          : subChecks.every((c) => c.ok);
+        if (!passed) {
+          reasons.push(clause);
+        }
+      }
+      continue;
+    }
+
+    // Check known General/Skill feat prerequisites (e.g. "Fleet", "Diehard", "Prescient Planner", "Pick Up the Pace")
+    const knownFeatPrereqs = [
+      "fleet",
+      "diehard",
+      "prescient planner",
+      "pick up the pace",
+      "quick jump",
+      "battle medicine",
+      "alchemical crafting",
+      "magical crafting",
+      "specialty crafting",
+      "snare crafting",
+      "group impression",
+      "intimidating glare",
+      "bon mot",
+      "cat fall",
+      "combat climber",
+      "fascinating performance",
+      "trick magic item",
+      "recognize spell",
+      "quiet allies",
+      "swift sneak",
+      "quick disguise",
+      "lie to me",
+      "multilingual",
+      "courtly graces",
+      "streetwise",
+      "forager"
+    ];
+
+    if (knownFeatPrereqs.includes(clauseLower)) {
+      const slug = clauseLower.replace(/[^a-z0-9]+/g, "-");
+      if (!ownedFeatNames.has(clauseLower) && !ownedFeatNames.has(slug)) {
+        reasons.push(`Requires feat: ${clause}`);
+      }
+    }
+  }
+
+  return {
+    met: reasons.length === 0,
+    reasons
+  };
 }
 
-function classifyFeatTab(feat) {
+function classifyFeatTab(feat, mode) {
   const explicit = String(feat?.category || feat?.tab || "").toLowerCase();
+
+  if (mode === "general-feat") {
+    if (explicit === "skill") return "skill";
+    if (explicit === "general") return "general";
+    const traitsLower = (feat?.traits || []).map((t) => String(t).toLowerCase());
+    return traitsLower.includes("skill") ? "skill" : "general";
+  }
+
   if (
     explicit === "dedication" ||
     explicit === "archetype" ||
@@ -267,6 +436,9 @@ export default function PreviewAcceptModal({
   subclass = null,
   availableSubclasses = [],
   mods = {},
+  skillRanks = {},
+  perceptionRank = 1,
+  slotLevel = null,
   onAccept,
   onClose
 }) {
@@ -274,27 +446,59 @@ export default function PreviewAcceptModal({
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedId, setSelectedId] = useState(null);
 
-  const showCategoryTabs = mode === "class-feat";
+  const showClassTabs = mode === "class-feat";
+  const showGeneralTabs = mode === "general-feat";
 
   const enrichedOptions = useMemo(() => {
-    return (options || []).map((opt) => ({
-      ...opt,
-      _tab: classifyFeatTab(opt),
-      _qualified: checkFeatPrerequisites(
+    return (options || []).map((opt) => {
+      const check = checkFeatPrerequisites(
         opt,
         character,
         mods,
         subclass,
-        availableSubclasses
-      )
-    }));
-  }, [options, character, mods, subclass, availableSubclasses]);
+        availableSubclasses,
+        skillRanks,
+        perceptionRank,
+        slotLevel
+      );
+      return {
+        ...opt,
+        _tab: classifyFeatTab(opt, mode),
+        _qualified: check.met,
+        _unmetReasons: check.reasons
+      };
+    });
+  }, [
+    options,
+    character,
+    mods,
+    subclass,
+    availableSubclasses,
+    skillRanks,
+    perceptionRank,
+    slotLevel,
+    mode
+  ]);
+
+  const generalCounts = useMemo(() => {
+    if (!showGeneralTabs) return { general: 0, skill: 0, all: 0 };
+    let general = 0;
+    let skill = 0;
+    for (const opt of enrichedOptions) {
+      if (opt._tab === "skill") skill += 1;
+      else general += 1;
+    }
+    return { general, skill, all: enrichedOptions.length };
+  }, [enrichedOptions, showGeneralTabs]);
 
   const filteredAndSorted = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
 
     const matches = enrichedOptions.filter((opt) => {
-      if (showCategoryTabs && opt._tab !== activeTab) {
+      if (showClassTabs && opt._tab !== activeTab) {
+        return false;
+      }
+      if (showGeneralTabs && activeTab !== "all" && opt._tab !== activeTab) {
         return false;
       }
       if (!q) return true;
@@ -302,6 +506,7 @@ export default function PreviewAcceptModal({
         opt.name,
         opt.description,
         opt.prerequisites,
+        opt.source,
         opt.subclass,
         ...(opt.subclasses || []),
         ...(opt.traits || [])
@@ -323,7 +528,13 @@ export default function PreviewAcceptModal({
       }
       return String(a.name || "").localeCompare(String(b.name || ""));
     });
-  }, [enrichedOptions, showCategoryTabs, activeTab, searchQuery]);
+  }, [
+    enrichedOptions,
+    showClassTabs,
+    showGeneralTabs,
+    activeTab,
+    searchQuery
+  ]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -333,8 +544,10 @@ export default function PreviewAcceptModal({
       ? enrichedOptions.find((item) => item.id === currentSelectionId)
       : null;
 
-    if (showCategoryTabs && matchedCurrent?._tab) {
-      setActiveTab(matchedCurrent._tab);
+    if (showClassTabs) {
+      setActiveTab(matchedCurrent?._tab || "class");
+    } else if (showGeneralTabs) {
+      setActiveTab(matchedCurrent?._tab || "general");
     } else {
       setActiveTab("class");
     }
@@ -344,7 +557,7 @@ export default function PreviewAcceptModal({
     } else {
       setSelectedId(filteredAndSorted[0]?.id ?? null);
     }
-  }, [isOpen, title]);
+  }, [isOpen, title, mode]);
 
   useEffect(() => {
     if (
@@ -380,7 +593,7 @@ export default function PreviewAcceptModal({
         </div>
 
         {/* Category Tabs for Class Feats */}
-        {showCategoryTabs && (
+        {showClassTabs && (
           <div className="flex items-center gap-2 border-b border-slate-800 bg-slate-950/70 px-5 py-2.5">
             {[
               { id: "class", label: "Class" },
@@ -406,6 +619,38 @@ export default function PreviewAcceptModal({
           </div>
         )}
 
+        {/* Category Tabs for General Feats (General Only | Skill Feats | All) */}
+        {showGeneralTabs && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950/70 px-5 py-2.5">
+            <div className="flex items-center gap-2">
+              {[
+                { id: "general", label: `General (${generalCounts.general})` },
+                { id: "skill", label: `Skill Feats (${generalCounts.skill})` },
+                { id: "all", label: `All (${generalCounts.all})` }
+              ].map((t) => {
+                const active = activeTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setActiveTab(t.id)}
+                    className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                      active
+                        ? "bg-amber-500 text-slate-950"
+                        : "border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+            <span className="text-[11px] text-slate-400">
+              PF2e Rule: General Feat slots can take either General or Skill feats.
+            </span>
+          </div>
+        )}
+
         {/* Two-Column Body: Left List + Right Detail Preview */}
         <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-12">
           {/* Left Column */}
@@ -415,7 +660,7 @@ export default function PreviewAcceptModal({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search by name, trait, or text..."
+                placeholder="Search by name, trait, prerequisite, or text..."
                 className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
               />
             </div>
@@ -457,11 +702,16 @@ export default function PreviewAcceptModal({
                       </span>
                     </div>
 
-                    {isFaded && (
-                      <span className="shrink-0 text-[10px] font-medium text-slate-500">
-                        Prereqs not met
-                      </span>
-                    )}
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {item.actionCost && item.actionCost !== "passive" && (
+                        <ActionGlyph cost={item.actionCost} />
+                      )}
+                      {isFaded && (
+                        <span className="text-[10px] font-medium text-slate-500">
+                          Prereqs
+                        </span>
+                      )}
+                    </div>
                   </button>
                 );
               })}
@@ -479,7 +729,7 @@ export default function PreviewAcceptModal({
             {activeFeat ? (
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     {mode !== "class" && (
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-amber-500 font-mono text-xs font-extrabold text-slate-950">
                         {activeFeat.level ?? 1}
@@ -490,8 +740,15 @@ export default function PreviewAcceptModal({
                         activeFeat._qualified ? "text-white" : "text-slate-400"
                       }`}
                     >
-                      {mode === "class" ? activeFeat.className || activeFeat.name : activeFeat.name}
+                      {mode === "class"
+                        ? activeFeat.className || activeFeat.name
+                        : activeFeat.name}
                     </h3>
+                    {mode !== "class" &&
+                      activeFeat.actionCost &&
+                      activeFeat.actionCost !== "passive" && (
+                        <ActionGlyph cost={activeFeat.actionCost} />
+                      )}
                   </div>
 
                   <button
@@ -507,19 +764,26 @@ export default function PreviewAcceptModal({
                   <ClassDetailsSheet classObj={activeFeat} />
                 ) : (
                   <>
-                    {Array.isArray(activeFeat.traits) &&
-                      activeFeat.traits.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {activeFeat.traits.map((trait) => (
-                            <span
-                              key={trait}
-                              className="rounded border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-[11px] font-bold text-sky-200"
-                            >
-                              {trait}
-                            </span>
-                          ))}
-                        </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      {Array.isArray(activeFeat.traits) &&
+                        activeFeat.traits.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {activeFeat.traits.map((trait) => (
+                              <span
+                                key={trait}
+                                className="rounded border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-[11px] font-bold text-sky-200"
+                              >
+                                {trait}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      {activeFeat.source && (
+                        <span className="text-[11px] text-slate-400">
+                          Source: {activeFeat.source}
+                        </span>
                       )}
+                    </div>
 
                     {activeFeat.prerequisites && (
                       <div className="rounded-lg border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-xs text-slate-300">
@@ -527,10 +791,11 @@ export default function PreviewAcceptModal({
                           Prerequisites: {activeFeat.prerequisites}
                         </span>
                         {!activeFeat._qualified && (
-                          <p className="mt-1 text-[11px] text-slate-400">
-                            Note: Current subclass, level, or stats do not meet this
-                            yet, but you can still preview or select it for a
-                            planned build.
+                          <p className="mt-1 text-[11px] text-amber-300/90">
+                            Unmet:{" "}
+                            {(activeFeat._unmetReasons || []).join(" • ") ||
+                              "Prerequisites not currently met"}{" "}
+                            (you can still select it for a planned build).
                           </p>
                         )}
                       </div>

@@ -8,9 +8,20 @@ import equipmentData from "./data/equipment.json";
 import backgroundsData from "./data/backgrounds.json";
 import spellsData from "./data/spells.json";
 import archetypesData from "./data/archetypes.json";
+import generalFeatsData from "./data/generalFeats.json";
+import skillFeatsData from "./data/skillFeats.json";
 
 // 2. Rules & Math Engine imports
-import { ATTRIBUTE_KEYS, computeMaxHP } from "./engine/statsEngine";
+import { ATTRIBUTE_KEYS } from "./engine/statsEngine";
+import {
+  computeSpeedStats,
+  computeMaxHPStats,
+  computePerceptionStats,
+  computeInitiativeStats,
+  computeSkillRankMap,
+  getAdoptedAncestryId,
+  getAncestralParagonFeats
+} from "./engine/featEffectsEngine";
 import {
   buildPrimarySpellSlots,
   getEligibleTraditions
@@ -19,6 +30,7 @@ import {
 // 3. UI Component imports
 import BuildSidebar from "./components/BuildSidebar";
 import PreviewAcceptModal from "./components/PreviewAcceptModal";
+import StatBreakdownModal, { BuffBadge } from "./components/StatBreakdownModal";
 import ActionsPage from "./components/ActionsPage";
 import StartScreen from "./components/StartScreen";
 import AboutTab from "./components/AboutTab";
@@ -31,6 +43,7 @@ import SkillsTab from "./components/SkillsTab";
 import SpellsTab from "./components/SpellsTab";
 import PetsTab from "./components/PetsTab";
 import FeatsTab from "./components/FeatsTab";
+import NotesTab from "./components/NotesTab";
 import WikiTab from "./components/WikiTab";
 
 const HOTBAR_TABS = [
@@ -44,6 +57,7 @@ const HOTBAR_TABS = [
   { id: "pets", label: "Pets" },
   { id: "feats", label: "Feats" },
   { id: "actions", label: "Actions" },
+  { id: "notes", label: "Notes" },
   { id: "wiki", label: "Wiki" }
 ];
 
@@ -83,8 +97,10 @@ const CATALOG_GEAR = [
 ];
 
 function getSlotLevelFromKey(slotKey = "") {
-  const match = String(slotKey).match(/lvl-(\d+)/i);
-  return match ? Number(match[1]) : 1;
+  const lvlMatch = String(slotKey).match(/lvl-(\d+)/i);
+  if (lvlMatch) return Number(lvlMatch[1]);
+  const trailingMatch = String(slotKey).match(/-(\d+)$/);
+  return trailingMatch ? Number(trailingMatch[1]) : 1;
 }
 
 function hasSelectedFeat(selectedFeats = {}, targetIdOrName = "") {
@@ -381,6 +397,7 @@ export default function App() {
   const [screen, setScreen] = useState("start");
   const [saveNotice, setSaveNotice] = useState("");
   const [inspectingAttr, setInspectingAttr] = useState(null);
+  const [inspectingHeaderStat, setInspectingHeaderStat] = useState(null); // "speed" | "maxhp" | null
   const [showSetAbilitiesModal, setShowSetAbilitiesModal] = useState(false);
   const [showSkillTrainingModal, setShowSkillTrainingModal] = useState(false);
   const [skillModalMode, setSkillModalMode] = useState("initial");
@@ -411,6 +428,7 @@ export default function App() {
     age: "",
     languages: ["Common"],
     notes: "",
+    customNotes: [],
     portraitUrl: "",
     gil: 500,
     currentHP: null,
@@ -430,6 +448,7 @@ export default function App() {
     bonusSpellsByRank: {},
     focusPoints: 1,
     companions: [],
+    petProfile: null,
     ancestryId: "",
     heritageId: "",
     backgroundId: "",
@@ -513,25 +532,34 @@ export default function App() {
     );
     const activeSelectedFeats = Object.fromEntries(
       Object.entries(character.selectedFeats || {}).filter(([slotKey, featObj]) => {
-        const reqLevel = featObj?.level ?? getSlotLevelFromKey(slotKey);
+        const slotLvl = featObj?.slotLevel ?? getSlotLevelFromKey(slotKey);
+        const featLvl = featObj?.level ?? 1;
+        const reqLevel = Math.max(slotLvl, featLvl);
         return reqLevel <= activeLvl;
       })
     );
 
-    const hasFleet = hasSelectedFeat(activeSelectedFeats, "fleet");
-    const baseSpeed = Number(activeAncestry?.speed) || 25;
-    const speedBonus = hasFleet ? 5 : 0;
-
-    return {
+    const draftChar = {
       ...character,
       attributeBoostsByLevel: activeBoostsByLevel,
       selectedFeats: activeSelectedFeats,
-      secondLimitStyle: activeLvl >= 10 ? character.secondLimitStyle : null,
-      baseSpeed,
-      speedBonus,
-      totalSpeed: baseSpeed + speedBonus
+      secondLimitStyle: activeLvl >= 10 ? character.secondLimitStyle : null
+    };
+
+    const computedSpeed = computeSpeedStats(draftChar, activeAncestry);
+
+    return {
+      ...draftChar,
+      baseSpeed: computedSpeed.baseSpeed,
+      speedBonus: computedSpeed.speedBonus,
+      totalSpeed: computedSpeed.totalSpeed
     };
   }, [character, activeAncestry]);
+
+  const speedStats = useMemo(
+    () => computeSpeedStats(effectiveCharacter, activeAncestry),
+    [effectiveCharacter, activeAncestry]
+  );
 
   const handleSaveCharacter = () => {
     const idToUse = character.saveId || `char-${Date.now()}`;
@@ -583,27 +611,61 @@ export default function App() {
     [character.conditions]
   );
 
-  const maxHP = useMemo(() => {
-    const lvl = Number(effectiveCharacter.level) || 1;
-    const baseMax = computeMaxHP(
+  const maxHPStats = useMemo(
+    () =>
+      computeMaxHPStats(
+        effectiveCharacter,
+        abilityMods,
+        activeAncestry,
+        activeHeritage,
+        activeClass,
+        condPenalties
+      ),
+    [
       effectiveCharacter,
       abilityMods,
-      ancestriesData,
-      activeClass
-    );
-    const hasToughness = hasSelectedFeat(
-      effectiveCharacter.selectedFeats,
-      "toughness"
-    );
-    const toughnessBonus = hasToughness ? lvl : 0;
-    const drainedLoss = (condPenalties.hpPenaltyPerLevel || 0) * lvl;
-    return Math.max(1, baseMax + toughnessBonus - drainedLoss);
-  }, [
-    effectiveCharacter,
-    abilityMods,
-    activeClass,
-    condPenalties.hpPenaltyPerLevel
-  ]);
+      activeAncestry,
+      activeHeritage,
+      activeClass,
+      condPenalties
+    ]
+  );
+
+  const maxHP = maxHPStats.totalMaxHP;
+
+  const perceptionStats = useMemo(
+    () =>
+      computePerceptionStats(
+        effectiveCharacter,
+        abilityMods,
+        activeClass,
+        condPenalties
+      ),
+    [effectiveCharacter, abilityMods, activeClass, condPenalties]
+  );
+
+  const initiativeStats = useMemo(
+    () => computeInitiativeStats(effectiveCharacter, perceptionStats),
+    [effectiveCharacter, perceptionStats]
+  );
+
+  const skillRankMap = useMemo(
+    () =>
+      computeSkillRankMap(
+        effectiveCharacter,
+        activeClass,
+        activeAncestry,
+        activeHeritage,
+        activeBackground
+      ),
+    [
+      effectiveCharacter,
+      activeClass,
+      activeAncestry,
+      activeHeritage,
+      activeBackground
+    ]
+  );
 
   const eligibleTraditions = useMemo(
     () => getEligibleTraditions(effectiveCharacter, activeClass, activeHeritage),
@@ -616,11 +678,13 @@ export default function App() {
   );
 
   const chosenFeatObjects = useMemo(
-    () =>
-      Object.values(effectiveCharacter.selectedFeats || {}).filter(
+    () => [
+      ...Object.values(effectiveCharacter.selectedFeats || {}).filter(
         (entry) => entry && typeof entry === "object"
       ),
-    [effectiveCharacter.selectedFeats]
+      ...getAncestralParagonFeats(effectiveCharacter)
+    ],
+    [effectiveCharacter]
   );
 
   const inspectingBreakdown = useMemo(() => {
@@ -793,10 +857,51 @@ export default function App() {
     }
 
     if (slot.pickerMode === "ancestry-feat") {
+      // Check if character has Adopted Ancestry at or before this slot's level
+      const featsUpToSlot = Object.fromEntries(
+        Object.entries(character.selectedFeats || {}).filter(([k, v]) => {
+          const sLvl = v?.slotLevel ?? getSlotLevelFromKey(k);
+          return sLvl <= (slot.level ?? 1);
+        })
+      );
+      const adoptedId = getAdoptedAncestryId({
+        ...character,
+        selectedFeats: featsUpToSlot
+      });
+      const adoptedAncestry = adoptedId
+        ? ancestriesData.find((a) => a.id === adoptedId) || null
+        : null;
+
+      const primaryOptions = (activeAncestry?.feats || [])
+        .filter((f) => (f.level ?? 1) <= slot.level)
+        .map((f) => ({
+          ...f,
+          traits: Array.from(
+            new Set([...(f.traits || []), activeAncestry?.name].filter(Boolean))
+          )
+        }));
+
+      const adoptedOptions = adoptedAncestry
+        ? (adoptedAncestry.feats || [])
+            .filter((f) => (f.level ?? 1) <= slot.level)
+            .map((f) => ({
+              ...f,
+              traits: Array.from(
+                new Set(
+                  [...(f.traits || []), adoptedAncestry.name, "Adopted"].filter(
+                    Boolean
+                  )
+                )
+              )
+            }))
+        : [];
+
       return {
-        title: `Level ${slot.level} Ancestry Feat`,
+        title: adoptedAncestry
+          ? `Level ${slot.level} Ancestry Feat (${activeAncestry?.name || "Ancestry"} + Adopted: ${adoptedAncestry.name})`
+          : `Level ${slot.level} Ancestry Feat`,
         mode: "feat",
-        options: (activeAncestry?.feats || []).filter((f) => (f.level ?? 1) <= slot.level)
+        options: [...primaryOptions, ...adoptedOptions]
       };
     }
 
@@ -929,33 +1034,26 @@ export default function App() {
       };
     }
 
-    if (slot.pickerMode === "skill-feat" || slot.pickerMode === "general-feat") {
-      const isSkill = slot.pickerMode === "skill-feat";
-      const pool = isSkill
-        ? [
-            { id: "quick-coercion", name: "Quick Coercion", level: 1, description: "Demoralize or coerce creatures more swiftly in tense encounters." },
-            { id: "assurance", name: "Assurance", level: 1, description: "Forgo rolling a d20 on a chosen skill check to take a fixed result (10 + proficiency bonus)." },
-            { id: "battle-medicine", name: "Battle Medicine", level: 1, description: "Once per day per creature, attempt a Medicine check to heal an injured ally in the heat of combat." },
-            { id: "cat-fall", name: "Cat Fall", level: 1, description: "Treat falls as shorter than they are and land on your feet when falling safely." }
-          ]
-        : [
-            { id: "fleet", name: "Fleet", level: 1, description: "Increase your base Speed by 5 feet." },
-            { id: "toughness", name: "Toughness", level: 1, description: "Increase your maximum Hit Points by your level and lower the DC of recovery checks." },
-            { id: "incredible-initiative", name: "Incredible Initiative", level: 1, description: "Gain a +2 circumstance bonus to initiative rolls." },
-            { id: "canny-acumen", name: "Canny Acumen", level: 1, description: "Become expert in Perception, Fortitude saves, Reflex saves, or Will saves." }
-          ];
+    if (slot.pickerMode === "skill-feat") {
+      return {
+        title: `Level ${slot.level} Skill Feat`,
+        mode: "feat",
+        options: (skillFeatsData || []).filter(
+          (item) => (item.level ?? 1) <= slot.level
+        )
+      };
+    }
+
+    if (slot.pickerMode === "general-feat") {
+      const combinedPool = [
+        ...(generalFeatsData || []),
+        ...(skillFeatsData || [])
+      ].filter((item) => (item.level ?? 1) <= slot.level);
 
       return {
-        title: `Level ${slot.level} ${isSkill ? "Skill Feat" : "General Feat"}`,
-        mode: "feat",
-        options: pool.map((item) => ({
-          id: item.id,
-          name: item.name,
-          level: item.level ?? 1,
-          actionCost: "passive",
-          traits: [isSkill ? "Skill" : "General"],
-          description: item.description
-        }))
+        title: `Level ${slot.level} General Feat`,
+        mode: "general-feat",
+        options: combinedPool
       };
     }
 
@@ -1096,7 +1194,8 @@ export default function App() {
           [slot.key]: {
             ...chosen,
             pickerMode: slot.pickerMode,
-            level: chosen.level ?? slot.level ?? 1
+            level: chosen.level ?? slot.level ?? 1,
+            slotLevel: slot.level ?? getSlotLevelFromKey(slot.key)
           }
         }
       };
@@ -1166,22 +1265,80 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-center">
-              <div className="text-[10px] font-bold uppercase text-sky-300">Speed</div>
-              <div className="font-mono text-base font-extrabold text-white">
-                {effectiveCharacter.totalSpeed} ft
+            <button
+              type="button"
+              onClick={() => setInspectingHeaderStat("speed")}
+              title="Click to view Speed math breakdown"
+              className={`group rounded-lg border px-3 py-1 text-center transition ${
+                speedStats.activeBadges.length > 0
+                  ? "border-emerald-400/60 bg-emerald-500/15 hover:border-emerald-300"
+                  : "border-sky-500/30 bg-sky-500/10 hover:border-sky-400"
+              }`}
+            >
+              <div className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-sky-300">
+                <span>Speed</span>
+                <span className="text-[8px] text-amber-300 opacity-0 transition group-hover:opacity-100">
+                  Math
+                </span>
               </div>
-            </div>
+              <div
+                className={`font-mono text-base font-extrabold ${
+                  speedStats.activeBadges.length > 0
+                    ? "text-emerald-200"
+                    : "text-white"
+                }`}
+              >
+                {speedStats.totalSpeed} ft
+              </div>
+              {speedStats.activeBadges.length > 0 && (
+                <div className="mt-0.5 flex justify-center">
+                  <BuffBadge
+                    label={speedStats.activeBadges[0].label}
+                    type={speedStats.activeBadges[0].type}
+                  />
+                </div>
+              )}
+            </button>
             <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-center">
               <div className="text-[10px] font-bold uppercase text-amber-300">Gil</div>
               <div className="font-mono text-base font-extrabold text-white">
                 {character.gil ?? 0}
               </div>
             </div>
-            <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-center">
-              <div className="text-[10px] font-bold uppercase text-emerald-300">Max HP</div>
-              <div className="font-mono text-base font-extrabold text-white">{maxHP}</div>
-            </div>
+            <button
+              type="button"
+              onClick={() => setInspectingHeaderStat("maxhp")}
+              title="Click to view Max HP math breakdown"
+              className={`group rounded-lg border px-3 py-1 text-center transition ${
+                maxHPStats.toughnessBonus > 0
+                  ? "border-emerald-400/70 bg-emerald-500/20 hover:border-emerald-300"
+                  : "border-emerald-500/40 bg-emerald-500/10 hover:border-emerald-400"
+              }`}
+            >
+              <div className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-emerald-300">
+                <span>Max HP</span>
+                <span className="text-[8px] text-amber-300 opacity-0 transition group-hover:opacity-100">
+                  Math
+                </span>
+              </div>
+              <div
+                className={`font-mono text-base font-extrabold ${
+                  maxHPStats.toughnessBonus > 0
+                    ? "text-emerald-200"
+                    : "text-white"
+                }`}
+              >
+                {maxHP}
+              </div>
+              {maxHPStats.activeBadges.length > 0 && (
+                <div className="mt-0.5 flex justify-center">
+                  <BuffBadge
+                    label={maxHPStats.activeBadges[0].label}
+                    type={maxHPStats.activeBadges[0].type}
+                  />
+                </div>
+              )}
+            </button>
           </div>
         </div>
 
@@ -1275,6 +1432,8 @@ export default function App() {
                 subclass={activeSubclass}
                 mods={abilityMods}
                 resolvedNames={resolvedNames}
+                allAncestries={ancestriesData}
+                catalogWeapons={CATALOG_WEAPONS}
               />
             </div>
 
@@ -1314,6 +1473,7 @@ export default function App() {
             background={activeBackground}
             classObj={activeClass}
             subclass={activeSubclass}
+            speedStats={speedStats}
           />
         )}
 
@@ -1323,6 +1483,7 @@ export default function App() {
             onUpdateCharacter={setCharacter}
             mods={abilityMods}
             maxHP={maxHP}
+            maxHPStats={maxHPStats}
             armorList={CATALOG_ARMOR}
             shieldList={CATALOG_SHIELDS}
             activeClass={activeClass}
@@ -1335,6 +1496,9 @@ export default function App() {
             onUpdateCharacter={setCharacter}
             mods={abilityMods}
             catalogWeapons={CATALOG_WEAPONS}
+            activeClass={activeClass}
+            perceptionStats={perceptionStats}
+            initiativeStats={initiativeStats}
           />
         )}
 
@@ -1355,6 +1519,7 @@ export default function App() {
             ancestry={activeAncestry}
             heritage={activeHeritage}
             background={activeBackground}
+            perceptionStats={perceptionStats}
           />
         )}
 
@@ -1370,7 +1535,12 @@ export default function App() {
           />
         )}
 
-        {activeTab === "pets" && <PetsTab character={effectiveCharacter} />}
+        {activeTab === "pets" && (
+          <PetsTab
+            character={effectiveCharacter}
+            onUpdateCharacter={setCharacter}
+          />
+        )}
 
         {activeTab === "feats" && (
           <FeatsTab
@@ -1390,6 +1560,13 @@ export default function App() {
           />
         )}
 
+        {activeTab === "notes" && (
+          <NotesTab
+            character={effectiveCharacter}
+            onUpdateCharacter={setCharacter}
+          />
+        )}
+
         {activeTab === "wiki" && (
           <WikiTab
             ancestries={ancestriesData}
@@ -1399,6 +1576,8 @@ export default function App() {
             limitBreaks={limitBreaksData}
             equipment={equipmentData}
             spells={spellsData}
+            generalFeats={generalFeatsData}
+            skillFeats={skillFeatsData}
           />
         )}
       </main>
@@ -1496,6 +1675,28 @@ export default function App() {
         </div>
       )}
 
+      {/* Header Speed & Max HP Breakdown Modals */}
+      <StatBreakdownModal
+        isOpen={inspectingHeaderStat === "speed"}
+        onClose={() => setInspectingHeaderStat(null)}
+        title="Movement Speed"
+        subtitle={`Active Level ${character.level} Speed Breakdown`}
+        breakdown={speedStats.breakdown}
+        finalLabel="Final Speed"
+        finalValue={`${speedStats.totalSpeed} ft`}
+      />
+
+      <StatBreakdownModal
+        isOpen={inspectingHeaderStat === "maxhp"}
+        onClose={() => setInspectingHeaderStat(null)}
+        title="Maximum Hit Points"
+        subtitle={`Active Level ${character.level} Max HP Breakdown`}
+        breakdown={maxHPStats.breakdown}
+        finalLabel="Final Max HP"
+        finalValue={`${maxHPStats.totalMaxHP} HP`}
+        extraNotes={maxHPStats.extraNotes}
+      />
+
       {/* Footer Utilities */}
       <footer className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6 pb-8 text-xs text-slate-400">
         <span>FF2E Character Builder • Blueprint v1.1 (Complete)</span>
@@ -1554,6 +1755,9 @@ export default function App() {
         subclass={activeSubclass}
         availableSubclasses={activeClass?.subclasses || []}
         mods={abilityMods}
+        skillRanks={skillRankMap}
+        perceptionRank={perceptionStats.rankNum}
+        slotLevel={pickerState.slot?.level ?? null}
         onAccept={handleAcceptOption}
         onClose={() => setPickerState({ isOpen: false, slot: null })}
       />

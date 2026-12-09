@@ -6,6 +6,10 @@
  */
 
 import React, { useMemo } from "react";
+import {
+  doesWeaponProficiencyNeedAdvancedChoice,
+  getAdoptedAncestryId
+} from "../engine/featEffectsEngine";
 
 const ABILITY_BOOST_LEVELS = new Set([5, 10, 15, 20]);
 const ANCESTRY_FEAT_LEVELS = new Set([5, 9, 13, 17]);
@@ -25,9 +29,10 @@ const CANNY_ACUMEN_OPTIONS = [
 ];
 
 /**
- * Returns sub-choice definitions for a selected feat object (e.g., Canny Acumen).
+ * Returns sub-choice definitions for a selected feat object
+ * (Canny Acumen, Weapon Proficiency, Adopted Ancestry, Ancestral Paragon).
  */
-export function getSubChoicesForFeat(featObj) {
+export function getSubChoicesForFeat(featObj, context = {}) {
   if (!featObj || typeof featObj !== "object") return [];
 
   if (Array.isArray(featObj.subChoices) && featObj.subChoices.length > 0) {
@@ -35,7 +40,10 @@ export function getSubChoicesForFeat(featObj) {
   }
 
   const normalizedName = String(featObj.name || "").trim().toLowerCase();
-  if (normalizedName === "canny acumen" || featObj.id === "canny-acumen") {
+  const normalizedId = String(featObj.id || "").trim().toLowerCase();
+
+  // 1. Canny Acumen
+  if (normalizedName === "canny acumen" || normalizedId === "canny-acumen") {
     return [
       {
         key: "acumen",
@@ -46,8 +54,106 @@ export function getSubChoicesForFeat(featObj) {
           level: featObj.level ?? 1,
           actionCost: "passive",
           traits: ["Canny Acumen", opt],
-          description: `Become expert in ${opt} with Canny Acumen.`
+          description: `Become expert in ${opt} with Canny Acumen (upgrades to master at 17th level).`
         }))
+      }
+    ];
+  }
+
+  // 2. Weapon Proficiency -> if already trained in Martial, pick 1 Advanced Weapon
+  if (
+    normalizedName === "weapon proficiency" ||
+    normalizedId === "weapon-proficiency"
+  ) {
+    const needsAdvanced = doesWeaponProficiencyNeedAdvancedChoice(
+      context.character,
+      context.activeClass,
+      context.slotKey
+    );
+    if (!needsAdvanced) return [];
+
+    const advancedWeapons = (context.catalogWeapons || []).filter(
+      (w) => String(w.category || "").toLowerCase() === "advanced"
+    );
+
+    return [
+      {
+        key: "advancedWeapon",
+        label: "Select Advanced Weapon",
+        options: advancedWeapons.map((w) => ({
+          id: w.id,
+          name: w.name,
+          level: 1,
+          actionCost: "passive",
+          traits: ["Advanced Weapon", ...(w.traits || [])],
+          description: `Become trained in ${w.name} (and expert at 11th level).\n\nDamage: ${w.damageDie || w.damage || "1d8"} ${w.damageType || ""} • Hands: ${w.hands ?? 1} • Bulk: ${w.bulk ?? "1"}`
+        }))
+      }
+    ];
+  }
+
+  // 3. Adopted Ancestry -> choose a secondary ancestry to unlock its feats
+  if (
+    normalizedName === "adopted ancestry" ||
+    normalizedId === "adopted-ancestry"
+  ) {
+    const primaryId = context.ancestry?.id || context.character?.ancestryId;
+    const candidates = (context.allAncestries || []).filter(
+      (a) => a.id !== primaryId
+    );
+    return [
+      {
+        key: "adoptedAncestry",
+        label: "Select Adopted Ancestry",
+        options: candidates.map((a) => ({
+          id: a.id,
+          name: a.name,
+          level: 1,
+          actionCost: "passive",
+          traits: ["Adopted Ancestry", ...(a.traits || [])],
+          description: `Unlock ${a.name} ancestry feats for future Ancestry Feat selections.\n\n${a.summary || ""}`
+        }))
+      }
+    ];
+  }
+
+  // 4. Ancestral Paragon -> pick an additional 1st-level Ancestry Feat
+  if (
+    normalizedName === "ancestral paragon" ||
+    normalizedId === "ancestral-paragon"
+  ) {
+    const primaryAnc = context.ancestry;
+    const adoptedId = getAdoptedAncestryId(context.character);
+    const adoptedAnc = adoptedId
+      ? (context.allAncestries || []).find((a) => a.id === adoptedId) || null
+      : null;
+
+    const pool = [
+      ...(primaryAnc?.feats || [])
+        .filter((f) => (f.level ?? 1) === 1)
+        .map((f) => ({
+          ...f,
+          traits: Array.from(
+            new Set([...(f.traits || []), primaryAnc?.name].filter(Boolean))
+          )
+        })),
+      ...(adoptedAnc?.feats || [])
+        .filter((f) => (f.level ?? 1) === 1)
+        .map((f) => ({
+          ...f,
+          traits: Array.from(
+            new Set(
+              [...(f.traits || []), adoptedAnc?.name, "Adopted"].filter(Boolean)
+            )
+          )
+        }))
+    ];
+
+    return [
+      {
+        key: "paragonFeat",
+        label: "Select 1st-Level Ancestry Feat",
+        options: pool
       }
     ];
   }
@@ -275,8 +381,18 @@ export function computeRemainingSkillSelections(character, activeClass, mods) {
   return Math.max(0, totalSelectable - picked);
 }
 
-function renderFeatSubChoices(slot, featObj, character, onOpenPicker) {
-  const subChoices = getSubChoicesForFeat(featObj);
+function renderFeatSubChoices(
+  slot,
+  featObj,
+  character,
+  onOpenPicker,
+  subChoiceContext = {}
+) {
+  const subChoices = getSubChoicesForFeat(featObj, {
+    ...subChoiceContext,
+    character,
+    slotKey: slot.key
+  });
   if (!subChoices.length) return null;
 
   return (
@@ -303,12 +419,12 @@ function renderFeatSubChoices(slot, featObj, character, onOpenPicker) {
                 subChoiceOptions: sub.options || []
               })
             }
-            className="flex w-full flex-col justify-center rounded-xl border border-slate-800 bg-slate-950/85 px-3.5 py-2 text-left transition hover:border-slate-500"
+            className="flex w-full flex-col justify-center rounded-xl border border-slate-800 bg-slate-950/85 px-3.5 py-2 text-left transition hover:border-amber-400/70"
           >
-            <div className="text-xs font-semibold text-slate-300">
+            <div className="text-xs font-semibold text-amber-300/90">
               {sub.label}
             </div>
-            <div className="truncate text-sm font-semibold text-slate-400">
+            <div className="truncate text-sm font-semibold text-slate-300">
               {subDisplayName}
             </div>
           </button>
@@ -355,8 +471,20 @@ export default function BuildSidebar({
   activeClass,
   subclass,
   mods,
-  resolvedNames = {}
+  resolvedNames = {},
+  allAncestries = [],
+  catalogWeapons = []
 }) {
+  const subChoiceContext = useMemo(
+    () => ({
+      activeClass,
+      ancestry,
+      allAncestries,
+      catalogWeapons
+    }),
+    [activeClass, ancestry, allAncestries, catalogWeapons]
+  );
+
   const levels = useMemo(() => Array.from({ length: 20 }, (_, i) => i + 1), []);
   const activeSlots = useMemo(
     () =>
@@ -576,7 +704,8 @@ export default function BuildSidebar({
                   { key: "ancestry-feat-1", level: 1 },
                   selectedAncestryFeatObj,
                   character,
-                  onOpenPicker
+                  onOpenPicker,
+                  subChoiceContext
                 )}
               </div>
 
@@ -689,7 +818,8 @@ export default function BuildSidebar({
                   { key: "class-feat-1", level: 1 },
                   selectedLevel1ClassFeatObj,
                   character,
-                  onOpenPicker
+                  onOpenPicker,
+                  subChoiceContext
                 )}
               </div>
 
@@ -774,7 +904,8 @@ export default function BuildSidebar({
                     slot,
                     currentFeatObj,
                     character,
-                    onOpenPicker
+                    onOpenPicker,
+                    subChoiceContext
                   )}
                 </div>
               );
@@ -804,7 +935,8 @@ export default function BuildSidebar({
                     slot,
                     currentFeatObj,
                     character,
-                    onOpenPicker
+                    onOpenPicker,
+                    subChoiceContext
                   )}
                 </div>
               );
@@ -834,7 +966,8 @@ export default function BuildSidebar({
                     slot,
                     currentFeatObj,
                     character,
-                    onOpenPicker
+                    onOpenPicker,
+                    subChoiceContext
                   )}
                 </div>
               );
@@ -864,7 +997,8 @@ export default function BuildSidebar({
                     slot,
                     currentFeatObj,
                     character,
-                    onOpenPicker
+                    onOpenPicker,
+                    subChoiceContext
                   )}
                 </div>
               );

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import ActionGlyph from "./ActionGlyph";
+import { getAncestralParagonFeats } from "../engine/featEffectsEngine";
 
 export default function FeatsTab({
   character,
@@ -13,7 +14,7 @@ export default function FeatsTab({
 
   const groupedFeats = useMemo(() => {
     const entries = Object.entries(character.selectedFeats || {}).filter(
-      ([, v]) => v && typeof v === "object"
+      ([, v]) => v && typeof v === "object" && v.pickerMode !== "skill-increase"
     );
 
     const groups = {
@@ -25,16 +26,37 @@ export default function FeatsTab({
     };
 
     for (const [slotKey, feat] of entries) {
+      const subObj = character?.featSubChoices?.[slotKey];
+      const subLabels = subObj
+        ? Object.values(subObj)
+            .map((v) => (typeof v === "object" ? v?.name : String(v || "")))
+            .filter(Boolean)
+        : [];
+      const displayFeat = {
+        ...feat,
+        _slotKey: slotKey,
+        _subLabel: subLabels.length > 0 ? subLabels.join(", ") : null
+      };
+
       const k = slotKey.toLowerCase();
-      if (k.includes("general")) groups["GENERAL FEAT"].push(feat);
-      else if (k.includes("ancestry")) groups["ANCESTRY FEAT"].push(feat);
-      else if (k.includes("skill")) groups["SKILL FEAT"].push(feat);
-      else if (k.includes("limit")) groups["LIMIT BREAK FEAT"].push(feat);
-      else groups["CLASS FEAT"].push(feat);
+      if (k.includes("general")) groups["GENERAL FEAT"].push(displayFeat);
+      else if (k.includes("ancestry")) groups["ANCESTRY FEAT"].push(displayFeat);
+      else if (k.includes("skill")) groups["SKILL FEAT"].push(displayFeat);
+      else if (k.includes("limit")) groups["LIMIT BREAK FEAT"].push(displayFeat);
+      else groups["CLASS FEAT"].push(displayFeat);
+    }
+
+    // Also include bonus 1st-level Ancestry Feats granted by Ancestral Paragon
+    for (const pFeat of getAncestralParagonFeats(character)) {
+      groups["ANCESTRY FEAT"].push({
+        ...pFeat,
+        _slotKey: `${pFeat.parentSlotKey}-paragon`,
+        _subLabel: "via Ancestral Paragon"
+      });
     }
 
     return groups;
-  }, [character.selectedFeats]);
+  }, [character]);
 
   const specials = useMemo(() => {
     const list = [];
@@ -108,7 +130,7 @@ export default function FeatsTab({
               {groupTitle}
             </div>
             {list.map((feat, idx) => {
-              const uid = feat.id || `${groupTitle}-${idx}`;
+              const uid = feat._slotKey || feat.id || `${groupTitle}-${idx}`;
               const isOpen = expandedId === uid;
               return (
                 <div
@@ -120,11 +142,18 @@ export default function FeatsTab({
                     onClick={() => setExpandedId(isOpen ? null : uid)}
                     className="flex w-full items-center justify-between gap-2 text-left"
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-bold text-white">
                         {feat.name}
                       </span>
-                      {feat.actionCost && <ActionGlyph cost={feat.actionCost} />}
+                      {feat._subLabel && (
+                        <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-200">
+                          {feat._subLabel}
+                        </span>
+                      )}
+                      {feat.actionCost && feat.actionCost !== "passive" && (
+                        <ActionGlyph cost={feat.actionCost} />
+                      )}
                     </div>
                     <span className="rounded bg-amber-500/20 px-2 py-0.5 font-mono text-xs font-bold text-amber-300">
                       {feat.level ?? 1}

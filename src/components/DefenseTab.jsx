@@ -1,4 +1,13 @@
 import React, { useMemo, useState } from "react";
+import ActionGlyph from "./ActionGlyph";
+import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
+import {
+  getCannyAcumenInfo,
+  computeArmorProficiencies,
+  getDiehardInfo,
+  hasShieldBlockFeat,
+  formatSigned
+} from "../engine/featEffectsEngine";
 
 const PROF_BONUS = {
   U: 0,
@@ -199,31 +208,7 @@ function getClassFeatureSaveRank(saveKey, classObj, character, level) {
 }
 
 function getCannyAcumenSaveRank(saveKey, character) {
-  const selectedFeats = character?.selectedFeats || {};
-  const featSubChoices = character?.featSubChoices || {};
-
-  for (const [slotKey, featObj] of Object.entries(selectedFeats)) {
-    if (!featObj || typeof featObj !== "object") continue;
-    const isCanny =
-      featObj.id === "canny-acumen" ||
-      String(featObj.name || "").trim().toLowerCase() === "canny acumen";
-    if (!isCanny) continue;
-
-    const sub = featSubChoices?.[slotKey]?.acumen;
-    const picked = String(
-      (typeof sub === "object" ? sub?.id || sub?.name : sub) ||
-        featObj.chosenOption ||
-        ""
-    )
-      .trim()
-      .toLowerCase();
-
-    if (picked === saveKey) {
-      return 2; // Expert
-    }
-  }
-
-  return 0;
+  return getCannyAcumenInfo(saveKey, character).rankNum;
 }
 
 export function computeConditionPenalties(conditions = []) {
@@ -273,6 +258,7 @@ export default function DefenseTab({
   onUpdateCharacter,
   mods,
   maxHP,
+  maxHPStats = null,
   armorList = [],
   shieldList = [],
   activeClass = null
@@ -284,12 +270,21 @@ export default function DefenseTab({
   const [showShieldModal, setShowShieldModal] = useState(false);
   const [showRunesModal, setShowRunesModal] = useState(false);
   const [inspectingSaveKey, setInspectingSaveKey] = useState(null);
+  const [showHpBreakdown, setShowHpBreakdown] = useState(false);
+  const [showAcBreakdown, setShowAcBreakdown] = useState(false);
 
   const level = Number(character.level) || 1;
   const gil = Number(character.gil) || 0;
   const currentHP = character.currentHP ?? maxHP;
   const tempHP = Number(character.tempHP) || 0;
   const conditions = Array.isArray(character.conditions) ? character.conditions : [];
+
+  const diehardInfo = useMemo(() => getDiehardInfo(character), [character]);
+  const hasShieldBlock = useMemo(() => hasShieldBlockFeat(character), [character]);
+  const armorProfs = useMemo(
+    () => computeArmorProficiencies(character, activeClass),
+    [character, activeClass]
+  );
 
   const equippedArmor =
     armorList.find((a) => a.id === character.equippedArmorId) ||
@@ -298,6 +293,7 @@ export default function DefenseTab({
       id: "unarmored",
       name: "Unarmored",
       category: "Unarmored",
+      itemBonus: 0,
       acBonus: 0,
       dexCap: 5,
       priceGil: 0,
@@ -313,6 +309,7 @@ export default function DefenseTab({
       acBonus: 1,
       hardness: 3,
       hp: 6,
+      breakThreshold: 3,
       priceGil: 100,
       bulk: "L"
     };
@@ -327,17 +324,11 @@ export default function DefenseTab({
     [conditions]
   );
 
-  const armorCategory = (equippedArmor.category || "Light").toLowerCase();
-  const profRanks = character.saveProficiencies || {
-    fortitude: "U",
-    reflex: "U",
-    will: "U",
-    armor: { light: "T", medium: "T", heavy: "U", unarmored: "T" }
-  };
-
-  const armorProfCode = profRanks.armor?.[armorCategory] || "T";
+  const armorCategory = (equippedArmor.category || "unarmored").toLowerCase();
+  const activeArmorProf = armorProfs[armorCategory] || armorProfs.unarmored;
+  const armorProfRankNum = activeArmorProf?.rankNum ?? 0;
   const armorProfBonus =
-    armorProfCode === "U" ? 0 : level + (PROF_BONUS[armorProfCode] ?? 2);
+    armorProfRankNum > 0 ? level + armorProfRankNum * 2 : 0;
 
   const dexMod = mods.DEX ?? 0;
   const cappedDex =
@@ -345,8 +336,11 @@ export default function DefenseTab({
       ? Math.min(dexMod, equippedArmor.dexCap)
       : dexMod;
 
+  const baseArmorItemBonus =
+    Number(equippedArmor.itemBonus ?? equippedArmor.acBonus) || 0;
+
   const itemAcBonus =
-    (Number(equippedArmor.acBonus) || 0) +
+    baseArmorItemBonus +
     (armorRune.acBonus || 0) +
     (armorMateria.acBonus || 0);
 
@@ -362,9 +356,105 @@ export default function DefenseTab({
     shieldAcBonus -
     condPenalties.acPenalty;
 
+  const acBreakdown = useMemo(() => {
+    const steps = [
+      {
+        source: "Base AC",
+        note: "Starting Armor Class baseline",
+        bonusType: "Base",
+        delta: 10,
+        displayChange: "10"
+      },
+      {
+        source: `DEX Modifier${
+          typeof equippedArmor.dexCap === "number"
+            ? ` (Cap +${equippedArmor.dexCap})`
+            : ""
+        }`,
+        note:
+          typeof equippedArmor.dexCap === "number" && dexMod > equippedArmor.dexCap
+            ? `Capped from +${dexMod} to +${equippedArmor.dexCap} by ${equippedArmor.name}`
+            : "Added to Armor Class",
+        bonusType: "Attribute",
+        delta: cappedDex,
+        displayChange: formatSigned(cappedDex)
+      },
+      {
+        source: `${activeArmorProf.label} Proficiency (${activeArmorProf.rankLabel})`,
+        note:
+          armorProfRankNum > 0
+            ? `${activeArmorProf.source} • Level ${level} + ${armorProfRankNum * 2}`
+            : `Untrained in ${activeArmorProf.label} (+0)`,
+        bonusType: activeArmorProf.upgradedByFeat ? "Feat" : "Proficiency",
+        delta: armorProfBonus,
+        displayChange: `+${armorProfBonus}`
+      }
+    ];
+
+    if (itemAcBonus !== 0) {
+      steps.push({
+        source: equippedArmor.name || "Armor Item Bonus",
+        note: [
+          baseArmorItemBonus ? `${equippedArmor.name} (+${baseArmorItemBonus})` : null,
+          armorRune.acBonus ? `${armorRune.name} (+${armorRune.acBonus})` : null,
+          armorMateria.acBonus ? `${armorMateria.name} (+${armorMateria.acBonus})` : null
+        ]
+          .filter(Boolean)
+          .join(" • "),
+        bonusType: "Item",
+        delta: itemAcBonus,
+        displayChange: formatSigned(itemAcBonus)
+      });
+    }
+
+    if (shieldAcBonus > 0) {
+      steps.push({
+        source: `Raised Shield (${equippedShield.name})`,
+        note: "Circumstance bonus while shield is raised",
+        bonusType: "Circumstance",
+        delta: shieldAcBonus,
+        displayChange: `+${shieldAcBonus}`
+      });
+    }
+
+    if (condPenalties.acPenalty > 0) {
+      steps.push({
+        source: "Condition Penalty",
+        note: "Active condition penalty to AC",
+        bonusType: "Penalty",
+        delta: -condPenalties.acPenalty,
+        displayChange: `-${condPenalties.acPenalty}`
+      });
+    }
+
+    let running = 0;
+    return steps.map((step) => {
+      running += step.delta;
+      return {
+        ...step,
+        runningTotal: `${running}`
+      };
+    });
+  }, [
+    equippedArmor,
+    dexMod,
+    cappedDex,
+    activeArmorProf,
+    armorProfRankNum,
+    armorProfBonus,
+    level,
+    itemAcBonus,
+    baseArmorItemBonus,
+    armorRune,
+    armorMateria,
+    shieldAcBonus,
+    equippedShield,
+    condPenalties.acPenalty
+  ]);
+
   const saveItemBonus = (armorRune.saveBonus || 0) + (armorMateria.saveBonus || 0);
 
-  const getSaveRankNum = (saveKey) => {
+  const getSaveRankInfo = (saveKey) => {
     const classObj = activeClass || character?.activeClass || null;
     const candidateSources = [
       character?.saveProficiencies?.[saveKey],
@@ -378,23 +468,30 @@ export default function DefenseTab({
       classObj?.proficiencies?.[saveKey]
     ];
 
-    let bestRank = 0;
+    let baseRank = 0;
     for (const raw of candidateSources) {
-      bestRank = Math.max(bestRank, rankTokenToNum(raw));
+      baseRank = Math.max(baseRank, rankTokenToNum(raw));
     }
 
-    bestRank = Math.max(
-      bestRank,
-      getClassFeatureSaveRank(saveKey, classObj, character, level),
-      getCannyAcumenSaveRank(saveKey, character)
+    baseRank = Math.max(
+      baseRank,
+      getClassFeatureSaveRank(saveKey, classObj, character, level)
     );
 
-    return bestRank;
+    const cannyRank = getCannyAcumenSaveRank(saveKey, character);
+    const cannyUpgraded = cannyRank > baseRank;
+    const bestRank = Math.max(baseRank, cannyRank);
+
+    return { rankNum: bestRank, cannyUpgraded };
   };
 
-  const fortRankNum = getSaveRankNum("fortitude");
-  const refRankNum = getSaveRankNum("reflex");
-  const willRankNum = getSaveRankNum("will");
+  const fortInfo = getSaveRankInfo("fortitude");
+  const refInfo = getSaveRankInfo("reflex");
+  const willInfo = getSaveRankInfo("will");
+
+  const fortRankNum = fortInfo.rankNum;
+  const refRankNum = refInfo.rankNum;
+  const willRankNum = willInfo.rankNum;
 
   const fortProfBonus = fortRankNum > 0 ? level + fortRankNum * 2 : 0;
   const refProfBonus = refRankNum > 0 ? level + refRankNum * 2 : 0;
@@ -415,6 +512,7 @@ export default function DefenseTab({
       label,
       attr,
       rankNum,
+      cannyUpgraded,
       profBonus,
       condPenalty,
       total
@@ -423,10 +521,14 @@ export default function DefenseTab({
       const rankFlat = rankNum * 2;
       const steps = [
         {
-          source: `Proficiency (${RANK_LABELS[rankNum] || "Untrained"})`,
+          source: cannyUpgraded
+            ? `Proficiency (${RANK_LABELS[rankNum]} — Canny Acumen)`
+            : `Proficiency (${RANK_LABELS[rankNum] || "Untrained"})`,
           note:
             rankNum > 0
-              ? `Level ${level} + ${rankFlat}`
+              ? cannyUpgraded
+                ? `Upgraded by General Feat: Canny Acumen • Level ${level} + ${rankFlat}`
+                : `Level ${level} + ${rankFlat}`
               : "Untrained (+0)",
           delta: profBonus,
           displayChange: profBonus > 0 ? `+${profBonus}` : "+0"
@@ -477,6 +579,7 @@ export default function DefenseTab({
         label,
         attr,
         rankNum,
+        cannyUpgraded,
         attrMod,
         profBonus,
         condPenalty,
@@ -491,6 +594,7 @@ export default function DefenseTab({
         label: "Fortitude",
         attr: "CON",
         rankNum: fortRankNum,
+        cannyUpgraded: fortInfo.cannyUpgraded,
         profBonus: fortProfBonus,
         condPenalty: condPenalties.fortPenalty,
         total: fortTotal
@@ -500,6 +604,7 @@ export default function DefenseTab({
         label: "Reflex",
         attr: "DEX",
         rankNum: refRankNum,
+        cannyUpgraded: refInfo.cannyUpgraded,
         profBonus: refProfBonus,
         condPenalty: condPenalties.refPenalty,
         total: refTotal
@@ -509,6 +614,7 @@ export default function DefenseTab({
         label: "Will",
         attr: "WIS",
         rankNum: willRankNum,
+        cannyUpgraded: willInfo.cannyUpgraded,
         profBonus: willProfBonus,
         condPenalty: condPenalties.willPenalty,
         total: willTotal
@@ -522,12 +628,15 @@ export default function DefenseTab({
     armorMateria,
     condPenalties,
     fortRankNum,
+    fortInfo.cannyUpgraded,
     fortProfBonus,
     fortTotal,
     refRankNum,
+    refInfo.cannyUpgraded,
     refProfBonus,
     refTotal,
     willRankNum,
+    willInfo.cannyUpgraded,
     willProfBonus,
     willTotal
   ]);
@@ -654,29 +763,87 @@ export default function DefenseTab({
     <section className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/90 p-5">
       {/* Top AC + Interactive HP / Temp HP Life Tracker */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
-        <div className="flex flex-col items-center justify-center rounded-xl border border-sky-500/40 bg-slate-950 p-4 md:col-span-3">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
-            Armor Class
-          </span>
-          <span className="mt-1 font-mono text-4xl font-extrabold text-white">
+        <button
+          type="button"
+          onClick={() => setShowAcBreakdown(true)}
+          title="Click to view Armor Class math breakdown"
+          className={`group flex flex-col items-center justify-center rounded-xl border p-4 text-center transition md:col-span-3 ${
+            activeArmorProf?.upgradedByFeat
+              ? "border-emerald-500/50 bg-emerald-500/5 hover:border-emerald-400"
+              : character.shieldRaised
+              ? "border-cyan-400/60 bg-cyan-500/10 hover:border-cyan-300"
+              : "border-sky-500/40 bg-slate-950 hover:border-amber-400/70"
+          }`}
+        >
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+              Armor Class
+            </span>
+            <span className="text-[9px] font-bold uppercase text-amber-400/80 opacity-0 transition group-hover:opacity-100">
+              Math
+            </span>
+          </div>
+          <span
+            className={`mt-1 font-mono text-4xl font-extrabold ${
+              character.shieldRaised
+                ? "text-cyan-300"
+                : activeArmorProf?.upgradedByFeat
+                ? "text-emerald-300"
+                : "text-white"
+            }`}
+          >
             {totalAC}
           </span>
           <span className="mt-1 text-[11px] text-slate-400">
             {character.shieldRaised
-              ? `Includes Shield (+${shieldAcBonus})`
+              ? `Shield Raised (+${shieldAcBonus} Circ.)`
               : "Shield Lowered"}
           </span>
-        </div>
+          <div className="mt-1.5 flex flex-wrap justify-center gap-1">
+            {character.shieldRaised && (
+              <BuffBadge label={`+${shieldAcBonus} Circ.`} type="circumstance" />
+            )}
+            {activeArmorProf?.upgradedByFeat && (
+              <BuffBadge label={activeArmorProf.featBadge} type="feat" />
+            )}
+          </div>
+        </button>
 
         <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-950 p-4 md:col-span-9">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="font-mono text-lg font-extrabold text-white">
-              HP {currentHP} / {maxHP}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => maxHPStats && setShowHpBreakdown(true)}
+                title={maxHPStats ? "Click to view Max HP math breakdown" : undefined}
+                className="group flex items-center gap-2 rounded-lg px-1.5 py-0.5 text-left transition hover:bg-slate-900"
+              >
+                <span className="font-mono text-lg font-extrabold text-white">
+                  HP {currentHP} /{" "}
+                  <span
+                    className={
+                      maxHPStats?.toughnessBonus > 0
+                        ? "text-emerald-300"
+                        : "text-white"
+                    }
+                  >
+                    {maxHP}
+                  </span>
+                </span>
+                {maxHPStats && (
+                  <span className="text-[9px] font-bold uppercase text-amber-400/80 opacity-0 transition group-hover:opacity-100">
+                    Math
+                  </span>
+                )}
+              </button>
               {tempHP > 0 && (
-                <span className="ml-2 rounded-md border border-cyan-400/50 bg-cyan-500/20 px-2 py-0.5 text-xs font-bold text-cyan-200">
+                <span className="rounded-md border border-cyan-400/50 bg-cyan-500/20 px-2 py-0.5 text-xs font-bold text-cyan-200">
                   +{tempHP} Temp HP
                 </span>
               )}
+              {(maxHPStats?.activeBadges || []).map((b, i) => (
+                <BuffBadge key={i} label={b.label} type={b.type} />
+              ))}
             </div>
             <span className="font-mono text-xs text-amber-300">Gil: {gil}</span>
           </div>
@@ -752,7 +919,11 @@ export default function DefenseTab({
             type="button"
             onClick={() => setInspectingSaveKey(save.key)}
             title={`Click to view ${save.label} math breakdown`}
-            className="group flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950 px-4 py-3 text-left transition hover:border-amber-400/70 hover:bg-slate-900"
+            className={`group flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition ${
+              save.cannyUpgraded
+                ? "border-emerald-500/50 bg-emerald-500/5 hover:border-emerald-400"
+                : "border-slate-800 bg-slate-950 hover:border-amber-400/70 hover:bg-slate-900"
+            }`}
           >
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
@@ -784,14 +955,117 @@ export default function DefenseTab({
                 {save.attr} {save.attrMod >= 0 ? `+${save.attrMod}` : save.attrMod} •{" "}
                 {RANK_LABELS[save.rankNum] || "Untrained"}
               </div>
+              {save.cannyUpgraded && (
+                <div className="mt-1.5">
+                  <BuffBadge
+                    label={`Canny Acumen (${RANK_LABELS[save.rankNum]})`}
+                    type="feat"
+                  />
+                </div>
+              )}
             </div>
 
-            <div className="font-mono text-2xl font-extrabold text-amber-300">
+            <div
+              className={`font-mono text-2xl font-extrabold ${
+                save.cannyUpgraded ? "text-emerald-300" : "text-amber-300"
+              }`}
+            >
               {save.total >= 0 ? `+${save.total}` : save.total}
             </div>
           </button>
         ))}
       </div>
+
+      {/* Armor Proficiencies (Unarmored, Light, Medium, Heavy) */}
+      <div className="rounded-xl border border-slate-800 bg-slate-950/90 p-3.5">
+        <div className="mb-2.5 flex items-center justify-between">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            Armor Proficiencies
+          </span>
+          <span className="text-[11px] text-slate-500">
+            Active: {activeArmorProf?.label} ({activeArmorProf?.rankLabel})
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          {["unarmored", "light", "medium", "heavy"].map((key) => {
+            const prof = armorProfs[key];
+            const isEquippedCat = armorCategory === key;
+            return (
+              <div
+                key={key}
+                className={`rounded-lg border px-3 py-2.5 transition ${
+                  prof.upgradedByFeat
+                    ? "border-emerald-500/50 bg-emerald-500/5"
+                    : isEquippedCat
+                    ? "border-sky-500/40 bg-slate-900/90"
+                    : "border-slate-800 bg-slate-900/50"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs font-bold text-slate-100">
+                    {prof.label}
+                  </span>
+                  {isEquippedCat && (
+                    <span className="rounded bg-sky-500/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-sky-300">
+                      Worn
+                    </span>
+                  )}
+                </div>
+                <div className="mt-1.5 flex items-center gap-1">
+                  {RANK_CIRCLES.map((circle) => {
+                    const active = prof.rankNum >= circle.rank;
+                    return (
+                      <span
+                        key={circle.code}
+                        className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[10px] font-extrabold ${
+                          active
+                            ? "bg-orange-500 text-white"
+                            : "border border-slate-700 bg-slate-950 text-slate-500"
+                        }`}
+                      >
+                        {circle.code}
+                      </span>
+                    );
+                  })}
+                </div>
+                <div className="mt-1 text-[10px] text-slate-400">
+                  {prof.rankLabel}
+                </div>
+                {prof.upgradedByFeat && (
+                  <div className="mt-1">
+                    <BuffBadge label={prof.featBadge} type="feat" />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Armor Class Breakdown Modal */}
+      <StatBreakdownModal
+        isOpen={showAcBreakdown}
+        onClose={() => setShowAcBreakdown(false)}
+        title="Armor Class (AC)"
+        subtitle={`Active Level ${level} Armor Class Breakdown`}
+        breakdown={acBreakdown}
+        finalLabel="Final Armor Class"
+        finalValue={`${totalAC}`}
+      />
+
+      {/* Max HP Breakdown Modal */}
+      {maxHPStats && (
+        <StatBreakdownModal
+          isOpen={showHpBreakdown}
+          onClose={() => setShowHpBreakdown(false)}
+          title="Maximum Hit Points"
+          subtitle={`Active Level ${level} Max HP Breakdown`}
+          breakdown={maxHPStats.breakdown}
+          finalLabel="Final Max HP"
+          finalValue={`${maxHPStats.totalMaxHP} HP`}
+          extraNotes={maxHPStats.extraNotes}
+        />
+      )}
 
       {/* Save Modifier Breakdown Modal */}
       {inspectingSave && (
@@ -888,20 +1162,69 @@ export default function DefenseTab({
             ? `Shield Raised (+${equippedShield.acBonus || 1} AC)`
             : `Raise Shield (+${equippedShield.acBonus || 1} AC)`}
         </button>
+
+        {diehardInfo.active && (
+          <BuffBadge
+            label={`Diehard: Die at Dying ${diehardInfo.maxDying} (instead of 4)`}
+            type="feat"
+          />
+        )}
       </div>
+
+      {/* Shield Block Reaction Box (shown when Shield Block feat is active) */}
+      {hasShieldBlock && (
+        <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ActionGlyph cost="reaction" />
+              <span className="text-sm font-extrabold text-amber-200">
+                Shield Block
+              </span>
+              <BuffBadge label="General Feat Reaction" type="feat" />
+            </div>
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+              <span className="rounded border border-slate-700 bg-slate-950 px-2 py-0.5 text-slate-200">
+                Shield: <strong className="text-white">{equippedShield.name}</strong>
+              </span>
+              <span className="rounded border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-sky-200">
+                Hardness {equippedShield.hardness ?? 3}
+              </span>
+              <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-emerald-200">
+                HP {equippedShield.hp ?? 12} (BT{" "}
+                {equippedShield.breakThreshold ?? Math.floor((equippedShield.hp ?? 12) / 2)})
+              </span>
+            </div>
+          </div>
+          <p className="mt-2 text-xs leading-relaxed text-slate-300">
+            <strong className="text-slate-100">Trigger:</strong> While your shield is
+            raised, you would take physical damage (bludgeoning, piercing, or slashing)
+            from an attack. Your shield prevents up to{" "}
+            <strong className="text-amber-300">
+              {equippedShield.hardness ?? 3} damage
+            </strong>
+            ; you and the shield each take any remaining damage.
+          </p>
+        </div>
+      )}
 
       {/* Active Conditions Chips */}
       {conditions.length > 0 && (
         <div className="flex flex-wrap gap-2 rounded-xl border border-rose-500/30 bg-rose-950/20 p-3">
           {conditions.map((cond) => {
             const def = PF2E_CONDITIONS.find((d) => d.id === cond.id);
+            const isDying = cond.id === "dying";
             return (
               <div
                 key={cond.id}
                 className="flex items-center gap-2 rounded-lg border border-rose-500/40 bg-slate-950 px-2.5 py-1 text-xs"
               >
                 <span className="font-bold text-rose-200">
-                  {cond.name} {def?.hasValue ? cond.value : ""}
+                  {cond.name}{" "}
+                  {def?.hasValue
+                    ? isDying
+                      ? `${cond.value} / ${diehardInfo.maxDying}`
+                      : cond.value
+                    : ""}
                 </span>
                 {def?.hasValue && (
                   <>
