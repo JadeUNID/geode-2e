@@ -3,6 +3,7 @@ import ActionGlyph from "./ActionGlyph";
 import TraitList from "./TraitBadge";
 import FormattedRulesText from "./FormattedRulesText";
 import { computeFocusPoolStats } from "../engine/grantedAbilitiesEngine";
+import { fuzzyFilterAndSort } from "../utils/fuzzySearch";
 
 const FF2E_TRADITIONS = ["All", "Arcanima", "Conjury", "Thaumaturgy", "Blue", "Bard Song"];
 const PF2E_TRADITIONS = ["All", "Arcane", "Divine", "Occult", "Primal"];
@@ -21,7 +22,6 @@ const BOTH_TRADITIONS = [
 const RARITIES = ["All", "Common", "Uncommon", "Rare"];
 const ACTION_FILTERS = ["All", "1", "2", "3", "1 to 3", "reaction", "free"];
 const ALL_BONUS_RANKS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-const RANK_FILTERS = ["All", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
 
 function getSpellRank(spell) {
   const rawRank = spell?.rank ?? spell?.level;
@@ -63,15 +63,7 @@ export default function SpellsTab({
   pf2eSpellsCatalog = [],
   itemGrantedSpells = []
 }) {
-  // Dedicated separate pages inside Spells: My Spellcasting | FF2E Spells | PF2E Spells
-  const [spellView, setSpellView] = useState("sheet"); // "sheet" | "ff2e-library" | "pf2e-library"
-  const [librarySysFilter, setLibrarySysFilter] = useState("FF2E"); // "FF2E" | "PF2E" | "BOTH"
-  const [libraryRankFilter, setLibraryRankFilter] = useState("All");
-  const [libraryTraditionFilter, setLibraryTraditionFilter] = useState("All");
-  const [librarySearch, setLibrarySearch] = useState("");
-  const [libraryShowFocus, setLibraryShowFocus] = useState(false);
-  const [libraryLimit, setLibraryLimit] = useState(80);
-
+  const [restNotice, setRestNotice] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerSysFilter, setPickerSysFilter] = useState("BOTH"); // "FF2E" | "PF2E" | "BOTH"
   const [pickerLimit, setPickerLimit] = useState(80);
@@ -260,12 +252,45 @@ export default function SpellsTab({
     });
   };
 
-  const restoreAllSlots = () => {
-    onUpdateCharacter((prev) => ({
-      ...prev,
-      expendedSpellSlots: {},
-      ...(focusPoolStats.hasFocusSystem ? { focusPoints: maxFocusPoints } : {})
-    }));
+  const flashRestNotice = (msg) => {
+    setRestNotice(msg);
+    window.clearTimeout(window.__ff2eSpellRestTimer);
+    window.__ff2eSpellRestTimer = window.setTimeout(() => setRestNotice(""), 2400);
+  };
+
+  // Long Rest: restores regular spell slots & Focus Points (keeps once-per-day magic item uses separate)
+  const handleLongRest = () => {
+    onUpdateCharacter((prev) => {
+      const exp = prev.expendedSpellSlots || {};
+      const keptDaily = Object.fromEntries(
+        Object.entries(exp).filter(([k]) => k.startsWith("item-spell-cast-"))
+      );
+      return {
+        ...prev,
+        expendedSpellSlots: keptDaily,
+        ...(focusPoolStats.hasFocusSystem ? { focusPoints: maxFocusPoints } : {})
+      };
+    });
+    flashRestNotice(
+      focusPoolStats.hasFocusSystem
+        ? "Long Rest: Spell slots & Focus Points restored!"
+        : "Long Rest: All spell slots restored!"
+    );
+  };
+
+  // Daily Reset: restores daily magic item & innate spell uses
+  const handleDailyReset = () => {
+    onUpdateCharacter((prev) => {
+      const exp = prev.expendedSpellSlots || {};
+      const keptSlots = Object.fromEntries(
+        Object.entries(exp).filter(([k]) => !k.startsWith("item-spell-cast-"))
+      );
+      return {
+        ...prev,
+        expendedSpellSlots: keptSlots
+      };
+    });
+    flashRestNotice("Daily Reset: Item & daily spell uses restored!");
   };
 
   const setFocusPointsValue = (nextVal) => {
@@ -329,16 +354,8 @@ export default function SpellsTab({
       ? PF2E_TRADITIONS
       : BOTH_TRADITIONS;
 
-  const activeLibraryTraditions =
-    librarySysFilter === "FF2E"
-      ? FF2E_TRADITIONS
-      : librarySysFilter === "PF2E"
-      ? PF2E_TRADITIONS
-      : BOTH_TRADITIONS;
-
   const filteredSpells = useMemo(() => {
-    const q = searchText.trim().toLowerCase();
-    return combinedSpellsCatalog.filter((sp) => {
+    const preFiltered = combinedSpellsCatalog.filter((sp) => {
       // Focus spells belong in the Focus Spells panel, not normal spell slots
       if (sp.isFocus) return false;
       if (sp.isRitual) return false;
@@ -378,14 +395,15 @@ export default function SpellsTab({
 
       if (spellbookOnly && !spellbookIds.includes(sp.id)) return false;
 
-      if (!q) return true;
-      const inName = String(sp.name || "").toLowerCase().includes(q);
-      const inDesc = String(sp.description || "").toLowerCase().includes(q);
-      const inTraits = (sp.traits || []).some((t) =>
-        String(t).toLowerCase().includes(q)
-      );
-      return inName || inDesc || inTraits;
+      return true;
     });
+
+    return fuzzyFilterAndSort(
+      preFiltered,
+      searchText,
+      (sp) => sp.name || "",
+      (sp) => `${(sp.traits || []).join(" ")} ${sp.description || ""}`
+    );
   }, [
     combinedSpellsCatalog,
     pickerSysFilter,
@@ -398,43 +416,6 @@ export default function SpellsTab({
     searchText
   ]);
 
-  const filteredLibrarySpells = useMemo(() => {
-    const q = librarySearch.trim().toLowerCase();
-    return combinedSpellsCatalog.filter((sp) => {
-      const spSys = sp.system || "FF2E";
-      if (librarySysFilter !== "BOTH" && spSys !== librarySysFilter) {
-        return false;
-      }
-      if (!libraryShowFocus && sp.isFocus) return false;
-      if (libraryShowFocus && !sp.isFocus) return false;
-
-      const spRank = getSpellRank(sp);
-      if (libraryRankFilter !== "All" && spRank !== Number(libraryRankFilter)) {
-        return false;
-      }
-
-      if (libraryTraditionFilter !== "All") {
-        const spTrads = getSpellTraditions(sp).map((t) => String(t).toLowerCase());
-        if (!spTrads.includes(libraryTraditionFilter.toLowerCase())) return false;
-      }
-
-      if (!q) return true;
-      return (
-        String(sp.name || "").toLowerCase().includes(q) ||
-        String(sp.className || "").toLowerCase().includes(q) ||
-        String(sp.description || "").toLowerCase().includes(q) ||
-        (sp.traits || []).some((t) => String(t).toLowerCase().includes(q))
-      );
-    });
-  }, [
-    combinedSpellsCatalog,
-    librarySysFilter,
-    libraryShowFocus,
-    libraryRankFilter,
-    libraryTraditionFilter,
-    librarySearch
-  ]);
-
   const filteredFocusPickerSpells = useMemo(() => {
     const basePool =
       focusShowAllClasses || focusPoolStats.classFocusSpells.length === 0
@@ -444,14 +425,11 @@ export default function SpellsTab({
       if (focusSysFilter === "BOTH") return true;
       return (sp.system || "FF2E") === focusSysFilter;
     });
-    const q = focusSearch.trim().toLowerCase();
-    if (!q) return sysFiltered;
-    return sysFiltered.filter(
-      (sp) =>
-        String(sp.name || "").toLowerCase().includes(q) ||
-        String(sp.className || "").toLowerCase().includes(q) ||
-        String(sp.description || "").toLowerCase().includes(q) ||
-        (sp.traits || []).some((t) => String(t).toLowerCase().includes(q))
+    return fuzzyFilterAndSort(
+      sysFiltered,
+      focusSearch,
+      (sp) => sp.name || "",
+      (sp) => `${sp.className || ""} ${(sp.traits || []).join(" ")} ${sp.description || ""}`
     );
   }, [focusPoolStats, focusShowAllClasses, focusSysFilter, focusSearch]);
 
@@ -496,268 +474,45 @@ export default function SpellsTab({
     0
   );
 
-  const openLibraryPage = (targetSys) => {
-    setSpellView(targetSys === "PF2E" ? "pf2e-library" : "ff2e-library");
-    setLibrarySysFilter(targetSys);
-    setLibraryTraditionFilter("All");
-    setLibraryRankFilter("All");
-    setLibrarySearch("");
-    setLibraryLimit(80);
-  };
+  const expendedDailyCount = useMemo(
+    () =>
+      Object.entries(expendedSlots).filter(
+        ([k, v]) => v && k.startsWith("item-spell-cast-")
+      ).length,
+    [expendedSlots]
+  );
 
   return (
     <section className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/90 p-5">
-      {/* Separate Spells Sub-Pages: My Spellcasting | FF2E Spells | PF2E Spells */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950 p-2.5">
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            onClick={() => setSpellView("sheet")}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
-              spellView === "sheet"
-                ? "bg-amber-500 text-slate-950"
-                : "bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white"
-            }`}
-          >
-            My Spellcasting
-          </button>
-          <button
-            type="button"
-            onClick={() => openLibraryPage("FF2E")}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
-              spellView === "ff2e-library"
-                ? "bg-amber-500 text-slate-950"
-                : "bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white"
-            }`}
-          >
-            FF2E Spells ({spellsCatalog.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => openLibraryPage("PF2E")}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
-              spellView === "pf2e-library"
-                ? "bg-sky-500 text-slate-950"
-                : "bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white"
-            }`}
-          >
-            PF2E Spells ({pf2eSpellsCatalog.length})
-          </button>
-        </div>
-
-        {spellView !== "sheet" && (
-          <div className="flex items-center gap-2">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              System:
-            </label>
-            <select
-              value={librarySysFilter}
-              onChange={(e) => {
-                const next = e.target.value;
-                setLibrarySysFilter(next);
-                setLibraryTraditionFilter("All");
-                setLibraryLimit(80);
-                if (next === "FF2E") setSpellView("ff2e-library");
-                else if (next === "PF2E") setSpellView("pf2e-library");
-              }}
-              aria-label="Filter spell library by system"
-              className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-bold text-white focus:border-amber-400 focus:outline-none"
-            >
-              <option value="FF2E">FF2E</option>
-              <option value="PF2E">PF2E</option>
-              <option value="BOTH">Both</option>
-            </select>
-          </div>
-        )}
+      {/* Long Rest (Spell Slots & Focus Points) + Daily Reset (Magic Items / Innate Daily Uses) */}
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <button
+          type="button"
+          onClick={handleLongRest}
+          className="rounded-xl border border-sky-500/40 bg-sky-500/15 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-sky-200 transition hover:bg-sky-500/25"
+        >
+          🌙 Long Rest{" "}
+          <span className="font-normal normal-case text-sky-300/80">
+            ({focusPoolStats.hasFocusSystem ? "Slots & Focus" : "Restore Slots"})
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={handleDailyReset}
+          className="rounded-xl border border-fuchsia-500/40 bg-fuchsia-500/15 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-fuchsia-200 transition hover:bg-fuchsia-500/25"
+        >
+          ☀️ Daily Reset{" "}
+          <span className="font-normal normal-case text-fuchsia-300/80">
+            (Items &amp; Daily Uses{expendedDailyCount > 0 ? ` • ${expendedDailyCount} used` : ""})
+          </span>
+        </button>
       </div>
 
-      {/* Dedicated FF2E / PF2E Spell Browser Page */}
-      {spellView !== "sheet" ? (
-        <div className="space-y-3">
-          <div className="space-y-2.5 rounded-xl border border-slate-800 bg-slate-950 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-extrabold text-white">
-                  {librarySysFilter === "PF2E"
-                    ? "PF2E Spells Compendium"
-                    : librarySysFilter === "FF2E"
-                    ? "FF2E Spells Compendium"
-                    : "FF2E & PF2E Combined Spells"}
-                </h3>
-                <p className="text-[11px] text-slate-400">
-                  Showing {Math.min(libraryLimit, filteredLibrarySpells.length)} of{" "}
-                  {filteredLibrarySpells.length} matching{" "}
-                  {libraryShowFocus ? "focus spells" : "spells"} — click any spell to read full rules or add to your Spellbook.
-                </p>
-              </div>
-              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-200">
-                <input
-                  type="checkbox"
-                  checked={libraryShowFocus}
-                  onChange={(e) => {
-                    setLibraryShowFocus(e.target.checked);
-                    setLibraryLimit(80);
-                  }}
-                />
-                Focus Spells Only
-              </label>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {activeLibraryTraditions.map((tr) => (
-                <button
-                  key={tr}
-                  type="button"
-                  onClick={() => {
-                    setLibraryTraditionFilter(tr);
-                    setLibraryLimit(80);
-                  }}
-                  className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition ${
-                    libraryTraditionFilter === tr
-                      ? "bg-amber-500 text-slate-950"
-                      : "bg-slate-900 text-slate-300 hover:text-white"
-                  }`}
-                >
-                  {tr}
-                </button>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <select
-                value={libraryRankFilter}
-                onChange={(e) => {
-                  setLibraryRankFilter(e.target.value);
-                  setLibraryLimit(80);
-                }}
-                className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none"
-              >
-                {RANK_FILTERS.map((rk) => (
-                  <option key={rk} value={rk}>
-                    {rk === "All"
-                      ? "All Ranks"
-                      : rk === "0"
-                      ? "Cantrips"
-                      : `Rank ${rk}`}
-                  </option>
-                ))}
-              </select>
-
-              <input
-                type="text"
-                value={librarySearch}
-                onChange={(e) => {
-                  setLibrarySearch(e.target.value);
-                  setLibraryLimit(80);
-                }}
-                placeholder="Search spells by name, trait, or text..."
-                className="sm:col-span-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            {filteredLibrarySpells.slice(0, libraryLimit).map((sp) => {
-              const spRank = getSpellRank(sp);
-              const inBook = spellbookIds.includes(sp.id);
-              const spSys = sp.system || "FF2E";
-              return (
-                <div
-                  key={sp.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5 transition hover:border-slate-700"
-                >
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setDetailSpell({
-                        spell: sp,
-                        canAssignToSlot: false,
-                        fromFilledSlot: false
-                      })
-                    }
-                    className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-bold text-white">
-                          {sp.name}
-                        </span>
-                        <span
-                          className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${
-                            spSys === "FF2E"
-                              ? "bg-amber-500/20 text-amber-300"
-                              : "bg-sky-500/20 text-sky-300"
-                          }`}
-                        >
-                          {spSys}
-                        </span>
-                        <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[10px] text-slate-200">
-                          {sp.isFocus
-                            ? `Focus ${sp.rank ?? 1}`
-                            : spRank === 0
-                            ? "Cantrip"
-                            : `Rank ${spRank}`}
-                        </span>
-                        {sp.className && (
-                          <span className="rounded bg-slate-800/80 px-1.5 py-0.5 text-[10px] text-slate-300">
-                            {sp.className}
-                          </span>
-                        )}
-                      </div>
-                      <div className="mt-0.5 truncate text-[11px] text-slate-400">
-                        {getSpellTraditions(sp).join(", ")}
-                        {sp.traits?.length ? ` • ${sp.traits.slice(0, 4).join(", ")}` : ""}
-                      </div>
-                    </div>
-                    <ActionGlyph cost={getSpellAction(sp)} />
-                  </button>
-
-                  {!sp.isFocus && (
-                    <button
-                      type="button"
-                      onClick={() => toggleSpellbook(sp.id)}
-                      className={`shrink-0 rounded-md border px-2.5 py-1 text-xs font-bold ${
-                        inBook
-                          ? "border-sky-400 bg-sky-500/20 text-sky-200"
-                          : "border-slate-700 bg-slate-900 text-slate-400 hover:text-white"
-                      }`}
-                    >
-                      {inBook ? "📖" : "+ Book"}
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-
-            {filteredLibrarySpells.length === 0 && (
-              <div className="rounded-xl border border-slate-800 bg-slate-950 p-6 text-center text-xs text-slate-400">
-                No spells match your filters.
-              </div>
-            )}
-
-            {filteredLibrarySpells.length > libraryLimit && (
-              <button
-                type="button"
-                onClick={() => setLibraryLimit((prev) => prev + 80)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2.5 text-xs font-bold text-amber-300 hover:border-amber-400"
-              >
-                Load More Spells ({filteredLibrarySpells.length - libraryLimit} remaining)
-              </button>
-            )}
-          </div>
+      {restNotice && (
+        <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2 text-center text-xs font-semibold text-emerald-200">
+          ✓ {restNotice}
         </div>
-      ) : (
-        <>
-      {/* Restore All Spell Slots (and Focus Pool if applicable) */}
-      <button
-        type="button"
-        onClick={restoreAllSlots}
-        className="w-full rounded-xl border border-sky-500/40 bg-sky-500/15 py-2.5 text-xs font-bold uppercase tracking-wider text-sky-200 transition hover:bg-sky-500/25"
-      >
-        {focusPoolStats.hasFocusSystem
-          ? "Restore All Spell Slots & Focus Points"
-          : "Restore All Spell Slots"}
-      </button>
+      )}
 
       {/* Caster Header & DC / Attack */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950 p-4">
@@ -1143,8 +898,6 @@ export default function SpellsTab({
             })}
           </div>
         </div>
-      )}
-        </>
       )}
 
       {/* Spell Picker Modal */}

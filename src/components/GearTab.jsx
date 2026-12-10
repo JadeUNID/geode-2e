@@ -8,6 +8,7 @@ import {
   isApexItem,
   parseApexItemInfo
 } from "../engine/gearEffectsEngine";
+import { fuzzyFilterAndSort } from "../utils/fuzzySearch";
 
 const PB_PRIMARY_TABS = ["Gear", "Consumables", "Magic Items", "All", "Custom"];
 
@@ -120,6 +121,7 @@ export default function GearTab({
   const [inspectingItem, setInspectingItem] = useState(null);
   const [apexPrompt, setApexPrompt] = useState(null); // { item, attrs, chosenAttr }
   const [apexNotice, setApexNotice] = useState("");
+  const [recentlyAdded, setRecentlyAdded] = useState({}); // { [itemId]: "give" | "buy" }
 
   const [customItem, setCustomItem] = useState({
     name: "",
@@ -140,6 +142,16 @@ export default function GearTab({
   const containers = Array.isArray(character.containers) ? character.containers : [];
   const formulas = Array.isArray(character.formulas) ? character.formulas : [];
   const activeApexBoost = character?.apexBoost || null;
+
+  // Map item id -> total quantity across all containers so Add Gear can show how many the player owns
+  const inventoryQtyById = useMemo(() => {
+    const map = {};
+    for (const entry of inventory) {
+      if (!entry?.id) continue;
+      map[entry.id] = (map[entry.id] || 0) + (Number(entry.qty) || 1);
+    }
+    return map;
+  }, [inventory]);
 
   const investitureStats = useMemo(
     () => computeInvestitureStats(character),
@@ -237,8 +249,7 @@ export default function GearTab({
 
   const filteredCatalog = useMemo(() => {
     if (primaryTab === "Custom") return [];
-    const q = searchQuery.trim().toLowerCase();
-    return catalogItems.filter((item) => {
+    const preFiltered = catalogItems.filter((item) => {
       if (systemFilter !== "ALL") {
         const sys = String(item.system || "FF2E").toUpperCase();
         if (sys !== systemFilter) return false;
@@ -254,14 +265,14 @@ export default function GearTab({
           return false;
         }
       }
-      if (!q) return true;
-      const inName = String(item.name || "").toLowerCase().includes(q);
-      const inDesc = String(item.description || "").toLowerCase().includes(q);
-      const inTraits = (item.traits || []).some((t) =>
-        String(t).toLowerCase().includes(q)
-      );
-      return inName || inDesc || inTraits;
+      return true;
     });
+    return fuzzyFilterAndSort(
+      preFiltered,
+      searchQuery,
+      (item) => item.name || "",
+      (item) => `${(item.traits || []).join(" ")} ${item.description || ""}`
+    );
   }, [catalogItems, primaryTab, subTab, systemFilter, searchQuery]);
 
   const handleAdjustGil = (multiplier) => {
@@ -307,6 +318,19 @@ export default function GearTab({
         inventory: nextList
       };
     });
+
+    // Brief visual confirmation on the Give/Buy button so the player knows their tap registered
+    if (item?.id) {
+      setRecentlyAdded((prev) => ({ ...prev, [item.id]: mode }));
+      window.setTimeout(() => {
+        setRecentlyAdded((prev) => {
+          if (!prev[item.id]) return prev;
+          const next = { ...prev };
+          delete next[item.id];
+          return next;
+        });
+      }, 1100);
+    }
   };
 
   const handleAddCustomItem = (mode) => {
@@ -591,49 +615,53 @@ export default function GearTab({
                   return (
                   <div
                     key={item.uid}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/90 bg-slate-900/70 px-3 py-2 text-xs transition hover:border-slate-700"
+                    className="flex flex-col gap-2.5 rounded-lg border border-slate-800/90 bg-slate-900/70 px-3 py-2.5 text-xs transition hover:border-slate-700 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <button
                       type="button"
                       onClick={() => setInspectingItem(item)}
                       title="Click to inspect full item description"
-                      className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-left"
+                      className="flex min-w-0 flex-1 flex-col gap-1 text-left"
                     >
-                      <span className="font-bold text-white underline-offset-2 hover:text-amber-300 hover:underline">
-                        {item.name}
-                      </span>
-                      {item.invested && needsInvest && (
-                        <BuffBadge label="Invested • Active" type="item" />
-                      )}
-                      {isActiveApexItem && (
-                        <BuffBadge
-                          label={`Apex ${activeApexBoost.attr}`}
-                          type="feat"
-                        />
-                      )}
-                      {needsInvest && !item.invested && (
-                        <span className="rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300/80">
-                          {isApex ? "Invest (Apex)" : "Invest to activate"}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-bold text-white underline-offset-2 hover:text-amber-300 hover:underline">
+                          {item.name}
                         </span>
-                      )}
-                      <span className="text-slate-400">
-                        Bulk: {item.bulk ?? "—"} • {Number(item.priceGil) || 0} Gil
+                        {item.invested && needsInvest && (
+                          <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-emerald-400/50 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
+                            Active
+                          </span>
+                        )}
+                        {isActiveApexItem && (
+                          <BuffBadge
+                            label={`Apex ${activeApexBoost.attr}`}
+                            type="feat"
+                          />
+                        )}
+                        {needsInvest && !item.invested && (
+                          <span className="inline-flex shrink-0 whitespace-nowrap rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300/80">
+                            {isApex ? "Invest (Apex)" : "Invest to activate"}
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[11px] text-slate-400">
+                        Bulk: {item.bulk ?? "—"} • {formatGil(item.priceGil)} Gil
                       </span>
                     </button>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
                       {needsInvest && (
                         <button
                           type="button"
                           onClick={() => toggleItemInvested(item.uid)}
-                          className={`rounded border px-2 py-0.5 text-[11px] font-semibold transition ${
+                          className={`shrink-0 whitespace-nowrap rounded border px-2.5 py-1 text-[11px] font-semibold transition ${
                             item.invested
-                              ? "border-amber-400/60 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30"
+                              ? "border-amber-400/70 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30"
                               : "border-amber-500/40 bg-slate-950 text-amber-200 hover:bg-amber-500/15"
                           }`}
                           title="Toggle magic item investiture"
                         >
-                          {item.invested ? "Invested" : "Invest"}
+                          {item.invested ? "Invested ✓" : "Invest"}
                         </button>
                       )}
 
@@ -641,7 +669,7 @@ export default function GearTab({
                         aria-label={`Move ${item.name}`}
                         value={item.containerId || "main"}
                         onChange={(e) => moveItemContainer(item.uid, e.target.value)}
-                        className="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200"
+                        className="min-w-0 max-w-[150px] rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200"
                       >
                         <option value="main">Main Inventory</option>
                         {orderedContainers.map((c) => (
@@ -651,23 +679,25 @@ export default function GearTab({
                         ))}
                       </select>
 
-                      <button
-                        type="button"
-                        onClick={() => adjustQty(item.uid, -1)}
-                        className="rounded bg-slate-800 px-2 py-0.5 font-mono text-white"
-                      >
-                        -
-                      </button>
-                      <span className="font-mono font-bold text-amber-300">
-                        {item.qty || 1}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => adjustQty(item.uid, 1)}
-                        className="rounded bg-slate-800 px-2 py-0.5 font-mono text-white"
-                      >
-                        +
-                      </button>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => adjustQty(item.uid, -1)}
+                          className="rounded bg-slate-800 px-2 py-0.5 font-mono text-white"
+                        >
+                          -
+                        </button>
+                        <span className="min-w-[1.25rem] text-center font-mono font-bold text-amber-300">
+                          {item.qty || 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => adjustQty(item.uid, 1)}
+                          className="rounded bg-slate-800 px-2 py-0.5 font-mono text-white"
+                        >
+                          +
+                        </button>
+                      </div>
                     </div>
                   </div>
                   );
@@ -1062,6 +1092,11 @@ export default function GearTab({
                               >
                                 {isFF2E ? "FF2E" : "PF2E"}
                               </span>
+                              {(inventoryQtyById[item.id] || 0) > 0 && (
+                                <span className="rounded-full border border-emerald-400/50 bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-extrabold text-emerald-200">
+                                  In Bag: {inventoryQtyById[item.id]}
+                                </span>
+                              )}
                               <span className="text-[11px] font-semibold text-slate-500">
                                 {isExpanded ? "▲ Hide details" : "▼ Click for details"}
                               </span>
@@ -1082,29 +1117,53 @@ export default function GearTab({
                             )}
                           </div>
 
-                          <div className="flex shrink-0 gap-2 self-end sm:self-center">
-                            <button
-                              type="button"
-                              onClick={() => handleAddItem(item, "give")}
-                              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-amber-400 hover:text-white"
-                            >
-                              Give
-                            </button>
-                            <button
-                              type="button"
-                              disabled={gil + 1e-6 < price}
-                              onClick={() => handleAddItem(item, "buy")}
-                              className="rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30 disabled:opacity-40"
-                            >
-                              Buy ({formatGil(price)} Gil)
-                            </button>
+                          <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
+                            {(() => {
+                              const flashMode = recentlyAdded[item.id];
+                              const justGave = flashMode === "give";
+                              const justBought = flashMode === "buy";
+                              return (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleAddItem(item, "give")}
+                                    className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                                      justGave
+                                        ? "border-emerald-400 bg-emerald-500 text-slate-950 font-extrabold shadow-sm"
+                                        : "border-slate-700 bg-slate-900 text-slate-200 hover:border-amber-400 hover:text-white"
+                                    }`}
+                                  >
+                                    {justGave ? "✓ Given!" : "Give"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={gil + 1e-6 < price}
+                                    onClick={() => handleAddItem(item, "buy")}
+                                    className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition disabled:opacity-40 ${
+                                      justBought
+                                        ? "border-emerald-300 bg-emerald-400 text-slate-950 font-extrabold shadow-sm"
+                                        : "border-emerald-500/40 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30"
+                                    }`}
+                                  >
+                                    {justBought
+                                      ? "✓ Bought!"
+                                      : `Buy (${formatGil(price)} Gil)`}
+                                  </button>
+                                </>
+                              );
+                            })()}
                           </div>
                         </div>
 
                         {isExpanded && (
-                          <div className="border-t border-slate-800/90 bg-slate-900/50 px-4 py-3.5 text-xs leading-relaxed text-slate-200 whitespace-pre-line">
-                            {item.description ||
-                              "No additional rules description recorded for this item."}
+                          <div className="border-t border-slate-800/90 bg-slate-900/50 px-4 py-3.5">
+                            <FormattedRulesText
+                              text={
+                                item.description ||
+                                "No additional rules description recorded for this item."
+                              }
+                              compact
+                            />
                           </div>
                         )}
                       </div>

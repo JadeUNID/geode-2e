@@ -235,6 +235,12 @@ export default function CombatModeBar({
   };
 
   const hpPct = maxHP > 0 ? Math.max(0, Math.min(100, (currentHP / maxHP) * 100)) : 0;
+  const tempPct = maxHP > 0 && tempHP > 0 ? Math.max(0, Math.min(100, (tempHP / maxHP) * 100)) : 0;
+  // When currentHP + tempHP fits inside maxHP, blue bar sits right after currentHP;
+  // when overflowing maxHP, blue bar aligns to the right edge and fills up to 100% max (never beyond).
+  const tempBarLeft =
+    hpPct + tempPct <= 100 ? hpPct : Math.max(0, 100 - tempPct);
+  const tempBarWidth = Math.min(100 - tempBarLeft, tempPct);
 
   return (
     <div className="sticky top-2 z-30 rounded-2xl border border-rose-500/45 bg-slate-950/95 p-3.5 shadow-2xl backdrop-blur">
@@ -253,9 +259,16 @@ export default function CombatModeBar({
             <div className="font-mono text-base font-extrabold text-white">
               {currentHP} <span className="text-xs text-slate-400">/ {maxHP}</span>
             </div>
-            <div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-slate-800">
+            <div
+              className="relative mt-1 h-2 w-28 overflow-hidden rounded-full bg-slate-800"
+              title={
+                tempHP > 0
+                  ? `HP: ${currentHP}/${maxHP} • Temp HP: +${tempHP}`
+                  : `HP: ${currentHP}/${maxHP}`
+              }
+            >
               <div
-                className={`h-full transition-all ${
+                className={`absolute inset-y-0 left-0 transition-all ${
                   hpPct <= 25
                     ? "bg-rose-500"
                     : hpPct <= 50
@@ -264,6 +277,15 @@ export default function CombatModeBar({
                 }`}
                 style={{ width: `${hpPct}%` }}
               />
+              {tempBarWidth > 0 && (
+                <div
+                  className="absolute inset-y-0 bg-sky-400 transition-all"
+                  style={{
+                    left: `${tempBarLeft}%`,
+                    width: `${tempBarWidth}%`
+                  }}
+                />
+              )}
             </div>
           </div>
 

@@ -110,21 +110,22 @@ export default function TraitList({
           const label = String(trait || "").trim();
           if (!label) return null;
           const info = lookupTrait(label);
-          const isFF2ETag = label.toUpperCase() === "FF2E";
+          const isFF2ETrait =
+            label.toUpperCase() === "FF2E" || info?.system === "FF2E";
           const isRare = label.toLowerCase() === "rare";
           const isUncommon = label.toLowerCase() === "uncommon";
 
           let styleClass =
             "border-sky-500/40 bg-sky-500/15 text-sky-200 hover:border-sky-400 hover:bg-sky-500/25";
-          if (isFF2ETag) {
-            styleClass =
-              "border-fuchsia-500/50 bg-fuchsia-500/20 text-fuchsia-200 hover:border-fuchsia-400";
-          } else if (isRare) {
+          if (isRare) {
             styleClass =
               "border-indigo-500/50 bg-indigo-500/20 text-indigo-200 hover:border-indigo-400";
           } else if (isUncommon) {
             styleClass =
               "border-orange-500/50 bg-orange-500/20 text-orange-200 hover:border-orange-400";
+          } else if (isFF2ETrait) {
+            styleClass =
+              "border-fuchsia-500/50 bg-fuchsia-500/20 text-fuchsia-200 hover:border-fuchsia-400 hover:bg-fuchsia-500/30";
           }
 
           return (

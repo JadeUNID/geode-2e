@@ -1977,6 +1977,24 @@ export default function App() {
                   setSkillModalMode(mode);
                   setShowSkillTrainingModal(true);
                 }}
+                onSelectSubChoice={(parentKey, subKey, chosen) => {
+                  if (!parentKey || !subKey) return;
+                  setCharacter((prev) => {
+                    const prevParent = { ...((prev.featSubChoices || {})[parentKey] || {}) };
+                    if (chosen === null || chosen === undefined) {
+                      delete prevParent[subKey];
+                    } else {
+                      prevParent[subKey] = chosen;
+                    }
+                    return {
+                      ...prev,
+                      featSubChoices: {
+                        ...(prev.featSubChoices || {}),
+                        [parentKey]: prevParent
+                      }
+                    };
+                  });
+                }}
                 ancestry={activeAncestry}
                 heritage={activeHeritage}
                 background={activeBackground}

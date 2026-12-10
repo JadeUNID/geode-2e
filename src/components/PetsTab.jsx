@@ -4,6 +4,7 @@ import TraitList from "./TraitBadge";
 import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
 import companionsData from "../data/companions.json";
 import { hasPetFeat, formatSigned } from "../engine/featEffectsEngine";
+import { fuzzyFilterAndSort } from "../utils/fuzzySearch";
 
 const PET_ABILITIES = [
   {
@@ -186,17 +187,18 @@ export default function PetsTab({
   const assignableClassCompanionFeats = useMemo(() => {
     const classFeats = Array.isArray(activeClass?.feats) ? activeClass.feats : [];
     const relevant = classFeats.filter((f) => isCompanionFeat(f));
-    const q = compFeatSearch.trim().toLowerCase();
-    return relevant
-      .filter((f) => {
-        if (!q) return true;
-        return (
-          String(f.name || "").toLowerCase().includes(q) ||
-          String(f.description || "").toLowerCase().includes(q) ||
-          (f.traits || []).some((t) => String(t).toLowerCase().includes(q))
-        );
-      })
-      .sort((a, b) => (a.level ?? 1) - (b.level ?? 1) || a.name.localeCompare(b.name));
+    const q = compFeatSearch.trim();
+    if (!q) {
+      return [...relevant].sort(
+        (a, b) => (a.level ?? 1) - (b.level ?? 1) || a.name.localeCompare(b.name)
+      );
+    }
+    return fuzzyFilterAndSort(
+      relevant,
+      q,
+      (f) => f.name || "",
+      (f) => `${(f.traits || []).join(" ")} ${f.description || ""}`
+    );
   }, [activeClass, compFeatSearch]);
 
   // Feats selected on Build page that affect the companion + feats assigned directly on Pets page

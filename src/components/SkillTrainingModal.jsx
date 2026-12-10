@@ -323,6 +323,30 @@ export default function SkillTrainingModal({
     setShowLoreForm(false);
   };
 
+  const handleRemoveLore = (rowName) => {
+    const rawWithoutPrefix = String(rowName || "").replace(/^Lore:\s*/i, "").trim().toLowerCase();
+    onUpdateCharacter((prev) => {
+      const nextLores = (Array.isArray(prev.customLores) ? prev.customLores : []).filter((l) => {
+        const lName = String(l.name || "").replace(/^Lore:\s*/i, "").trim().toLowerCase();
+        return lName !== rawWithoutPrefix;
+      });
+      const nextPicked = (Array.isArray(prev.classTrainedSkills) ? prev.classTrainedSkills : []).filter(
+        (s) => s !== rowName
+      );
+      const nextRanks = { ...(prev.skillRanks || {}) };
+      delete nextRanks[rowName];
+      const nextInc = { ...(prev.skillIncreasesBySkill || {}) };
+      delete nextInc[rowName];
+      return {
+        ...prev,
+        customLores: nextLores,
+        classTrainedSkills: nextPicked,
+        skillRanks: nextRanks,
+        skillIncreasesBySkill: nextInc
+      };
+    });
+  };
+
   const badges = [
     { label: "T", rank: 1 },
     { label: "E", rank: 2 },
@@ -385,13 +409,23 @@ export default function SkillTrainingModal({
                 className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-800/90 bg-slate-950/75 px-3 py-2"
               >
                 {/* Skill Name + Total Modifier */}
-                <div className="min-w-[135px]">
+                <div className="flex min-w-[135px] items-center gap-1.5">
                   <span className="text-sm font-bold text-white">
                     {row.name}{" "}
                     <span className="font-mono text-amber-300">
                       {totalMod >= 0 ? `+${totalMod}` : totalMod}
                     </span>
                   </span>
+                  {row.isLore && (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveLore(row.name)}
+                      title={`Remove custom ${row.name}`}
+                      className="rounded border border-rose-500/40 bg-rose-500/10 px-1.5 py-0.2 text-[10px] font-bold text-rose-300 transition hover:bg-rose-500/25 hover:text-rose-100"
+                    >
+                      ×
+                    </button>
+                  )}
                 </div>
 
                 {/* T E M L Circles */}

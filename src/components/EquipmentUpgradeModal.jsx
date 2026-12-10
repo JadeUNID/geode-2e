@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import runesData from "../data/runes.json";
 import TraitList from "./TraitBadge";
 import { formatGilAmount } from "../utils/equipmentFilters";
+import { fuzzyFilterAndSort } from "../utils/fuzzySearch";
 
 /**
  * EquipmentUpgradeModal.jsx
@@ -105,13 +106,13 @@ export default function EquipmentUpgradeModal({
     else if (subPicker === "spellheart") base = spellheartCatalog;
     else if (subPicker === "materia") base = materiaCatalog;
 
-    const q = pickerSearch.trim().toLowerCase();
+    const q = pickerSearch.trim();
     if (!q) return base;
-    return base.filter(
-      (entry) =>
-        String(entry.name || "").toLowerCase().includes(q) ||
-        String(entry.description || "").toLowerCase().includes(q) ||
-        (entry.traits || []).some((t) => String(t).toLowerCase().includes(q))
+    return fuzzyFilterAndSort(
+      base,
+      q,
+      (entry) => entry.name || "",
+      (entry) => `${(entry.traits || []).join(" ")} ${entry.description || ""}`
     );
   }, [subPicker, pickerSearch, propertyCatalog, spellheartCatalog, materiaCatalog]);
 

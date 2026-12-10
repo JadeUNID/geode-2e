@@ -13,6 +13,7 @@ import generalFeatsData from "../data/generalFeats.json";
 import skillFeatsData from "../data/skillFeats.json";
 import archetypesData from "../data/archetypes.json";
 import {
+  computeSkillRankMap,
   doesWeaponProficiencyNeedAdvancedChoice,
   getAdoptedAncestryId
 } from "../engine/featEffectsEngine";
@@ -886,6 +887,108 @@ export function computeRemainingSkillSelections(character, activeClass, mods) {
   return Math.max(0, totalSelectable - picked);
 }
 
+const SKILL_ATTR_MAP = {
+  Acrobatics: "DEX",
+  Arcana: "INT",
+  Athletics: "STR",
+  Computers: "INT",
+  Crafting: "INT",
+  Deception: "CHA",
+  Diplomacy: "CHA",
+  Intimidation: "CHA",
+  Medicine: "WIS",
+  Nature: "WIS",
+  Occultism: "INT",
+  Performance: "CHA",
+  Religion: "WIS",
+  Society: "INT",
+  Stealth: "DEX",
+  Survival: "WIS",
+  Thievery: "DEX",
+  Vehicles: "DEX"
+};
+
+const SKILL_ATTR_SHORT = {
+  STR: "Str",
+  DEX: "Dex",
+  CON: "Con",
+  INT: "Int",
+  WIS: "Wis",
+  CHA: "Cha"
+};
+
+function isSkillTrainingSubChoice(sub) {
+  return (
+    sub?.key === "bonusSkill1" ||
+    sub?.key === "bonusSkill2" ||
+    sub?.key === "chosenSkill"
+  );
+}
+
+function getSubChoiceCardTheme(sub) {
+  const key = sub?.key || "";
+  const mode = sub?.pickerSubMode || "";
+
+  // Extra General Feat (Hume, General Training, Advanced General Training) -> White General Feat card!
+  if (key === "bonusGeneralFeat" || mode === "general-feat") {
+    return {
+      railClass: "border-white/30",
+      hoverBorder: "hover:border-white/70",
+      iconWrap: "border-white/50 bg-white/15 text-white",
+      icon: <GeneralPlusIcon className="h-4 w-4" />
+    };
+  }
+
+  // Extra Class / Dedication Feat (Natural Ambition, Multitalented) -> Red Class Feat card!
+  if (
+    key === "bonusClassFeat" ||
+    key === "bonusDedicationFeat" ||
+    mode === "class-feat"
+  ) {
+    return {
+      railClass: "border-rose-500/35",
+      hoverBorder: "hover:border-rose-400/70",
+      iconWrap: "border-rose-500/40 bg-rose-500/15 text-rose-300",
+      icon: <ClassCombatIcon className="h-4 w-4" />
+    };
+  }
+
+  // Extra Ancestry Feat / Adopted Ancestry (Ancestral Paragon, Adopted Ancestry) -> Emerald Ancestry card!
+  if (key === "paragonFeat" || key === "adoptedAncestry" || mode === "ancestry") {
+    return {
+      railClass: "border-emerald-500/35",
+      hoverBorder: "hover:border-emerald-400/70",
+      iconWrap: "border-emerald-500/40 bg-emerald-500/15 text-emerald-300 text-sm font-bold",
+      icon: "❦"
+    };
+  }
+
+  // Extra Trained Skills / Skill Feats / Lore / Terrain / Crafting Specialty -> Blue Skill card!
+  if (
+    isSkillTrainingSubChoice(sub) ||
+    key === "chosenLore" ||
+    key === "bonusSkillFeat1" ||
+    key === "bonusSkillFeat2" ||
+    key === "craftSpecialty" ||
+    key === "chosenTerrain"
+  ) {
+    return {
+      railClass: "border-sky-500/35",
+      hoverBorder: "hover:border-sky-400/70",
+      iconWrap: "border-sky-500/40 bg-sky-500/15 text-sky-300",
+      icon: <SkillHammerIcon className="h-4 w-4" />
+    };
+  }
+
+  // Fallback (e.g. Canny Acumen, Advanced Weapon) -> Amber accent card
+  return {
+    railClass: "border-amber-500/35",
+    hoverBorder: "hover:border-amber-400/70",
+    iconWrap: "border-amber-500/40 bg-amber-500/15 text-amber-300 text-xs font-extrabold",
+    icon: "✦"
+  };
+}
+
 function renderFeatSubChoices(
   slot,
   featObj,
@@ -900,9 +1003,12 @@ function renderFeatSubChoices(
   });
   if (!subChoices.length) return null;
 
+  const firstTheme = getSubChoiceCardTheme(subChoices[0]);
+
   return (
-    <div className="ml-4 space-y-1.5 border-l-2 border-slate-700 pl-2.5">
+    <div className={`ml-4 space-y-1.5 border-l-2 pl-2.5 ${firstTheme.railClass}`}>
       {subChoices.map((sub) => {
+        const theme = getSubChoiceCardTheme(sub);
         const savedSub = character?.featSubChoices?.[slot.key]?.[sub.key];
         const subDisplayName =
           (typeof savedSub === "object" && savedSub?.name) ||
@@ -910,30 +1016,52 @@ function renderFeatSubChoices(
           "Not Selected";
         const isSubIncomplete = !savedSub;
 
+        const handleClick = () => {
+          if (
+            isSkillTrainingSubChoice(sub) &&
+            typeof subChoiceContext.onOpenBonusSkillModal === "function"
+          ) {
+            subChoiceContext.onOpenBonusSkillModal({
+              parentSlotKey: slot.key,
+              subChoiceKey: sub.key,
+              label: sub.label,
+              options: sub.options || [],
+              currentChoice: savedSub || null
+            });
+            return;
+          }
+          onOpenPicker?.({
+            key: `${slot.key}__sub__${sub.key}`,
+            parentSlotKey: slot.key,
+            subChoiceKey: sub.key,
+            label: sub.label,
+            level: slot.level,
+            pickerMode: "feat-subchoice",
+            subChoicePickerMode: sub.pickerSubMode || "feat",
+            subChoiceOptions: sub.options || []
+          });
+        };
+
         return (
           <button
             key={`${slot.key}-${sub.key}`}
             type="button"
-            onClick={() =>
-              onOpenPicker?.({
-                key: `${slot.key}__sub__${sub.key}`,
-                parentSlotKey: slot.key,
-                subChoiceKey: sub.key,
-                label: sub.label,
-                level: slot.level,
-                pickerMode: "feat-subchoice",
-                subChoicePickerMode: sub.pickerSubMode || "feat",
-                subChoiceOptions: sub.options || []
-              })
-            }
-            className="relative flex w-full flex-col justify-center rounded-xl border border-slate-800 bg-slate-950/85 px-3.5 py-2 text-left transition hover:border-amber-400/70"
+            onClick={handleClick}
+            className={`relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/85 px-3 py-2 text-left transition ${theme.hoverBorder}`}
           >
             {isSubIncomplete && <IncompleteDot title={`${sub.label} needed`} />}
-            <div className="text-xs font-semibold text-amber-300/90">
-              {sub.label}
-            </div>
-            <div className="truncate text-sm font-semibold text-slate-300">
-              {subDisplayName}
+            <span
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${theme.iconWrap}`}
+            >
+              {theme.icon}
+            </span>
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-slate-200">
+                {sub.label}
+              </div>
+              <div className="truncate text-xs text-slate-400">
+                {subDisplayName}
+              </div>
             </div>
           </button>
         );
@@ -976,6 +1104,7 @@ export default function BuildSidebar({
   onOpenSetAbilities,
   onOpenLevelBoosts,
   onOpenSkillTraining,
+  onSelectSubChoice,
   ancestry,
   heritage,
   background,
@@ -989,15 +1118,31 @@ export default function BuildSidebar({
   incompleteByLevel = {}
 }) {
   const [inspectingGranted, setInspectingGranted] = useState(null);
+  const [bonusSkillModal, setBonusSkillModal] = useState(null);
 
   const subChoiceContext = useMemo(
     () => ({
       activeClass,
       ancestry,
       allAncestries,
-      catalogWeapons
+      catalogWeapons,
+      onOpenBonusSkillModal: onSelectSubChoice
+        ? (payload) => setBonusSkillModal(payload)
+        : null
     }),
-    [activeClass, ancestry, allAncestries, catalogWeapons]
+    [activeClass, ancestry, allAncestries, catalogWeapons, onSelectSubChoice]
+  );
+
+  const currentSkillRankMap = useMemo(
+    () =>
+      computeSkillRankMap(
+        character,
+        activeClass,
+        ancestry,
+        heritage,
+        background
+      ),
+    [character, activeClass, ancestry, heritage, background]
   );
 
   const levelGrantedAbilities = useMemo(
@@ -1842,6 +1987,152 @@ export default function BuildSidebar({
                   "Automatic feature granted at this level."
                 }
               />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Skill Training-Style Picker Modal for Bonus Skill Sub-Choices (Natural Skill, Midlander, Cetra, etc.) */}
+      {bonusSkillModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          onClick={() => setBonusSkillModal(null)}
+        >
+          <div
+            className="flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-sky-500/40 bg-slate-900 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="border-b border-slate-800 bg-slate-950 px-5 py-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-base font-extrabold tracking-wide text-white">
+                  {bonusSkillModal.label}
+                </h2>
+                <span className="rounded bg-sky-500/15 px-2.5 py-0.5 font-mono text-xs font-bold text-sky-300">
+                  {bonusSkillModal.currentChoice?.name || "Choose 1 Skill"}
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] text-slate-400">
+                Click a skill row or its <strong>T</strong> bubble to select your bonus skill training.
+              </p>
+            </div>
+
+            <div className="flex-1 space-y-2 overflow-y-auto px-5 py-3">
+              {(bonusSkillModal.options || []).map((opt) => {
+                const skillName = opt.name;
+                const attr = SKILL_ATTR_MAP[skillName] || "INT";
+                const attrMod = mods?.[attr] ?? 0;
+                const charLvl = Number(character?.level) || 1;
+                const currentChosenName =
+                  character?.featSubChoices?.[bonusSkillModal.parentSlotKey]?.[
+                    bonusSkillModal.subChoiceKey
+                  ]?.name || "";
+                const isSelectedHere =
+                  currentChosenName.toLowerCase() === skillName.toLowerCase();
+                const currentRank = currentSkillRankMap[skillName.toLowerCase()] || 0;
+                const displayRank = isSelectedHere ? Math.max(1, currentRank) : currentRank;
+                const profBonus = displayRank > 0 ? displayRank * 2 + charLvl : 0;
+                const totalMod = attrMod + profBonus;
+                const rankCircles = [
+                  { label: "T", rank: 1 },
+                  { label: "E", rank: 2 },
+                  { label: "M", rank: 3 },
+                  { label: "L", rank: 4 }
+                ];
+
+                return (
+                  <div
+                    key={opt.id || skillName}
+                    onClick={() => {
+                      onSelectSubChoice?.(
+                        bonusSkillModal.parentSlotKey,
+                        bonusSkillModal.subChoiceKey,
+                        opt
+                      );
+                      setBonusSkillModal(null);
+                    }}
+                    className={`flex cursor-pointer flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2 transition ${
+                      isSelectedHere
+                        ? "border-sky-400 bg-sky-500/15"
+                        : "border-slate-800/90 bg-slate-950/75 hover:border-sky-400/60"
+                    }`}
+                  >
+                    <div className="min-w-[140px]">
+                      <span className="text-sm font-bold text-white">
+                        {skillName}{" "}
+                        <span className="font-mono text-amber-300">
+                          {totalMod >= 0 ? `+${totalMod}` : totalMod}
+                        </span>
+                      </span>
+                      {isSelectedHere && (
+                        <span className="ml-2 rounded bg-sky-500/25 px-1.5 py-0.5 text-[10px] font-bold text-sky-200">
+                          Selected
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      {rankCircles.map((b) => {
+                        const isFilled = displayRank >= b.rank;
+                        return (
+                          <span
+                            key={b.label}
+                            className={`flex h-6 w-6 items-center justify-center rounded-full font-mono text-[11px] font-extrabold ${
+                              isFilled
+                                ? isSelectedHere && b.rank === 1
+                                  ? "bg-sky-400 text-slate-950 shadow-sm"
+                                  : "bg-orange-500 text-white shadow-sm"
+                                : b.rank === 1
+                                ? "border border-sky-500/50 bg-slate-800/80 text-sky-200"
+                                : "border border-slate-800 bg-slate-900/40 text-slate-600"
+                            }`}
+                          >
+                            {b.label}
+                          </span>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex items-center gap-3 text-center font-mono text-[11px]">
+                      <div>
+                        <div className="text-[10px] text-slate-400">
+                          {SKILL_ATTR_SHORT[attr] || attr}
+                        </div>
+                        <div className="font-bold text-slate-200">{attrMod}</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-slate-400">Prof</div>
+                        <div className="font-bold text-slate-200">{profBonus}</div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center justify-between gap-2 border-t border-slate-800 bg-slate-950 px-5 py-3">
+              <button
+                type="button"
+                onClick={() => setBonusSkillModal(null)}
+                className="rounded-lg border border-slate-600 bg-slate-900 px-4 py-1.5 text-xs font-bold text-white hover:border-sky-400"
+              >
+                Finished
+              </button>
+              {bonusSkillModal.currentChoice && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelectSubChoice?.(
+                      bonusSkillModal.parentSlotKey,
+                      bonusSkillModal.subChoiceKey,
+                      null
+                    );
+                    setBonusSkillModal(null);
+                  }}
+                  className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-300 hover:bg-rose-500/20"
+                >
+                  Clear Selection
+                </button>
+              )}
             </div>
           </div>
         </div>

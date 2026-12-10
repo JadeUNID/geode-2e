@@ -187,7 +187,22 @@ const FF2E_INLINE_TERMS = (() => {
     "qu",
     "slood",
     "wavekin",
-    "yeti"
+    "yeti",
+    // Generic metadata / subclass-label nouns (badges on cards, not noisy inline prose links)
+    "class",
+    "subclass",
+    "heritage",
+    "ancestry",
+    "background",
+    "anchor",
+    "connection",
+    "instinct",
+    "muse",
+    "particles",
+    "phenomena",
+    "sentiment",
+    "techniques",
+    "lightning"
   ]);
   for (const t of traitsData || []) {
     if (t.system !== "FF2E") continue;

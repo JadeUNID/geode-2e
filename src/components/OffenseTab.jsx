@@ -20,6 +20,7 @@ import {
   sortDiceList,
   formatGilAmount
 } from "../utils/equipmentFilters";
+import { fuzzyFilterAndSort } from "../utils/fuzzySearch";
 
 const WEAPON_PRIMARY_CATEGORIES = [
   "All",
@@ -354,8 +355,7 @@ export default function OffenseTab({
   };
 
   const filteredCatalogWeapons = useMemo(() => {
-    const q = weaponSearch.trim().toLowerCase();
-    return catalogWeapons.filter((wep) => {
+    const base = catalogWeapons.filter((wep) => {
       if (weaponSysFilter !== "BOTH") {
         const sys = String(wep.system || "FF2E").toUpperCase();
         if (sys !== weaponSysFilter) return false;
@@ -398,15 +398,20 @@ export default function OffenseTab({
       if (weaponDiceFilter !== "ALL" && getWeaponDice(wep) !== weaponDiceFilter) {
         return false;
       }
-      if (!q) return true;
-      return (
-        String(wep.name || "").toLowerCase().includes(q) ||
-        String(wep.group || "").toLowerCase().includes(q) ||
-        String(wep.category || "").toLowerCase().includes(q) ||
-        String(wep.description || "").toLowerCase().includes(q) ||
-        (wep.traits || []).some((t) => String(t).toLowerCase().includes(q))
-      );
+      return true;
     });
+
+    const q = weaponSearch.trim();
+    if (!q) return base;
+    return fuzzyFilterAndSort(
+      base,
+      q,
+      (wep) => wep.name || "",
+      (wep) =>
+        [wep.group, wep.category, ...(wep.traits || []), wep.description]
+          .filter(Boolean)
+          .join(" ")
+    );
   }, [
     catalogWeapons,
     weaponSearch,

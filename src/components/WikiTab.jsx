@@ -3,6 +3,7 @@ import TraitList from "./TraitBadge";
 import FormattedRulesText from "./FormattedRulesText";
 import traitsData from "../data/traits.json";
 import conditionsData from "../data/conditions.json";
+import { fuzzyFilterAndSort } from "../utils/fuzzySearch";
 
 export default function WikiTab({
   ancestries = [],
@@ -231,18 +232,19 @@ export default function WikiTab({
   }, [entries]);
 
   const filtered = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return entries.filter((it) => {
+    const base = entries.filter((it) => {
       if (systemFilter !== "ALL" && it.system !== systemFilter) return false;
       if (categoryFilter !== "All" && it.category !== categoryFilter) return false;
-      if (!q) return true;
-      const inTitle = it.title.toLowerCase().includes(q);
-      const inBody = String(it.body || "").toLowerCase().includes(q);
-      const inTraits = (it.traits || []).some((t) =>
-        String(t).toLowerCase().includes(q)
-      );
-      return inTitle || inBody || inTraits;
+      return true;
     });
+    const q = searchQuery.trim();
+    if (!q) return base;
+    return fuzzyFilterAndSort(
+      base,
+      q,
+      (it) => it.title || "",
+      (it) => `${(it.traits || []).join(" ")} ${it.body || ""}`
+    );
   }, [entries, systemFilter, categoryFilter, searchQuery]);
 
   return (

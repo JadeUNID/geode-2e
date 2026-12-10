@@ -13,6 +13,7 @@ import React, { useMemo, useState } from "react";
 import ActionGlyph from "./ActionGlyph";
 import TraitList from "./TraitBadge";
 import FormattedRulesText from "./FormattedRulesText";
+import { fuzzyFilterAndSort } from "../utils/fuzzySearch";
 
 export const ACTION_CATEGORIES = [
   "All",
@@ -219,21 +220,27 @@ export default function ActionsPage({
   }, [selectedFeats, grantedAbilities, equippedItems, itemActions, customActions]);
 
   const visibleActions = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return allActions.filter((action) => {
-      const matchesCat =
+    const catMatches = allActions.filter(
+      (action) =>
         activeCategory === "All" ||
-        (action.category || "Basic").toLowerCase() === activeCategory.toLowerCase();
-      if (!matchesCat) return false;
-      if (!q) return true;
-      return (
-        (action.name || "").toLowerCase().includes(q) ||
-        (action.sourceLabel || "").toLowerCase().includes(q) ||
-        (action.category || "").toLowerCase().includes(q) ||
-        (action.description || "").toLowerCase().includes(q) ||
-        (action.traits || []).join(" ").toLowerCase().includes(q)
-      );
-    });
+        (action.category || "Basic").toLowerCase() === activeCategory.toLowerCase()
+    );
+    const q = searchQuery.trim();
+    if (!q) return catMatches;
+    return fuzzyFilterAndSort(
+      catMatches,
+      q,
+      (action) => action.name || "",
+      (action) =>
+        [
+          action.sourceLabel,
+          action.category,
+          ...(action.traits || []),
+          action.description
+        ]
+          .filter(Boolean)
+          .join(" ")
+    );
   }, [allActions, activeCategory, searchQuery]);
 
   return (

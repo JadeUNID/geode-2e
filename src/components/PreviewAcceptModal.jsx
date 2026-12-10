@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import ActionGlyph from "./ActionGlyph";
 import TraitList from "./TraitBadge";
 import FormattedRulesText from "./FormattedRulesText";
+import { fuzzyScoreText } from "../utils/fuzzySearch";
 
 const STAT_NAME_TO_KEY = {
   strength: "STR",
@@ -575,15 +576,9 @@ function AncestryDetailsSheet({ ancestryObj }) {
         >
           {isAdditional ? "Additional Content (Non-Core)" : "Core FF2E Ancestry"}
         </span>
-        {Array.isArray(raw?.traits) &&
-          raw.traits.map((trait) => (
-            <span
-              key={trait}
-              className="rounded border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-[11px] font-bold text-sky-200"
-            >
-              {trait}
-            </span>
-          ))}
+        {Array.isArray(raw?.traits) && raw.traits.length > 0 && (
+          <TraitList traits={raw.traits} />
+        )}
       </div>
 
       {raw?.summary && (
@@ -893,9 +888,9 @@ export default function PreviewAcceptModal({
   }, [enrichedOptions, showAncestryTabs]);
 
   const filteredAndSorted = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = searchQuery.trim();
 
-    const matches = enrichedOptions.filter((opt) => {
+    const tabMatches = enrichedOptions.filter((opt) => {
       if (showClassTabs && opt._tab !== activeTab) {
         return false;
       }
@@ -905,34 +900,55 @@ export default function PreviewAcceptModal({
       if (showAncestryTabs && activeTab !== "all" && opt._tab !== activeTab) {
         return false;
       }
-      if (!q) return true;
-      const haystack = [
-        opt.name,
-        opt.description,
+      return true;
+    });
+
+    if (!q) {
+      return [...tabMatches].sort((a, b) => {
+        if (a._qualified !== b._qualified) {
+          return a._qualified ? -1 : 1;
+        }
+        const lvlA = Number(a.level) || 1;
+        const lvlB = Number(b.level) || 1;
+        if (lvlA !== lvlB) {
+          return lvlA - lvlB;
+        }
+        return String(a.name || "").localeCompare(String(b.name || ""));
+      });
+    }
+
+    const scored = [];
+    for (let i = 0; i < tabMatches.length; i += 1) {
+      const opt = tabMatches[i];
+      const secondary = [
         opt.prerequisites,
         opt.source,
         opt.subclass,
         ...(opt.subclasses || []),
         ...(opt.traits || []),
-        ...(opt.rawAncestry?.heritages || []).map((h) => h.name)
+        ...(opt.rawAncestry?.heritages || []).map((h) => h.name),
+        opt.description
       ]
         .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-      return haystack.includes(q);
+        .join(" ");
+      const score = fuzzyScoreText(q, opt.name, secondary);
+      if (score > 0) {
+        scored.push({ opt, score });
+      }
+    }
+
+    scored.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      if (a.opt._qualified !== b.opt._qualified) {
+        return a.opt._qualified ? -1 : 1;
+      }
+      const lvlA = Number(a.opt.level) || 1;
+      const lvlB = Number(b.opt.level) || 1;
+      if (lvlA !== lvlB) return lvlA - lvlB;
+      return String(a.opt.name || "").localeCompare(String(b.opt.name || ""));
     });
 
-    return [...matches].sort((a, b) => {
-      if (a._qualified !== b._qualified) {
-        return a._qualified ? -1 : 1;
-      }
-      const lvlA = Number(a.level) || 1;
-      const lvlB = Number(b.level) || 1;
-      if (lvlA !== lvlB) {
-        return lvlA - lvlB;
-      }
-      return String(a.name || "").localeCompare(String(b.name || ""));
-    });
+    return scored.map((entry) => entry.opt);
   }, [
     enrichedOptions,
     showClassTabs,

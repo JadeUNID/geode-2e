@@ -18,6 +18,7 @@ import {
   isMagicItem,
   formatGilAmount
 } from "../utils/equipmentFilters";
+import { fuzzyFilterAndSort } from "../utils/fuzzySearch";
 
 const ARMOR_PRIMARY_CATEGORIES = [
   "All",
@@ -342,8 +343,7 @@ export default function DefenseTab({
   };
 
   const filteredArmorList = useMemo(() => {
-    const q = armorSearch.trim().toLowerCase();
-    return armorList.filter((arm) => {
+    const base = armorList.filter((arm) => {
       if (armorSysFilter !== "BOTH") {
         const sys = String(arm.system || "PF2E").toUpperCase();
         if (sys !== armorSysFilter) return false;
@@ -386,15 +386,20 @@ export default function DefenseTab({
         );
         if (!matchTrait) return false;
       }
-      if (!q) return true;
-      return (
-        String(arm.name || "").toLowerCase().includes(q) ||
-        String(arm.category || "").toLowerCase().includes(q) ||
-        String(arm.group || "").toLowerCase().includes(q) ||
-        String(arm.description || "").toLowerCase().includes(q) ||
-        (arm.traits || []).some((t) => String(t).toLowerCase().includes(q))
-      );
+      return true;
     });
+
+    const q = armorSearch.trim();
+    if (!q) return base;
+    return fuzzyFilterAndSort(
+      base,
+      q,
+      (arm) => arm.name || "",
+      (arm) =>
+        [arm.category, arm.group, ...(arm.traits || []), arm.description]
+          .filter(Boolean)
+          .join(" ")
+    );
   }, [
     armorList,
     armorSearch,
@@ -1596,15 +1601,12 @@ export default function DefenseTab({
               />
             </div>
             <div className="flex-1 space-y-2 overflow-y-auto p-4">
-              {PF2E_CONDITIONS.filter((cond) => {
-                const q = conditionSearch.trim().toLowerCase();
-                if (!q) return true;
-                return (
-                  cond.name.toLowerCase().includes(q) ||
-                  String(cond.summary || "").toLowerCase().includes(q) ||
-                  String(cond.description || "").toLowerCase().includes(q)
-                );
-              }).map((cond) => {
+              {fuzzyFilterAndSort(
+                PF2E_CONDITIONS,
+                conditionSearch,
+                (cond) => cond.name || "",
+                (cond) => `${cond.summary || ""} ${cond.description || ""}`
+              ).map((cond) => {
                 const active = conditions.some((c) => c.id === cond.id);
                 return (
                   <button
@@ -2031,15 +2033,12 @@ export default function DefenseTab({
               />
             </div>
             <div className="flex-1 space-y-2 overflow-y-auto p-4">
-              {shieldList
-                .filter((sh) => {
-                  const q = shieldSearch.trim().toLowerCase();
-                  if (!q) return true;
-                  return (
-                    String(sh.name || "").toLowerCase().includes(q) ||
-                    (sh.traits || []).some((t) => String(t).toLowerCase().includes(q))
-                  );
-                })
+              {fuzzyFilterAndSort(
+                shieldList,
+                shieldSearch,
+                (sh) => sh.name || "",
+                (sh) => `${(sh.traits || []).join(" ")} ${sh.description || ""}`
+              )
                 .slice(0, 80)
                 .map((sh) => {
                   const price = Number(sh.priceGil) || 0;

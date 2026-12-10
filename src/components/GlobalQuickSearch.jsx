@@ -4,6 +4,7 @@ import TraitList from "./TraitBadge";
 import FormattedRulesText from "./FormattedRulesText";
 import conditionsData from "../data/conditions.json";
 import traitsData from "../data/traits.json";
+import { fuzzyScoreText } from "../utils/fuzzySearch";
 
 const CATEGORIES = [
   "All",
@@ -176,29 +177,32 @@ export default function GlobalQuickSearch({
   }, [spells, generalFeats, skillFeats, classes, ancestries, backgrounds, equipment]);
 
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const out = [];
-    for (const item of index) {
-      if (category !== "All" && item.category !== category) continue;
-      if (!q) {
+    const q = query.trim();
+    if (!q) {
+      const out = [];
+      for (const item of index) {
+        if (category !== "All" && item.category !== category) continue;
         out.push(item);
         if (out.length >= 40) break;
-        continue;
       }
-      const nameL = String(item.name || "").toLowerCase();
-      if (
-        nameL.includes(q) ||
-        String(item.subtitle || "").toLowerCase().includes(q) ||
-        (item.traits || []).some((t) => String(t).toLowerCase().includes(q))
-      ) {
-        out.push({ ...item, _score: nameL.startsWith(q) ? 0 : nameL.includes(q) ? 1 : 2 });
-        if (out.length >= 120) break;
+      return out;
+    }
+
+    const scored = [];
+    for (let i = 0; i < index.length; i += 1) {
+      const item = index[i];
+      if (category !== "All" && item.category !== category) continue;
+      const secondary = `${item.subtitle || ""} ${(item.traits || []).join(" ")}`;
+      const score = fuzzyScoreText(q, item.name, secondary);
+      if (score > 0) {
+        scored.push({ item, score });
       }
     }
-    if (q) {
-      out.sort((a, b) => (a._score ?? 2) - (b._score ?? 2) || a.name.localeCompare(b.name));
-    }
-    return out.slice(0, 50);
+    scored.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return String(a.item.name || "").localeCompare(String(b.item.name || ""));
+    });
+    return scored.slice(0, 60).map((s) => s.item);
   }, [index, query, category]);
 
   if (!isOpen) return null;
