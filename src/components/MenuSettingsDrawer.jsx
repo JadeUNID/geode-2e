@@ -49,9 +49,13 @@ export default function MenuSettingsDrawer({
   enableLimitBreaks = false,
   onToggleLimitBreaks,
   rosterCount = 1,
+  campaignCode = null,
+  cloudEmail = null,
   onGoMainMenu,
   onSaveCharacter,
   onOpenCharacters,
+  onOpenCloudSync,
+  onOpenDMMode,
   onCopyJson,
   onOpenResetBuild
 }) {
@@ -114,7 +118,7 @@ export default function MenuSettingsDrawer({
             >
               <span>Save Character</span>
               <span className="text-[10px] uppercase text-emerald-300/80">
-                Local
+                {cloudEmail ? "Local + Cloud" : "Local"}
               </span>
             </button>
 
@@ -142,6 +146,53 @@ export default function MenuSettingsDrawer({
             >
               <span>Copy Build JSON</span>
               <span className="text-[10px] text-slate-500">Clipboard</span>
+            </button>
+          </div>
+
+          {/* Online: Share with DM, DM Mode & Cloud Sync */}
+          <div className="space-y-2 border-t border-slate-800 pt-4">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-purple-300">
+              Online • DM Mode &amp; Cloud Sync
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                onClose?.();
+                onOpenCloudSync?.("dm");
+              }}
+              className="flex w-full items-center justify-between rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-left text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/20"
+            >
+              <span>Share Sheet with DM</span>
+              <span className="rounded bg-slate-950 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
+                {campaignCode ? campaignCode : "Join"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onClose?.();
+                onOpenDMMode?.();
+              }}
+              className="flex w-full items-center justify-between rounded-xl border border-purple-500/40 bg-purple-500/10 px-3.5 py-2.5 text-left text-xs font-bold text-purple-200 transition hover:bg-purple-500/20"
+            >
+              <span>Open DM Mode Dashboard</span>
+              <span className="text-[10px] text-purple-300">Host</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onClose?.();
+                onOpenCloudSync?.("account");
+              }}
+              className="flex w-full items-center justify-between rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5 text-left text-xs font-bold text-slate-200 transition hover:border-amber-400/70"
+            >
+              <span>Cloud Character Sync</span>
+              <span className="max-w-[110px] truncate text-[10px] text-amber-300">
+                {cloudEmail ? cloudEmail : "Sign In"}
+              </span>
             </button>
           </div>
 

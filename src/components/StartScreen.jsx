@@ -37,7 +37,10 @@ export default function StartScreen({
   onNewCharacter,
   onLoadCharacter,
   onDeleteCharacter,
-  onOpenQuickSearch
+  onOpenQuickSearch,
+  onOpenDMMode,
+  onOpenCloudSync,
+  authUser = null
 }) {
   const [showLoadList, setShowLoadList] = useState(false);
   const [pendingDelete, setPendingDelete] = useState(null);
@@ -45,6 +48,7 @@ export default function StartScreen({
   const latestChar = savedCharacters[0] || null;
   const resolveLabel = (list, id, fallback) =>
     list.find((x) => x.id === id)?.name || id || fallback;
+  const isCloudSignedIn = Boolean(authUser && !authUser.isAnonymous && authUser.email);
 
   return (
     <div className="mobile-safe-top mobile-safe-bottom relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-slate-950 px-4 py-8 text-slate-100">
@@ -138,6 +142,55 @@ export default function StartScreen({
               </div>
             </div>
           </button>
+        </div>
+
+        {/* DM Mode & Cloud Sync Row */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {onOpenDMMode && (
+            <button
+              type="button"
+              onClick={onOpenDMMode}
+              className="group flex items-center justify-between gap-3 rounded-2xl border border-purple-500/45 bg-purple-950/20 px-4 py-3.5 text-left shadow-lg transition hover:border-purple-400 hover:bg-purple-950/35"
+            >
+              <div className="min-w-0">
+                <div className="text-sm font-extrabold text-purple-200 group-hover:text-white">
+                  DM Mode
+                </div>
+                <div className="text-[11px] text-slate-400">
+                  Live party sheets, secret rolls &amp; DM notes
+                </div>
+              </div>
+              <span className="shrink-0 rounded-lg border border-purple-500/40 bg-purple-500/15 px-2.5 py-1 text-xs font-extrabold text-purple-200">
+                Live →
+              </span>
+            </button>
+          )}
+
+          {onOpenCloudSync && (
+            <button
+              type="button"
+              onClick={onOpenCloudSync}
+              className="group flex items-center justify-between gap-3 rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3.5 text-left shadow-lg transition hover:border-amber-400"
+            >
+              <div className="min-w-0">
+                <div className="text-sm font-extrabold text-white group-hover:text-amber-300">
+                  Cloud Sync
+                </div>
+                <div className="truncate text-[11px] text-slate-400">
+                  {isCloudSignedIn ? authUser.email : "Sync characters across PC & Android"}
+                </div>
+              </div>
+              <span
+                className={`shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-extrabold ${
+                  isCloudSignedIn
+                    ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+                    : "border-slate-700 bg-slate-950 text-slate-300"
+                }`}
+              >
+                {isCloudSignedIn ? "Synced" : "Sign In"}
+              </span>
+            </button>
+          )}
         </div>
 
         {/* Expandable Saved Characters Drawer */}

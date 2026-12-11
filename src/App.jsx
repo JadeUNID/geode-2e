@@ -71,6 +71,18 @@ import PetsTab from "./components/PetsTab";
 import FeatsTab from "./components/FeatsTab";
 import NotesTab from "./components/NotesTab";
 import WikiTab from "./components/WikiTab";
+import DMModeScreen from "./components/DMModeScreen";
+import CloudSyncModal from "./components/CloudSyncModal";
+import {
+  onAuthChange,
+  pushCharacterToCloud,
+  deleteCharacterFromCloud,
+  syncRosterWithCloud,
+  joinCampaignWithCharacter,
+  pushMemberSnapshot,
+  leaveCampaign,
+  subscribeToPlayerCommands
+} from "./services/firebaseSync";
 
 const HOTBAR_TABS = [
   { id: "build", label: "Build" },
@@ -542,6 +554,17 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  const [authUser, setAuthUser] = useState(null);
+  const [cloudSyncModal, setCloudSyncModal] = useState({
+    isOpen: false,
+    tab: "dm"
+  });
+
+  useEffect(() => {
+    const unsub = onAuthChange((u) => setAuthUser(u));
+    return () => unsub?.();
+  }, []);
+
   const [savedCharacters, setSavedCharacters] = useState(() => {
     try {
       const raw = localStorage.getItem("ff2e_saved_characters");
@@ -739,14 +762,20 @@ export default function App() {
   const handleSaveCharacter = () => {
     const idToUse = character.saveId || `char-${Date.now()}`;
     const savedName = character.name || "Unnamed Adventurer";
-    const entryToSave = { ...character, saveId: idToUse };
+    const entryToSave = { ...character, saveId: idToUse, updatedAtMs: Date.now() };
     setCharacter(entryToSave);
     setSavedCharacters((prev) => {
       const next = [entryToSave, ...prev.filter((c) => c.saveId !== idToUse)];
       persistRoster(next);
       return next;
     });
-    showToast(`Saved "${savedName}" to browser storage!`);
+    if (authUser && !authUser.isAnonymous && authUser.email) {
+      pushCharacterToCloud(entryToSave)
+        .then(() => showToast(`Saved "${savedName}" locally & synced to Cloud!`))
+        .catch(() => showToast(`Saved "${savedName}" locally (cloud offline).`));
+    } else {
+      showToast(`Saved "${savedName}" to local storage!`);
+    }
   };
 
   const handleLoadCharacter = (entry) => {
@@ -765,6 +794,16 @@ export default function App() {
       persistRoster(next);
       return next;
     });
+    if (authUser && !authUser.isAnonymous && authUser.email) {
+      deleteCharacterFromCloud(saveId).catch(() => {});
+    }
+  };
+
+  const handleSyncRosterWithCloud = async () => {
+    const res = await syncRosterWithCloud(savedCharacters);
+    setSavedCharacters(res.roster);
+    persistRoster(res.roster);
+    return res;
   };
 
   const handleDuplicateCharacter = (entry) => {
@@ -1702,6 +1741,293 @@ export default function App() {
     ];
   }, [activeAncestry, character]);
 
+  // Live DM Campaign summary snapshot (used ONLY when this character is shared with a DM)
+  const dmMemberSummary = useMemo(() => {
+    const lvl = Number(effectiveCharacter.level) || 1;
+    const condPen = computeConditionPenalties(effectiveCharacter.conditions || []);
+    const SKILL_STATS = {
+      Acrobatics: "DEX",
+      Arcana: "INT",
+      Athletics: "STR",
+      Computers: "INT",
+      Crafting: "INT",
+      Deception: "CHA",
+      Diplomacy: "CHA",
+      Intimidation: "CHA",
+      Medicine: "WIS",
+      Nature: "WIS",
+      Occultism: "INT",
+      Performance: "CHA",
+      Religion: "WIS",
+      Society: "INT",
+      Stealth: "DEX",
+      Survival: "WIS",
+      Thievery: "DEX",
+      Vehicles: "DEX"
+    };
+    const skillMods = {};
+    for (const [skName, rankVal] of Object.entries(skillRankMap || {})) {
+      const statKey = SKILL_STATS[skName] || "INT";
+      const statMod = Number(abilityMods?.[statKey]) || 0;
+      const r = Number(rankVal) || 0;
+      const profBonus = r > 0 ? lvl + r * 2 : 0;
+      const itemBonus = Number(gearEffects?.skillItemBonuses?.[skName]) || 0;
+      const total = statMod + profBonus + itemBonus + (condPen.globalCheckPenalty || 0);
+      skillMods[skName] = { total, rank: r };
+    }
+    const curHP =
+      character.currentHP === null || character.currentHP === undefined
+        ? maxHP
+        : Number(character.currentHP);
+
+    return {
+      level: lvl,
+      ancestryName: activeAncestry?.name || "No Ancestry",
+      className: activeClass?.name || "No Class",
+      subclassName: activeSubclass?.name || "",
+      currentHP: curHP,
+      maxHP,
+      tempHP: Number(character.tempHP) || 0,
+      ac: quickDefenseStats.acTotal,
+      fort: quickDefenseStats.saves?.fortitude ?? 0,
+      ref: quickDefenseStats.saves?.reflex ?? 0,
+      will: quickDefenseStats.saves?.will ?? 0,
+      perception: perceptionStats.total,
+      stealth: skillMods.Stealth?.total ?? (Number(abilityMods?.DEX) || 0),
+      speed: speedStats.totalSpeed,
+      senses: activeAncestry?.senses || ["Normal Vision"],
+      languages: Array.isArray(character.languages) ? character.languages : ["Common"],
+      focusPoints: Number(character.focusPoints) || 0,
+      maxFocusPoints: focusPoolStats.maxFocusPoints || 0,
+      conditions: Array.isArray(character.conditions) ? character.conditions : [],
+      gil: Number(character.gil) || 0,
+      skillMods
+    };
+  }, [
+    effectiveCharacter,
+    character,
+    skillRankMap,
+    abilityMods,
+    gearEffects,
+    maxHP,
+    activeAncestry,
+    activeClass,
+    activeSubclass,
+    quickDefenseStats,
+    perceptionStats,
+    speedStats,
+    focusPoolStats
+  ]);
+
+  // Debounced auto-push to DM Campaign ONLY when this character is actively shared
+  const activeCampaignCode = character?.campaignSync?.code || null;
+  const activeCampaignMemberId = character?.campaignSync?.memberId || null;
+  const activeCampaignOwnerUid = character?.campaignSync?.ownerUid || null;
+  const activeCampaignPlayerName = character?.campaignSync?.playerName || "Player";
+
+  useEffect(() => {
+    if (!activeCampaignCode || !activeCampaignMemberId) return undefined;
+    const timer = setTimeout(() => {
+      pushMemberSnapshot({
+        code: activeCampaignCode,
+        memberId: activeCampaignMemberId,
+        playerName: activeCampaignPlayerName,
+        character,
+        summary: dmMemberSummary
+      }).catch(() => {
+        // Silent retry on next change if offline
+      });
+    }, 1800);
+    return () => clearTimeout(timer);
+  }, [
+    activeCampaignCode,
+    activeCampaignMemberId,
+    activeCampaignPlayerName,
+    character,
+    dmMemberSummary
+  ]);
+
+  // Real-time DM Command receiver (HP, Temp HP, Conditions, Gear, Gil)
+  useEffect(() => {
+    if (!activeCampaignCode || !activeCampaignOwnerUid || !activeCampaignMemberId) {
+      return undefined;
+    }
+    const unsub = subscribeToPlayerCommands(
+      activeCampaignCode,
+      activeCampaignOwnerUid,
+      activeCampaignMemberId,
+      (cmd, markDone) => {
+        const p = cmd.payload || {};
+        if (cmd.type === "damage") {
+          const amt = Math.max(0, Math.floor(Number(p.amount) || 0));
+          setCharacter((prev) => {
+            const curTemp = Number(prev.tempHP) || 0;
+            const curHp =
+              prev.currentHP === null || prev.currentHP === undefined
+                ? maxHP
+                : Number(prev.currentHP);
+            const absorbed = Math.min(curTemp, amt);
+            const rem = amt - absorbed;
+            return {
+              ...prev,
+              tempHP: curTemp - absorbed,
+              currentHP: Math.max(0, curHp - rem)
+            };
+          });
+          showToast(`DM dealt ${amt} damage!`);
+        } else if (cmd.type === "heal") {
+          const amt = Math.max(0, Math.floor(Number(p.amount) || 0));
+          setCharacter((prev) => {
+            const curHp =
+              prev.currentHP === null || prev.currentHP === undefined
+                ? maxHP
+                : Number(prev.currentHP);
+            return {
+              ...prev,
+              currentHP: Math.min(maxHP, curHp + amt)
+            };
+          });
+          showToast(`DM healed you for ${amt} HP!`);
+        } else if (cmd.type === "tempHP") {
+          const amt = Math.max(0, Math.floor(Number(p.amount) || 0));
+          setCharacter((prev) => ({ ...prev, tempHP: amt }));
+          showToast(`DM set your Temp HP to ${amt}!`);
+        } else if (cmd.type === "addCondition" && p.name) {
+          setCharacter((prev) => {
+            const prevConds = Array.isArray(prev.conditions) ? prev.conditions : [];
+            const filtered = prevConds.filter(
+              (c) =>
+                String(c.id || c.name).toLowerCase() !==
+                String(p.id || p.name).toLowerCase()
+            );
+            return {
+              ...prev,
+              conditions: [
+                ...filtered,
+                {
+                  id: p.id || String(p.name).toLowerCase().replace(/\s+/g, "-"),
+                  name: p.name,
+                  hasValue: Boolean(p.hasValue),
+                  value: p.hasValue ? Number(p.value) || 1 : null
+                }
+              ]
+            };
+          });
+          showToast(
+            `DM applied ${p.name}${p.hasValue && p.value ? ` ${p.value}` : ""}!`
+          );
+        } else if (cmd.type === "removeCondition") {
+          setCharacter((prev) => ({
+            ...prev,
+            conditions: (prev.conditions || []).filter(
+              (c) =>
+                String(c.id || "").toLowerCase() !== String(p.id || "").toLowerCase() &&
+                String(c.name || "").toLowerCase() !== String(p.name || "").toLowerCase()
+            )
+          }));
+          showToast(`DM removed ${p.name || "condition"}!`);
+        } else if (cmd.type === "giveItem" && p.item?.name) {
+          setCharacter((prev) => {
+            const inv = Array.isArray(prev.inventory) ? [...prev.inventory] : [];
+            const idx = inv.findIndex((x) => x.id === p.item.id);
+            if (idx >= 0) {
+              inv[idx] = { ...inv[idx], qty: (Number(inv[idx].qty) || 1) + 1 };
+            } else {
+              inv.push({
+                ...p.item,
+                qty: 1,
+                invested: false
+              });
+            }
+            return { ...prev, inventory: inv };
+          });
+          showToast(`DM gave you ${p.item.name}!`);
+        } else if (cmd.type === "removeItem" && p.itemId) {
+          setCharacter((prev) => {
+            const inv = (prev.inventory || [])
+              .map((x) =>
+                x.id === p.itemId
+                  ? { ...x, qty: (Number(x.qty) || 1) - 1 }
+                  : x
+              )
+              .filter((x) => (Number(x.qty) || 0) > 0);
+            return { ...prev, inventory: inv };
+          });
+          showToast(`DM removed 1× ${p.itemName || "item"}.`);
+        } else if (cmd.type === "adjustGil") {
+          const delta = Number(p.delta) || 0;
+          setCharacter((prev) => ({
+            ...prev,
+            gil: Math.max(0, Math.round(((Number(prev.gil) || 0) + delta) * 100) / 100)
+          }));
+          showToast(
+            delta >= 0
+              ? `DM gave you +${delta} Gil!`
+              : `DM deducted ${Math.abs(delta)} Gil.`
+          );
+        }
+        markDone?.();
+      }
+    );
+    return () => unsub?.();
+  }, [activeCampaignCode, activeCampaignOwnerUid, activeCampaignMemberId, maxHP]);
+
+  const handleJoinCampaign = async ({ code, playerName }) => {
+    const ensuredSaveId = character.saveId || `char-${Date.now()}`;
+    const charWithId = { ...character, saveId: ensuredSaveId };
+    const syncInfo = await joinCampaignWithCharacter({
+      code,
+      playerName,
+      character: charWithId,
+      summary: dmMemberSummary
+    });
+    const updated = { ...charWithId, campaignSync: syncInfo };
+    setCharacter(updated);
+    setSavedCharacters((prev) => {
+      const next = [updated, ...prev.filter((c) => c.saveId !== ensuredSaveId)];
+      persistRoster(next);
+      return next;
+    });
+  };
+
+  const handleLeaveCampaign = async () => {
+    if (character?.campaignSync) {
+      await leaveCampaign({
+        code: character.campaignSync.code,
+        memberId: character.campaignSync.memberId
+      });
+    }
+    setCharacter((prev) => {
+      const next = { ...prev };
+      delete next.campaignSync;
+      return next;
+    });
+  };
+
+  if (screen === "dm") {
+    return (
+      <>
+        {saveNotice && (
+          <div className="fixed bottom-5 right-4 left-4 z-50 mx-auto flex max-w-sm items-center justify-between gap-3 rounded-xl border border-emerald-400/50 bg-slate-900 px-4 py-3 text-sm font-semibold text-emerald-200 shadow-2xl sm:left-auto sm:right-5">
+            <span>{saveNotice}</span>
+            <button
+              type="button"
+              onClick={() => setSaveNotice("")}
+              className="rounded border border-emerald-500/30 px-2 py-0.5 text-xs text-emerald-300"
+            >
+              OK
+            </button>
+          </div>
+        )}
+        <DMModeScreen
+          onBack={() => setScreen("start")}
+          onGoBuilder={() => setScreen("builder")}
+          showToast={showToast}
+        />
+      </>
+    );
+  }
+
   if (screen === "start") {
     return (
       <>
@@ -1711,6 +2037,7 @@ export default function App() {
           classes={classesData}
           theme={theme}
           onChangeTheme={setTheme}
+          authUser={authUser}
           onNewCharacter={() => {
             setCharacter(createFreshCharacter());
             setSelectedLevel(1);
@@ -1720,6 +2047,10 @@ export default function App() {
           onLoadCharacter={handleLoadCharacter}
           onDeleteCharacter={handleDeleteCharacter}
           onOpenQuickSearch={() => setShowQuickSearch(true)}
+          onOpenDMMode={() => setScreen("dm")}
+          onOpenCloudSync={() =>
+            setCloudSyncModal({ isOpen: true, tab: "account" })
+          }
         />
         <GlobalQuickSearch
           isOpen={showQuickSearch}
@@ -1731,6 +2062,26 @@ export default function App() {
           ancestries={ancestriesData}
           backgrounds={backgroundsData}
           equipment={equipmentData}
+        />
+        <CloudSyncModal
+          isOpen={cloudSyncModal.isOpen}
+          initialTab={cloudSyncModal.tab}
+          onClose={() => setCloudSyncModal((prev) => ({ ...prev, isOpen: false }))}
+          character={character}
+          authUser={authUser}
+          onJoinCampaign={handleJoinCampaign}
+          onPushSnapshotNow={() =>
+            pushMemberSnapshot({
+              code: activeCampaignCode,
+              memberId: activeCampaignMemberId,
+              playerName: activeCampaignPlayerName,
+              character,
+              summary: dmMemberSummary
+            })
+          }
+          onLeaveCampaign={handleLeaveCampaign}
+          onSyncRosterNow={handleSyncRosterWithCloud}
+          onOpenDMMode={() => setScreen("dm")}
         />
       </>
     );
@@ -1774,6 +2125,17 @@ export default function App() {
             <span className="hidden rounded-md border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-300 md:inline-block">
               {activeAncestry?.name || "No Ancestry"} • {activeClass?.name || "No Class"} • Active Lv {character.level}
             </span>
+            {activeCampaignCode && (
+              <button
+                type="button"
+                onClick={() => setCloudSyncModal({ isOpen: true, tab: "dm" })}
+                className="flex items-center gap-1.5 rounded-md border border-emerald-500/45 bg-emerald-500/15 px-2 py-1 font-mono text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-500/25"
+                title="Live synced with DM — click to manage"
+              >
+                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span>DM: {activeCampaignCode}</span>
+              </button>
+            )}
           </div>
 
           {/* Right Controls: Combat Mode, Quick Search, Fixed-Height Speed / Gil / Max HP */}
@@ -2437,9 +2799,17 @@ export default function App() {
           );
         }}
         rosterCount={combinedRoster.length}
+        campaignCode={activeCampaignCode}
+        cloudEmail={
+          authUser && !authUser.isAnonymous ? authUser.email : null
+        }
         onGoMainMenu={() => setScreen("start")}
         onSaveCharacter={handleSaveCharacter}
         onOpenCharacters={() => setShowCharactersModal(true)}
+        onOpenCloudSync={(tab = "dm") =>
+          setCloudSyncModal({ isOpen: true, tab })
+        }
+        onOpenDMMode={() => setScreen("dm")}
         onCopyJson={() => {
           navigator.clipboard?.writeText(JSON.stringify(character, null, 2));
           showToast("Copied Build JSON to clipboard!");
@@ -2448,6 +2818,29 @@ export default function App() {
           setResetNameInput("");
           setShowResetConfirm(true);
         }}
+      />
+
+      <CloudSyncModal
+        isOpen={cloudSyncModal.isOpen}
+        initialTab={cloudSyncModal.tab}
+        onClose={() =>
+          setCloudSyncModal((prev) => ({ ...prev, isOpen: false }))
+        }
+        character={character}
+        authUser={authUser}
+        onJoinCampaign={handleJoinCampaign}
+        onPushSnapshotNow={() =>
+          pushMemberSnapshot({
+            code: activeCampaignCode,
+            memberId: activeCampaignMemberId,
+            playerName: activeCampaignPlayerName,
+            character,
+            summary: dmMemberSummary
+          })
+        }
+        onLeaveCampaign={handleLeaveCampaign}
+        onSyncRosterNow={handleSyncRosterWithCloud}
+        onOpenDMMode={() => setScreen("dm")}
       />
 
       <PreviewAcceptModal
