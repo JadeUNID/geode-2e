@@ -1,4 +1,4 @@
-const CACHE_NAME = "ff2e-builder-v0.9.2";
+const CACHE_NAME = "ff2e-builder-v0.10.0";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

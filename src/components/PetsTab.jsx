@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import ActionGlyph from "./ActionGlyph";
 import TraitList from "./TraitBadge";
+import FormattedRulesText from "./FormattedRulesText";
 import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
 import companionsData from "../data/companions.json";
 import { hasPetFeat, formatSigned } from "../engine/featEffectsEngine";
@@ -266,10 +267,28 @@ export default function PetsTab({
     setShowCustomForm(false);
   };
 
-  // Class granted features that relate to the companion (e.g., Reaper Avatar, Beastmaster Beast, Shared Vigilance, etc.)
+  // Class granted features that relate to the companion (e.g., Call Avatar, Act Together, Hunter's Prey, Hunter's Shroud, Arcane Gourd, Share Senses, Sic, Heel, Embrace, Peep, Deploy Autoturret)
   const grantedCompanionFeatures = useMemo(() => {
-    return (grantedAbilities || []).filter((g) => isCompanionFeat(g));
+    return (grantedAbilities || []).filter(
+      (g) => g && (Boolean(g.affectsPet) || isCompanionFeat(g))
+    );
   }, [grantedAbilities]);
+
+  const grantedCompanionActions = useMemo(
+    () =>
+      grantedCompanionFeatures.filter(
+        (g) => g.actionCost && g.actionCost !== "passive"
+      ),
+    [grantedCompanionFeatures]
+  );
+
+  const grantedCompanionPassives = useMemo(
+    () =>
+      grantedCompanionFeatures.filter(
+        (g) => !g.actionCost || g.actionCost === "passive"
+      ),
+    [grantedCompanionFeatures]
+  );
 
   // --- Loyal Pet General Feat State ---
   const petProfile = character?.petProfile || {
@@ -749,18 +768,77 @@ export default function PetsTab({
             </div>
           </div>
 
-          {/* Assigned Companion Feats & Build Companion Feats */}
+          {/* Companion & Tandem Actions (Actions affecting your pet or both you and your pet) */}
+          {grantedCompanionActions.length > 0 && (
+            <div className="space-y-2 border-t border-slate-800 pt-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                  Companion &amp; Tandem Actions ({grantedCompanionActions.length})
+                </span>
+                <span className="text-[10px] text-slate-400">
+                  Actions for your {classCompanionDef.title.toLowerCase()} or shared between you both
+                </span>
+              </div>
+              <div className="space-y-1.5">
+                {grantedCompanionActions.map((act) => {
+                  const key = `pet-act-${act.id}`;
+                  const isOpen = expandedAbilityId === key;
+                  return (
+                    <div
+                      key={key}
+                      className="rounded-lg border border-amber-500/35 bg-slate-900/85 p-3"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setExpandedAbilityId(isOpen ? null : key)}
+                        className="flex w-full items-center justify-between gap-2 text-left"
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                            Lv {act.level ?? 1}
+                          </span>
+                          <span className="text-sm font-bold text-white">
+                            {act.name}
+                          </span>
+                          <ActionGlyph cost={act.actionCost} />
+                          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">
+                            {act.sourceName || act.source}
+                          </span>
+                        </div>
+                        <span className="shrink-0 text-xs text-slate-400">
+                          {isOpen ? "Hide" : "Rules"}
+                        </span>
+                      </button>
+                      {isOpen && (
+                        <div className="mt-2.5 space-y-2 border-t border-slate-800 pt-2.5">
+                          {Array.isArray(act.traits) && act.traits.length > 0 && (
+                            <TraitList traits={act.traits} size="xs" />
+                          )}
+                          <FormattedRulesText text={act.description} compact />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Assigned Companion Feats, Build Companion Feats & Granted Companion Passives */}
           <div className="space-y-2 border-t border-slate-800 pt-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-extrabold uppercase tracking-wider text-sky-300">
-                Companion Feats &amp; Specializations (
-                {assignedCompanionFeats.length + buildCompanionFeats.length})
+                Companion Feats &amp; Features (
+                {assignedCompanionFeats.length +
+                  buildCompanionFeats.length +
+                  grantedCompanionPassives.length}
+                )
               </span>
             </div>
 
             {assignedCompanionFeats.length === 0 &&
             buildCompanionFeats.length === 0 &&
-            grantedCompanionFeatures.length === 0 ? (
+            grantedCompanionPassives.length === 0 ? (
               <div className="rounded-lg border border-dashed border-slate-800 bg-slate-900/40 p-3 text-center text-xs text-slate-500">
                 No companion feats assigned yet. Click{" "}
                 <strong>+ Assign Companion Feat / Ability</strong> above to customize
@@ -806,11 +884,11 @@ export default function PetsTab({
                         </button>
                       </div>
                       {isOpen && (
-                        <div className="mt-2 space-y-1.5 border-t border-slate-800 pt-2 text-xs text-slate-300 whitespace-pre-line">
+                        <div className="mt-2 space-y-1.5 border-t border-slate-800 pt-2">
                           {feat.traits?.length > 0 && (
                             <TraitList traits={feat.traits} size="xs" />
                           )}
-                          <p>{feat.description}</p>
+                          <FormattedRulesText text={feat.description} compact />
                         </div>
                       )}
                     </div>
@@ -849,11 +927,51 @@ export default function PetsTab({
                         </span>
                       </button>
                       {isOpen && (
-                        <div className="mt-2 space-y-1.5 border-t border-slate-800 pt-2 text-xs text-slate-300 whitespace-pre-line">
+                        <div className="mt-2 space-y-1.5 border-t border-slate-800 pt-2">
                           {feat.traits?.length > 0 && (
                             <TraitList traits={feat.traits} size="xs" />
                           )}
-                          <p>{feat.description}</p>
+                          <FormattedRulesText text={feat.description} compact />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
+                {grantedCompanionPassives.map((feat) => {
+                  const key = `granted-pet-${feat.id}`;
+                  const isOpen = expandedAbilityId === key;
+                  return (
+                    <div
+                      key={key}
+                      className="rounded-lg border border-fuchsia-500/25 bg-slate-900/80 p-3"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setExpandedAbilityId(isOpen ? null : key)}
+                        className="flex w-full items-center justify-between gap-2 text-left"
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                            Lv {feat.level ?? 1}
+                          </span>
+                          <span className="text-sm font-bold text-white">
+                            {feat.name}
+                          </span>
+                          <span className="rounded bg-fuchsia-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-fuchsia-200">
+                            Class Feature
+                          </span>
+                        </div>
+                        <span className="text-xs text-slate-400">
+                          {isOpen ? "Hide" : "Rules"}
+                        </span>
+                      </button>
+                      {isOpen && (
+                        <div className="mt-2 space-y-1.5 border-t border-slate-800 pt-2">
+                          {feat.traits?.length > 0 && (
+                            <TraitList traits={feat.traits} size="xs" />
+                          )}
+                          <FormattedRulesText text={feat.description} compact />
                         </div>
                       )}
                     </div>

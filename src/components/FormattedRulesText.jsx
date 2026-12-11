@@ -233,7 +233,12 @@ function capitalizeFirst(str) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-function renderTextWithClickableTerms(text, onClickTrait, onClickCondition) {
+function renderTextWithClickableTerms(
+  text,
+  onClickTrait,
+  onClickCondition,
+  ignoreConditionSet = null
+) {
   if (!text || !COMBINED_INLINE_REGEX) return text;
   const parts = [];
   let lastIndex = 0;
@@ -248,7 +253,13 @@ function renderTextWithClickableTerms(text, onClickTrait, onClickCondition) {
 
     // Check Condition first (covers valued conditions like "frightened 2" & "flat-footed")
     const condInfo = lookupCondition(matchedText);
-    if (condInfo) {
+    const isIgnoredCond =
+      condInfo &&
+      ignoreConditionSet &&
+      (ignoreConditionSet.has(matchedText.toLowerCase()) ||
+        ignoreConditionSet.has(String(condInfo.name || "").toLowerCase()));
+
+    if (condInfo && !isIgnoredCond) {
       parts.push(
         <button
           key={`cond-${match.index}-${matchedText}`}
@@ -263,6 +274,8 @@ function renderTextWithClickableTerms(text, onClickTrait, onClickCondition) {
           {matchedText}
         </button>
       );
+    } else if (isIgnoredCond) {
+      parts.push(matchedText);
     } else {
       const traitInfo = lookupTrait(matchedText);
       if (traitInfo) {
@@ -441,6 +454,47 @@ function parseStructuredBlocks(rawText) {
       continue;
     }
 
+    // Pattern: "Field Discovery (5th) You have calculated..." / "Advanced Vials (11th) ..."
+    const parenLvlMatch = cur.match(
+      /^([A-Z][A-Za-z0-9'’\-—– ]{1,48}?)\s*\((\d+)(?:st|nd|rd|th)\)\s*:?\s*(.*)$/s
+    );
+    if (parenLvlMatch) {
+      blocks.push({
+        type: "named-level",
+        title: parenLvlMatch[1].trim(),
+        level: Number(parenLvlMatch[2]) || 1,
+        body: parenLvlMatch[3].trim()
+      });
+      continue;
+    }
+
+    // Pattern: Leading bold statblock / subclass metadata label (Requirements, Trigger, Frequency, Special, Formulas, Style Skill, Deeds, Gunner's Reload, etc.)
+    const labelMatch = cur.match(
+      /^(Requirements|Prerequisites|Trigger|Frequency|Tradition|Traditions|Range|Area|Targets|Duration|Defense|Saving Throw|Cost|Blood Price|Special|Formulas|Style Skill|Deeds|Gunner['’]s Reload|Paradigm Weapons|Field Benefit|Field Vials|Instinct Ability|Specialization Ability|Raging Resistance|Anathema|Acts of Leadership|Granted Spell|Level 1 Feat|Darkness spell)\s*:?\s+(.+)$/s
+    );
+    if (labelMatch) {
+      blocks.push({
+        type: "labeled",
+        label: labelMatch[1].trim(),
+        body: labelMatch[2].trim()
+      });
+      continue;
+    }
+
+    // Pattern: Standalone sub-heading (e.g., "Gear And Your Avatar", "Lost And Altered Actions")
+    if (
+      cur.length >= 4 &&
+      cur.length <= 44 &&
+      !cur.includes("\n") &&
+      !/[.!?;:]$/.test(cur) &&
+      /^[A-Z][A-Za-z0-9'’ -]+$/.test(cur) &&
+      next &&
+      next.length > 40
+    ) {
+      blocks.push({ type: "subheading", title: cur });
+      continue;
+    }
+
     blocks.push({ type: "paragraph", text: cur });
   }
   return blocks;
@@ -449,10 +503,18 @@ function parseStructuredBlocks(rawText) {
 export default function FormattedRulesText({
   text = "",
   className = "",
-  compact = false
+  compact = false,
+  ignoreConditions = []
 }) {
   const [activeTrait, setActiveTrait] = useState(null);
   const [activeCondition, setActiveCondition] = useState(null);
+
+  const ignoreConditionSet = useMemo(() => {
+    if (!Array.isArray(ignoreConditions) || ignoreConditions.length === 0) {
+      return null;
+    }
+    return new Set(ignoreConditions.map((c) => String(c || "").trim().toLowerCase()));
+  }, [ignoreConditions]);
 
   const blocks = useMemo(() => parseStructuredBlocks(text), [text]);
   if (!text || blocks.length === 0) return null;
@@ -487,6 +549,74 @@ export default function FormattedRulesText({
             );
           }
 
+          if (blk.type === "named-level") {
+            const ord =
+              blk.level === 1
+                ? "1st"
+                : blk.level === 2
+                ? "2nd"
+                : blk.level === 3
+                ? "3rd"
+                : `${blk.level}th`;
+            return (
+              <div
+                key={idx}
+                className="mt-3 space-y-1 border-t border-slate-800/80 pt-2.5 first:mt-0 first:border-t-0 first:pt-0"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-extrabold tracking-tight text-white">
+                    {blk.title} ({ord})
+                  </span>
+                  <span className="rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-amber-300">
+                    Lv {blk.level}
+                  </span>
+                </div>
+                {blk.body && (
+                  <p
+                    className={`whitespace-pre-line leading-relaxed text-slate-200 ${textSize}`}
+                  >
+                    {renderTextWithClickableTerms(
+                      blk.body,
+                      openTrait,
+                      openCondition,
+                      ignoreConditionSet
+                    )}
+                  </p>
+                )}
+              </div>
+            );
+          }
+
+          if (blk.type === "subheading") {
+            return (
+              <div
+                key={idx}
+                className="pt-2 text-xs font-extrabold uppercase tracking-wider text-amber-300"
+              >
+                {blk.title}
+              </div>
+            );
+          }
+
+          if (blk.type === "labeled") {
+            return (
+              <p
+                key={idx}
+                className={`whitespace-pre-line leading-relaxed text-slate-200 ${textSize}`}
+              >
+                <strong className="font-extrabold text-white">
+                  {blk.label}:
+                </strong>{" "}
+                {renderTextWithClickableTerms(
+                  blk.body,
+                  openTrait,
+                  openCondition,
+                  ignoreConditionSet
+                )}
+              </p>
+            );
+          }
+
           if (blk.type === "milestone") {
             return (
               <div key={idx} className="pt-1.5 space-y-0.5">
@@ -500,7 +630,8 @@ export default function FormattedRulesText({
                     {renderTextWithClickableTerms(
                       blk.body,
                       openTrait,
-                      openCondition
+                      openCondition,
+                      ignoreConditionSet
                     )}
                   </p>
                 )}
@@ -529,7 +660,8 @@ export default function FormattedRulesText({
                 {renderTextWithClickableTerms(
                   blk.body,
                   openTrait,
-                  openCondition
+                  openCondition,
+                  ignoreConditionSet
                 )}
               </p>
             );
@@ -554,7 +686,8 @@ export default function FormattedRulesText({
                 {renderTextWithClickableTerms(
                   blk.body,
                   openTrait,
-                  openCondition
+                  openCondition,
+                  ignoreConditionSet
                 )}
               </p>
             );
@@ -568,7 +701,8 @@ export default function FormattedRulesText({
               {renderTextWithClickableTerms(
                 blk.text,
                 openTrait,
-                openCondition
+                openCondition,
+                ignoreConditionSet
               )}
             </p>
           );

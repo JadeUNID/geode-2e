@@ -46,6 +46,8 @@ export default function MenuSettingsDrawer({
   onClose,
   theme = "dark",
   onChangeTheme,
+  enableLimitBreaks = false,
+  onToggleLimitBreaks,
   rosterCount = 1,
   onGoMainMenu,
   onSaveCharacter,
@@ -141,6 +143,41 @@ export default function MenuSettingsDrawer({
               <span>Copy Build JSON</span>
               <span className="text-[10px] text-slate-500">Clipboard</span>
             </button>
+          </div>
+
+          {/* Settings: Variant Rules (Limit Break System Toggle) */}
+          <div className="space-y-2.5 border-t border-slate-800 pt-4">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Settings • Variant Rules
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5">
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-white">
+                  Limit Break System
+                </div>
+                <div className="text-[10px] leading-snug text-slate-400">
+                  Enables Limit Break Style (Lv 1 &amp; 10) and Limit Break Feats on your build.
+                </div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={Boolean(enableLimitBreaks)}
+                aria-label="Toggle Limit Break System"
+                onClick={() => onToggleLimitBreaks?.(!enableLimitBreaks)}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
+                  enableLimitBreaks
+                    ? "border-cyan-400/70 bg-cyan-500"
+                    : "border-slate-700 bg-slate-800"
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                    enableLimitBreaks ? "translate-x-5" : "translate-x-1"
+                  }`}
+                />
+              </button>
+            </div>
           </div>
 
           {/* Settings: Color Theme */}

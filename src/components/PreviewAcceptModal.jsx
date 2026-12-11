@@ -785,6 +785,250 @@ function ClassDetailsSheet({ classObj }) {
   );
 }
 
+function SubclassDetailsSheet({ subclassObj }) {
+  const [inspectingAbility, setInspectingAbility] = useState(null);
+  const abilities = Array.isArray(subclassObj?.abilities)
+    ? subclassObj.abilities
+    : [];
+  const summaryText =
+    abilities.length > 0
+      ? subclassObj?.summary || subclassObj?.description || ""
+      : subclassObj?.description || "";
+
+  // Build lookup regex for clicking ability names directly inside the summary lines
+  // (e.g., "Solid Barrel", "Rough Divide", "Danger Zone", "Lion Heart")
+  const abilityByLower = useMemo(() => {
+    const map = new Map();
+    for (const ab of abilities) {
+      if (ab?.name) map.set(String(ab.name).trim().toLowerCase(), ab);
+    }
+    return map;
+  }, [abilities]);
+
+  const summaryAbilityRegex = useMemo(() => {
+    const names = abilities
+      .map((a) => String(a?.name || "").trim())
+      .filter((n) => n.length >= 3)
+      .sort((a, b) => b.length - a.length);
+    if (names.length === 0) return null;
+    const escaped = names.map((n) =>
+      n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/['’]/g, "['’]")
+    );
+    return new RegExp(`\\b(${escaped.join("|")})\\b`, "gi");
+  }, [abilities]);
+
+  const renderSummaryLineWithAbilityLinks = (line) => {
+    if (!summaryAbilityRegex) return line;
+    const parts = [];
+    let lastIdx = 0;
+    let m;
+    summaryAbilityRegex.lastIndex = 0;
+    while ((m = summaryAbilityRegex.exec(line)) !== null) {
+      if (m.index > lastIdx) parts.push(line.slice(lastIdx, m.index));
+      const matched = m[0];
+      const ab =
+        abilityByLower.get(matched.toLowerCase()) ||
+        abilities.find(
+          (a) =>
+            String(a.name || "")
+              .toLowerCase()
+              .replace(/['’]/g, "'") === matched.toLowerCase().replace(/['’]/g, "'")
+        );
+      if (ab) {
+        parts.push(
+          <button
+            key={`${m.index}-${matched}`}
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setInspectingAbility(ab);
+            }}
+            title={`Click to read ${ab.name} (Level ${ab.level ?? 1})`}
+            className="inline-flex items-center gap-1 font-bold text-amber-300 underline decoration-amber-400/70 decoration-dotted underline-offset-2 transition hover:text-amber-200"
+          >
+            <span>{matched}</span>
+            {ab.actionCost && ab.actionCost !== "passive" && (
+              <ActionGlyph cost={ab.actionCost} />
+            )}
+          </button>
+        );
+      } else {
+        parts.push(matched);
+      }
+      lastIdx = m.index + matched.length;
+    }
+    if (lastIdx < line.length) parts.push(line.slice(lastIdx));
+    return parts;
+  };
+
+  // Format summary paragraphs cleanly (bolding metadata labels like Gunner's Reload, Deeds, Style Skill, Formulas)
+  const summaryParas = useMemo(
+    () =>
+      String(summaryText || "")
+        .split(/\n{2,}/)
+        .map((p) => p.trim())
+        .filter(Boolean),
+    [summaryText]
+  );
+
+  const META_LABEL_RE =
+    /^(Gunner['’]s Reload|Deeds|Style Skill|Formulas|Paradigm Weapons|Darkness spell|Order Spell|Domain Spell|Granted Spell|Level 1 Feat|Skills?|Damage|Tradition|Anathema|Instinct Ability|Acts of Leadership)\s*:?\s+(.+)$/i;
+
+  return (
+    <div className="space-y-4">
+      {Array.isArray(subclassObj?.traits) && subclassObj.traits.length > 0 && (
+        <TraitList traits={subclassObj.traits} />
+      )}
+
+      {/* Clean Pathbuilder-Style Subclass Overview */}
+      {abilities.length > 0 ? (
+        <div className="space-y-2.5 text-sm leading-relaxed text-slate-200">
+          {summaryParas.map((para, idx) => {
+            const meta = para.match(META_LABEL_RE);
+            if (meta) {
+              return (
+                <p key={idx} className="leading-relaxed">
+                  <strong className="font-extrabold text-white">
+                    {meta[1]}:
+                  </strong>{" "}
+                  {renderSummaryLineWithAbilityLinks(meta[2])}
+                </p>
+              );
+            }
+            // If this paragraph contains an inline ability name, render clickable links; else full FormattedRulesText
+            if (summaryAbilityRegex && summaryAbilityRegex.test(para)) {
+              summaryAbilityRegex.lastIndex = 0;
+              return (
+                <p key={idx} className="whitespace-pre-line leading-relaxed">
+                  {renderSummaryLineWithAbilityLinks(para)}
+                </p>
+              );
+            }
+            return <FormattedRulesText key={idx} text={para} />;
+          })}
+        </div>
+      ) : (
+        <FormattedRulesText text={summaryText} />
+      )}
+
+      {/* Clickable Granted Abilities by Level */}
+      {abilities.length > 0 && (
+        <div className="space-y-2 border-t border-slate-800 pt-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+              Granted Abilities ({abilities.length})
+            </span>
+            <span className="text-[10px] text-slate-400">
+              Click any ability to read its full rules • Added automatically at each level
+            </span>
+          </div>
+
+          <div className="space-y-1.5">
+            {abilities.map((ab) => {
+              const lvl = Number(ab.level) || 1;
+              const hasAct = ab.actionCost && ab.actionCost !== "passive";
+              const ord =
+                lvl === 1 ? "1st" : lvl === 2 ? "2nd" : lvl === 3 ? "3rd" : `${lvl}th`;
+              return (
+                <button
+                  key={ab.id || `${ab.name}-${lvl}`}
+                  type="button"
+                  onClick={() => setInspectingAbility(ab)}
+                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/85 px-3.5 py-2.5 text-left transition hover:border-amber-400/70 hover:bg-slate-900"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-amber-300">
+                        Lv {lvl}
+                      </span>
+                      <span className="text-sm font-bold text-white">
+                        {ab.name}
+                        {lvl > 1 && !/\(\d+(?:st|nd|rd|th)/.test(ab.name)
+                          ? ` (${ord})`
+                          : ""}
+                      </span>
+                      {hasAct && <ActionGlyph cost={ab.actionCost} />}
+                    </div>
+                    {ab.slotLabel && (
+                      <div className="mt-0.5 text-[11px] text-slate-400">
+                        {ab.slotLabel}
+                      </div>
+                    )}
+                  </div>
+                  <span className="shrink-0 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] font-bold text-amber-300">
+                    Read
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Popup Modal for Inspecting a Clicked Subclass Ability */}
+      {inspectingAbility && (
+        <div
+          className="fixed inset-0 z-[75] flex items-center justify-center bg-black/80 p-4"
+          onClick={() => setInspectingAbility(null)}
+        >
+          <div
+            className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-amber-500/40 bg-slate-900 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-800 bg-slate-950 px-5 py-4">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h4 className="text-base font-extrabold text-white">
+                    {inspectingAbility.name}
+                  </h4>
+                  {inspectingAbility.actionCost &&
+                    inspectingAbility.actionCost !== "passive" && (
+                      <ActionGlyph cost={inspectingAbility.actionCost} />
+                    )}
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                  <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono font-bold text-amber-300">
+                    Level {inspectingAbility.level ?? 1}
+                  </span>
+                  {inspectingAbility.slotLabel && (
+                    <span>{inspectingAbility.slotLabel}</span>
+                  )}
+                  <span>•</span>
+                  <span className="font-semibold text-emerald-300">
+                    {inspectingAbility.actionCost &&
+                    inspectingAbility.actionCost !== "passive"
+                      ? "Added to Build & Actions"
+                      : "Added to Build & Notes"}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectingAbility(null)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-bold text-slate-200 hover:border-amber-400"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 space-y-3 overflow-y-auto p-5">
+              {Array.isArray(inspectingAbility.traits) &&
+                inspectingAbility.traits.length > 0 && (
+                  <TraitList traits={inspectingAbility.traits} size="xs" />
+                )}
+              <FormattedRulesText
+                text={
+                  inspectingAbility.description ||
+                  "No additional description available."
+                }
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function PreviewAcceptModal({
   isOpen,
   title,
@@ -1297,6 +1541,10 @@ export default function PreviewAcceptModal({
                   <ClassDetailsSheet classObj={activeFeat} />
                 ) : mode === "ancestry" ? (
                   <AncestryDetailsSheet ancestryObj={activeFeat} />
+                ) : mode === "subclass" ||
+                  (Array.isArray(activeFeat.abilities) &&
+                    activeFeat.abilities.length > 0) ? (
+                  <SubclassDetailsSheet subclassObj={activeFeat} />
                 ) : (
                   <>
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1350,7 +1598,10 @@ export default function PreviewAcceptModal({
                       </div>
                     )}
 
-                    <FormattedRulesText text={activeFeat.description} />
+                    <FormattedRulesText
+                      text={activeFeat.description}
+                      ignoreConditions={activeFeat.ignoreConditions}
+                    />
                   </>
                 )}
               </div>

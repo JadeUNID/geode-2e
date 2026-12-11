@@ -797,7 +797,11 @@ export function getSlotsForLevel(level, character = null) {
     });
   }
 
-  if (LIMIT_BREAK_FEAT_LEVELS.has(level) && Boolean(character?.limitStyle)) {
+  if (
+    LIMIT_BREAK_FEAT_LEVELS.has(level) &&
+    Boolean(character?.enableLimitBreaks) &&
+    Boolean(character?.limitStyle)
+  ) {
     slots.push({
       key: `limit-feat-${level}`,
       label: "Limit Break Feat",
@@ -1568,44 +1572,46 @@ export default function BuildSidebar({
                 )}
               </div>
 
-              {/* Limit Break Style + Indented Child Limit Break Feat */}
-              <div className="space-y-1.5">
-                <button
-                  type="button"
-                  onClick={() =>
-                    onOpenPicker?.({
-                      key: "limit-style",
-                      label: "Limit Break Style",
-                      level: 1,
-                      pickerMode: "limit-style"
-                    })
-                  }
-                  className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-cyan-400/70"
-                >
-                  {!character?.limitStyle && (
-                    <IncompleteDot title="Select Limit Break Style" />
-                  )}
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-cyan-500/40 bg-cyan-500/15 text-cyan-300">
-                    <LimitCrystalIcon className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-slate-200">
-                      Limit Break Style
+              {/* Limit Break Style + Indented Child Limit Break Feat (only when enabled in Settings) */}
+              {Boolean(character?.enableLimitBreaks) && (
+                <div className="space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenPicker?.({
+                        key: "limit-style",
+                        label: "Limit Break Style",
+                        level: 1,
+                        pickerMode: "limit-style"
+                      })
+                    }
+                    className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-cyan-400/70"
+                  >
+                    {!character?.limitStyle && (
+                      <IncompleteDot title="Select Limit Break Style" />
+                    )}
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-cyan-500/40 bg-cyan-500/15 text-cyan-300">
+                      <LimitCrystalIcon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-200">
+                        Limit Break Style
+                      </div>
+                      <div className="truncate text-xs text-slate-400">
+                        {limitStyleLabel}
+                      </div>
                     </div>
-                    <div className="truncate text-xs text-slate-400">
-                      {limitStyleLabel}
-                    </div>
-                  </div>
-                </button>
+                  </button>
 
-                {level1LimitFeatSlot &&
-                  renderLimitBreakFeatButton(
-                    level1LimitFeatSlot,
-                    character,
-                    resolvedNames,
-                    onOpenPicker
-                  )}
-              </div>
+                  {level1LimitFeatSlot &&
+                    renderLimitBreakFeatButton(
+                      level1LimitFeatSlot,
+                      character,
+                      resolvedNames,
+                      onOpenPicker
+                    )}
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -1940,8 +1946,14 @@ export default function BuildSidebar({
 
       {/* Granted Ability Full Description Modal */}
       {inspectingGranted && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          onClick={() => setInspectingGranted(null)}
+        >
+          <div
+            className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-800 bg-slate-950 px-5 py-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1986,6 +1998,7 @@ export default function BuildSidebar({
                   inspectingGranted.description ||
                   "Automatic feature granted at this level."
                 }
+                ignoreConditions={inspectingGranted.ignoreConditions}
               />
             </div>
           </div>

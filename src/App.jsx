@@ -594,6 +594,7 @@ export default function App() {
     backgroundId: "",
     classId: "",
     subclassId: "",
+    enableLimitBreaks: false,
     limitStyle: null,
     secondLimitStyle: null,
     ancestryFreeBoosts: [],
@@ -998,7 +999,9 @@ export default function App() {
         ) {
           missing.push("Class Feat");
         }
-        if (!character?.limitStyle) missing.push("Limit Break Style");
+        if (Boolean(character?.enableLimitBreaks) && !character?.limitStyle) {
+          missing.push("Limit Break Style");
+        }
       }
 
       const levelSlots = getSlotsForLevel(lvl, character).filter(
@@ -1226,6 +1229,7 @@ export default function App() {
           level: 1,
           actionCost: "passive",
           traits: h.traits || [activeAncestry?.name].filter(Boolean),
+          ignoreConditions: h.ignoreConditions,
           description: h.description
         }))
       };
@@ -1275,13 +1279,15 @@ export default function App() {
         title: activeClass
           ? `Choose ${activeClass.name} ${label}`
           : "Choose Subclass (Select a Class First)",
-        mode: "feat",
+        mode: "subclass",
         options: (activeClass?.subclasses || []).map((sc) => ({
           id: sc.id,
           name: sc.name,
           level: 1,
           actionCost: "passive",
           traits: [activeClass?.name, label].filter(Boolean),
+          summary: sc.summary || "",
+          abilities: Array.isArray(sc.abilities) ? sc.abilities : [],
           description:
             sc.description || `Select the ${sc.name} ${label.toLowerCase()}.`
         }))
@@ -2418,6 +2424,18 @@ export default function App() {
         onClose={() => setShowMenuDrawer(false)}
         theme={theme}
         onChangeTheme={setTheme}
+        enableLimitBreaks={Boolean(character.enableLimitBreaks)}
+        onToggleLimitBreaks={(nextVal) => {
+          setCharacter((prev) => ({
+            ...prev,
+            enableLimitBreaks: Boolean(nextVal)
+          }));
+          showToast(
+            nextVal
+              ? "Limit Break System enabled — Limit Break Style is now available at Level 1!"
+              : "Limit Break System disabled."
+          );
+        }}
         rosterCount={combinedRoster.length}
         onGoMainMenu={() => setScreen("start")}
         onSaveCharacter={handleSaveCharacter}

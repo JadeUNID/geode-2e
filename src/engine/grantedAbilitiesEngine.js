@@ -325,6 +325,9 @@ export function getGrantedAbilitiesForCharacter({
       kind: act !== "passive" ? "action" : "passive",
       actionCost: act,
       traits: ["Heritage", ancestry?.name].filter(Boolean),
+      ignoreConditions: Array.isArray(heritage.ignoreConditions)
+        ? heritage.ignoreConditions
+        : undefined,
       description: hDesc || `Special ability granted by the ${heritage.name} heritage.`
     });
   }
@@ -356,9 +359,14 @@ export function getGrantedAbilitiesForCharacter({
   }
 
   // 4. Class Automatic / Granted Features (Levels 1–20)
+  const limitBreaksEnabled = Boolean(character?.enableLimitBreaks);
   if (activeClass && Array.isArray(activeClass.grantedFeatures)) {
     for (const cf of activeClass.grantedFeatures) {
       const cfNameLower = String(cf.name || "").trim().toLowerCase();
+      // Hide Limit Break action when Limit Breaks variant rule is toggled OFF
+      if ((cf.requiresLimitBreak || cfNameLower === "limit break") && !limitBreaksEnabled) {
+        continue;
+      }
       // Skip features that have their own interactive choice card on Build page
       if (choiceSlotNames.has(cfNameLower)) continue;
 
@@ -418,29 +426,71 @@ export function getGrantedAbilitiesForCharacter({
         kind,
         featCategory,
         actionCost: act,
+        affectsPet: Boolean(cf.affectsPet),
         traits,
         description: desc
       });
     }
   }
 
-  // 5. Subclass Feature + Any Additional Feats Granted by the Subclass (e.g., Summoner Thesis -> Egi Geometry)
+  // 5. Subclass Feature + Structured Subclass Abilities (Lv 1..20) + Bonus Granted Feats
   if (subclass && subclass.name) {
-    const sDesc = subclass.description || "";
-    const act = subclass.actionCost || detectActionCostFromText(sDesc);
+    const structuredAbilities = Array.isArray(subclass.abilities)
+      ? subclass.abilities
+      : [];
+    const hasStructured = structuredAbilities.length > 0;
+    const sOverview = hasStructured
+      ? subclass.summary || subclass.description || ""
+      : subclass.description || "";
+    const sFullDesc = subclass.description || sOverview;
+
+    // Emit the clean Level 1 Subclass overview passive (only if it has meaningful overview text beyond just listing structured abilities)
+    const overviewAct = hasStructured
+      ? "passive"
+      : subclass.actionCost || detectActionCostFromText(sOverview);
     pushUnique({
       id: `sub-${activeClass?.id || "cls"}-${subclass.id || normalizeKey(subclass.name)}`,
       name: subclass.name,
       level: 1,
       source: "Subclass",
       sourceName: activeClass?.subclassLabel || "Subclass",
-      kind: act !== "passive" ? "action" : "passive",
-      actionCost: act,
+      kind: overviewAct !== "passive" ? "action" : "passive",
+      actionCost: overviewAct,
       traits: [activeClass?.name, activeClass?.subclassLabel || "Subclass"].filter(Boolean),
       description:
-        sDesc ||
+        sOverview ||
         `Specialization features for ${subclass.name} (${activeClass?.name || "Class"}).`
     });
+
+    // Emit every structured Subclass Ability at its exact granted level (Lv 1, Lv 5, Lv 7, Lv 9, Lv 11, Lv 13, Lv 15, Lv 17, etc.)
+    for (const ab of structuredAbilities) {
+      if (!ab || !ab.name) continue;
+      const abLvl = Number(ab.level) || 1;
+      const abAct = ab.actionCost || "passive";
+      const abKind =
+        ab.kind === "spell"
+          ? "spell"
+          : ab.kind === "feat"
+          ? "feat"
+          : abAct !== "passive"
+          ? "action"
+          : "passive";
+      pushUnique({
+        id: ab.id || `sub-ab-${subclass.id || normalizeKey(subclass.name)}-${normalizeKey(ab.name)}-l${abLvl}`,
+        name: ab.name,
+        level: abLvl,
+        source: "Subclass",
+        sourceName: subclass.name,
+        slotLabel: ab.slotLabel || null,
+        kind: abKind,
+        actionCost: abAct,
+        affectsPet: Boolean(ab.affectsPet),
+        traits: Array.isArray(ab.traits) && ab.traits.length > 0
+          ? ab.traits
+          : [activeClass?.name, subclass.name].filter(Boolean),
+        description: ab.description || ""
+      });
+    }
 
     const subGrantedFeats = extractSubclassGrantedFeats(
       subclass,
@@ -452,27 +502,29 @@ export function getGrantedAbilitiesForCharacter({
       pushUnique(sgf);
     }
 
-    // Extract embedded named higher-level subclass upgrades (e.g. "Masterful Hunter Upgrade\n\n17th\n\n...")
-    const upgRegex =
-      /(?:^|\n)([A-Z][A-Za-z0-9'’ -]{3,50}?(?:Upgrade|Mastery|Specialization|Advantage))\n+(\d+)(?:st|nd|rd|th)\n+([\s\S]+?)(?=\n[A-Z][A-Za-z0-9'’ -]{3,50}\n+\d+(?:st|nd|rd|th)\b|$)/g;
-    let um;
-    while ((um = upgRegex.exec(sDesc)) !== null) {
-      const upgTitle = um[1].trim();
-      const upgLevel = Number(um[2]) || 1;
-      const upgBody = um[3].trim();
-      if (upgLevel > 1 && upgLevel <= 20 && upgBody) {
-        const upgAct = detectActionCostFromText(upgBody);
-        pushUnique({
-          id: `sub-upg-${subclass.id || normalizeKey(subclass.name)}-${normalizeKey(upgTitle)}-l${upgLevel}`,
-          name: `${upgTitle} (${subclass.name})`,
-          level: upgLevel,
-          source: "Subclass",
-          sourceName: subclass.name,
-          kind: upgAct !== "passive" ? "action" : "passive",
-          actionCost: upgAct,
-          traits: [activeClass?.name, subclass.name].filter(Boolean),
-          description: upgBody
-        });
+    // Fallback for any non-structured subclass with embedded named higher-level upgrades
+    if (!hasStructured) {
+      const upgRegex =
+        /(?:^|\n)([A-Z][A-Za-z0-9'’ -]{3,50}?(?:Upgrade|Mastery|Specialization|Advantage))\n+(\d+)(?:st|nd|rd|th)\n+([\s\S]+?)(?=\n[A-Z][A-Za-z0-9'’ -]{3,50}\n+\d+(?:st|nd|rd|th)\b|$)/g;
+      let um;
+      while ((um = upgRegex.exec(sFullDesc)) !== null) {
+        const upgTitle = um[1].trim();
+        const upgLevel = Number(um[2]) || 1;
+        const upgBody = um[3].trim();
+        if (upgLevel > 1 && upgLevel <= 20 && upgBody) {
+          const upgAct = detectActionCostFromText(upgBody);
+          pushUnique({
+            id: `sub-upg-${subclass.id || normalizeKey(subclass.name)}-${normalizeKey(upgTitle)}-l${upgLevel}`,
+            name: `${upgTitle} (${subclass.name})`,
+            level: upgLevel,
+            source: "Subclass",
+            sourceName: subclass.name,
+            kind: upgAct !== "passive" ? "action" : "passive",
+            actionCost: upgAct,
+            traits: [activeClass?.name, subclass.name].filter(Boolean),
+            description: upgBody
+          });
+        }
       }
     }
   }
@@ -506,6 +558,13 @@ export function getGrantedAbilitiesForCharacter({
     for (const m of matches) {
       const mLvl = Number(m[1]);
       if (!mLvl || mLvl <= item.level || mLvl > 20) continue;
+      // Avoid duplicating structured upgrades that already exist for this item/level (e.g. Field Vials (7th Level Upgrade))
+      const alreadyStructuredAtLevel = list.some(
+        (existing) =>
+          Number(existing.level) === mLvl &&
+          existing.name.toLowerCase().includes(item.name.toLowerCase())
+      );
+      if (alreadyStructuredAtLevel) continue;
       const upgradeName = `${item.name} (Lv ${mLvl} Upgrade)`;
       pushUnique({
         id: `${item.id}-upgrade-l${mLvl}`,
@@ -537,17 +596,19 @@ export function getActiveGrantedAbilities(allGranted = [], activeLevel = 1) {
 /**
  * Returns a clean destination label for a granted ability on the Build page.
  * If a granted feat ALSO has an action cost (e.g. Shield Block), it routes to
- * both Feats & Actions!
+ * both Feats & Actions! Companion/pet actions also route to Pets!
  */
 export function getGrantedRouteLabel(ability) {
   if (!ability) return "Notes";
   const hasAction = Boolean(
     ability.actionCost && ability.actionCost !== "passive"
   );
+  const isPet = Boolean(ability.affectsPet);
+  if (ability.kind === "spell") return isPet ? "Spells, Actions & Pets" : "Spells & Actions";
   if (ability.kind === "feat" && hasAction) return "Feats & Actions";
   if (ability.kind === "feat") return "Feats";
-  if (ability.kind === "action" || hasAction) return "Actions";
-  return "Notes";
+  if (ability.kind === "action" || hasAction) return isPet ? "Actions & Pets" : "Actions";
+  return isPet ? "Notes & Pets" : "Notes";
 }
 
 /**

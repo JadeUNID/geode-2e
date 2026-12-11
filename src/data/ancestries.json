@@ -2295,7 +2295,10 @@
         "trainedSkills": [
           "Stealth"
         ],
-        "description": "You are the forest’s shadow, remaining hidden to most outsiders. You are trained in Stealth, and gain a +1 circumstance bonus to Sneak when in underbrush or other natural foliage."
+        "description": "You are the forest’s shadow, remaining hidden to most outsiders. You are trained in Stealth, and gain a +1 circumstance bonus to Sneak when in underbrush or other natural foliage.",
+        "ignoreConditions": [
+          "hidden"
+        ]
       },
       {
         "id": "feol",

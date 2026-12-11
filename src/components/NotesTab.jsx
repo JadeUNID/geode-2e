@@ -175,7 +175,11 @@ export default function NotesTab({
 
                   {isOpen && (
                     <div className="mt-3 border-t border-slate-800 pt-2.5">
-                      <FormattedRulesText text={item.description} compact />
+                      <FormattedRulesText
+                        text={item.description}
+                        ignoreConditions={item.ignoreConditions}
+                        compact
+                      />
                     </div>
                   )}
                 </div>
