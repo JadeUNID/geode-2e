@@ -71,3 +71,227 @@ export function getAvailableSpellsForSlot(allSpells = [], allowedTraditions = []
     return matchesTradition && withinRank;
   });
 }
+
+function normSpellName(s) {
+  return String(s || "")
+    .trim()
+    .toLowerCase()
+    .replace(/['’`]/g, "")
+    .replace(/\s+/g, " ");
+}
+
+function splitSpellNameList(rawListStr) {
+  return String(rawListStr || "")
+    .replace(/\b(?:the|spells?|cantrips?)\b/gi, " ")
+    .split(/,|\band\b|\bor\b/i)
+    .map((s) => s.replace(/^[\s.;:]+|[\s.;:]+$/g, "").trim())
+    .filter((s) => s.length >= 2 && s.length <= 42);
+}
+
+function detectExplicitFrequency(text) {
+  const m = String(text || "").match(
+    /\b(once per day|twice per day|three times per day|\d+\s+times per day|once per hour|once per 10 minutes|once per minute|1\/day|2\/day)\b/i
+  );
+  return m ? m[1] : null;
+}
+
+/**
+ * Extracts all Innate Spells & Cantrips granted by the character's active
+ * Ancestry Features, Heritage, Ancestry Feats (including Ancestral Paragon &
+ * sub-choice feats), and other selected Feats up to `character.level`.
+ *
+ * Cantrips are marked `unlimited: true` (At-Will) UNLESS the source feat
+ * explicitly specifies a frequency limit (e.g. "once per day").
+ */
+export function extractFeatInnateSpells(
+  character = {},
+  activeAncestry = null,
+  activeHeritage = null,
+  allSpellsCatalog = []
+) {
+  if (activeHeritage?.noSpellcasting) {
+    return { fixedSpells: [], choiceSlots: [] };
+  }
+
+  const charLevel = Number(character?.level) || 1;
+
+  // Build fast spell catalog lookup (preferring FF2E on ties for FF2E traditions, fallback to PF2E)
+  const spellMap = new Map();
+  for (const sp of allSpellsCatalog || []) {
+    if (!sp?.name) continue;
+    const key = normSpellName(sp.name);
+    const prev = spellMap.get(key);
+    if (!prev || (sp.system === "FF2E" && prev.system !== "FF2E")) {
+      spellMap.set(key, sp);
+    }
+  }
+
+  // Gather all active feat / heritage / ancestry feature sources up to charLevel
+  const sources = [];
+  if (activeAncestry && Array.isArray(activeAncestry.ancestryFeatures)) {
+    for (const af of activeAncestry.ancestryFeatures) {
+      if (af?.description && (Number(af.level) || 1) <= charLevel) {
+        sources.push({
+          id: `anc-${af.name}`,
+          name: af.name,
+          sourceType: "Ancestry",
+          description: af.description
+        });
+      }
+    }
+  }
+  if (activeHeritage?.description) {
+    sources.push({
+      id: `her-${activeHeritage.id || activeHeritage.name}`,
+      name: activeHeritage.name,
+      sourceType: "Heritage",
+      description: activeHeritage.description
+    });
+  }
+  for (const [slotKey, feat] of Object.entries(character?.selectedFeats || {})) {
+    if (!feat || typeof feat !== "object" || !feat.description) continue;
+    const mLvl = String(slotKey).match(/(\d+)$/);
+    const slotLvl = Number(feat.slotLevel ?? (mLvl ? mLvl[1] : feat.level)) || 1;
+    if (slotLvl <= charLevel) {
+      sources.push({
+        id: `feat-${slotKey}-${feat.id || feat.name}`,
+        name: feat.name,
+        sourceType: "Feat",
+        description: feat.description
+      });
+    }
+  }
+  for (const [parentKey, subMap] of Object.entries(character?.featSubChoices || {})) {
+    if (!subMap || typeof subMap !== "object") continue;
+    const mLvl = String(parentKey).match(/(\d+)$/);
+    const slotLvl = mLvl ? Number(mLvl[1]) : 1;
+    if (slotLvl > charLevel) continue;
+    for (const [subKey, val] of Object.entries(subMap)) {
+      if (val && typeof val === "object" && val.name && val.description) {
+        sources.push({
+          id: `sub-${parentKey}-${subKey}-${val.id || val.name}`,
+          name: val.name,
+          sourceType: "Feat",
+          description: val.description
+        });
+      }
+    }
+  }
+
+  const fixedSpells = [];
+  const choiceSlots = [];
+  const seenFixed = new Set();
+  const seenChoice = new Set();
+
+  const innateSentenceRe =
+    /(?:you\s+(?:can\s+cast|may\s+cast|gain|learn|know)|cast)\s+(?:the\s+)?([^.;\n]{2,110}?)\s+as\s+(?:an?\s+)?(?:(\d+)(?:st|nd|rd|th)[- ]rank\s+)?innate\s+([a-z]+(?:\s+[a-z]+)?)\s+(cantrip|spell)s?/gi;
+
+  const choiceCantripRe =
+    /choose\s+(?:one|two|a|an|1)\s+(?:common\s+|non-damaging,?\s+)?(cantrip|\d+(?:st|nd|rd|th)[- ]rank\s+spell|\d+(?:st|nd|rd|th)-\s+or\s+\d+(?:st|nd|rd|th)[- ]rank\s+spells?|spell(?:\s+of\s+\d+(?:st|nd|rd|th)[- ]rank\s+or\s+lower)?)\s+(?:from\s+the\s+([a-z]+)\s+spell\s+list|of\s+(?:your\s+spellcasting|a\s+magical)\s+tradition)[\s\S]{0,180}?\binnate\b/i;
+
+  for (const src of sources) {
+    const desc = String(src.description || "");
+    if (!/\binnate\b/i.test(desc)) continue;
+
+    // 1. Fixed named innate spells/cantrips (e.g. Mist Sensitivity -> Detect Magic, Sun Seeker's Magic -> Aetherial Manipulation & Imperil)
+    let m;
+    innateSentenceRe.lastIndex = 0;
+    let matchedFixedInThisSource = false;
+
+    while ((m = innateSentenceRe.exec(desc)) !== null) {
+      const rawSpellPart = m[1];
+      const rankNum = m[2] ? Number(m[2]) : null;
+      const tradRaw = String(m[3] || "Innate").trim();
+      const tradLabel = tradRaw
+        .split(/\s+/)
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+        .join(" ");
+      const isCantripWord = String(m[4] || "").toLowerCase() === "cantrip";
+
+      // Skip pronoun phrases like "this spell" / "that spell" / "the chosen spell" (handled by choice slot below!)
+      if (/^(?:this|that|it|them|these|one|a|an|the\s+chosen|your\s+choice)\b/i.test(rawSpellPart.trim())) {
+        continue;
+      }
+
+      const explicitFreq = detectExplicitFrequency(desc);
+      const candidates = splitSpellNameList(rawSpellPart);
+
+      for (const cand of candidates) {
+        const key = normSpellName(cand);
+        const matched = spellMap.get(key);
+        const isCantrip = isCantripWord || (matched ? Number(matched.rank ?? 1) === 0 : false);
+        const finalRank = isCantrip
+          ? 0
+          : rankNum ?? (matched ? Number(matched.rank ?? 1) : 1);
+        const isAtWill =
+          /\bat will\b/i.test(desc) || (isCantrip && !explicitFreq);
+        const frequencyLabel = isAtWill
+          ? "At-Will (Unlimited)"
+          : explicitFreq
+          ? explicitFreq.charAt(0).toUpperCase() + explicitFreq.slice(1)
+          : "Once per day";
+
+        const dedupeKey = `${normSpellName(matched?.name || cand)}::${finalRank}`;
+        if (seenFixed.has(dedupeKey)) continue;
+        seenFixed.add(dedupeKey);
+        matchedFixedInThisSource = true;
+
+        fixedSpells.push({
+          id: `innate-${src.id}-${key}-${finalRank}`,
+          name:
+            matched?.name ||
+            cand
+              .split(/\s+/)
+              .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+              .join(" "),
+          rank: finalRank,
+          isCantrip,
+          unlimited: isAtWill,
+          frequency: frequencyLabel,
+          tradition: tradLabel,
+          traditions: [tradLabel, "Innate"],
+          actionCost: matched?.actionCost || "2",
+          traits: Array.from(new Set([...(matched?.traits || []), "Innate"])),
+          system: matched?.system || "FF2E",
+          sourceFeatName: src.name,
+          sourceType: src.sourceType,
+          description:
+            matched?.description ||
+            `Granted as an innate ${tradLabel} ${isCantrip ? "cantrip" : `rank ${finalRank} spell`} by ${src.name}.\n\n${desc}`
+        });
+      }
+    }
+
+    // 2. Choice-based innate spell/cantrip feats (e.g., Knack for Wizardry, Magical Adept, Magical Supremacy, Aether Trickster)
+    if (!matchedFixedInThisSource) {
+      const cm = desc.match(choiceCantripRe);
+      if (cm && !seenChoice.has(src.id)) {
+        seenChoice.add(src.id);
+        const isCantripChoice = /cantrip/i.test(cm[1]);
+        const trad = cm[2]
+          ? cm[2].charAt(0).toUpperCase() + cm[2].slice(1).toLowerCase()
+          : "";
+        const explicitFreq = detectExplicitFrequency(desc);
+        const isAtWill = /\bat will\b/i.test(desc) || (isCantripChoice && !explicitFreq);
+        const rankMatches = [...String(cm[1]).matchAll(/(\d+)/g)].map((x) => Number(x[1]));
+        const maxRankVal = isCantripChoice
+          ? 0
+          : rankMatches.length > 0
+          ? Math.max(...rankMatches)
+          : 1;
+        choiceSlots.push({
+          slotKey: `innate-choice-${src.id}`,
+          featName: src.name,
+          tradition: trad,
+          isCantrip: isCantripChoice,
+          maxRank: maxRankVal,
+          unlimited: isAtWill,
+          frequency: isAtWill ? "At-Will (Unlimited)" : explicitFreq || "Once per day"
+        });
+      }
+    }
+  }
+
+  fixedSpells.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
+  return { fixedSpells, choiceSlots };
+}

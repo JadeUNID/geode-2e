@@ -86,12 +86,58 @@ function isCompanionFeat(feat) {
   return COMPANION_KEYWORDS.some((kw) => txt.includes(kw));
 }
 
+const AGILE_ATTACK_KEYWORDS = ["claw", "fist", "wing", "talon", "paw", "fang", "foot"];
+
+function parseCompanionAttacks(suggestedAttacksText, activeType, activeVariant, level) {
+  const raw = String(suggestedAttacksText || "").trim();
+  const strMod = Number(activeVariant?.str ?? 2);
+  const dexMod = Number(activeVariant?.dex ?? 2);
+  const parts = raw
+    ? raw
+        .split(/,(?![^(]*\))/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : ["Claw (slashing)", "Jaws (piercing)"];
+
+  const typeId = String(activeType?.id || "").toLowerCase();
+  let extraTag = "";
+  if (typeId === "voidsent") extraTag = " + 1 shadow";
+  else if (typeId === "sin-eater") extraTag = " + 1 holy";
+
+  const strikingDice = level >= 19 ? 4 : level >= 12 ? 3 : level >= 4 ? 2 : 1;
+
+  return parts.map((part, idx) => {
+    const m = part.match(/^([^(]+?)(?:\s*\(([^)]+)\))?$/);
+    const name = (m ? m[1] : part).trim();
+    const dmgTypeRaw = (m && m[2] ? m[2] : "bludgeoning").trim();
+    const lowerName = name.toLowerCase();
+    const isAgile = AGILE_ATTACK_KEYWORDS.some((kw) => lowerName.includes(kw));
+    const dieSize = isAgile ? 6 : 8;
+    const traits = isAgile ? ["Unarmed", "Agile", "Finesse"] : ["Unarmed"];
+    if (lowerName.includes("tentacle") || lowerName.includes("tail")) {
+      traits.push("Reach");
+    }
+    const statMod = isAgile ? Math.max(strMod, dexMod) : strMod;
+    return {
+      id: `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${idx}`,
+      name,
+      damageType: dmgTypeRaw,
+      dieSize,
+      diceLabel: `${strikingDice}d${dieSize}${strMod >= 0 ? `+${strMod}` : strMod} ${dmgTypeRaw}${extraTag}`,
+      isAgile,
+      traits,
+      statMod
+    };
+  });
+}
+
 export default function PetsTab({
   character,
   onUpdateCharacter,
   activeClass = null,
   subclass = null,
-  grantedAbilities = []
+  grantedAbilities = [],
+  maxHP = null
 }) {
   const [showPetHpMath, setShowPetHpMath] = useState(false);
   const [showCompanionFeatPicker, setShowCompanionFeatPicker] = useState(false);
@@ -100,6 +146,8 @@ export default function PetsTab({
   const [customAbilityName, setCustomAbilityName] = useState("");
   const [customAbilityDesc, setCustomAbilityDesc] = useState("");
   const [showCustomForm, setShowCustomForm] = useState(false);
+  const [sharedHpAction, setSharedHpAction] = useState(null); // null | "damage" | "heal" | "temp"
+  const [sharedHpInput, setSharedHpInput] = useState("");
 
   const level = Number(character?.level) || 1;
   const hasPet = useMemo(() => hasPetFeat(character), [character]);
@@ -177,12 +225,99 @@ export default function PetsTab({
     return {
       ac,
       attack,
+      prof,
       maxHp,
       fort: (activeVariant.con ?? 2) + prof,
       ref: (activeVariant.dex ?? 2) + prof,
       will: (activeVariant.wis ?? 1) + prof
     };
   }, [activeVariant, level]);
+
+  const companionAttacks = useMemo(
+    () =>
+      activeType && activeVariant
+        ? parseCompanionAttacks(
+            activeType.suggestedAttacks,
+            activeType,
+            activeVariant,
+            level
+          )
+        : [],
+    [activeType, activeVariant, level]
+  );
+
+  const selectedAttack = useMemo(() => {
+    if (companionAttacks.length === 0) return null;
+    return (
+      companionAttacks.find((a) => a.id === classCompanionState.selectedAttackId) ||
+      companionAttacks[0]
+    );
+  }, [companionAttacks, classCompanionState.selectedAttackId]);
+
+  const isReaperSharedHp = classId === "reaper";
+  const syncedMaxHp =
+    isReaperSharedHp && Number.isFinite(Number(maxHP)) && Number(maxHP) > 0
+      ? Number(maxHP)
+      : compStats?.maxHp || 10;
+  const syncedCurrentHp = isReaperSharedHp
+    ? Math.max(
+        0,
+        Math.min(
+          syncedMaxHp,
+          character?.currentHP !== undefined && character?.currentHP !== null
+            ? Number(character.currentHP)
+            : syncedMaxHp
+        )
+      )
+    : compStats?.maxHp || 10;
+  const syncedTempHp = isReaperSharedHp
+    ? Math.max(0, Number(character?.tempHP) || 0)
+    : 0;
+
+  const isCooperationPath =
+    classId === "reaper" &&
+    String(subclass?.name || "").toLowerCase().includes("cooperation");
+
+  const applySharedHpSubmit = (e) => {
+    e?.preventDefault?.();
+    const val = Math.max(0, Math.floor(Number(sharedHpInput) || 0));
+    if (val <= 0 || !sharedHpAction) {
+      setSharedHpAction(null);
+      setSharedHpInput("");
+      return;
+    }
+    onUpdateCharacter?.((prev) => {
+      const curHp =
+        prev.currentHP !== undefined && prev.currentHP !== null
+          ? Number(prev.currentHP)
+          : syncedMaxHp;
+      const curTemp = Math.max(0, Number(prev.tempHP) || 0);
+      if (sharedHpAction === "damage") {
+        const absorbed = Math.min(curTemp, val);
+        const rem = val - absorbed;
+        return {
+          ...prev,
+          tempHP: Math.max(0, curTemp - absorbed),
+          currentHP: Math.max(0, curHp - rem)
+        };
+      }
+      if (sharedHpAction === "heal") {
+        return {
+          ...prev,
+          currentHP: Math.min(syncedMaxHp, curHp + val)
+        };
+      }
+      if (sharedHpAction === "temp") {
+        return {
+          ...prev,
+          tempHP: Math.max(0, val)
+        };
+      }
+      return prev;
+    });
+    setSharedHpAction(null);
+    setSharedHpInput("");
+  };
 
   // Companion-relevant feats from activeClass (for assigning on Pets page)
   const assignableClassCompanionFeats = useMemo(() => {
@@ -580,8 +715,147 @@ export default function PetsTab({
             />
           )}
 
+          {/* Reaper Shared HP Live Visual Bar & Quick Combat Controls */}
+          {isReaperSharedHp && (
+            <div className="space-y-2.5 rounded-xl border border-rose-500/35 bg-slate-950/90 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-rose-300">
+                    Shared HP (Synced with Reaper)
+                  </span>
+                  <span className="font-mono text-base font-extrabold text-white">
+                    {syncedCurrentHp} / {syncedMaxHp}
+                  </span>
+                  {syncedTempHp > 0 && (
+                    <span className="rounded border border-sky-400/40 bg-sky-500/15 px-1.5 py-0.5 font-mono text-[11px] font-bold text-sky-300">
+                      +{syncedTempHp} Temp
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSharedHpAction(sharedHpAction === "damage" ? null : "damage");
+                      setSharedHpInput("");
+                    }}
+                    className={`rounded-lg border px-2.5 py-1 font-bold transition ${
+                      sharedHpAction === "damage"
+                        ? "border-rose-400 bg-rose-500 text-white"
+                        : "border-rose-500/40 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25"
+                    }`}
+                  >
+                    Damage
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSharedHpAction(sharedHpAction === "heal" ? null : "heal");
+                      setSharedHpInput("");
+                    }}
+                    className={`rounded-lg border px-2.5 py-1 font-bold transition ${
+                      sharedHpAction === "heal"
+                        ? "border-emerald-400 bg-emerald-500 text-slate-950"
+                        : "border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                    }`}
+                  >
+                    Heal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSharedHpAction(sharedHpAction === "temp" ? null : "temp");
+                      setSharedHpInput("");
+                    }}
+                    className={`rounded-lg border px-2.5 py-1 font-bold transition ${
+                      sharedHpAction === "temp"
+                        ? "border-sky-400 bg-sky-500 text-slate-950"
+                        : "border-sky-500/40 bg-sky-500/15 text-sky-200 hover:bg-sky-500/25"
+                    }`}
+                  >
+                    Temp HP
+                  </button>
+                </div>
+              </div>
+
+              {/* Visual HP Bar with left-to-right Temp HP blue overlay */}
+              {(() => {
+                const hpPct =
+                  syncedMaxHp > 0
+                    ? Math.max(0, Math.min(100, (syncedCurrentHp / syncedMaxHp) * 100))
+                    : 0;
+                const tempPct =
+                  syncedMaxHp > 0 && syncedTempHp > 0
+                    ? Math.max(0, Math.min(100, (syncedTempHp / syncedMaxHp) * 100))
+                    : 0;
+                const hpColor =
+                  hpPct <= 25
+                    ? "bg-rose-500"
+                    : hpPct <= 50
+                    ? "bg-amber-400"
+                    : "bg-emerald-500";
+                return (
+                  <div className="relative h-3 w-full overflow-hidden rounded-full bg-slate-800">
+                    <div
+                      className={`h-full transition-all duration-300 ${hpColor}`}
+                      style={{ width: `${hpPct}%` }}
+                    />
+                    {tempPct > 0 && (
+                      <div
+                        className="absolute inset-y-0 left-0 bg-sky-400/90 transition-all duration-300"
+                        style={{ width: `${tempPct}%` }}
+                      />
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* Inline Numeric Input for Damage / Heal / Temp HP */}
+              {sharedHpAction && (
+                <form
+                  onSubmit={applySharedHpSubmit}
+                  className="flex flex-wrap items-center gap-2 pt-1 text-xs"
+                >
+                  <span className="font-bold capitalize text-slate-300">
+                    {sharedHpAction === "temp"
+                      ? "Set Temp HP:"
+                      : sharedHpAction === "heal"
+                      ? "Heal Amount:"
+                      : "Damage Amount:"}
+                  </span>
+                  <input
+                    type="number"
+                    min="1"
+                    autoFocus
+                    value={sharedHpInput}
+                    onChange={(e) => setSharedHpInput(e.target.value)}
+                    placeholder="Enter number..."
+                    className="w-28 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 font-mono text-xs font-bold text-white focus:border-amber-400 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-amber-500 px-3 py-1 font-extrabold text-slate-950 hover:bg-amber-400"
+                  >
+                    Apply
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSharedHpAction(null);
+                      setSharedHpInput("");
+                    }}
+                    className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 font-semibold text-slate-300 hover:text-white"
+                  >
+                    Cancel
+                  </button>
+                </form>
+              )}
+            </div>
+          )}
+
           {/* Combat Stat Strip + Ability Modifiers */}
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
               <div className="text-[10px] font-bold uppercase text-slate-400">
                 AC
@@ -594,27 +868,31 @@ export default function PetsTab({
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
-              <div className="text-[10px] font-bold uppercase text-slate-400">
-                Strike Attack
+            {!isReaperSharedHp ? (
+              <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
+                <div className="text-[10px] font-bold uppercase text-slate-400">
+                  Max HP
+                </div>
+                <div className="mt-0.5 font-mono text-xl font-extrabold text-white">
+                  {compStats.maxHp}
+                </div>
+                <div className="text-[10px] text-slate-400">
+                  6 + ({6 + activeVariant.con}×Lv)
+                </div>
               </div>
-              <div className="mt-0.5 font-mono text-xl font-extrabold text-emerald-300">
-                {formatSigned(compStats.attack)}
+            ) : (
+              <div className="rounded-lg border border-rose-500/30 bg-slate-900/70 p-3">
+                <div className="text-[10px] font-bold uppercase text-rose-300">
+                  Shared HP
+                </div>
+                <div className="mt-0.5 font-mono text-xl font-extrabold text-white">
+                  {syncedCurrentHp} / {syncedMaxHp}
+                </div>
+                <div className="text-[10px] text-slate-400">
+                  Synced with character HP
+                </div>
               </div>
-              <div className="text-[10px] text-slate-400">Level {level} scaling</div>
-            </div>
-
-            <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
-              <div className="text-[10px] font-bold uppercase text-slate-400">
-                HP (Est.)
-              </div>
-              <div className="mt-0.5 font-mono text-xl font-extrabold text-white">
-                {compStats.maxHp}
-              </div>
-              <div className="text-[10px] text-slate-400">
-                {classId === "reaper" ? "Shares HP with Reaper" : `6 + (${6 + activeVariant.con}×Lv)`}
-              </div>
-            </div>
+            )}
 
             <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
               <div className="text-[10px] font-bold uppercase text-slate-400">
@@ -636,6 +914,89 @@ export default function PetsTab({
               <div className="text-[10px] text-slate-400">{activeType.senses}</div>
             </div>
           </div>
+
+          {/* Interactive Strike Attack Selector + Multiple Attack Penalty (MAP) */}
+          {selectedAttack && (() => {
+            const strikeAtk = selectedAttack.statMod + compStats.prof;
+            const mapStep = selectedAttack.isAgile
+              ? isCooperationPath
+                ? 3
+                : 4
+              : isCooperationPath
+              ? 4
+              : 5;
+            const secondAtk = strikeAtk - mapStep;
+            const thirdAtk = strikeAtk - mapStep * 2;
+
+            return (
+              <div className="space-y-2.5 rounded-xl border border-emerald-500/30 bg-slate-900/80 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-[200px] flex-1">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                      Strike Attack (Select Attack Type)
+                    </label>
+                    <select
+                      value={selectedAttack.id}
+                      onChange={(e) =>
+                        updateClassCompanion({ selectedAttackId: e.target.value })
+                      }
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-bold text-white focus:border-emerald-400 focus:outline-none"
+                    >
+                      {companionAttacks.map((atk) => (
+                        <option key={atk.id} value={atk.id}>
+                          {atk.name} ({atk.damageType}) — {atk.isAgile ? "Agile • 1d6" : "Primary • 1d8"}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Live 1st / 2nd / 3rd+ MAP Strip */}
+                  <div className="flex flex-wrap items-center gap-2 font-mono">
+                    <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-center">
+                      <div className="text-[9px] font-bold uppercase text-emerald-300">
+                        1st Strike
+                      </div>
+                      <div className="text-sm font-extrabold text-white">
+                        {formatSigned(strikeAtk)}
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-center">
+                      <div className="text-[9px] font-bold uppercase text-amber-300">
+                        2nd (-{mapStep})
+                      </div>
+                      <div className="text-sm font-extrabold text-amber-200">
+                        {formatSigned(secondAtk)}
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-rose-500/35 bg-rose-500/10 px-3 py-1.5 text-center">
+                      <div className="text-[9px] font-bold uppercase text-rose-300">
+                        3rd+ (-{mapStep * 2})
+                      </div>
+                      <div className="text-sm font-extrabold text-rose-200">
+                        {formatSigned(thirdAtk)}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[10px] font-bold uppercase text-slate-400">
+                      Damage:
+                    </span>
+                    <span className="rounded bg-slate-950 px-2 py-0.5 font-mono text-xs font-bold text-amber-300">
+                      {selectedAttack.diceLabel}
+                    </span>
+                    <TraitList traits={selectedAttack.traits} size="xs" />
+                  </div>
+                  <div className="text-[10px] text-slate-400">
+                    {selectedAttack.isAgile ? "Agile MAP" : "Standard MAP"}
+                    {isCooperationPath ? " • Cooperation Path Reduced MAP" : ""}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* 6 Companion Attributes */}
           <div className="grid grid-cols-6 gap-2">
@@ -659,24 +1020,14 @@ export default function PetsTab({
             ))}
           </div>
 
-          {/* Skills & Suggested Attacks */}
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 text-xs">
-            <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-3">
-              <span className="text-[10px] font-bold uppercase text-slate-400">
-                Trained Skills:{" "}
-              </span>
-              <span className="font-semibold text-white">
-                {(activeType.skills || []).join(", ") || "Athletics, Acrobatics"}
-              </span>
-            </div>
-            <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-3">
-              <span className="text-[10px] font-bold uppercase text-slate-400">
-                Attacks:{" "}
-              </span>
-              <span className="font-semibold text-white">
-                {activeType.suggestedAttacks}
-              </span>
-            </div>
+          {/* Trained Skills */}
+          <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-3 text-xs">
+            <span className="text-[10px] font-bold uppercase text-slate-400">
+              Trained Skills:{" "}
+            </span>
+            <span className="font-semibold text-white">
+              {(activeType.skills || []).join(", ") || "Athletics, Acrobatics"}
+            </span>
           </div>
 
           {/* Custom Ability Form */}

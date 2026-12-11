@@ -242,9 +242,30 @@ export function computeSpeedStats(
     });
   }
 
+  const isEncumbered = (Array.isArray(character?.conditions) ? character.conditions : []).some(
+    (c) => String(c?.id || "").toLowerCase() === "encumbered"
+  );
+
+  if (isEncumbered) {
+    steps.push({
+      source: "Encumbered",
+      note: "Condition: -10 ft penalty to all Speeds (minimum 5 ft)",
+      bonusType: "Penalty",
+      delta: -10,
+      displayChange: "-10 ft"
+    });
+    activeBadges.push({
+      label: "-10 ft (Encumbered)",
+      type: "penalty",
+      source: "Encumbered"
+    });
+  }
+
   let running = 0;
   const breakdown = steps.map((step) => {
     running += step.delta;
+    const clamped = step.delta < 0 ? Math.max(5, running) : running;
+    running = clamped;
     return {
       ...step,
       runningTotal: `${running} ft`

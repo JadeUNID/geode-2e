@@ -3,6 +3,7 @@ import ActionGlyph from "./ActionGlyph";
 import TraitList from "./TraitBadge";
 import FormattedRulesText from "./FormattedRulesText";
 import { computeFocusPoolStats } from "../engine/grantedAbilitiesEngine";
+import { formatSigned } from "../engine/featEffectsEngine";
 import { fuzzyFilterAndSort } from "../utils/fuzzySearch";
 
 const FF2E_TRADITIONS = ["All", "Arcanima", "Conjury", "Thaumaturgy", "Blue", "Bard Song"];
@@ -61,7 +62,8 @@ export default function SpellsTab({
   primarySpellSlots = [],
   spellsCatalog = [],
   pf2eSpellsCatalog = [],
-  itemGrantedSpells = []
+  itemGrantedSpells = [],
+  innateSpells = { fixedSpells: [], choiceSlots: [] }
 }) {
   const [restNotice, setRestNotice] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -232,7 +234,8 @@ export default function SpellsTab({
 
   const handleConfirmSpellSelection = (spell) => {
     const inBook = spellbookIds.includes(spell.id);
-    if (!inBook && activeClass?.id !== "sorcerer") {
+    const isInnateChoice = String(targetSlotKey || "").startsWith("innate-choice-");
+    if (!inBook && activeClass?.id !== "sorcerer" && !isInnateChoice) {
       setUnknownSpellPrompt({ spell, slotKey: targetSlotKey });
       return;
     }
@@ -702,7 +705,10 @@ export default function SpellsTab({
 
       {/* Cantrips & Ranked Spell Slots */}
       {!hasCantrips && rankedSpellGroups.length === 0 ? (
-        !focusPoolStats.hasFocusSystem && (
+        !focusPoolStats.hasFocusSystem &&
+        !(innateSpells?.fixedSpells?.length > 0) &&
+        !(innateSpells?.choiceSlots?.length > 0) &&
+        !(itemGrantedSpells?.length > 0) && (
           <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs text-slate-400">
             <strong>{activeClass?.name || "This class"}</strong> has no cantrips or
             spell slots at Level {level}. Use <strong>+ Bonus Spells</strong> above to add
@@ -713,8 +719,13 @@ export default function SpellsTab({
         <>
           {hasCantrips && (
             <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950 p-4">
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Cantrips (Heightened Rank {heightenedRank} • {totalCantripSlots} Slots)
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+                <span>
+                  Cantrips (Heightened Rank {heightenedRank} • {totalCantripSlots} Slots)
+                </span>
+                <span className="rounded border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                  At-Will (Unlimited)
+                </span>
               </div>
               {Array.from({ length: totalCantripSlots }).map((_, idx) => {
                 const slotKey = `cantrip-${idx}`;
@@ -806,6 +817,172 @@ export default function SpellsTab({
         </>
       )}
 
+      {/* Innate Spells from Ancestry, Heritage & Feats */}
+      {((innateSpells?.fixedSpells?.length || 0) > 0 ||
+        (innateSpells?.choiceSlots?.length || 0) > 0) && (
+        <div className="space-y-2.5 rounded-xl border border-teal-500/35 bg-slate-950 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+            <div>
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-teal-300">
+                Innate Spells — Ancestry &amp; Feats (
+                {(innateSpells?.fixedSpells?.length || 0) +
+                  (innateSpells?.choiceSlots?.length || 0)}
+                )
+              </h3>
+              <p className="text-[11px] text-slate-400">
+                Innate spells &amp; cantrips granted by your ancestry, heritage, and feats. Cantrips can be cast at will unless a frequency is specified.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 font-mono text-[11px]">
+              <span className="rounded border border-teal-500/35 bg-teal-500/10 px-2 py-0.5 font-bold text-teal-200">
+                Innate DC {10 + (mods.CHA ?? 0) + spellProf}
+              </span>
+              <span className="rounded border border-teal-500/35 bg-teal-500/10 px-2 py-0.5 font-bold text-teal-200">
+                Atk {formatSigned((mods.CHA ?? 0) + spellProf)}
+              </span>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            {(innateSpells.fixedSpells || []).map((isp) => {
+              const castKey = `item-spell-cast-innate-${isp.id}`;
+              const isExpended = !!expendedSlots[castKey];
+              return (
+                <div
+                  key={isp.id}
+                  className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/75 p-1.5 text-xs"
+                >
+                  {isp.unlimited ? (
+                    <span className="shrink-0 rounded border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-bold text-emerald-300">
+                      At-Will
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => toggleCastSlot(castKey)}
+                      className={`shrink-0 rounded border px-2.5 py-1.5 font-semibold transition ${
+                        isExpended
+                          ? "border-slate-700 bg-slate-800 text-slate-500 line-through"
+                          : "border-teal-500/40 bg-teal-500/15 text-teal-200 hover:bg-teal-500/25"
+                      }`}
+                    >
+                      {isExpended ? "Used ✓" : "Cast"}
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDetailSpell({
+                        spell: {
+                          ...isp,
+                          traditions:
+                            isp.traditions?.length > 0
+                              ? isp.traditions
+                              : [isp.tradition || "Innate"]
+                        },
+                        canAssignToSlot: false,
+                        fromFilledSlot: false
+                      })
+                    }
+                    className="flex min-w-0 flex-1 items-center justify-between gap-2 px-2 py-1 text-left"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-bold text-white">{isp.name}</span>
+                        <span className="rounded bg-teal-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-teal-300">
+                          {isp.isCantrip
+                            ? `Cantrip (Rank ${heightenedRank})`
+                            : `Rank ${isp.rank}`}
+                        </span>
+                        {isp.tradition && (
+                          <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300">
+                            Innate {isp.tradition}
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-0.5 text-[10px] text-slate-400">
+                        From: <span className="text-slate-200">{isp.sourceFeatName}</span>
+                        {!isp.unlimited && isp.frequency ? ` • ${isp.frequency}` : ""}
+                      </div>
+                    </div>
+                    {isp.actionCost && <ActionGlyph cost={isp.actionCost} />}
+                  </button>
+                </div>
+              );
+            })}
+
+            {(innateSpells.choiceSlots || []).map((slot) => {
+              const chosen = preparedSpells[slot.slotKey];
+              const castKey = `item-spell-cast-${slot.slotKey}`;
+              const isExpended = !!expendedSlots[castKey];
+              return (
+                <div
+                  key={slot.slotKey}
+                  className="flex items-center gap-2 rounded-lg border border-teal-500/30 bg-slate-900/75 p-1.5 text-xs"
+                >
+                  {slot.unlimited ? (
+                    <span className="shrink-0 rounded border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-bold text-emerald-300">
+                      At-Will
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={!chosen}
+                      onClick={() => toggleCastSlot(castKey)}
+                      className={`shrink-0 rounded border px-2.5 py-1.5 font-semibold transition disabled:opacity-40 ${
+                        isExpended
+                          ? "border-slate-700 bg-slate-800 text-slate-500 line-through"
+                          : "border-teal-500/40 bg-teal-500/15 text-teal-200 hover:bg-teal-500/25"
+                      }`}
+                    >
+                      {isExpended ? "Used ✓" : "Cast"}
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (slot.tradition && activePickerTraditions.includes(slot.tradition)) {
+                        setTraditionFilter(slot.tradition);
+                      }
+                      handleSlotClick(slot.slotKey, slot.maxRank, chosen);
+                    }}
+                    className="flex min-w-0 flex-1 items-center justify-between gap-2 px-2 py-1 text-left"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={
+                            chosen
+                              ? "font-bold text-white"
+                              : "font-semibold text-amber-300"
+                          }
+                        >
+                          {chosen
+                            ? chosen.name
+                            : `Choose Innate ${slot.tradition || ""} ${
+                                slot.isCantrip ? "Cantrip" : `Rank ${slot.maxRank} Spell`
+                              }`}
+                        </span>
+                        <span className="rounded bg-teal-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-teal-300">
+                          {slot.isCantrip ? "Cantrip" : `Max Rank ${slot.maxRank}`}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 text-[10px] text-slate-400">
+                        From: <span className="text-slate-200">{slot.featName}</span>
+                        {!slot.unlimited && slot.frequency ? ` • ${slot.frequency}` : ""}
+                      </div>
+                    </div>
+                    {chosen?.actionCost && <ActionGlyph cost={chosen.actionCost} />}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Item-Granted Spells (Separate from Spell Slots) */}
       {Array.isArray(itemGrantedSpells) && itemGrantedSpells.length > 0 && (
         <div className="space-y-2.5 rounded-xl border border-fuchsia-500/35 bg-slate-950 p-4">
@@ -824,22 +1001,33 @@ export default function SpellsTab({
             {itemGrantedSpells.map((isp) => {
               const castKey = `item-spell-cast-${isp.id}`;
               const isExpended = !!expendedSlots[castKey];
+              const isUnlimitedItemCantrip =
+                Number(isp.rank ?? 1) === 0 &&
+                !/\bonce per\b|\btimes per\b|\bper day\b|\bper hour\b|\bcharges?\b/i.test(
+                  `${isp.frequency || ""} ${isp.description || ""}`
+                );
               return (
                 <div
                   key={isp.id}
                   className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/75 p-1.5 text-xs"
                 >
-                  <button
-                    type="button"
-                    onClick={() => toggleCastSlot(castKey)}
-                    className={`shrink-0 rounded border px-2.5 py-1.5 font-semibold transition ${
-                      isExpended
-                        ? "border-slate-700 bg-slate-800 text-slate-500 line-through"
-                        : "border-fuchsia-500/40 bg-fuchsia-500/15 text-fuchsia-200 hover:bg-fuchsia-500/25"
-                    }`}
-                  >
-                    {isExpended ? "Used ✓" : "Cast"}
-                  </button>
+                  {isUnlimitedItemCantrip ? (
+                    <span className="shrink-0 rounded border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-bold text-emerald-300">
+                      At-Will
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => toggleCastSlot(castKey)}
+                      className={`shrink-0 rounded border px-2.5 py-1.5 font-semibold transition ${
+                        isExpended
+                          ? "border-slate-700 bg-slate-800 text-slate-500 line-through"
+                          : "border-fuchsia-500/40 bg-fuchsia-500/15 text-fuchsia-200 hover:bg-fuchsia-500/25"
+                      }`}
+                    >
+                      {isExpended ? "Used ✓" : "Cast"}
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() =>

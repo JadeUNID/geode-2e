@@ -757,15 +757,44 @@ function ClassDetailsSheet({ classObj }) {
     sections.push({ label: "SPELLS", items: spellLines });
   }
 
+  const [flavorExpanded, setFlavorExpanded] = useState(false);
+  useEffect(() => {
+    setFlavorExpanded(false);
+  }, [rawClass?.id]);
+  const fullFlavorText =
+    rawClass?.fullFlavor ||
+    rawClass?.summary ||
+    rawClass?.description ||
+    `Master the ${rawClass?.name || "class"} discipline across Eorzea.`;
+  const shortFlavorText =
+    rawClass?.summary ||
+    rawClass?.description ||
+    `Master the ${rawClass?.name || "class"} discipline across Eorzea.`;
+  const hasMoreFlavor = fullFlavorText.length > shortFlavorText.length + 20 || shortFlavorText.length > 200;
+
   return (
     <div className="space-y-4">
-      <div className="space-y-1.5">
-        <p className="text-sm leading-relaxed text-slate-200">
-          {rawClass?.summary ||
-            rawClass?.description ||
-            `Master the ${rawClass?.name || "class"} discipline across Eorzea.`}
-        </p>
-      </div>
+      <button
+        type="button"
+        onClick={() => setFlavorExpanded((prev) => !prev)}
+        className="w-full rounded-xl border border-slate-800/80 bg-slate-950/60 p-3 text-left transition hover:border-amber-400/50"
+        title={flavorExpanded ? "Click to collapse flavor text" : "Click to expand full class flavor text"}
+      >
+        <div
+          className={`whitespace-pre-line text-sm leading-relaxed text-slate-200 ${
+            flavorExpanded ? "" : "line-clamp-3"
+          }`}
+        >
+          {flavorExpanded ? fullFlavorText : shortFlavorText}
+        </div>
+        {hasMoreFlavor && (
+          <div className="mt-1.5 text-[11px] font-bold text-amber-300">
+            {flavorExpanded
+              ? "Click to collapse flavor text ▴"
+              : "Click to expand full class lore & roleplay ▾"}
+          </div>
+        )}
+      </button>
 
       <div className="space-y-3.5 border-t border-slate-800 pt-3.5">
         {sections.map((sec) => (

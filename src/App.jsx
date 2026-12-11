@@ -40,7 +40,8 @@ import {
 import { computeGearEffects } from "./engine/gearEffectsEngine";
 import {
   buildPrimarySpellSlots,
-  getEligibleTraditions
+  getEligibleTraditions,
+  extractFeatInnateSpells
 } from "./engine/spellEngine";
 
 // 3. UI Component imports
@@ -860,6 +861,68 @@ export default function App() {
 
   const abilityMods = resolvedAttributes.mods;
   const partialBoosts = resolvedAttributes.partialBoosts;
+
+  const featInnateSpells = useMemo(
+    () =>
+      extractFeatInnateSpells(
+        effectiveCharacter,
+        activeAncestry,
+        activeHeritage,
+        ALL_SPELLS_COMBINED
+      ),
+    [effectiveCharacter, activeAncestry, activeHeritage]
+  );
+
+  // Auto-apply / auto-remove the Encumbered condition whenever carried Bulk crosses 5 + STR
+  const carriedBulkTotal = useMemo(() => {
+    const inv = Array.isArray(character.inventory) ? character.inventory : [];
+    const sum = inv.reduce((acc, item) => {
+      const raw = String(item?.bulk ?? "").trim().toUpperCase();
+      let val = 0;
+      if (raw === "L") val = 0.1;
+      else if (raw && raw !== "-" && raw !== "—" && raw !== "NEGLIGIBLE") {
+        const n = Number(raw);
+        val = Number.isFinite(n) && n > 0 ? n : 0;
+      }
+      return acc + val * (Number(item?.qty) || 1);
+    }, 0);
+    return (
+      Math.floor(sum + 1e-6) +
+      Math.round((sum - Math.floor(sum + 1e-6)) * 10) / 10
+    );
+  }, [character.inventory]);
+
+  useEffect(() => {
+    const encumberedThreshold = Math.max(1, 5 + (abilityMods?.STR ?? 0));
+    const shouldBeEncumbered = carriedBulkTotal > encumberedThreshold;
+    const list = Array.isArray(character.conditions) ? character.conditions : [];
+    const existing = list.find(
+      (c) => String(c?.id || "").toLowerCase() === "encumbered"
+    );
+
+    if (shouldBeEncumbered && !existing) {
+      setCharacter((prev) => {
+        const prevList = Array.isArray(prev.conditions) ? prev.conditions : [];
+        if (prevList.some((c) => String(c?.id || "").toLowerCase() === "encumbered")) {
+          return prev;
+        }
+        return {
+          ...prev,
+          conditions: [
+            ...prevList,
+            { id: "encumbered", name: "Encumbered", value: 1, autoEncumbered: true }
+          ]
+        };
+      });
+    } else if (!shouldBeEncumbered && existing?.autoEncumbered) {
+      setCharacter((prev) => ({
+        ...prev,
+        conditions: (Array.isArray(prev.conditions) ? prev.conditions : []).filter(
+          (c) => String(c?.id || "").toLowerCase() !== "encumbered"
+        )
+      }));
+    }
+  }, [carriedBulkTotal, abilityMods?.STR, character.conditions]);
 
   const condPenalties = useMemo(
     () => computeConditionPenalties(character.conditions || []),
@@ -2478,6 +2541,7 @@ export default function App() {
             spellsCatalog={spellsData}
             pf2eSpellsCatalog={pf2eSpellsData}
             itemGrantedSpells={gearEffects.itemSpells}
+            innateSpells={featInnateSpells}
           />
         )}
 
@@ -2488,6 +2552,7 @@ export default function App() {
             activeClass={activeClass}
             subclass={activeSubclass}
             grantedAbilities={activeGrantedAbilities}
+            maxHP={maxHP}
           />
         )}
 

@@ -2093,6 +2093,16 @@ export default function DefenseTab({
         onClose={() => setShowRunesModal(false)}
         itemType="armor"
         itemName={equippedArmor.name}
+        gil={Number(character?.gil) || 0}
+        onSpendGil={(cost) =>
+          onUpdateCharacter((prev) => ({
+            ...prev,
+            gil: Math.max(
+              0,
+              Math.round(((Number(prev.gil) || 0) - Number(cost || 0)) * 100) / 100
+            )
+          }))
+        }
         config={{
           upgradeMode: armorUpgradeMode,
           potencyId: resolvedArmorPotencyId,

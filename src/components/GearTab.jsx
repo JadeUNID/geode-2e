@@ -122,6 +122,8 @@ export default function GearTab({
   const [apexPrompt, setApexPrompt] = useState(null); // { item, attrs, chosenAttr }
   const [apexNotice, setApexNotice] = useState("");
   const [recentlyAdded, setRecentlyAdded] = useState({}); // { [itemId]: "give" | "buy" }
+  const [gilFeedback, setGilFeedback] = useState(null); // null | "added" | "removed"
+  const [overBulkPrompt, setOverBulkPrompt] = useState(null); // { item, mode, currentBulk, itemBulk, nextBulk, maxBulk, onConfirmExtra, qtyUid }
 
   const [customItem, setCustomItem] = useState({
     name: "",
@@ -234,7 +236,7 @@ export default function GearTab({
     return Math.floor(sum + 1e-6) + Math.round((sum - Math.floor(sum + 1e-6)) * 10) / 10;
   }, [inventory]);
 
-  const isEncumbered = currentBulkTotal >= encumberedThreshold;
+  const isEncumbered = currentBulkTotal > encumberedThreshold;
   const isOverMax = currentBulkTotal > maxBulkThreshold;
 
   const handleSelectPrimaryTab = (tab) => {
@@ -282,11 +284,32 @@ export default function GearTab({
       ...prev,
       gil: Math.max(0, roundGil((Number(prev.gil) || 0) + parsed * multiplier))
     }));
+    setGilFeedback(multiplier > 0 ? "added" : "removed");
+    window.clearTimeout(window.__ff2eGilFeedbackTimer);
+    window.__ff2eGilFeedbackTimer = window.setTimeout(
+      () => setGilFeedback(null),
+      1300
+    );
   };
 
-  const handleAddItem = (item, mode) => {
+  const handleAddItem = (item, mode, options = {}) => {
     const price = roundGil(item.priceGil);
     if (mode === "buy" && gil + 1e-6 < price) return;
+
+    const itemBulk = parseBulkValue(item.bulk);
+    const projectedBulk = Math.round((currentBulkTotal + itemBulk) * 10) / 10;
+    if (!options.bypassMaxBulk && itemBulk > 0 && projectedBulk > maxBulkThreshold) {
+      setOverBulkPrompt({
+        item,
+        mode,
+        currentBulk: currentBulkTotal,
+        itemBulk,
+        nextBulk: projectedBulk,
+        maxBulk: maxBulkThreshold,
+        onConfirmExtra: options.onConfirmExtra || null
+      });
+      return;
+    }
 
     onUpdateCharacter((prev) => {
       const list = Array.isArray(prev.inventory) ? prev.inventory : [];
@@ -318,6 +341,8 @@ export default function GearTab({
         inventory: nextList
       };
     });
+
+    options.onConfirmExtra?.();
 
     // Brief visual confirmation on the Give/Buy button so the player knows their tap registered
     if (item?.id) {
@@ -355,11 +380,39 @@ export default function GearTab({
       system: "Custom",
       description: customItem.description.trim() || "Custom item."
     };
-    handleAddItem(created, mode);
-    setCustomItem((prev) => ({ ...prev, name: "", description: "", traitsText: "" }));
+    handleAddItem(created, mode, {
+      onConfirmExtra: () =>
+        setCustomItem((prev) => ({
+          ...prev,
+          name: "",
+          description: "",
+          traitsText: ""
+        }))
+    });
   };
 
-  const adjustQty = (uid, delta) => {
+  const adjustQty = (uid, delta, bypassMaxBulk = false) => {
+    if (delta > 0 && !bypassMaxBulk) {
+      const target = inventory.find((entry) => entry.uid === uid);
+      if (target) {
+        const itemBulk = parseBulkValue(target.bulk) * delta;
+        const projectedBulk = Math.round((currentBulkTotal + itemBulk) * 10) / 10;
+        if (itemBulk > 0 && projectedBulk > maxBulkThreshold) {
+          setOverBulkPrompt({
+            item: target,
+            mode: "qty",
+            qtyUid: uid,
+            qtyDelta: delta,
+            currentBulk: currentBulkTotal,
+            itemBulk,
+            nextBulk: projectedBulk,
+            maxBulk: maxBulkThreshold
+          });
+          return;
+        }
+      }
+    }
+
     onUpdateCharacter((prev) => {
       const list = Array.isArray(prev.inventory) ? prev.inventory : [];
       const next = list
@@ -450,16 +503,24 @@ export default function GearTab({
           <button
             type="button"
             onClick={() => handleAdjustGil(1)}
-            className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 font-bold text-emerald-200 hover:bg-emerald-500/25"
+            className={`rounded-lg border px-3 py-1.5 font-bold transition ${
+              gilFeedback === "added"
+                ? "border-emerald-400 bg-emerald-500 text-slate-950"
+                : "border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+            }`}
           >
-            + Add Gil
+            {gilFeedback === "added" ? "✓ Added!" : "+ Add Gil"}
           </button>
           <button
             type="button"
             onClick={() => handleAdjustGil(-1)}
-            className="rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 font-bold text-rose-200 hover:bg-rose-500/25"
+            className={`rounded-lg border px-3 py-1.5 font-bold transition ${
+              gilFeedback === "removed"
+                ? "border-rose-400 bg-rose-500 text-white"
+                : "border-rose-500/40 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25"
+            }`}
           >
-            - Remove Gil
+            {gilFeedback === "removed" ? "✓ Removed!" : "- Remove Gil"}
           </button>
         </div>
       </div>
@@ -508,12 +569,21 @@ export default function GearTab({
           </span>
           <span>
             Encumbered:{" "}
-            <strong className="font-mono text-white">{encumberedThreshold}</strong>
+            <strong className="font-mono text-white">&gt;{encumberedThreshold}</strong>
           </span>
           <span>
             Maximum:{" "}
             <strong className="font-mono text-white">{maxBulkThreshold}</strong>
           </span>
+          {isOverMax ? (
+            <span className="rounded border border-rose-400/50 bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-rose-200">
+              Over Max Bulk
+            </span>
+          ) : isEncumbered ? (
+            <span className="rounded border border-amber-400/50 bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-amber-200">
+              Encumbered (Auto)
+            </span>
+          ) : null}
         </div>
 
         <div
@@ -1417,6 +1487,87 @@ export default function GearTab({
                 className="rounded-lg border border-amber-400 bg-amber-500 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-400"
               >
                 Yes, Apply Apex Boost
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Maximum Bulk Exceeded Warning Popup with Rule Bypass */}
+      {overBulkPrompt && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4">
+          <div className="w-full max-w-md space-y-4 rounded-2xl border border-rose-500/50 bg-slate-900 p-5 shadow-2xl">
+            <div>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-rose-400">
+                Carrying Capacity Exceeded
+              </div>
+              <h3 className="mt-0.5 text-lg font-extrabold text-white">
+                Maximum Bulk Limit Reached
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                Adding <strong className="text-white">{overBulkPrompt.item?.name}</strong>{" "}
+                ({formatBulk(overBulkPrompt.itemBulk)} Bulk) would push your carried Bulk to{" "}
+                <strong className="font-mono text-rose-300">
+                  {formatBulk(overBulkPrompt.nextBulk)}
+                </strong>
+                , which exceeds your Maximum Bulk limit of{" "}
+                <strong className="font-mono text-white">{overBulkPrompt.maxBulk}</strong>{" "}
+                (10 + STR). By default rules, a character cannot carry more than their Maximum Bulk.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-800 bg-slate-950 p-3 text-center text-xs">
+              <div>
+                <div className="text-[10px] font-bold uppercase text-slate-400">
+                  Current
+                </div>
+                <div className="font-mono text-sm font-extrabold text-slate-200">
+                  {formatBulk(overBulkPrompt.currentBulk)}
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] font-bold uppercase text-slate-400">
+                  After Adding
+                </div>
+                <div className="font-mono text-sm font-extrabold text-rose-300">
+                  {formatBulk(overBulkPrompt.nextBulk)}
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] font-bold uppercase text-slate-400">
+                  Max Limit
+                </div>
+                <div className="font-mono text-sm font-extrabold text-amber-300">
+                  {overBulkPrompt.maxBulk}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setOverBulkPrompt(null)}
+                className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const p = overBulkPrompt;
+                  setOverBulkPrompt(null);
+                  if (p.mode === "qty" && p.qtyUid) {
+                    adjustQty(p.qtyUid, p.qtyDelta || 1, true);
+                  } else {
+                    handleAddItem(p.item, p.mode, {
+                      bypassMaxBulk: true,
+                      onConfirmExtra: p.onConfirmExtra
+                    });
+                  }
+                }}
+                className="rounded-lg border border-rose-400 bg-rose-500 px-4 py-2 text-xs font-extrabold text-white hover:bg-rose-400"
+              >
+                Add Anyway (Bypass Rule)
               </button>
             </div>
           </div>

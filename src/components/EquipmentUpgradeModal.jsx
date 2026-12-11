@@ -21,13 +21,30 @@ export default function EquipmentUpgradeModal({
   itemType = "weapon", // "weapon" | "armor"
   itemName = "Equipment",
   config = {},
-  onChange
+  onChange,
+  gil = 0,
+  onSpendGil
 }) {
   const [subPicker, setSubPicker] = useState(null); // null | "property" | "spellheart" | "materia"
   const [pickerSearch, setPickerSearch] = useState("");
   const [expandedPickerId, setExpandedPickerId] = useState(null);
   const [expandedActiveId, setExpandedActiveId] = useState(null);
   const [visibleLimit, setVisibleLimit] = useState(60);
+  const [pendingPotencyId, setPendingPotencyId] = useState(null);
+  const [pendingSecondaryId, setPendingSecondaryId] = useState(null);
+  const [upgradeFlash, setUpgradeFlash] = useState({}); // { [id]: "given" | "bought" }
+
+  const triggerFlash = (key, mode) => {
+    setUpgradeFlash((prev) => ({ ...prev, [key]: mode }));
+    window.setTimeout(() => {
+      setUpgradeFlash((prev) => {
+        if (!prev[key]) return prev;
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }, 1100);
+  };
 
   const isWeapon = itemType === "weapon";
   const upgradeMode = config.upgradeMode || "pf2e"; // "pf2e" | "materia"
@@ -125,21 +142,71 @@ export default function EquipmentUpgradeModal({
     setVisibleLimit(60);
   };
 
-  const handleSelectPickerItem = (entry) => {
+  const handleSelectPickerItem = (entry, mode = "give") => {
+    const price = Number(entry?.priceGil) || 0;
+    if (mode === "buy" && gil + 1e-6 < price) return;
+
+    let applied = false;
     if (subPicker === "property") {
       if (!propertyRuneIds.includes(entry.id) && propertyRuneIds.length < 3) {
         updateConfig({ propertyRuneIds: [...propertyRuneIds, entry.id] });
+        applied = true;
       }
-      setSubPicker(null);
     } else if (subPicker === "spellheart") {
       updateConfig({ spellheartId: entry.id });
-      setSubPicker(null);
+      applied = true;
     } else if (subPicker === "materia") {
       if (materiaIds.length < 6) {
         updateConfig({ materiaIds: [...materiaIds, entry.id] });
+        applied = true;
       }
-      setSubPicker(null);
     }
+
+    if (applied) {
+      if (mode === "buy" && price > 0) {
+        onSpendGil?.(price);
+      }
+      triggerFlash(`picker-${entry.id}`, mode === "buy" ? "bought" : "given");
+      window.setTimeout(() => setSubPicker(null), 450);
+    }
+  };
+
+  const selectedPotencyId =
+    pendingPotencyId !== null && potencyList.some((r) => r.id === pendingPotencyId)
+      ? pendingPotencyId
+      : potencyId;
+  const selectedSecondaryId =
+    pendingSecondaryId !== null && secondaryList.some((r) => r.id === pendingSecondaryId)
+      ? pendingSecondaryId
+      : secondaryFundId;
+
+  const selectedPotencyEntry =
+    potencyList.find((r) => r.id === selectedPotencyId) || potencyList[0];
+  const selectedSecondaryEntry =
+    secondaryList.find((r) => r.id === selectedSecondaryId) || secondaryList[0];
+
+  const applyFundamental = (slotKind, entry, mode = "give") => {
+    if (!entry) return;
+    const price = Number(entry.priceGil) || 0;
+    if (mode === "buy" && gil + 1e-6 < price) return;
+
+    if (slotKind === "potency") {
+      updateConfig({ potencyId: entry.id });
+      setPendingPotencyId(null);
+    } else {
+      updateConfig(
+        isWeapon ? { strikingId: entry.id } : { resilientId: entry.id }
+      );
+      setPendingSecondaryId(null);
+    }
+
+    if (mode === "buy" && price > 0) {
+      onSpendGil?.(price);
+    }
+    triggerFlash(
+      `fund-${slotKind}`,
+      entry.id === "none" ? "removed" : mode === "buy" ? "bought" : "given"
+    );
   };
 
   const removePropertyRune = (id) => {
@@ -158,23 +225,30 @@ export default function EquipmentUpgradeModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 sm:p-6">
       <div className="flex h-[86vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900 shadow-2xl">
         {/* Header */}
-        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-800 bg-slate-950 px-6 py-4">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-950 px-6 py-4">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
               {isWeapon ? "Weapon Enhancements" : "Armor Enhancements"}
             </div>
             <h3 className="text-lg font-extrabold text-white">{itemName}</h3>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setSubPicker(null);
-              onClose?.();
-            }}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-bold text-slate-200 transition hover:border-amber-400 hover:text-white"
-          >
-            Done
-          </button>
+          <div className="flex items-center gap-3">
+            <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 font-mono text-xs font-extrabold text-amber-300">
+              {formatGilAmount(gil)} Gil
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSubPicker(null);
+                setPendingPotencyId(null);
+                setPendingSecondaryId(null);
+                onClose?.();
+              }}
+              className="rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-bold text-slate-200 transition hover:border-amber-400 hover:text-white"
+            >
+              Done
+            </button>
+          </div>
         </div>
 
         {/* System Mode Toggle (PF2E Runes & Spellhearts vs FF2E Materia) */}
@@ -188,6 +262,8 @@ export default function EquipmentUpgradeModal({
               onClick={() => {
                 updateConfig({ upgradeMode: "pf2e" });
                 setSubPicker(null);
+                setPendingPotencyId(null);
+                setPendingSecondaryId(null);
               }}
               className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
                 upgradeMode === "pf2e"
@@ -202,6 +278,8 @@ export default function EquipmentUpgradeModal({
               onClick={() => {
                 updateConfig({ upgradeMode: "materia" });
                 setSubPicker(null);
+                setPendingPotencyId(null);
+                setPendingSecondaryId(null);
               }}
               className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
                 upgradeMode === "materia"
@@ -252,6 +330,9 @@ export default function EquipmentUpgradeModal({
                 const alreadySlotted =
                   (subPicker === "property" && propertyRuneIds.includes(entry.id)) ||
                   (subPicker === "spellheart" && spellheartId === entry.id);
+                const price = Number(entry.priceGil) || 0;
+                const canAfford = gil + 1e-6 >= price;
+                const flashState = upgradeFlash[`picker-${entry.id}`];
 
                 return (
                   <div
@@ -279,7 +360,10 @@ export default function EquipmentUpgradeModal({
                             </span>
                           )}
                           <span className="font-mono text-xs text-amber-300/90">
-                            {formatGilAmount(entry.priceGil)} Gil
+                            {formatGilAmount(price)} Gil
+                          </span>
+                          <span className="text-[10px] text-slate-500">
+                            {isOpen ? "▲" : "▼"}
                           </span>
                         </div>
                         {Array.isArray(entry.traits) && entry.traits.length > 0 && (
@@ -288,23 +372,45 @@ export default function EquipmentUpgradeModal({
                       </button>
 
                       <div className="flex shrink-0 items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedPickerId(isOpen ? null : entry.id)
-                          }
-                          className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:border-slate-500"
-                        >
-                          {isOpen ? "Hide" : "Details"}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={alreadySlotted}
-                          onClick={() => handleSelectPickerItem(entry)}
-                          className="rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-3 py-1.5 text-xs font-bold text-emerald-200 hover:bg-emerald-500/30 disabled:opacity-40"
-                        >
-                          {alreadySlotted ? "Equipped" : "Equip"}
-                        </button>
+                        {alreadySlotted && !flashState ? (
+                          <span className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-400">
+                            Equipped
+                          </span>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              disabled={alreadySlotted}
+                              onClick={() => handleSelectPickerItem(entry, "give")}
+                              className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition disabled:opacity-40 ${
+                                flashState === "given"
+                                  ? "border-emerald-400 bg-emerald-500 text-slate-950"
+                                  : "border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                              }`}
+                            >
+                              {flashState === "given" ? "✓ Given!" : "Give"}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={alreadySlotted || !canAfford}
+                              title={
+                                !canAfford
+                                  ? `Need ${formatGilAmount(price)} Gil (have ${formatGilAmount(gil)} Gil)`
+                                  : `Buy and equip for ${formatGilAmount(price)} Gil`
+                              }
+                              onClick={() => handleSelectPickerItem(entry, "buy")}
+                              className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition disabled:opacity-40 ${
+                                flashState === "bought"
+                                  ? "border-amber-300 bg-amber-400 text-slate-950"
+                                  : "border-amber-500/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"
+                              }`}
+                            >
+                              {flashState === "bought"
+                                ? "✓ Bought!"
+                                : `Buy (${formatGilAmount(price)} Gil)`}
+                            </button>
+                          </>
+                        )}
                       </div>
                     </div>
 
@@ -374,21 +480,27 @@ export default function EquipmentUpgradeModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    {isMateriaMode
-                      ? isWeapon
-                        ? "Heaven’s Eye (Attack)"
-                        : "Battledance (AC)"
-                      : isWeapon
-                      ? "Weapon Potency"
-                      : "Armor Potency"}
-                  </label>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {/* Potency / Heaven's Eye / Battledance */}
+                <div className="space-y-2 rounded-lg border border-slate-800/80 bg-slate-900/50 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      {isMateriaMode
+                        ? isWeapon
+                          ? "Heaven’s Eye (Attack)"
+                          : "Battledance (AC)"
+                        : isWeapon
+                        ? "Weapon Potency"
+                        : "Armor Potency"}
+                    </label>
+                    <span className="text-[10px] font-semibold text-emerald-300">
+                      Equipped: {activePotency?.name || "None"}
+                    </span>
+                  </div>
                   <select
-                    value={potencyId}
-                    onChange={(e) => updateConfig({ potencyId: e.target.value })}
-                    className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-semibold text-white focus:border-amber-400 focus:outline-none"
+                    value={selectedPotencyId}
+                    onChange={(e) => setPendingPotencyId(e.target.value)}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-semibold text-white focus:border-amber-400 focus:outline-none"
                   >
                     {potencyList.map((r) => (
                       <option key={r.id} value={r.id}>
@@ -399,28 +511,82 @@ export default function EquipmentUpgradeModal({
                       </option>
                     ))}
                   </select>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    {upgradeFlash["fund-potency"] ? (
+                      <span className="text-xs font-bold text-emerald-300">
+                        {upgradeFlash["fund-potency"] === "bought"
+                          ? "✓ Purchased & Equipped!"
+                          : upgradeFlash["fund-potency"] === "removed"
+                          ? "✓ Removed!"
+                          : "✓ Given & Equipped!"}
+                      </span>
+                    ) : selectedPotencyId === potencyId ? (
+                      <span className="text-[11px] text-slate-500">
+                        Select another tier above to Give or Buy.
+                      </span>
+                    ) : selectedPotencyId === "none" ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          applyFundamental("potency", selectedPotencyEntry, "give")
+                        }
+                        className="rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/25"
+                      >
+                        Remove Equipped
+                      </button>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            applyFundamental("potency", selectedPotencyEntry, "give")
+                          }
+                          className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25"
+                        >
+                          Give (Free)
+                        </button>
+                        <button
+                          type="button"
+                          disabled={
+                            gil + 1e-6 < (Number(selectedPotencyEntry?.priceGil) || 0)
+                          }
+                          title={
+                            gil + 1e-6 < (Number(selectedPotencyEntry?.priceGil) || 0)
+                              ? `Need ${formatGilAmount(selectedPotencyEntry?.priceGil)} Gil`
+                              : `Buy for ${formatGilAmount(selectedPotencyEntry?.priceGil)} Gil`
+                          }
+                          onClick={() =>
+                            applyFundamental("potency", selectedPotencyEntry, "buy")
+                          }
+                          className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-500/25 disabled:opacity-40"
+                        >
+                          Buy ({formatGilAmount(selectedPotencyEntry?.priceGil)} Gil)
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    {isMateriaMode
-                      ? isWeapon
-                        ? "Savage Aim (Damage Dice)"
-                        : "Savage Might (Saves)"
-                      : isWeapon
-                      ? "Striking Rune"
-                      : "Resilient Rune"}
-                  </label>
+                {/* Striking / Resilient / Savage Aim / Savage Might */}
+                <div className="space-y-2 rounded-lg border border-slate-800/80 bg-slate-900/50 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      {isMateriaMode
+                        ? isWeapon
+                          ? "Savage Aim (Damage Dice)"
+                          : "Savage Might (Saves)"
+                        : isWeapon
+                        ? "Striking Rune"
+                        : "Resilient Rune"}
+                    </label>
+                    <span className="text-[10px] font-semibold text-emerald-300">
+                      Equipped: {activeSecondary?.name || "None"}
+                    </span>
+                  </div>
                   <select
-                    value={secondaryFundId}
-                    onChange={(e) =>
-                      updateConfig(
-                        isWeapon
-                          ? { strikingId: e.target.value }
-                          : { resilientId: e.target.value }
-                      )
-                    }
-                    className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-semibold text-white focus:border-amber-400 focus:outline-none"
+                    value={selectedSecondaryId}
+                    onChange={(e) => setPendingSecondaryId(e.target.value)}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-semibold text-white focus:border-amber-400 focus:outline-none"
                   >
                     {secondaryList.map((r) => (
                       <option key={r.id} value={r.id}>
@@ -431,6 +597,60 @@ export default function EquipmentUpgradeModal({
                       </option>
                     ))}
                   </select>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    {upgradeFlash["fund-secondary"] ? (
+                      <span className="text-xs font-bold text-emerald-300">
+                        {upgradeFlash["fund-secondary"] === "bought"
+                          ? "✓ Purchased & Equipped!"
+                          : upgradeFlash["fund-secondary"] === "removed"
+                          ? "✓ Removed!"
+                          : "✓ Given & Equipped!"}
+                      </span>
+                    ) : selectedSecondaryId === secondaryFundId ? (
+                      <span className="text-[11px] text-slate-500">
+                        Select another tier above to Give or Buy.
+                      </span>
+                    ) : selectedSecondaryId === "none" ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          applyFundamental("secondary", selectedSecondaryEntry, "give")
+                        }
+                        className="rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/25"
+                      >
+                        Remove Equipped
+                      </button>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            applyFundamental("secondary", selectedSecondaryEntry, "give")
+                          }
+                          className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25"
+                        >
+                          Give (Free)
+                        </button>
+                        <button
+                          type="button"
+                          disabled={
+                            gil + 1e-6 < (Number(selectedSecondaryEntry?.priceGil) || 0)
+                          }
+                          title={
+                            gil + 1e-6 < (Number(selectedSecondaryEntry?.priceGil) || 0)
+                              ? `Need ${formatGilAmount(selectedSecondaryEntry?.priceGil)} Gil`
+                              : `Buy for ${formatGilAmount(selectedSecondaryEntry?.priceGil)} Gil`
+                          }
+                          onClick={() =>
+                            applyFundamental("secondary", selectedSecondaryEntry, "buy")
+                          }
+                          className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-500/25 disabled:opacity-40"
+                        >
+                          Buy ({formatGilAmount(selectedSecondaryEntry?.priceGil)} Gil)
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>

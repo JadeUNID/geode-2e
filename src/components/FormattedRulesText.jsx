@@ -454,6 +454,20 @@ function parseStructuredBlocks(rawText) {
       continue;
     }
 
+    // Pattern: Formatted FF2E upcast line "2nd - Miasma II: The damage increases to 2d6."
+    const upcastSpellMatch = cur.match(
+      /^(\d+(?:st|nd|rd|th))\s*-\s*([^:\n]{2,45}):\s*(.*)$/s
+    );
+    if (upcastSpellMatch) {
+      blocks.push({
+        type: "upcast-spell",
+        rank: upcastSpellMatch[1].trim(),
+        spellName: upcastSpellMatch[2].trim(),
+        body: upcastSpellMatch[3].trim()
+      });
+      continue;
+    }
+
     // Pattern: "Field Discovery (5th) You have calculated..." / "Advanced Vials (11th) ..."
     const parenLvlMatch = cur.match(
       /^([A-Z][A-Za-z0-9'’\-—– ]{1,48}?)\s*\((\d+)(?:st|nd|rd|th)\)\s*:?\s*(.*)$/s
@@ -546,6 +560,25 @@ export default function FormattedRulesText({
                   Level {blk.level}
                 </span>
               </div>
+            );
+          }
+
+          if (blk.type === "upcast-spell") {
+            return (
+              <p
+                key={idx}
+                className={`whitespace-pre-line leading-relaxed text-slate-200 ${textSize}`}
+              >
+                <strong className="font-extrabold text-amber-300">
+                  {blk.rank} - {blk.spellName}:
+                </strong>{" "}
+                {renderTextWithClickableTerms(
+                  blk.body,
+                  openTrait,
+                  openCondition,
+                  ignoreConditionSet
+                )}
+              </p>
             );
           }
 
