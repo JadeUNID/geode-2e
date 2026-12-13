@@ -74,11 +74,11 @@ jobs:
       - name: Stage APK for release
         run: |
           mkdir -p android-release
-          cp android/app/build/outputs/apk/debug/app-debug.apk "android-release/FF2E-Character-Builder-${{ steps.tag.outputs.tag }}-android.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "android-release/Geode-2E-${{ steps.tag.outputs.tag }}-android.apk"
 
       - name: Attach Android APK to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.tag.outputs.tag }}
-          name: "FF2E Character Builder ${{ steps.tag.outputs.tag }}"
+          name: "Geode 2E ${{ steps.tag.outputs.tag }}"
           files: android-release/*.apk

@@ -86,6 +86,7 @@ import {
   syncRosterWithCloud,
   joinCampaignWithCharacter,
   pushMemberSnapshot,
+  pushMemberRollToCampaign,
   leaveCampaign,
   subscribeToPlayerCommands
 } from "./services/firebaseSync";
@@ -1020,8 +1021,9 @@ export default function App() {
   );
 
   const initiativeStats = useMemo(
-    () => computeInitiativeStats(effectiveCharacter, perceptionStats),
-    [effectiveCharacter, perceptionStats]
+    () =>
+      computeInitiativeStats(effectiveCharacter, perceptionStats, gearEffects),
+    [effectiveCharacter, perceptionStats, gearEffects]
   );
 
   const focusPoolStats = useMemo(
@@ -2024,6 +2026,10 @@ export default function App() {
       ref: quickDefenseStats.saves?.reflex ?? 0,
       will: quickDefenseStats.saves?.will ?? 0,
       perception: perceptionStats.total,
+      initiativeBonus: initiativeStats.total,
+      initiative:
+        initiativeStats.perceptionInitiativeTotal ??
+        perceptionStats.total + initiativeStats.total,
       stealth: skillMods.Stealth?.total ?? (Number(abilityMods?.DEX) || 0),
       speed: speedStats.totalSpeed,
       senses: activeAncestry?.senses || ["Normal Vision"],
@@ -2046,6 +2052,7 @@ export default function App() {
     activeSubclass,
     quickDefenseStats,
     perceptionStats,
+    initiativeStats,
     speedStats,
     focusPoolStats
   ]);
@@ -2055,6 +2062,16 @@ export default function App() {
   const activeCampaignMemberId = character?.campaignSync?.memberId || null;
   const activeCampaignOwnerUid = character?.campaignSync?.ownerUid || null;
   const activeCampaignPlayerName = character?.campaignSync?.playerName || "Player";
+
+  const handleRollCompleted = (rollEntry, updatedHistory) => {
+    if (!activeCampaignCode || !activeCampaignMemberId || !rollEntry) return;
+    pushMemberRollToCampaign({
+      code: activeCampaignCode,
+      memberId: activeCampaignMemberId,
+      rollEntry,
+      recentHistory: updatedHistory
+    }).catch(() => {});
+  };
 
   useEffect(() => {
     if (!activeCampaignCode || !activeCampaignMemberId) return undefined;
@@ -2271,6 +2288,9 @@ export default function App() {
         <ToolsModal
           isOpen={showToolsModal}
           onClose={() => setShowToolsModal(false)}
+          theme={theme}
+          onChangeTheme={setTheme}
+          onRollCompleted={handleRollCompleted}
         />
       </>
     );
@@ -3121,10 +3141,13 @@ export default function App() {
         onInstallUpdate={handleInstallUpdate}
       />
 
-      {/* Tabletop Tools Modal (Dice Calculator & future utilities) */}
+      {/* Tabletop Tools Modal (Dice Calculator, Counteract Calculator & Color Themes) */}
       <ToolsModal
         isOpen={showToolsModal}
         onClose={() => setShowToolsModal(false)}
+        theme={theme}
+        onChangeTheme={setTheme}
+        onRollCompleted={handleRollCompleted}
       />
 
       <CloudSyncModal

@@ -20,7 +20,7 @@
 import packageJson from "../../package.json";
 
 export const REPO_OWNER = "JadeUNID";
-export const REPO_NAME = "ff2e-builder";
+export const REPO_NAME = "geode-2e";
 export const RELEASES_PAGE_URL = `https://github.com/${REPO_OWNER}/${REPO_NAME}/releases`;
 export const LATEST_RELEASE_API_URL = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest`;
 

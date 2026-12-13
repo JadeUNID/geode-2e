@@ -63,13 +63,13 @@ export default function StartScreen({
           </div>
           <div>
             <div className="text-[11px] font-extrabold uppercase tracking-[0.25em] text-amber-300">
-              Final Fantasy 2E • Pathfinder 2E
+              FF2E Toolkit • PF2E &amp; SF2E Coming Soon
             </div>
             <h1 className="mt-1 text-3xl font-black tracking-tight text-white">
-              FF2E Character Builder
+              Geode 2E
             </h1>
             <p className="mt-1 text-xs text-slate-400">
-              38 Jobs • 30 Ancestries • 333 Backgrounds • Full PF2E + FF2E Compendium
+              All-in-one tabletop character builder &amp; GM suite • 38 Jobs • 30 Ancestries • Full Compendium
             </p>
           </div>
         </div>
@@ -318,7 +318,7 @@ export default function StartScreen({
 
         {/* Live Synced Version Pill */}
         <div className="text-center text-xs font-semibold text-slate-500">
-          FF2E Character Builder • v{packageJson.version}
+          Geode 2E • v{packageJson.version}
         </div>
       </div>
     </div>

@@ -1,4 +1,4 @@
-const CACHE_NAME = "ff2e-builder-v0.13.0";
+const CACHE_NAME = "geode-2e-v1.0.0";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

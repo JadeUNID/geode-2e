@@ -728,10 +728,14 @@ export function computePerceptionStats(
 }
 
 /**
- * Computes Initiative (base Perception + typed bonuses such as Incredible Initiative)
- * with explicit bonus-type badges and a full math breakdown.
+ * Computes Initiative Bonus ONLY (the feat/item/status bonus added to
+ * Perception or Stealth when rolling Initiative, e.g. +2 Incredible Initiative).
  */
-export function computeInitiativeStats(character = {}, perceptionStats = null) {
+export function computeInitiativeStats(
+  character = {},
+  perceptionStats = null,
+  gearEffects = null
+) {
   const basePerception = perceptionStats?.total ?? 0;
   const bonusList = [];
 
@@ -744,38 +748,46 @@ export function computeInitiativeStats(character = {}, perceptionStats = null) {
     });
   }
 
+  if (gearEffects?.initiativeItemBonus?.bonus > 0) {
+    bonusList.push({
+      source: gearEffects.initiativeItemBonus.source || "Magic Item",
+      type: "item",
+      value: gearEffects.initiativeItemBonus.bonus,
+      note: `Item bonus to initiative rolls from ${gearEffects.initiativeItemBonus.source || "Magic Item"}`
+    });
+  }
+
   const resolved = resolveTypedBonuses(bonusList);
 
-  const steps = [
-    {
-      source: "Base Initiative (Perception)",
-      note: perceptionStats
-        ? `WIS (${formatSigned(perceptionStats.wisMod)}) + Perception ${perceptionStats.rankLabel} (+${perceptionStats.profBonus})`
-        : "Uses Perception modifier by default",
-      bonusType: "Base",
-      delta: basePerception,
-      displayChange: formatSigned(basePerception)
-    }
-  ];
-
+  const steps = [];
   const activeBadges = [];
 
-  for (const b of resolved.active) {
-    const typeLabel =
-      b.type.charAt(0).toUpperCase() + b.type.slice(1);
+  if (resolved.active.length === 0) {
     steps.push({
-      source: b.source,
-      note: b.note,
-      bonusType: typeLabel,
-      delta: b.value,
-      displayChange: formatSigned(b.value)
+      source: "Base Initiative Bonus",
+      note: "Add to Perception or Stealth when rolling Initiative (no feat/item bonuses active)",
+      bonusType: "Base",
+      delta: 0,
+      displayChange: "+0"
     });
-    activeBadges.push({
-      label: `${formatSigned(b.value)} ${typeLabel} (${b.source})`,
-      shortLabel: `${formatSigned(b.value)} ${b.type === "circumstance" ? "Circ." : typeLabel}`,
-      type: b.type,
-      source: b.source
-    });
+  } else {
+    for (const b of resolved.active) {
+      const typeLabel =
+        b.type.charAt(0).toUpperCase() + b.type.slice(1);
+      steps.push({
+        source: b.source,
+        note: b.note,
+        bonusType: typeLabel,
+        delta: b.value,
+        displayChange: formatSigned(b.value)
+      });
+      activeBadges.push({
+        label: `${formatSigned(b.value)} ${typeLabel} (${b.source})`,
+        shortLabel: `${formatSigned(b.value)} ${b.type === "circumstance" ? "Circ." : typeLabel}`,
+        type: b.type,
+        source: b.source
+      });
+    }
   }
 
   let running = 0;
@@ -787,7 +799,9 @@ export function computeInitiativeStats(character = {}, perceptionStats = null) {
     };
   });
 
-  const extraNotes = [];
+  const extraNotes = [
+    `Add ${formatSigned(running)} to your Perception (${formatSigned(basePerception)} → ${formatSigned(basePerception + running)}) or Stealth when rolling Initiative.`
+  ];
   if (resolved.suppressed.length > 0) {
     extraNotes.push(
       `Non-stacking bonuses ignored: ${resolved.suppressed
@@ -800,6 +814,7 @@ export function computeInitiativeStats(character = {}, perceptionStats = null) {
     basePerception,
     bonusTotal: resolved.total,
     total: running,
+    perceptionInitiativeTotal: basePerception + running,
     activeBadges,
     extraNotes,
     breakdown

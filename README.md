@@ -1,41 +1,24 @@
-# FF2E Character Builder
+# Geode 2E
 
-A Pathbuilder 2e–inspired character builder for the **Final Fantasy 2E (FF2E)** & **Pathfinder 2E (PF2E)** tabletop RPG system.
+**Geode 2E** — An all-in-one character builder and Game Master toolkit for running **FF2E**, with **PF2E** and **SF2E** support planned for future updates.
 
----
+> **Please Keep in Mind:**
+> Despite the `v1.0.0` tag, this is an internal milestone as the project goes public. Geode 2E is actively in development and not finished yet — please expect occasional bugs, formatting or UI quirks, and missing tags or condition markers while features continue to be expanded and polished over time.
 
-## Downloading the Desktop App
+## Download & Install
 
-You can download and run **FF2E Character Builder** as a standalone computer application (no coding or browser setup required):
+Grab the latest release from the [GitHub Releases page](https://github.com/JadeUNID/geode-2e/releases):
 
-1. Open the **[Releases](../../releases)** page on the right side of this GitHub repository.
-2. Click the latest release and download the file for your system:
-   - **Windows**: `FF2E Character Builder ... Portable.exe` (just double-click to run!) or the `Setup.exe` installer.
-   - **macOS**: `.dmg` disk image.
-   - **Linux**: `.AppImage` file.
+- **Windows**: Download the **Portable `.exe`** (run directly, no install needed) or **Setup `.exe`** installer.
+- **macOS**: Download the **`.dmg`** file and drag **Geode 2E** to Applications.
+- **Linux**: Download the **`.AppImage`**, mark it executable, and run.
+- **Android**: Download the **`-android.apk`** file on your Android phone and tap to install (enable *"Install unknown apps"* if prompted).
+- **iOS & Android (Web App / PWA)**: Open [https://jadeunid.github.io/geode-2e/](https://jadeunid.github.io/geode-2e/) in Safari (iOS) or Chrome (Android) and tap **Share → Add to Home Screen** to install it like a native app!
 
-> **First-run note:** Because this is an unsigned community app, Windows SmartScreen may show a blue prompt the first time you open it — click **More info → Run anyway** (or right-click → Open on macOS).
+*Note: Because this is a community indie app without a paid OS signing certificate, Windows SmartScreen, macOS Gatekeeper, or Android may ask you to confirm the first time you install or open it.*
 
-### How to Publish a New Desktop Release (for Maintainers)
-
-1. Go to the **Actions** tab at the top of this GitHub repository.
-2. Click **Build & Release Desktop App** on the left sidebar.
-3. Click **Run workflow**, type a version number (like `v0.2.0`), and press the green **Run workflow** button.
-4. GitHub will automatically build the Windows, macOS, and Linux apps and attach them to a new **Release** in a few minutes!
-
----
-
-## Running Locally (Development)
-
-If you want to run or edit the code on your own computer:
-
-```bash
-npm install
-npm run dev
-```
-
-To build a local desktop installer on your own computer:
-
-```bash
-npm run dist
-```
+## Current Highlights
+- **Full FF2E & PF2E Content**: 38 FF2E Jobs + Subclasses, 30 Ancestries & Heritages, 333 Backgrounds, General/Skill/Ancestry/Class/Archetype Feats, FF2E + PF2E Spells, Equipment, Runes, Spellhearts, and Materia.
+- **Live DM Mode**: Create a campaign with an invite code to view party sheets in real time, send HP/Condition/Gear/Gil updates, browse live Player Roll History, track encounters with the built-in Initiative & Round Tracker, and keep private DM Notes.
+- **Tabletop Tools**: Tactile Dice Calculator (with saved presets & roll history), PF2E/FF2E Counteract Calculator, Quick Wiki Search (`Ctrl+K`), and 10 Color Themes.
+- **Built-In App Updater & Cloud Sync**: Check for new releases right from **Menu & Settings** and optionally sync your characters across devices.

@@ -34,18 +34,22 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.tag.outputs.tag }}
-          name: "FF2E Character Builder ${{ steps.tag.outputs.tag }}"
+          name: "Geode 2E ${{ steps.tag.outputs.tag }}"
           body: |
-            ## FF2E Character Builder (Desktop, Android APK & Mobile PWA)
+            ## Geode 2E — All-in-One Tabletop Builder & GM Suite
 
-            Download the version for your device below:
+            An all-in-one character builder and Game Master toolkit for running **FF2E**, with **PF2E** and **SF2E** support planned for future updates.
+
+            > **Please Keep in Mind:** Even though this is tagged `v1.0.0`, it is an internal milestone as the app goes public. Geode 2E is actively in development and far from finished — please expect occasional bugs, formatting quirks, or missing tags/condition links while things continue to be polished and expanded!
+
+            ### Download for Your Device
             - **Windows**: Download the **Portable `.exe`** (run directly, no install needed) or **Setup `.exe`** installer.
-            - **macOS**: Download the **`.dmg`** file and drag the app to Applications.
+            - **macOS**: Download the **`.dmg`** file and drag **Geode 2E** to Applications.
             - **Linux**: Download the **`.AppImage`**, mark it executable, and run.
             - **Android**: Download the **`-android.apk`** file on your Android phone and tap to install (enable "Install unknown apps" if prompted).
-            - **iOS & Android (Web App / PWA)**: Open the GitHub Pages site in Safari (iOS) or Chrome (Android) and tap **Share → Add to Home Screen** to install like a native app!
+            - **iOS & Android (Web App / PWA)**: Open [https://jadeunid.github.io/geode-2e/](https://jadeunid.github.io/geode-2e/) in Safari (iOS) or Chrome (Android) and tap **Share → Add to Home Screen** to install like a native app!
 
-            *Note: Because this is a community indie app without a paid OS signing certificate, Windows SmartScreen, macOS Gatekeeper, or Android may ask you to confirm the first time you install/open it.*
+            *Note: Because this is a community indie app without a paid OS signing certificate, Windows SmartScreen, macOS Gatekeeper, or Android may ask you to confirm the first time you install or open it.*
 
   build-desktop:
     name: Build & Attach (${{ matrix.os }})

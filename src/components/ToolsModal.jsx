@@ -1,4 +1,6 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import CounteractCalculator from "./CounteractCalculator";
+import { APP_THEMES } from "./MenuSettingsDrawer";
 import {
   rollDiceExpression,
   loadSavedRollPresets,
@@ -71,7 +73,14 @@ function appendDieToken(prevExpr, dieStr) {
   return `${expr}+1d${sidesToken}`;
 }
 
-export default function ToolsModal({ isOpen, onClose, initialTool = "dice" }) {
+export default function ToolsModal({
+  isOpen,
+  onClose,
+  initialTool = "dice",
+  theme = "dark",
+  onChangeTheme,
+  onRollCompleted
+}) {
   const [activeTool, setActiveTool] = useState(initialTool);
   const [expression, setExpression] = useState("");
   const [lastRoll, setLastRoll] = useState(null);
@@ -83,9 +92,21 @@ export default function ToolsModal({ isOpen, onClose, initialTool = "dice" }) {
   const [history, setHistory] = useState(() => loadRollHistory());
   const inputRef = useRef(null);
 
+  useEffect(() => {
+    if (isOpen && initialTool) {
+      setActiveTool(initialTool);
+    }
+  }, [isOpen, initialTool]);
+
   const recentRolls = useMemo(() => history.slice(0, 25), [history]);
 
   if (!isOpen) return null;
+
+  const recordRollEntry = (result) => {
+    const updatedHistory = appendRollHistory(result);
+    setHistory(updatedHistory);
+    onRollCompleted?.(result, updatedHistory);
+  };
 
   const executeRoll = (exprToRoll, label = "") => {
     const target = String(exprToRoll ?? expression).trim();
@@ -97,7 +118,7 @@ export default function ToolsModal({ isOpen, onClose, initialTool = "dice" }) {
       const result = rollDiceExpression(target, { label });
       setLastRoll(result);
       setRollError("");
-      setHistory(appendRollHistory(result));
+      recordRollEntry(result);
     } catch (err) {
       setRollError(err?.message || "Invalid dice expression.");
     }
@@ -154,17 +175,17 @@ export default function ToolsModal({ isOpen, onClose, initialTool = "dice" }) {
         className="mobile-safe-top mobile-safe-bottom flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900 text-slate-100 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Modal Header + Future Tools Tab Strip */}
+        {/* Modal Header + Modular Tools Tab Strip */}
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-950 px-5 py-3.5">
           <div className="flex flex-wrap items-center gap-3">
             <div>
               <div className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-300">
-                FF2E Tabletop Utilities
+                Geode 2E • Tabletop Utilities
               </div>
               <h2 className="text-base font-black text-white">Tools</h2>
             </div>
 
-            <div className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 p-1">
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 p-1">
               <button
                 type="button"
                 onClick={() => setActiveTool("dice")}
@@ -175,6 +196,28 @@ export default function ToolsModal({ isOpen, onClose, initialTool = "dice" }) {
                 }`}
               >
                 🎲 Dice Calculator
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTool("counteract")}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  activeTool === "counteract"
+                    ? "bg-sky-500 text-slate-950 shadow-sm"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                ✨ Counteract Calculator
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTool("themes")}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  activeTool === "themes"
+                    ? "bg-amber-500 text-slate-950 shadow-sm"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                🎨 Color Theme
               </button>
             </div>
           </div>
@@ -187,6 +230,67 @@ export default function ToolsModal({ isOpen, onClose, initialTool = "dice" }) {
             Close ✕
           </button>
         </div>
+
+        {/* Active Tool: Counteract Calculator */}
+        {activeTool === "counteract" && (
+          <CounteractCalculator onRollCompleted={recordRollEntry} />
+        )}
+
+        {/* Active Tool: Color Themes (10 Curated Themes) */}
+        {activeTool === "themes" && (
+          <div className="flex-1 space-y-4 overflow-y-auto p-5">
+            <div>
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+                Appearance • Geode 2E Color Schemes ({APP_THEMES.length})
+              </div>
+              <p className="mt-0.5 text-xs text-slate-400">
+                Choose any color scheme below — your preference saves automatically and applies across the Builder, DM Mode, and Tools.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {APP_THEMES.map((t) => {
+                const active = theme === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => onChangeTheme?.(t.id)}
+                    className={`flex items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition ${
+                      active
+                        ? "border-amber-400 bg-amber-500/15 ring-1 ring-amber-400/40"
+                        : "border-slate-800 bg-slate-950 hover:border-slate-600"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-extrabold text-white">
+                          {t.name}
+                        </span>
+                        {active && (
+                          <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[9px] font-black uppercase text-slate-950">
+                            Active
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-slate-400">
+                        {t.desc}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {t.swatches.map((hex, i) => (
+                        <span
+                          key={i}
+                          style={{ backgroundColor: hex }}
+                          className="h-5 w-5 rounded-full border border-slate-600/80 shadow-sm"
+                        />
+                      ))}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Active Tool: Dice Calculator */}
         {activeTool === "dice" && (

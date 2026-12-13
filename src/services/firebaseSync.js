@@ -508,6 +508,44 @@ export async function pushMemberSnapshot({
   );
 }
 
+/**
+ * Appends a player's roll entry to their shared campaign member document
+ * (keeps latest 40 rolls) so the DM can browse live player roll history.
+ */
+export async function pushMemberRollToCampaign({
+  code,
+  memberId,
+  rollEntry,
+  recentHistory = null
+}) {
+  const user = await ensureSignedIn();
+  const cleanCode = normalizeCampaignCode(code);
+  if (!cleanCode || !memberId || !rollEntry) return;
+
+  const ref = doc(db, "campaigns", cleanCode, "members", String(memberId));
+  let rollsToSave;
+  if (Array.isArray(recentHistory)) {
+    rollsToSave = recentHistory.slice(0, 40);
+  } else {
+    const snap = await getDoc(ref);
+    const prev = Array.isArray(snap.data()?.recentRolls)
+      ? snap.data().recentRolls
+      : [];
+    rollsToSave = [rollEntry, ...prev.filter((r) => r?.id !== rollEntry.id)].slice(0, 40);
+  }
+
+  await setDoc(
+    ref,
+    {
+      ownerUid: user.uid,
+      recentRolls: sanitizeForFirestore(rollsToSave),
+      lastRollAtMs: Number(rollEntry.timestamp) || Date.now(),
+      updatedAt: serverTimestamp()
+    },
+    { merge: true }
+  );
+}
+
 export async function leaveCampaign({ code, memberId }) {
   try {
     await ensureSignedIn();

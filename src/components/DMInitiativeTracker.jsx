@@ -373,61 +373,94 @@ export default function DMInitiativeTracker({
         {/* Add Monster / NPC Form */}
         <form
           onSubmit={(e) => handleAddMonster(e, false)}
-          className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3 lg:col-span-8"
+          className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 lg:col-span-8"
         >
           <div className="text-[10px] font-bold uppercase tracking-wider text-rose-300">
             Add Monster / NPC
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
-            <input
-              type="text"
-              value={monsterName}
-              onChange={(e) => setMonsterName(e.target.value)}
-              placeholder="Monster name..."
-              className="col-span-2 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
-            />
-            <input
-              type="number"
-              value={monsterInit}
-              onChange={(e) => setMonsterInit(e.target.value)}
-              placeholder="Init (or roll)"
-              title="Leave blank to auto-roll 1d20 + Mod"
-              className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-mono text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
-            />
-            <input
-              type="number"
-              value={monsterMod}
-              onChange={(e) => setMonsterMod(e.target.value)}
-              placeholder="Init Mod"
-              title="Initiative Modifier (used when rolling)"
-              className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-mono text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
-            />
-            <input
-              type="number"
-              min="1"
-              value={monsterHp}
-              onChange={(e) => setMonsterHp(e.target.value)}
-              placeholder="Max HP"
-              className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-mono text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
-            />
-            <div className="flex gap-1.5">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-12">
+            <div className="col-span-2 sm:col-span-4">
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Monster / NPC Name
+              </label>
+              <input
+                type="text"
+                value={monsterName}
+                onChange={(e) => setMonsterName(e.target.value)}
+                placeholder="e.g. Goblin Warrior"
+                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Initiative
+              </label>
+              <input
+                type="number"
+                value={monsterInit}
+                onChange={(e) => setMonsterInit(e.target.value)}
+                placeholder="Auto"
+                title="Rolled initiative total (leave blank to auto-roll 1d20 + Init Mod)"
+                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-mono text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Init Mod
+              </label>
+              <input
+                type="number"
+                value={monsterMod}
+                onChange={(e) => setMonsterMod(e.target.value)}
+                placeholder="0"
+                title="Initiative modifier added when rolling 1d20"
+                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-mono text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Max HP
+              </label>
+              <input
+                type="number"
+                min="1"
+                value={monsterHp}
+                onChange={(e) => setMonsterHp(e.target.value)}
+                placeholder="—"
+                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-mono text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+              />
+            </div>
+
+            <div className="sm:col-span-1">
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                AC
+              </label>
               <input
                 type="number"
                 min="1"
                 value={monsterAc}
                 onChange={(e) => setMonsterAc(e.target.value)}
-                placeholder="AC"
-                className="w-1/2 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 font-mono text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+                placeholder="—"
+                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 font-mono text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
               />
+            </div>
+
+            <div className="sm:col-span-1">
+              <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Qty
+              </label>
               <input
                 type="number"
                 min="1"
                 max="12"
                 value={monsterQty}
                 onChange={(e) => setMonsterQty(e.target.value)}
-                placeholder="Qty"
+                placeholder="1"
                 title="Number of copies to add (e.g. 3 -> Monster 1, 2, 3)"
-                className="w-1/2 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 font-mono text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 font-mono text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
               />
             </div>
           </div>

@@ -14,7 +14,7 @@ function downloadFileWithRedirects(urlStr, destPath, onProgress, redirects = 0) 
     const client = urlStr.startsWith("https:") ? https : http;
     const req = client.get(
       urlStr,
-      { headers: { "User-Agent": "FF2E-Character-Builder-Updater" } },
+      { headers: { "User-Agent": "Geode-2E-Updater" } },
       (res) => {
         if (
           res.statusCode >= 300 &&
@@ -70,7 +70,7 @@ function createWindow() {
     height: 880,
     minWidth: 960,
     minHeight: 640,
-    title: "FF2E Character Builder",
+    title: "Geode 2E",
     backgroundColor: "#020617",
     autoHideMenuBar: true,
     webPreferences: {
@@ -107,8 +107,8 @@ ipcMain.handle("ff2e:download-and-launch", async (event, { url, fileName }) => {
   if (typeof url !== "string" || !url.startsWith("https://")) {
     return { ok: false, error: "Invalid update URL." };
   }
-  const safeName = String(fileName || "FF2E-Builder-Update").replace(/[^a-zA-Z0-9._-]/g, "_");
-  const updatesDir = path.join(os.tmpdir(), "ff2e-builder-updates");
+  const safeName = String(fileName || "Geode-2E-Update").replace(/[^a-zA-Z0-9._-]/g, "_");
+  const updatesDir = path.join(os.tmpdir(), "geode-2e-updates");
   fs.mkdirSync(updatesDir, { recursive: true });
   const destPath = path.join(updatesDir, safeName);
 

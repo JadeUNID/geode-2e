@@ -493,11 +493,11 @@ export default function OffenseTab({
             </div>
           </button>
 
-          {/* Clickable Initiative Box (Right Next to Perception) */}
+          {/* Clickable Initiative Bonus Box (Right Next to Perception) */}
           <button
             type="button"
             onClick={() => setInspectingStat("initiative")}
-            title="Click to view Initiative math breakdown"
+            title="Click to view Initiative Bonus math breakdown (add to Perception or Stealth)"
             className={`group flex items-center gap-4 rounded-xl border px-4 py-2.5 text-left transition ${
               hasInitBuff
                 ? "border-cyan-400/60 bg-cyan-500/10 hover:border-cyan-300"
@@ -514,7 +514,7 @@ export default function OffenseTab({
                 </span>
               </div>
               <div className="mt-0.5 text-[11px] text-slate-400">
-                Uses Perception ({formatSigned(perceptionStats.total)})
+                Bonus to Perception / Stealth
               </div>
               {hasInitBuff && (
                 <div className="mt-1.5 flex flex-wrap gap-1">

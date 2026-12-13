@@ -1,7 +1,7 @@
 {
-  "name": "FF2E Character Builder",
-  "short_name": "FF2E Builder",
-  "description": "Pathbuilder 2E equivalent character builder for Final Fantasy 2E & Pathfinder 2E",
+  "name": "Geode 2E",
+  "short_name": "Geode 2E",
+  "description": "Geode 2E — All-in-one tabletop character builder and GM toolkit for FF2E (PF2E & SF2E coming soon)",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

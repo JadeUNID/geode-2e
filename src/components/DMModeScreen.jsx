@@ -70,6 +70,11 @@ export default function DMModeScreen({
   const [inspectMemberId, setInspectMemberId] = useState(null);
   const [inspectTab, setInspectTab] = useState("skills"); // "skills" | "gear" | "spells" | "feats" | "dmnotes"
 
+  // Live Player Roll History browser modal
+  const [showPlayerRollsModal, setShowPlayerRollsModal] = useState(false);
+  const [rollFilterMemberId, setRollFilterMemberId] = useState("ALL");
+  const [rollSearchQuery, setRollSearchQuery] = useState("");
+
   // Flat equipment catalog for DM Loot Giver
   const flatCatalog = useMemo(() => {
     const out = [];
@@ -142,6 +147,37 @@ export default function DMModeScreen({
     () => members.find((m) => m.memberId === inspectMemberId) || null,
     [members, inspectMemberId]
   );
+
+  // Unified live roll log across all connected players in this campaign
+  const allPlayerRolls = useMemo(() => {
+    const out = [];
+    for (const m of members) {
+      const rolls = Array.isArray(m.recentRolls) ? m.recentRolls : [];
+      for (const r of rolls) {
+        if (!r) continue;
+        out.push({
+          ...r,
+          memberId: m.memberId,
+          characterName: m.characterName || "Unnamed Adventurer",
+          playerName: m.playerName || "Player"
+        });
+      }
+    }
+    out.sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
+    return out;
+  }, [members]);
+
+  const filteredPlayerRolls = useMemo(() => {
+    const q = rollSearchQuery.trim().toLowerCase();
+    return allPlayerRolls.filter((r) => {
+      if (rollFilterMemberId !== "ALL" && r.memberId !== rollFilterMemberId) {
+        return false;
+      }
+      if (!q) return true;
+      const hay = `${r.characterName} ${r.playerName} ${r.label || ""} ${r.expression || ""} ${r.isNat20 ? "nat 20 critical" : ""} ${r.isNat1 ? "nat 1 fumble" : ""}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [allPlayerRolls, rollFilterMemberId, rollSearchQuery]);
 
   const handleCreateCampaign = async (e) => {
     e.preventDefault();
@@ -243,7 +279,7 @@ export default function DMModeScreen({
           <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
             <div>
               <div className="text-[11px] font-extrabold uppercase tracking-widest text-purple-300">
-                FF2E Character Builder • Live Tabletop Sync
+                Geode 2E • Live Tabletop Sync
               </div>
               <h1 className="text-2xl font-black text-white">DM Mode</h1>
               <p className="text-xs text-slate-400">
@@ -496,9 +532,20 @@ export default function DMModeScreen({
                 onClick={onOpenTools}
                 className="rounded-xl border border-teal-500/40 bg-teal-500/15 px-3 py-2 text-xs font-bold text-teal-200 hover:bg-teal-500/25"
               >
-                🎲 Tools
+                🧰 Tools
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={() => setShowPlayerRollsModal(true)}
+              className="flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25"
+            >
+              <span>🎲 Player Rolls</span>
+              <span className="rounded bg-slate-950/75 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
+                {allPlayerRolls.length}
+              </span>
+            </button>
 
             <button
               type="button"
@@ -1606,6 +1653,161 @@ export default function DMModeScreen({
                     </button>
                   </div>
                 </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Live Player Roll History Browser Modal */}
+      {showPlayerRollsModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-5 backdrop-blur-[2px]"
+          onClick={() => setShowPlayerRollsModal(false)}
+        >
+          <div
+            className="mobile-safe-top mobile-safe-bottom flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-emerald-500/40 bg-slate-900 text-slate-100 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-950 px-5 py-3.5">
+              <div>
+                <div className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-300">
+                  Live Campaign Roll Feed
+                </div>
+                <h2 className="text-base font-black text-white">
+                  Player Roll History ({filteredPlayerRolls.length})
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPlayerRollsModal(false)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-200 hover:border-amber-400"
+              >
+                Close ✕
+              </button>
+            </div>
+
+            {/* Filter by Player + Search */}
+            <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-800 bg-slate-950/60 px-5 py-3 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setRollFilterMemberId("ALL")}
+                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                    rollFilterMemberId === "ALL"
+                      ? "border-emerald-400 bg-emerald-500/20 text-emerald-200"
+                      : "border-slate-700 bg-slate-900 text-slate-400 hover:text-white"
+                  }`}
+                >
+                  All Players ({allPlayerRolls.length})
+                </button>
+                {members.map((m) => {
+                  const count = Array.isArray(m.recentRolls) ? m.recentRolls.length : 0;
+                  const active = rollFilterMemberId === m.memberId;
+                  return (
+                    <button
+                      key={m.memberId}
+                      type="button"
+                      onClick={() => setRollFilterMemberId(m.memberId)}
+                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                        active
+                          ? "border-purple-400 bg-purple-500/20 text-purple-200"
+                          : "border-slate-700 bg-slate-900 text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      {m.characterName || "Adventurer"} ({count})
+                    </button>
+                  );
+                })}
+              </div>
+
+              <input
+                type="text"
+                value={rollSearchQuery}
+                onChange={(e) => setRollSearchQuery(e.target.value)}
+                placeholder="Filter rolls (e.g. d20, Nat 20, Counteract)..."
+                className="ml-auto min-w-[190px] flex-1 max-w-xs rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
+              />
+            </div>
+
+            {/* Roll Feed List */}
+            <div className="flex-1 space-y-2 overflow-y-auto p-5">
+              {filteredPlayerRolls.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-800 bg-slate-950/60 p-8 text-center text-xs text-slate-400">
+                  No player rolls recorded yet. Whenever a connected player rolls in{" "}
+                  <strong className="text-slate-200">Tools → Dice Calculator</strong> or{" "}
+                  <strong className="text-slate-200">Counteract Calculator</strong>, their roll appears here live!
+                </div>
+              ) : (
+                filteredPlayerRolls.map((r, idx) => {
+                  const timeStr = r.timestamp
+                    ? new Date(r.timestamp).toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        second: "2-digit"
+                      })
+                    : "";
+                  return (
+                    <div
+                      key={r.id || `${r.memberId}-${idx}`}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/90 px-4 py-3"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded bg-purple-500/20 px-2 py-0.5 text-[10px] font-extrabold text-purple-200">
+                            {r.characterName}
+                          </span>
+                          <span className="text-[11px] text-slate-400">
+                            ({r.playerName})
+                          </span>
+                          {r.isNat20 && (
+                            <span className="rounded bg-emerald-500/25 px-1.5 py-0.5 text-[10px] font-black text-emerald-300">
+                              NAT 20!
+                            </span>
+                          )}
+                          {r.isNat1 && (
+                            <span className="rounded bg-rose-500/25 px-1.5 py-0.5 text-[10px] font-black text-rose-300">
+                              NAT 1!
+                            </span>
+                          )}
+                          {timeStr && (
+                            <span className="ml-auto font-mono text-[10px] text-slate-500">
+                              {timeStr}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <span className="font-mono font-bold text-white">
+                            {r.label ? `${r.label} — ` : ""}
+                            {r.expression}
+                          </span>
+                          {Array.isArray(r.rolls) && r.rolls.length > 0 && (
+                            <span className="font-mono text-[11px] text-slate-400">
+                              {r.rolls
+                                .map(
+                                  (die) =>
+                                    `${die.notation}: [${(die.kept || die.values || []).join(", ")}]`
+                                )
+                                .join(" • ")}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div
+                        className={`shrink-0 font-mono text-2xl font-black ${
+                          r.isNat20
+                            ? "text-emerald-300"
+                            : r.isNat1
+                            ? "text-rose-400"
+                            : "text-amber-300"
+                        }`}
+                      >
+                        {r.total}
+                      </div>
+                    </div>
+                  );
+                })
               )}
             </div>
           </div>

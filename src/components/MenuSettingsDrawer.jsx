@@ -35,22 +35,50 @@ export const APP_THEMES = [
     name: "Classic Blue",
     desc: "Original navy slate theme",
     swatches: ["#020617", "#0f172a", "#f59e0b"]
+  },
+  {
+    id: "amethyst",
+    name: "Amethyst Geode",
+    desc: "Deep obsidian plum & violet crystal",
+    swatches: ["#0d0a14", "#161122", "#a855f7"]
+  },
+  {
+    id: "emerald",
+    name: "Emerald Cavern",
+    desc: "Dark moss basalt & subtle jade",
+    swatches: ["#07110e", "#0e1c17", "#10b981"]
+  },
+  {
+    id: "crimson",
+    name: "Crimson Basalt",
+    desc: "Volcanic charcoal & deep garnet",
+    swatches: ["#12090b", "#1d1013", "#f43f5e"]
+  },
+  {
+    id: "aether",
+    name: "Midnight Aether",
+    desc: "Deep crystal teal-indigo dark",
+    swatches: ["#061018", "#0c1b28", "#38bdf8"]
+  },
+  {
+    id: "quartz",
+    name: "Soft Quartz",
+    desc: "Gentle cool alabaster light mode",
+    swatches: ["#e8ecf2", "#f7f9fc", "#0284c7"]
   }
 ];
 
 /**
  * MenuSettingsDrawer.jsx
  * ---------------------------------------------------------------------------
- * Clean top-left Menu & Settings drawer housing Main Menu, Save, Characters,
- * Tools (Dice Calculator), Copy Build JSON, Color Theme switcher, App Updater,
- * Reset Build, and live Build Version.
+ * Clean top-left Menu & Settings drawer for Geode 2E housing Main Menu, Save,
+ * Characters, Tools (Dice, Counteract & Color Themes), Copy Build JSON,
+ * Online Sync / DM Mode, App Updater, Reset Build, and live Build Version.
  * ---------------------------------------------------------------------------
  */
 export default function MenuSettingsDrawer({
   isOpen,
   onClose,
-  theme = "dark",
-  onChangeTheme,
   enableLimitBreaks = false,
   onToggleLimitBreaks,
   rosterCount = 1,
@@ -109,7 +137,7 @@ export default function MenuSettingsDrawer({
           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
             <div>
               <div className="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">
-                FF2E Character Builder
+                Geode 2E • FF2E Toolkit
               </div>
               <h2 className="text-base font-extrabold text-white">
                 Menu &amp; Settings
@@ -174,12 +202,12 @@ export default function MenuSettingsDrawer({
               type="button"
               onClick={() => {
                 onClose?.();
-                onOpenTools?.();
+                onOpenTools?.("dice");
               }}
               className="flex w-full items-center justify-between rounded-xl border border-teal-500/40 bg-teal-500/10 px-3.5 py-2.5 text-left text-xs font-bold text-teal-200 transition hover:bg-teal-500/20"
             >
-              <span>🎲 Tools (Dice Calculator)</span>
-              <span className="text-[10px] text-teal-300/90">Utilities</span>
+              <span>🧰 Tools (Dice, Counteract &amp; Themes)</span>
+              <span className="text-[10px] text-teal-300/90">Open</span>
             </button>
 
             <button
@@ -274,46 +302,6 @@ export default function MenuSettingsDrawer({
                   }`}
                 />
               </button>
-            </div>
-          </div>
-
-          {/* Settings: Color Theme */}
-          <div className="space-y-2.5 border-t border-slate-800 pt-4">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Settings • Color Theme
-            </div>
-            <div className="space-y-1.5">
-              {APP_THEMES.map((t) => {
-                const active = theme === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => onChangeTheme?.(t.id)}
-                    className={`flex w-full items-center justify-between gap-2.5 rounded-xl border px-3 py-2 text-left transition ${
-                      active
-                        ? "border-amber-400 bg-amber-500/15"
-                        : "border-slate-800 bg-slate-950 hover:border-slate-600"
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-white">
-                        {t.name}
-                      </div>
-                      <div className="text-[10px] text-slate-400">{t.desc}</div>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1">
-                      {t.swatches.map((hex, i) => (
-                        <span
-                          key={i}
-                          style={{ backgroundColor: hex }}
-                          className="h-4 w-4 rounded-full border border-slate-600/80 shadow-sm"
-                        />
-                      ))}
-                    </div>
-                  </button>
-                );
-              })}
             </div>
           </div>
 
@@ -412,7 +400,7 @@ export default function MenuSettingsDrawer({
 
         {/* Footer Version */}
         <div className="mt-6 border-t border-slate-800 pt-3 text-center text-[11px] font-semibold text-slate-400">
-          FF2E Character Builder • v{packageJson.version}
+          Geode 2E • v{packageJson.version}
         </div>
       </aside>
     </div>
