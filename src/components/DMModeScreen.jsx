@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import conditionsData from "../data/conditions.json";
 import equipmentData from "../data/equipment.json";
+import DMInitiativeTracker from "./DMInitiativeTracker";
 import { fuzzyFilterAndSort } from "../utils/fuzzySearch";
 import {
   createCampaign,
@@ -23,6 +24,8 @@ function formatSigned(n) {
 export default function DMModeScreen({
   onBack,
   onGoBuilder,
+  onOpenQuickSearch,
+  onOpenTools,
   showToast
 }) {
   const [activeCampaign, setActiveCampaign] = useState(null); // { code, name }
@@ -46,6 +49,7 @@ export default function DMModeScreen({
   const [savedNoteFlash, setSavedNoteFlash] = useState(null);
   const [openNotesId, setOpenNotesId] = useState(null);
   const [showSecretTable, setShowSecretTable] = useState(true);
+  const [showInitiativeTracker, setShowInitiativeTracker] = useState(true);
 
   // Quick HP / Temp HP input per member
   const [hpEditState, setHpEditState] = useState(null); // { memberId, mode: "damage"|"heal"|"tempHP", value: "" }
@@ -246,13 +250,37 @@ export default function DMModeScreen({
                 View your party&apos;s sheets live, check secret-roll stats, manage HP/Conditions/Gear, and keep private DM notes.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={onBack}
-              className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-bold text-slate-200 hover:border-amber-400"
-            >
-              ← Back
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {onOpenQuickSearch && (
+                <button
+                  type="button"
+                  onClick={onOpenQuickSearch}
+                  title="Quick Wiki Search (Ctrl+K)"
+                  className="flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-bold text-sky-200 hover:bg-sky-500/25"
+                >
+                  <span>🔍 Wiki</span>
+                  <kbd className="hidden rounded bg-slate-950/70 px-1.5 py-0.5 font-mono text-[10px] text-sky-300 sm:inline">
+                    Ctrl+K
+                  </kbd>
+                </button>
+              )}
+              {onOpenTools && (
+                <button
+                  type="button"
+                  onClick={onOpenTools}
+                  className="rounded-xl border border-teal-500/40 bg-teal-500/15 px-3 py-2 text-xs font-bold text-teal-200 hover:bg-teal-500/25"
+                >
+                  🎲 Tools
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onBack}
+                className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-bold text-slate-200 hover:border-amber-400"
+              >
+                ← Back
+              </button>
+            </div>
           </header>
 
           {lobbyError && (
@@ -448,6 +476,42 @@ export default function DMModeScreen({
               </span>
             </button>
 
+            {onOpenQuickSearch && (
+              <button
+                type="button"
+                onClick={onOpenQuickSearch}
+                title="Quick Wiki Search (Ctrl+K)"
+                className="flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-bold text-sky-200 hover:bg-sky-500/25"
+              >
+                <span>🔍 Wiki</span>
+                <kbd className="hidden rounded bg-slate-950/70 px-1.5 py-0.5 font-mono text-[10px] text-sky-300 sm:inline">
+                  Ctrl+K
+                </kbd>
+              </button>
+            )}
+
+            {onOpenTools && (
+              <button
+                type="button"
+                onClick={onOpenTools}
+                className="rounded-xl border border-teal-500/40 bg-teal-500/15 px-3 py-2 text-xs font-bold text-teal-200 hover:bg-teal-500/25"
+              >
+                🎲 Tools
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowInitiativeTracker((v) => !v)}
+              className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                showInitiativeTracker
+                  ? "border-amber-400 bg-amber-500/20 text-amber-200"
+                  : "border-slate-700 bg-slate-950 text-slate-200 hover:border-amber-400"
+              }`}
+            >
+              ⚔ {showInitiativeTracker ? "Hide Initiative" : "Initiative"}
+            </button>
+
             <button
               type="button"
               onClick={() => setShowSecretTable((v) => !v)}
@@ -476,6 +540,15 @@ export default function DMModeScreen({
             </button>
           </div>
         </header>
+
+        {/* Live Encounter Initiative & Round Tracker */}
+        {showInitiativeTracker && (
+          <DMInitiativeTracker
+            campaignCode={activeCampaign.code}
+            members={members}
+            showToast={showToast}
+          />
+        )}
 
         {/* Empty Party Instructions */}
         {members.length === 0 ? (

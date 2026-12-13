@@ -313,23 +313,76 @@ export function getGrantedAbilitiesForCharacter({
   }
 
   // 2. Heritage Feature (Level 1)
+  // If a heritage embeds an explicit "Granted Action — <Name> [<cost>]" block
+  // (e.g., Hyur Garlean -> passive "Garlean" + reaction "Garlean Fervor"),
+  // emit BOTH the passive heritage rules AND the named granted action separately!
   if (heritage && heritage.name) {
-    const hDesc = heritage.description || "";
-    const act = heritage.actionCost || detectActionCostFromText(hDesc);
-    pushUnique({
-      id: `her-${heritage.id || normalizeKey(heritage.name)}`,
-      name: heritage.name,
-      level: 1,
-      source: "Heritage",
-      sourceName: heritage.name,
-      kind: act !== "passive" ? "action" : "passive",
-      actionCost: act,
-      traits: ["Heritage", ancestry?.name].filter(Boolean),
-      ignoreConditions: Array.isArray(heritage.ignoreConditions)
-        ? heritage.ignoreConditions
-        : undefined,
-      description: hDesc || `Special ability granted by the ${heritage.name} heritage.`
-    });
+    const hDesc = String(heritage.description || "");
+    const grantedActionRe =
+      /\n?\s*Granted Action\s*[—–-]\s*([^\n\[]+?)(?:\s*\[([^\]]+)\])?\s*(?:\n|$)/i;
+    const gaMatch = hDesc.match(grantedActionRe);
+
+    if (gaMatch) {
+      const passivePart = hDesc.slice(0, gaMatch.index).trim();
+      const actionName = String(gaMatch[1] || "").trim();
+      const actionBracket = String(gaMatch[2] || "").trim();
+      const actionBody = hDesc.slice(gaMatch.index + gaMatch[0].length).trim();
+      const resolvedCost =
+        detectActionCostFromText(`[${actionBracket}] ${actionBody}`) !== "passive"
+          ? detectActionCostFromText(`[${actionBracket}] ${actionBody}`)
+          : detectActionCostFromText(hDesc);
+
+      // 2a. Passive Heritage entry (e.g. "Garlean") -> Build page + Notes page
+      pushUnique({
+        id: `her-${heritage.id || normalizeKey(heritage.name)}`,
+        name: heritage.name,
+        level: 1,
+        source: "Heritage",
+        sourceName: heritage.name,
+        kind: "passive",
+        actionCost: "passive",
+        traits: ["Heritage", ancestry?.name].filter(Boolean),
+        ignoreConditions: Array.isArray(heritage.ignoreConditions)
+          ? heritage.ignoreConditions
+          : undefined,
+        description:
+          passivePart || `Special passive ability granted by the ${heritage.name} heritage.`
+      });
+
+      // 2b. Named Granted Action entry (e.g. "Garlean Fervor") -> Build page + Actions page
+      if (actionName) {
+        pushUnique({
+          id: `her-act-${heritage.id || normalizeKey(heritage.name)}-${normalizeKey(actionName)}`,
+          name: actionName,
+          level: 1,
+          source: "Heritage",
+          sourceName: heritage.name,
+          kind: "action",
+          actionCost: resolvedCost !== "passive" ? resolvedCost : "1",
+          traits: ["Heritage", ancestry?.name].filter(Boolean),
+          description:
+            actionBody ||
+            `Action granted by the ${heritage.name} heritage.`
+        });
+      }
+    } else {
+      const act = heritage.actionCost || detectActionCostFromText(hDesc);
+      pushUnique({
+        id: `her-${heritage.id || normalizeKey(heritage.name)}`,
+        name: heritage.name,
+        level: 1,
+        source: "Heritage",
+        sourceName: heritage.name,
+        kind: act !== "passive" ? "action" : "passive",
+        actionCost: act,
+        traits: ["Heritage", ancestry?.name].filter(Boolean),
+        ignoreConditions: Array.isArray(heritage.ignoreConditions)
+          ? heritage.ignoreConditions
+          : undefined,
+        description:
+          hDesc || `Special ability granted by the ${heritage.name} heritage.`
+      });
+    }
   }
 
   // 3. Background Granted Feat (Level 1)

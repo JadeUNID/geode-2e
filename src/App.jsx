@@ -74,6 +74,11 @@ import NotesTab from "./components/NotesTab";
 import WikiTab from "./components/WikiTab";
 import DMModeScreen from "./components/DMModeScreen";
 import CloudSyncModal from "./components/CloudSyncModal";
+import ToolsModal from "./components/ToolsModal";
+import {
+  checkForAppUpdates,
+  installOrDownloadUpdate
+} from "./services/appUpdater";
 import {
   onAuthChange,
   pushCharacterToCloud,
@@ -524,6 +529,8 @@ export default function App() {
   const [showCharactersModal, setShowCharactersModal] = useState(false);
   const [showQuickSearch, setShowQuickSearch] = useState(false);
   const [showMenuDrawer, setShowMenuDrawer] = useState(false);
+  const [showToolsModal, setShowToolsModal] = useState(false);
+  const [updateState, setUpdateState] = useState(null);
   const [levelBoostModalLevel, setLevelBoostModalLevel] = useState(null);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [resetNameInput, setResetNameInput] = useState("");
@@ -554,6 +561,44 @@ export default function App() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  // Quietly check GitHub Releases once on startup (shows badge in Menu when an update is live)
+  useEffect(() => {
+    let active = true;
+    checkForAppUpdates()
+      .then((res) => {
+        if (active && res && res.status === "update-available") {
+          setUpdateState(res);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleCheckForUpdates = async () => {
+    const res = await checkForAppUpdates();
+    setUpdateState(res);
+    if (res?.status === "update-available") {
+      showToast(`Update available: v${res.latestVersion}!`);
+    } else if (res?.status === "up-to-date") {
+      showToast(`You're up to date on v${res.currentVersion}!`);
+    }
+    return res;
+  };
+
+  const handleInstallUpdate = async (info, onProgress) => {
+    const res = await installOrDownloadUpdate(info, onProgress);
+    if (!res?.ok) {
+      showToast(`Update download failed: ${res?.error || "Unknown error"}`);
+    } else if (res.launched) {
+      showToast("Update downloaded and installer launched!");
+    } else if (res.revealedInFolder) {
+      showToast("Update downloaded — opened folder to run installer.");
+    }
+    return res;
+  };
 
   const [authUser, setAuthUser] = useState(null);
   const [cloudSyncModal, setCloudSyncModal] = useState({
@@ -724,7 +769,12 @@ export default function App() {
     };
 
     const draftGear = computeGearEffects(draftChar);
-    const computedSpeed = computeSpeedStats(draftChar, activeAncestry, draftGear);
+    const computedSpeed = computeSpeedStats(
+      draftChar,
+      activeAncestry,
+      draftGear,
+      activeHeritage
+    );
 
     return {
       ...draftChar,
@@ -732,7 +782,7 @@ export default function App() {
       speedBonus: computedSpeed.speedBonus,
       totalSpeed: computedSpeed.totalSpeed
     };
-  }, [character, activeAncestry]);
+  }, [character, activeAncestry, activeHeritage]);
 
   const gearEffects = useMemo(
     () => computeGearEffects(effectiveCharacter),
@@ -740,8 +790,14 @@ export default function App() {
   );
 
   const speedStats = useMemo(
-    () => computeSpeedStats(effectiveCharacter, activeAncestry, gearEffects),
-    [effectiveCharacter, activeAncestry, gearEffects]
+    () =>
+      computeSpeedStats(
+        effectiveCharacter,
+        activeAncestry,
+        gearEffects,
+        activeHeritage
+      ),
+    [effectiveCharacter, activeAncestry, gearEffects, activeHeritage]
   );
 
   const showToast = (msg) => {
@@ -1162,6 +1218,118 @@ export default function App() {
       activeBackground
     ]
   );
+
+  const stealthStats = useMemo(() => {
+    const lvl = Number(effectiveCharacter.level) || 1;
+    const rankNum = Number(skillRankMap?.stealth ?? 0);
+    const rankLabels = ["Untrained", "Trained", "Expert", "Master", "Legendary"];
+    const rankLabel = rankLabels[rankNum] || "Untrained";
+    const dexMod = Number(abilityMods?.DEX ?? 0);
+    const hasUntrainedImp = Object.values(
+      effectiveCharacter.selectedFeats || {}
+    ).some(
+      (f) =>
+        f &&
+        (String(f.id || "").toLowerCase() === "untrained-improvisation" ||
+          String(f.name || "").toLowerCase() === "untrained improvisation")
+    );
+    const profBonus =
+      rankNum > 0
+        ? rankNum * 2 + lvl
+        : hasUntrainedImp
+        ? lvl >= 7
+          ? lvl
+          : Math.floor(lvl / 2)
+        : 0;
+    const itemBonusObj = gearEffects?.skillItemBonuses?.Stealth || null;
+    const itemBonus = Number(itemBonusObj?.bonus ?? itemBonusObj ?? 0) || 0;
+    const itemSource =
+      typeof itemBonusObj === "object" && itemBonusObj?.source
+        ? itemBonusObj.source
+        : "Magic Item";
+
+    // Condition penalties affecting DEX-based skill checks (Frightened, Sickened, Clumsy, Encumbered)
+    const conds = Array.isArray(effectiveCharacter.conditions)
+      ? effectiveCharacter.conditions
+      : [];
+    let statusPen = 0;
+    for (const c of conds) {
+      const cid = String(c?.id || "").toLowerCase();
+      const val = Math.max(1, Number(c?.value) || 1);
+      if (cid === "frightened" || cid === "sickened" || cid === "clumsy") {
+        statusPen = Math.max(statusPen, val);
+      } else if (cid === "encumbered") {
+        statusPen = Math.max(statusPen, 1);
+      }
+    }
+
+    const steps = [
+      {
+        source: "Dexterity Modifier",
+        note: "Key attribute for Stealth",
+        bonusType: "Attribute",
+        delta: dexMod,
+        displayChange: dexMod >= 0 ? `+${dexMod}` : `${dexMod}`
+      },
+      {
+        source:
+          rankNum > 0
+            ? `Proficiency (${rankLabel})`
+            : hasUntrainedImp
+            ? "Untrained Improvisation"
+            : "Proficiency (Untrained)",
+        note:
+          rankNum > 0
+            ? `Rank ${rankNum} (+${rankNum * 2}) + Level ${lvl}`
+            : hasUntrainedImp
+            ? lvl >= 7
+              ? `Full Level (+${lvl}) to untrained skills`
+              : `Half Level (+${Math.floor(lvl / 2)}) to untrained skills`
+            : "Untrained (+0)",
+        bonusType: rankNum > 0 ? "Proficiency" : hasUntrainedImp ? "Feat" : "Base",
+        delta: profBonus,
+        displayChange: `+${profBonus}`
+      }
+    ];
+    const activeBadges = [];
+    if (itemBonus > 0) {
+      steps.push({
+        source: itemSource,
+        note: "Item bonus to Stealth",
+        bonusType: "Item",
+        delta: itemBonus,
+        displayChange: `+${itemBonus}`
+      });
+      activeBadges.push({ label: `+${itemBonus} Item`, type: "item", source: itemSource });
+    }
+    if (statusPen > 0) {
+      steps.push({
+        source: "Conditions",
+        note: "Status penalty to DEX checks (Clumsy / Encumbered / Frightened / Sickened)",
+        bonusType: "Penalty",
+        delta: -statusPen,
+        displayChange: `-${statusPen}`
+      });
+      activeBadges.push({ label: `-${statusPen} Cond`, type: "penalty", source: "Conditions" });
+    }
+
+    let running = 0;
+    const breakdown = steps.map((s) => {
+      running += s.delta;
+      return {
+        ...s,
+        runningTotal: running >= 0 ? `+${running}` : `${running}`
+      };
+    });
+
+    return {
+      total: running,
+      rankNum,
+      rankLabel,
+      activeBadges,
+      breakdown
+    };
+  }, [effectiveCharacter, skillRankMap, abilityMods?.DEX, gearEffects]);
 
   const eligibleTraditions = useMemo(
     () => getEligibleTraditions(effectiveCharacter, activeClass, activeHeritage),
@@ -2085,7 +2253,24 @@ export default function App() {
         <DMModeScreen
           onBack={() => setScreen("start")}
           onGoBuilder={() => setScreen("builder")}
+          onOpenQuickSearch={() => setShowQuickSearch(true)}
+          onOpenTools={() => setShowToolsModal(true)}
           showToast={showToast}
+        />
+        <GlobalQuickSearch
+          isOpen={showQuickSearch}
+          onClose={() => setShowQuickSearch(false)}
+          spells={ALL_SPELLS_COMBINED}
+          generalFeats={generalFeatsData}
+          skillFeats={skillFeatsData}
+          classes={classesData}
+          ancestries={ancestriesData}
+          backgrounds={backgroundsData}
+          equipment={equipmentData}
+        />
+        <ToolsModal
+          isOpen={showToolsModal}
+          onClose={() => setShowToolsModal(false)}
         />
       </>
     );
@@ -2235,18 +2420,34 @@ export default function App() {
                 type="button"
                 onClick={() => setInspectingHeaderStat("speed")}
                 title={
-                  speedStats.activeBadges.length > 0
-                    ? `Speed: ${speedStats.totalSpeed} ft (${speedStats.activeBadges.map((b) => b.label).join(", ")}) • Click for breakdown`
-                    : "Click to view Speed math breakdown"
+                  [
+                    `Speed: ${speedStats.totalSpeed} ft`,
+                    speedStats.additionalSpeeds?.length > 0
+                      ? speedStats.additionalSpeeds
+                          .map((s) => `${s.type} ${s.speed} ft`)
+                          .join(", ")
+                      : "",
+                    speedStats.activeBadges.length > 0
+                      ? speedStats.activeBadges.map((b) => b.label).join(", ")
+                      : ""
+                  ]
+                    .filter(Boolean)
+                    .join(" • ") + " • Click for details"
                 }
                 className={`group rounded-lg border px-2.5 py-1 text-center transition sm:px-3 ${
-                  speedStats.activeBadges.length > 0
+                  speedStats.activeBadges.length > 0 ||
+                  speedStats.additionalSpeeds?.length > 0
                     ? "border-emerald-400/60 bg-emerald-500/15 hover:border-emerald-300"
                     : "border-sky-500/30 bg-sky-500/10 hover:border-sky-400"
                 }`}
               >
                 <div className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-sky-300">
                   <span>Speed</span>
+                  {speedStats.additionalSpeeds?.length > 0 && (
+                    <span className="rounded bg-sky-500/25 px-1 font-mono text-[9px] text-sky-200">
+                      +{speedStats.additionalSpeeds.length}
+                    </span>
+                  )}
                 </div>
                 <div
                   className={`font-mono text-sm font-extrabold sm:text-base ${
@@ -2504,6 +2705,7 @@ export default function App() {
             activeClass={activeClass}
             perceptionStats={perceptionStats}
             initiativeStats={initiativeStats}
+            stealthStats={stealthStats}
           />
         )}
 
@@ -2830,8 +3032,38 @@ export default function App() {
         title="Movement Speed"
         subtitle={`Active Level ${character.level} Speed Breakdown`}
         breakdown={speedStats.breakdown}
-        finalLabel="Final Speed"
+        finalLabel="Final Land Speed"
         finalValue={`${speedStats.totalSpeed} ft`}
+        extraContent={
+          Array.isArray(speedStats.additionalSpeeds) &&
+          speedStats.additionalSpeeds.length > 0 ? (
+            <div className="space-y-2 rounded-lg border border-sky-500/35 bg-sky-950/25 p-3">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-300">
+                Additional Speeds
+              </div>
+              <div className="divide-y divide-slate-800/80">
+                {speedStats.additionalSpeeds.map((sp) => (
+                  <div
+                    key={sp.type}
+                    className="flex items-center justify-between gap-2 py-1.5 text-xs first:pt-0 last:pb-0"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-bold text-white">
+                        {sp.type} Speed
+                      </div>
+                      <div className="text-[10px] text-slate-400">
+                        {sp.note}
+                      </div>
+                    </div>
+                    <span className="shrink-0 font-mono text-sm font-extrabold text-sky-300">
+                      {sp.speed} ft
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null
+        }
       />
 
       <StatBreakdownModal
@@ -2871,6 +3103,7 @@ export default function App() {
         onGoMainMenu={() => setScreen("start")}
         onSaveCharacter={handleSaveCharacter}
         onOpenCharacters={() => setShowCharactersModal(true)}
+        onOpenTools={() => setShowToolsModal(true)}
         onOpenCloudSync={(tab = "dm") =>
           setCloudSyncModal({ isOpen: true, tab })
         }
@@ -2883,6 +3116,15 @@ export default function App() {
           setResetNameInput("");
           setShowResetConfirm(true);
         }}
+        updateState={updateState}
+        onCheckForUpdates={handleCheckForUpdates}
+        onInstallUpdate={handleInstallUpdate}
+      />
+
+      {/* Tabletop Tools Modal (Dice Calculator & future utilities) */}
+      <ToolsModal
+        isOpen={showToolsModal}
+        onClose={() => setShowToolsModal(false)}
       />
 
       <CloudSyncModal

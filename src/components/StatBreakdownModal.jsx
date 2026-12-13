@@ -48,7 +48,8 @@ export default function StatBreakdownModal({
   breakdown = [],
   finalLabel = "Final Total",
   finalValue = "",
-  extraNotes = []
+  extraNotes = [],
+  extraContent = null
 }) {
   if (!isOpen) return null;
 
@@ -128,6 +129,8 @@ export default function StatBreakdownModal({
             );
           })}
         </div>
+
+        {extraContent}
 
         {Array.isArray(extraNotes) && extraNotes.length > 0 && (
           <div className="space-y-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-[11px] text-emerald-200">

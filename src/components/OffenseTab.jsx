@@ -182,7 +182,8 @@ export default function OffenseTab({
   catalogWeapons = [],
   activeClass = null,
   perceptionStats: perceptionStatsProp = null,
-  initiativeStats: initiativeStatsProp = null
+  initiativeStats: initiativeStatsProp = null,
+  stealthStats: stealthStatsProp = null
 }) {
   const [showAddModal, setShowAddModal] = useState(false);
   const [weaponSearch, setWeaponSearch] = useState("");
@@ -531,6 +532,67 @@ export default function OffenseTab({
               {formatSigned(initiativeStats.total)}
             </div>
           </button>
+
+          {/* Clickable Stealth Box (for Stealth-based Initiative & Avoiding Notice) */}
+          {stealthStatsProp && (
+            <button
+              type="button"
+              onClick={() => setInspectingStat("stealth")}
+              title="Click to view Stealth math breakdown (useful for Avoiding Notice / Stealth Initiative)"
+              className={`group flex items-center gap-4 rounded-xl border px-4 py-2.5 text-left transition ${
+                stealthStatsProp.activeBadges?.length > 0
+                  ? "border-emerald-500/50 bg-emerald-500/5 hover:border-emerald-400"
+                  : "border-slate-800 bg-slate-900/70 hover:border-amber-400/70"
+              }`}
+            >
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold uppercase text-slate-400 group-hover:text-slate-200">
+                    Stealth
+                  </span>
+                  <span className="text-[9px] font-bold uppercase text-amber-400/80 opacity-0 transition group-hover:opacity-100">
+                    Math
+                  </span>
+                </div>
+                <div className="mt-1 flex items-center gap-1">
+                  {RANK_CIRCLES.map((circle) => {
+                    const active = (stealthStatsProp.rankNum ?? 0) >= circle.rank;
+                    return (
+                      <span
+                        key={circle.code}
+                        className={`flex h-4 w-4 items-center justify-center rounded-full font-mono text-[9px] font-extrabold ${
+                          active
+                            ? "bg-orange-500 text-white"
+                            : "border border-slate-700 bg-slate-950 text-slate-500"
+                        }`}
+                      >
+                        {circle.code}
+                      </span>
+                    );
+                  })}
+                  <span className="ml-1 text-[10px] text-slate-400">
+                    {stealthStatsProp.rankLabel}
+                  </span>
+                </div>
+                {stealthStatsProp.activeBadges?.length > 0 && (
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {stealthStatsProp.activeBadges.map((b, i) => (
+                      <BuffBadge key={i} label={b.label} type={b.type} />
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div
+                className={`font-mono text-2xl font-extrabold ${
+                  stealthStatsProp.activeBadges?.length > 0
+                    ? "text-emerald-300"
+                    : "text-amber-300"
+                }`}
+              >
+                {formatSigned(stealthStatsProp.total)}
+              </div>
+            </button>
+          )}
         </div>
       </div>
 
@@ -1510,6 +1572,18 @@ export default function OffenseTab({
         finalValue={formatSigned(initiativeStats.total)}
         extraNotes={initiativeStats.extraNotes}
       />
+
+      {stealthStatsProp && (
+        <StatBreakdownModal
+          isOpen={inspectingStat === "stealth"}
+          onClose={() => setInspectingStat(null)}
+          title="Stealth"
+          subtitle={`Active Level ${level} Stealth Breakdown (Avoid Notice / Stealth Initiative)`}
+          breakdown={stealthStatsProp.breakdown}
+          finalLabel="Final Stealth"
+          finalValue={formatSigned(stealthStatsProp.total)}
+        />
+      )}
       <StatBreakdownModal
         isOpen={Boolean(inspectingWeaponAttack)}
         onClose={() => setInspectingWeaponAttack(null)}

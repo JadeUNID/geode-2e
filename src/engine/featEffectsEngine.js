@@ -188,22 +188,99 @@ export function getCannyAcumenInfo(targetKey, character = {}) {
 }
 
 /**
- * Computes Speed plus active badges and a full math breakdown.
- * Currently wired for: Fleet (+5 ft Speed).
+ * Extracts explicit additional movement speeds (Swim, Fly, Climb, Burrow)
+ * from a rules description string while ignoring conditional/temporary mentions.
+ */
+function extractAdditionalSpeedsFromText(text = "", sourceLabel = "", landSpeed = 25) {
+  const results = [];
+  const raw = String(text || "");
+  if (!/(?:swim|fly|climb|burrow)\s+speed/i.test(raw)) return results;
+
+  // Split into sentences so conditional mentions like "doesn't affect you if you're using a climb Speed" are skipped
+  const sentences = raw.split(/(?<=[.!?\n])\s+/);
+  for (const sent of sentences) {
+    if (!/(?:swim|fly|climb|burrow)\s+speed/i.test(sent)) continue;
+    // Skip negative/conditional or temporary-action-only speed text
+    if (
+      /doesn['’]t affect you|if you['’]?re using|if you (?:already )?have a|for this movement|for 1 round|until the end of your|when you (?:stride|leap|fly|swim|climb)/i.test(
+        sent
+      )
+    ) {
+      continue;
+    }
+
+    // 1. "you gain/have a swim/fly/climb/burrow Speed of 15 feet"
+    const fixedRe =
+      /(?:you\s+)?(?:gain|have)\s+(?:a\s+|your choice of a\s+)?(swim|fly|climb|burrow)\s+speed\s+of\s+(\d+)\s*feet/gi;
+    let m;
+    while ((m = fixedRe.exec(sent)) !== null) {
+      const type = m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase();
+      results.push({
+        type,
+        speed: Number(m[2]),
+        mode: "grant",
+        source: sourceLabel
+      });
+    }
+
+    // 2. "gain/have a fly/swim/climb/burrow Speed equal to [half] your [land] Speed"
+    const equalRe =
+      /(?:gain|have)\s+a\s+(swim|fly|climb|burrow)\s+speed\s+equal\s+to\s+(half\s+)?your\s+(?:land\s+)?speed/gi;
+    while ((m = equalRe.exec(sent)) !== null) {
+      const type = m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase();
+      const spd = m[2] ? Math.max(5, Math.floor(landSpeed / 2 / 5) * 5) : landSpeed;
+      results.push({
+        type,
+        speed: spd,
+        mode: "grant",
+        source: sourceLabel
+      });
+    }
+
+    // 3. "increase your swim Speed to 25 feet" / "your swim Speed increases to 30 feet"
+    const incRe =
+      /(?:increase\s+your|your)\s+(swim|fly|climb|burrow)\s+speed\s+(?:increases\s+)?to\s+(\d+)\s*feet/gi;
+    while ((m = incRe.exec(sent)) !== null) {
+      const type = m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase();
+      results.push({
+        type,
+        speed: Number(m[2]),
+        mode: "upgrade",
+        source: sourceLabel
+      });
+    }
+  }
+  return results;
+}
+
+/**
+ * Computes Land Speed + Additional Movement Speeds (Swim, Fly, Climb, Burrow)
+ * plus active badges and a full math breakdown.
  */
 export function computeSpeedStats(
   character = {},
   ancestry = null,
-  gearEffects = null
+  gearEffects = null,
+  heritage = null
 ) {
-  const baseSpeed = Number(ancestry?.speed) || 25;
+  let baseSpeed = Number(ancestry?.speed) || 25;
+  const hDesc = String(heritage?.description || "");
+  const heritageBaseOverride = hDesc.match(
+    /your\s+base\s+speed\s+is\s+(?:only\s+)?(\d+)\s*feet/i
+  );
+  if (heritageBaseOverride) {
+    baseSpeed = Number(heritageBaseOverride[1]) || baseSpeed;
+  }
+
   const hasFleet = hasActiveFeat(character.selectedFeats, "fleet");
   const speedItem = gearEffects?.speedItemBonus || null;
 
   const steps = [
     {
       source: ancestry?.name ? `Base Speed (${ancestry.name})` : "Base Speed",
-      note: "Starting ancestry land Speed",
+      note: heritageBaseOverride
+        ? `Adjusted to ${baseSpeed} ft by ${heritage?.name || "Heritage"}`
+        : "Starting ancestry land Speed",
       bonusType: "Base",
       delta: baseSpeed,
       displayChange: `${baseSpeed} ft`
@@ -272,10 +349,98 @@ export function computeSpeedStats(
     };
   });
 
+  // Collect Additional Movement Speeds (Swim, Fly, Climb, Burrow)
+  const charLevel = Number(character?.level) || 1;
+  const rawExtras = [];
+
+  if (Array.isArray(ancestry?.additionalSpeeds)) {
+    for (const s of ancestry.additionalSpeeds) {
+      if (s?.type && s?.speed) {
+        rawExtras.push({
+          type: s.type,
+          speed: Number(s.speed),
+          mode: "grant",
+          source: ancestry.name || "Ancestry"
+        });
+      }
+    }
+  }
+  for (const af of ancestry?.ancestryFeatures || []) {
+    if ((Number(af?.level) || 1) <= charLevel) {
+      rawExtras.push(
+        ...extractAdditionalSpeedsFromText(
+          af.description,
+          `${ancestry?.name || "Ancestry"} — ${af.name}`,
+          running
+        )
+      );
+    }
+  }
+  if (heritage?.description) {
+    rawExtras.push(
+      ...extractAdditionalSpeedsFromText(
+        heritage.description,
+        `Heritage — ${heritage.name}`,
+        running
+      )
+    );
+  }
+  for (const [slotKey, feat] of Object.entries(character?.selectedFeats || {})) {
+    if (!feat || typeof feat !== "object" || !feat.description) continue;
+    const mLvl = String(slotKey).match(/(\d+)$/);
+    const slotLvl = Number(feat.slotLevel ?? (mLvl ? mLvl[1] : feat.level)) || 1;
+    if (slotLvl > charLevel) continue;
+    rawExtras.push(
+      ...extractAdditionalSpeedsFromText(feat.description, `Feat — ${feat.name}`, running)
+    );
+  }
+  for (const item of Array.isArray(character?.inventory) ? character.inventory : []) {
+    if (!item?.description) continue;
+    const hasInvestedTrait = (item.traits || []).some(
+      (t) => String(t).toLowerCase() === "invested"
+    );
+    if (hasInvestedTrait && !item.invested) continue;
+    rawExtras.push(
+      ...extractAdditionalSpeedsFromText(item.description, `Item — ${item.name}`, running)
+    );
+  }
+
+  // Merge by movement type (highest granted speed wins; apply Encumbered -10 ft min 5 ft)
+  const byType = new Map();
+  for (const ex of rawExtras) {
+    const prev = byType.get(ex.type);
+    if (!prev || ex.speed > prev.baseExtraSpeed) {
+      byType.set(ex.type, {
+        type: ex.type,
+        baseExtraSpeed: ex.speed,
+        source: ex.source
+      });
+    }
+  }
+
+  const ORDER = ["Swim", "Climb", "Fly", "Burrow"];
+  const additionalSpeeds = Array.from(byType.values())
+    .map((entry) => {
+      const finalSpd = isEncumbered
+        ? Math.max(5, entry.baseExtraSpeed - 10)
+        : entry.baseExtraSpeed;
+      return {
+        type: entry.type,
+        speed: finalSpd,
+        baseSpeed: entry.baseExtraSpeed,
+        source: entry.source,
+        note: isEncumbered
+          ? `${entry.source} (${entry.baseExtraSpeed} ft − 10 ft Encumbered)`
+          : entry.source
+      };
+    })
+    .sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
+
   return {
     baseSpeed,
     speedBonus: running - baseSpeed,
     totalSpeed: running,
+    additionalSpeeds,
     activeBadges,
     breakdown
   };
@@ -645,6 +810,142 @@ export function computeInitiativeStats(character = {}, perceptionStats = null) {
  * Computes every core skill's proficiency rank number (0=U, 1=T, 2=E, 3=M, 4=L).
  * Used by both SkillsTab and PreviewAcceptModal (for prerequisite checks!).
  */
+/**
+ * Builds a complete map of EVERY trained skill -> array of granting sources,
+ * so Skill Training and Heritage/Ancestry/Background/Feat Bonus Skill pickers
+ * stay bidirectionally synced and display exact source tips.
+ *
+ * Keys are exact Core Skill names (plus custom Lore names).
+ * Each source entry:
+ *   { category: "class-auto"|"background"|"ancestry"|"heritage"|"class-training"|"subchoice",
+ *     label: string,
+ *     parentSlotKey?: string,
+ *     subChoiceKey?: string }
+ */
+export function getSkillTrainingSourceMap(
+  character = {},
+  activeClass = null,
+  ancestry = null,
+  heritage = null,
+  background = null
+) {
+  const sourcesBySkill = {};
+  const addSource = (rawSkillName, entry) => {
+    const cleaned = String(rawSkillName || "").trim();
+    if (!cleaned) return;
+    const matchedCore = CORE_SKILL_NAMES.find(
+      (c) => c.toLowerCase() === cleaned.toLowerCase()
+    );
+    const key = matchedCore || cleaned;
+    if (!sourcesBySkill[key]) sourcesBySkill[key] = [];
+    const dup = sourcesBySkill[key].some(
+      (s) =>
+        s.category === entry.category &&
+        s.label === entry.label &&
+        s.parentSlotKey === entry.parentSlotKey &&
+        s.subChoiceKey === entry.subChoiceKey
+    );
+    if (!dup) sourcesBySkill[key].push(entry);
+  };
+
+  // 1. Class Automatic Trained Skills
+  const classAuto = Array.isArray(activeClass?.automaticTrainedSkills)
+    ? activeClass.automaticTrainedSkills
+    : String(activeClass?.id || activeClass?.name || "")
+        .toLowerCase()
+        .includes("samurai")
+    ? ["Society"]
+    : [];
+  for (const s of classAuto) {
+    addSource(s, {
+      category: "class-auto",
+      label: activeClass?.name ? `Class (${activeClass.name})` : "Class"
+    });
+  }
+
+  // 2. Background Automatic Trained Skills
+  for (const s of background?.trainedSkills || []) {
+    addSource(s, {
+      category: "background",
+      label: background?.name ? `Background (${background.name})` : "Background"
+    });
+  }
+
+  // 3. Ancestry Automatic Trained Skills
+  for (const s of ancestry?.trainedSkills || []) {
+    addSource(s, {
+      category: "ancestry",
+      label: ancestry?.name ? `Ancestry (${ancestry.name})` : "Ancestry"
+    });
+  }
+
+  // 4. Heritage Automatic Trained Skills (array + description grants like Garlean/Al Bhed -> Crafting)
+  for (const s of heritage?.trainedSkills || []) {
+    addSource(s, {
+      category: "heritage",
+      label: heritage?.name ? `Heritage (${heritage.name})` : "Heritage"
+    });
+  }
+  const hDesc = String(heritage?.description || "");
+  for (const sk of CORE_SKILL_NAMES) {
+    if (new RegExp(`you become trained in\\s+${sk}\\b`, "i").test(hDesc)) {
+      addSource(sk, {
+        category: "heritage",
+        label: heritage?.name ? `Heritage (${heritage.name})` : "Heritage"
+      });
+    }
+  }
+
+  // 5. Bonus Skills picked via Heritage or Feat indented sub-choices (Natural Skill, Midlander, Cetra, Skill Training, etc.)
+  const charLevel = Number(character?.level) || 1;
+  for (const [parentKey, subMap] of Object.entries(character?.featSubChoices || {})) {
+    if (!subMap || typeof subMap !== "object") continue;
+    const lvlMatch = String(parentKey).match(/(\d+)$/);
+    const slotLvl = lvlMatch ? Number(lvlMatch[1]) : 1;
+    if (parentKey !== "heritage" && slotLvl > charLevel) continue;
+
+    const parentFeat = character?.selectedFeats?.[parentKey];
+    const parentIsSkillTraining =
+      String(parentFeat?.name || "").trim().toLowerCase() === "skill training";
+    const parentLabel =
+      parentKey === "heritage"
+        ? `Heritage (${heritage?.name || "Heritage"})`
+        : parentFeat?.name
+        ? `Feat (${parentFeat.name})`
+        : "Bonus Skill Choice";
+
+    for (const [subKey, subVal] of Object.entries(subMap)) {
+      const skName =
+        typeof subVal === "object" ? subVal?.name : typeof subVal === "string" ? subVal : "";
+      if (!skName) continue;
+      if (
+        subKey === "bonusSkill1" ||
+        subKey === "bonusSkill2" ||
+        (subKey === "chosenSkill" && parentIsSkillTraining)
+      ) {
+        addSource(skName, {
+          category: "subchoice",
+          label: parentLabel,
+          parentSlotKey: parentKey,
+          subChoiceKey: subKey
+        });
+      }
+    }
+  }
+
+  // 6. Initial Class Skill Training Picks
+  for (const s of Array.isArray(character?.classTrainedSkills)
+    ? character.classTrainedSkills
+    : []) {
+    addSource(s, {
+      category: "class-training",
+      label: "Skill Training"
+    });
+  }
+
+  return sourcesBySkill;
+}
+
 export function computeSkillRankMap(
   character = {},
   activeClass = null,

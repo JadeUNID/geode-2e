@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { ATTRIBUTE_KEYS } from "../engine/statsEngine";
+import { getSkillTrainingSourceMap } from "../engine/featEffectsEngine";
 
 const CORE_SKILLS = [
   { name: "Acrobatics", attr: "DEX" },
@@ -146,19 +147,27 @@ export default function SkillTrainingModal({
     [activeClass, mods]
   );
 
+  const skillSourceMap = useMemo(
+    () =>
+      getSkillTrainingSourceMap(
+        character,
+        activeClass,
+        ancestry,
+        heritage,
+        background
+      ),
+    [character, activeClass, ancestry, heritage, background]
+  );
+
   const automaticTrainedSet = useMemo(() => {
-    const set = new Set(budget.automaticSkills);
-    if (Array.isArray(background?.trainedSkills)) {
-      background.trainedSkills.forEach((s) => set.add(s));
-    }
-    if (Array.isArray(heritage?.trainedSkills)) {
-      heritage.trainedSkills.forEach((s) => set.add(s));
-    }
-    if (Array.isArray(ancestry?.trainedSkills)) {
-      ancestry.trainedSkills.forEach((s) => set.add(s));
+    const set = new Set();
+    for (const [skillName, sources] of Object.entries(skillSourceMap)) {
+      if (sources.some((s) => s.category !== "class-training")) {
+        set.add(skillName);
+      }
     }
     return set;
-  }, [budget.automaticSkills, background, heritage, ancestry]);
+  }, [skillSourceMap]);
 
   const initialPickedSkills = Array.isArray(character?.classTrainedSkills)
     ? character.classTrainedSkills
@@ -403,28 +412,62 @@ export default function SkillTrainingModal({
             );
             const isLockedAuto = isInitialMode && isAutoSkill;
 
+            const sourcesForSkill = skillSourceMap[row.name] || [];
+            const externalSources = sourcesForSkill.filter(
+              (s) => s.category !== "class-training"
+            );
+            const hasClassTrainingPick = sourcesForSkill.some(
+              (s) => s.category === "class-training"
+            );
+            const primarySourceTip =
+              externalSources.length > 0
+                ? externalSources.map((s) => s.label).join(", ")
+                : hasClassTrainingPick
+                ? "Skill Training"
+                : "";
+
             return (
               <div
                 key={row.name}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-800/90 bg-slate-950/75 px-3 py-2"
               >
-                {/* Skill Name + Total Modifier */}
-                <div className="flex min-w-[135px] items-center gap-1.5">
-                  <span className="text-sm font-bold text-white">
-                    {row.name}{" "}
-                    <span className="font-mono text-amber-300">
-                      {totalMod >= 0 ? `+${totalMod}` : totalMod}
+                {/* Skill Name + Total Modifier + Source Tip */}
+                <div className="min-w-[165px] flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-sm font-bold text-white">
+                      {row.name}{" "}
+                      <span className="font-mono text-amber-300">
+                        {totalMod >= 0 ? `+${totalMod}` : totalMod}
+                      </span>
                     </span>
-                  </span>
-                  {row.isLore && (
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveLore(row.name)}
-                      title={`Remove custom ${row.name}`}
-                      className="rounded border border-rose-500/40 bg-rose-500/10 px-1.5 py-0.2 text-[10px] font-bold text-rose-300 transition hover:bg-rose-500/25 hover:text-rose-100"
-                    >
-                      ×
-                    </button>
+                    {row.isLore && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveLore(row.name)}
+                        title={`Remove custom ${row.name}`}
+                        className="rounded border border-rose-500/40 bg-rose-500/10 px-1.5 py-0.2 text-[10px] font-bold text-rose-300 transition hover:bg-rose-500/25 hover:text-rose-100"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                  {primarySourceTip && (
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                      <span
+                        title={
+                          externalSources.length > 0
+                            ? `Trained from ${primarySourceTip}. Deselect it there if you want to assign it from Skill Training instead.`
+                            : "Selected via Skill Training"
+                        }
+                        className={`rounded px-1.5 py-0.2 text-[10px] font-semibold ${
+                          externalSources.length > 0
+                            ? "border border-sky-500/35 bg-sky-500/10 text-sky-300"
+                            : "border border-amber-500/30 bg-amber-500/10 text-amber-200"
+                        }`}
+                      >
+                        From: {primarySourceTip}
+                      </span>
+                    </div>
                   )}
                 </div>
 
@@ -456,7 +499,9 @@ export default function SkillTrainingModal({
                         disabled={!canClick}
                         onClick={() => handleSelectRankBadge(row.name, b.rank)}
                         title={
-                          !isInitialMode && rank === 0 && b.rank > 1
+                          b.rank === 1 && isAutoSkill
+                            ? `Trained via ${primarySourceTip} — deselect there to change`
+                            : !isInitialMode && rank === 0 && b.rank > 1
                             ? "Train with T first before increasing rank"
                             : b.rank === 2 && maxAllowedRank < 2
                             ? "Requires a remaining Skill Increase"

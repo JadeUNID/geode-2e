@@ -972,6 +972,7 @@
       {
         "id": "garlean",
         "name": "Garlean",
+        "noSpellcasting": true,
         "trainedSkills": [
           "Crafting"
         ],

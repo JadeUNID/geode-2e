@@ -15,7 +15,8 @@ import archetypesData from "../data/archetypes.json";
 import {
   computeSkillRankMap,
   doesWeaponProficiencyNeedAdvancedChoice,
-  getAdoptedAncestryId
+  getAdoptedAncestryId,
+  getSkillTrainingSourceMap
 } from "../engine/featEffectsEngine";
 import {
   getGrantedAbilitiesAtLevel,
@@ -1149,6 +1150,18 @@ export default function BuildSidebar({
     [character, activeClass, ancestry, heritage, background]
   );
 
+  const currentSkillSourceMap = useMemo(
+    () =>
+      getSkillTrainingSourceMap(
+        character,
+        activeClass,
+        ancestry,
+        heritage,
+        background
+      ),
+    [character, activeClass, ancestry, heritage, background]
+  );
+
   const levelGrantedAbilities = useMemo(
     () => getGrantedAbilitiesAtLevel(grantedAbilities, selectedLevel),
     [grantedAbilities, selectedLevel]
@@ -2041,6 +2054,20 @@ export default function BuildSidebar({
                   ]?.name || "";
                 const isSelectedHere =
                   currentChosenName.toLowerCase() === skillName.toLowerCase();
+
+                // Check if this skill is already trained by Skill Training, Heritage, Ancestry, Background, Class, or another bonus slot
+                const allSources = currentSkillSourceMap[skillName] || [];
+                const otherSources = allSources.filter(
+                  (s) =>
+                    !(
+                      s.category === "subchoice" &&
+                      s.parentSlotKey === bonusSkillModal.parentSlotKey &&
+                      s.subChoiceKey === bonusSkillModal.subChoiceKey
+                    )
+                );
+                const isTrainedElsewhere = otherSources.length > 0;
+                const otherSourceLabel = otherSources.map((s) => s.label).join(", ");
+
                 const currentRank = currentSkillRankMap[skillName.toLowerCase()] || 0;
                 const displayRank = isSelectedHere ? Math.max(1, currentRank) : currentRank;
                 const profBonus = displayRank > 0 ? displayRank * 2 + charLvl : 0;
@@ -2056,6 +2083,7 @@ export default function BuildSidebar({
                   <div
                     key={opt.id || skillName}
                     onClick={() => {
+                      if (isTrainedElsewhere && !isSelectedHere) return;
                       onSelectSubChoice?.(
                         bonusSkillModal.parentSlotKey,
                         bonusSkillModal.subChoiceKey,
@@ -2063,23 +2091,37 @@ export default function BuildSidebar({
                       );
                       setBonusSkillModal(null);
                     }}
-                    className={`flex cursor-pointer flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2 transition ${
+                    title={
+                      isTrainedElsewhere && !isSelectedHere
+                        ? `Already trained via ${otherSourceLabel}. Deselect it there first if you want to assign it here.`
+                        : `Select ${skillName}`
+                    }
+                    className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2 transition ${
                       isSelectedHere
-                        ? "border-sky-400 bg-sky-500/15"
-                        : "border-slate-800/90 bg-slate-950/75 hover:border-sky-400/60"
+                        ? "cursor-pointer border-sky-400 bg-sky-500/15"
+                        : isTrainedElsewhere
+                        ? "cursor-not-allowed border-slate-800/70 bg-slate-950/40 opacity-65"
+                        : "cursor-pointer border-slate-800/90 bg-slate-950/75 hover:border-sky-400/60"
                     }`}
                   >
-                    <div className="min-w-[140px]">
-                      <span className="text-sm font-bold text-white">
-                        {skillName}{" "}
-                        <span className="font-mono text-amber-300">
-                          {totalMod >= 0 ? `+${totalMod}` : totalMod}
+                    <div className="min-w-[165px] flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-sm font-bold text-white">
+                          {skillName}{" "}
+                          <span className="font-mono text-amber-300">
+                            {totalMod >= 0 ? `+${totalMod}` : totalMod}
+                          </span>
                         </span>
-                      </span>
-                      {isSelectedHere && (
-                        <span className="ml-2 rounded bg-sky-500/25 px-1.5 py-0.5 text-[10px] font-bold text-sky-200">
-                          Selected
-                        </span>
+                        {isSelectedHere && (
+                          <span className="rounded bg-sky-500/25 px-1.5 py-0.5 text-[10px] font-bold text-sky-200">
+                            Selected Here
+                          </span>
+                        )}
+                      </div>
+                      {isTrainedElsewhere && (
+                        <div className="mt-0.5 text-[10px] font-semibold text-amber-300/90">
+                          From: {otherSourceLabel} — deselect there to pick here
+                        </div>
                       )}
                     </div>
 
@@ -2094,7 +2136,7 @@ export default function BuildSidebar({
                                 ? isSelectedHere && b.rank === 1
                                   ? "bg-sky-400 text-slate-950 shadow-sm"
                                   : "bg-orange-500 text-white shadow-sm"
-                                : b.rank === 1
+                                : b.rank === 1 && !isTrainedElsewhere
                                 ? "border border-sky-500/50 bg-slate-800/80 text-sky-200"
                                 : "border border-slate-800 bg-slate-900/40 text-slate-600"
                             }`}

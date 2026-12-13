@@ -1,5 +1,9 @@
-import React from "react";
+import React, { useState } from "react";
 import packageJson from "../../package.json";
+import {
+  RELEASES_PAGE_URL,
+  isElectronDesktop
+} from "../services/appUpdater";
 
 export const APP_THEMES = [
   {
@@ -38,7 +42,8 @@ export const APP_THEMES = [
  * MenuSettingsDrawer.jsx
  * ---------------------------------------------------------------------------
  * Clean top-left Menu & Settings drawer housing Main Menu, Save, Characters,
- * Copy Build JSON, Color Theme switcher, Reset Build, and live Build Version.
+ * Tools (Dice Calculator), Copy Build JSON, Color Theme switcher, App Updater,
+ * Reset Build, and live Build Version.
  * ---------------------------------------------------------------------------
  */
 export default function MenuSettingsDrawer({
@@ -54,12 +59,41 @@ export default function MenuSettingsDrawer({
   onGoMainMenu,
   onSaveCharacter,
   onOpenCharacters,
+  onOpenTools,
   onOpenCloudSync,
   onOpenDMMode,
   onCopyJson,
-  onOpenResetBuild
+  onOpenResetBuild,
+  updateState = null,
+  onCheckForUpdates,
+  onInstallUpdate
 }) {
+  const [checking, setChecking] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState(null);
+
   if (!isOpen) return null;
+
+  const handleCheckUpdates = async () => {
+    if (!onCheckForUpdates) return;
+    setChecking(true);
+    try {
+      await onCheckForUpdates();
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const handleInstallClick = async () => {
+    if (!onInstallUpdate || !updateState) return;
+    setDownloading(true);
+    setDownloadProgress(null);
+    try {
+      await onInstallUpdate(updateState, (prog) => setDownloadProgress(prog));
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   return (
     <div
@@ -134,6 +168,18 @@ export default function MenuSettingsDrawer({
               <span className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-amber-300">
                 {rosterCount}
               </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onClose?.();
+                onOpenTools?.();
+              }}
+              className="flex w-full items-center justify-between rounded-xl border border-teal-500/40 bg-teal-500/10 px-3.5 py-2.5 text-left text-xs font-bold text-teal-200 transition hover:bg-teal-500/20"
+            >
+              <span>🎲 Tools (Dice Calculator)</span>
+              <span className="text-[10px] text-teal-300/90">Utilities</span>
             </button>
 
             <button
@@ -268,6 +314,80 @@ export default function MenuSettingsDrawer({
                   </button>
                 );
               })}
+            </div>
+          </div>
+
+          {/* App Updates (Built-In Updater) */}
+          <div className="space-y-2 border-t border-slate-800 pt-4">
+            <div className="flex items-center justify-between">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-sky-300">
+                App Updates
+              </div>
+              <span className="font-mono text-[10px] text-slate-400">
+                v{packageJson.version}
+              </span>
+            </div>
+
+            <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950 p-3">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={checking || downloading}
+                  onClick={handleCheckUpdates}
+                  className="flex-1 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-50"
+                >
+                  {checking ? "Checking..." : "Check for Updates"}
+                </button>
+                <a
+                  href={updateState?.releaseUrl || RELEASES_PAGE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-slate-300 hover:border-amber-400 hover:text-white"
+                >
+                  Releases ↗
+                </a>
+              </div>
+
+              {updateState && (
+                <div
+                  className={`rounded-lg border px-2.5 py-2 text-[11px] leading-snug ${
+                    updateState.status === "update-available"
+                      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
+                      : updateState.status === "up-to-date"
+                      ? "border-slate-800 bg-slate-900/70 text-slate-300"
+                      : "border-amber-500/30 bg-amber-500/10 text-amber-200"
+                  }`}
+                >
+                  <div className="font-semibold">{updateState.message}</div>
+
+                  {updateState.status === "update-available" && (
+                    <div className="mt-2 space-y-1.5">
+                      <button
+                        type="button"
+                        disabled={downloading}
+                        onClick={handleInstallClick}
+                        className="w-full rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+                      >
+                        {downloading
+                          ? downloadProgress?.percent != null
+                            ? `Downloading... ${downloadProgress.percent}%`
+                            : "Downloading Update..."
+                          : isElectronDesktop() && updateState.matchedAsset
+                          ? `Download & Install v${updateState.latestVersion}`
+                          : `Download v${updateState.latestVersion}`}
+                      </button>
+                      {downloading && downloadProgress?.percent != null && (
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                          <div
+                            className="h-full bg-emerald-400 transition-all"
+                            style={{ width: `${downloadProgress.percent}%` }}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
