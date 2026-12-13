@@ -13,11 +13,43 @@ on:
 
 permissions:
   contents: write
-  actions: write
 
 jobs:
+  prepare-release:
+    name: Prepare GitHub Release
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - name: Determine release tag
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "tag=${{ github.event.inputs.release_tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${GITHUB_REF_NAME:-${GITHUB_REF#refs/tags/}}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create or Update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          name: "FF2E Character Builder ${{ steps.tag.outputs.tag }}"
+          body: |
+            ## FF2E Character Builder (Desktop, Android APK & Mobile PWA)
+
+            Download the version for your device below:
+            - **Windows**: Download the **Portable `.exe`** (run directly, no install needed) or **Setup `.exe`** installer.
+            - **macOS**: Download the **`.dmg`** file and drag the app to Applications.
+            - **Linux**: Download the **`.AppImage`**, mark it executable, and run.
+            - **Android**: Download the **`-android.apk`** file on your Android phone and tap to install (enable "Install unknown apps" if prompted).
+            - **iOS & Android (Web App / PWA)**: Open the GitHub Pages site in Safari (iOS) or Chrome (Android) and tap **Share → Add to Home Screen** to install like a native app!
+
+            *Note: Because this is a community indie app without a paid OS signing certificate, Windows SmartScreen, macOS Gatekeeper, or Android may ask you to confirm the first time you install/open it.*
+
   build-desktop:
-    name: Build (${{ matrix.os }})
+    name: Build & Attach (${{ matrix.os }})
+    needs: prepare-release
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -27,6 +59,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare-release.outputs.tag }}
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
@@ -51,62 +85,13 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: npx electron-builder --linux --publish never
 
-      - name: Upload built installers as workflow artifacts
-        uses: actions/upload-artifact@v4
+      - name: Attach installers directly to GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: desktop-${{ matrix.os }}
-          path: |
+          tag_name: ${{ needs.prepare-release.outputs.tag }}
+          files: |
             release/*.exe
             release/*.dmg
             release/*.zip
             release/*.AppImage
-          if-no-files-found: warn
-          retention-days: 1
-
-  publish-release:
-    name: Create GitHub Release
-    needs: build-desktop
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download all platform installers
-        uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-          merge-multiple: true
-
-      - name: Determine release tag
-        id: tag
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "tag=${{ github.event.inputs.release_tag }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "tag=${GITHUB_REF_NAME:-${GITHUB_REF#refs/tags/}}" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.tag.outputs.tag }}
-          name: "FF2E Character Builder ${{ steps.tag.outputs.tag }}"
-          body: |
-            ## FF2E Character Builder (Desktop, Android APK & Mobile PWA)
-
-            Download the version for your device below:
-            - **Windows**: Download the **Portable `.exe`** (run directly, no install needed) or **Setup `.exe`** installer.
-            - **macOS**: Download the **`.dmg`** file and drag the app to Applications.
-            - **Linux**: Download the **`.AppImage`**, mark it executable, and run.
-            - **Android**: Download the **`-android.apk`** file on your Android phone and tap to install (enable "Install unknown apps" if prompted).
-            - **iOS & Android (Web App / PWA)**: Open the GitHub Pages site in Safari (iOS) or Chrome (Android) and tap **Share → Add to Home Screen** to install like a native app!
-
-            *Note: Because this is a community indie app without a paid OS signing certificate, Windows SmartScreen, macOS Gatekeeper, or Android may ask you to confirm the first time you install/open it.*
-          files: artifacts/*
-
-      - name: Clean up temporary build artifacts
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          ids=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" --jq '.artifacts[].id')
-          for id in $ids; do
-            gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" || true
-          done
+          fail_on_unmatched_files: false
