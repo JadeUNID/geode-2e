@@ -1,7 +1,7 @@
 {
   "name": "geode-2e",
   "private": true,
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Geode 2E - An all-in-one tabletop character builder & GM toolkit for FF2E (PF2E & SF2E coming soon).",
   "type": "module",
   "main": "electron/main.cjs",

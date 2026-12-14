@@ -180,7 +180,11 @@ export default function StartScreen({
                 <div className="text-sm font-extrabold text-white group-hover:text-amber-300">
                   Cloud Sync
                 </div>
-                <div className="truncate text-[11px] text-slate-400">
+                <div
+                  className={`text-[11px] text-slate-400 ${
+                    isCloudSignedIn ? "break-all" : "leading-snug"
+                  }`}
+                >
                   {isCloudSignedIn ? authUser.email : "Sync characters across all platforms"}
                 </div>
               </div>
