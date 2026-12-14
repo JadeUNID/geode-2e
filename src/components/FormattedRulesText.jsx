@@ -454,6 +454,31 @@ function parseStructuredBlocks(rawText) {
       continue;
     }
 
+    // Pattern: Thaumaturge "Manifestation\n..." or "Manifestation Heightened (...)\n..."
+    const manifHeightMatch = cur.match(
+      /^(Manifestation\s+Heightened\s*\([^)]+\))\s*(?:\n|:?\s+)([\s\S]+)$/i
+    );
+    if (manifHeightMatch) {
+      blocks.push({
+        type: "milestone",
+        heading: manifHeightMatch[1].trim(),
+        body: manifHeightMatch[2].trim()
+      });
+      continue;
+    }
+
+    const manifMatch = cur.match(
+      /^(Manifestation)\s*(?:\n|:?\s+)([\s\S]+)$/i
+    );
+    if (manifMatch) {
+      blocks.push({
+        type: "milestone",
+        heading: "Manifestation",
+        body: manifMatch[2].trim()
+      });
+      continue;
+    }
+
     // Pattern: Formatted FF2E upcast line "2nd - Miasma II: The damage increases to 2d6."
     const upcastSpellMatch = cur.match(
       /^(\d+(?:st|nd|rd|th))\s*-\s*([^:\n]{2,45}):\s*(.*)$/s

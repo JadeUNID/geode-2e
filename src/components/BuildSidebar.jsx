@@ -884,7 +884,16 @@ export function computeRemainingSkillSelections(character, activeClass, mods) {
       ? 5
       : 3;
 
-  const totalSelectable = Math.max(1, baseCount + intMod);
+  const hasPrimalFist =
+    String(activeClass?.id || character?.classId || "").toLowerCase() === "monk" &&
+    Object.values(character?.selectedFeats || {}).some(
+      (f) =>
+        f &&
+        typeof f === "object" &&
+        (String(f.id || "").toLowerCase() === "primal-fist-dedication" ||
+          String(f.name || "").trim().toLowerCase() === "primal fist dedication")
+    );
+  const totalSelectable = Math.max(0, baseCount + intMod - (hasPrimalFist ? 2 : 0));
   const picked = Array.isArray(character?.classTrainedSkills)
     ? character.classTrainedSkills.filter(Boolean).length
     : 0;
@@ -1511,43 +1520,67 @@ export default function BuildSidebar({
                   </div>
                 </button>
 
-                <div className="ml-4 space-y-1.5 border-l-2 border-rose-500/30 pl-2.5">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onOpenPicker?.({
-                        key: "subclass",
-                        label: subclassLabel,
-                        level: 1,
-                        pickerMode: "subclass"
-                      })
-                    }
-                    className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-rose-400/70"
-                  >
-                    {activeClass &&
-                      Array.isArray(activeClass.subclasses) &&
-                      activeClass.subclasses.length > 0 &&
-                      !subclass && (
-                        <IncompleteDot title={`Select ${subclassLabel}`} />
-                      )}
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-rose-500/40 bg-rose-500/15 text-rose-300">
-                      <ClassCombatIcon className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-slate-200">
-                        {subclassLabel}
-                      </div>
-                      <div className="truncate text-xs text-slate-400">
-                        {subclassValue}
-                      </div>
-                    </div>
-                  </button>
+                {(!activeClass ||
+                  (Array.isArray(activeClass.subclasses) &&
+                    activeClass.subclasses.length > 0) ||
+                  classChoiceSlots.length > 0) && (
+                  <div className="ml-4 space-y-1.5 border-l-2 border-rose-500/30 pl-2.5">
+                    {(!activeClass ||
+                      (Array.isArray(activeClass.subclasses) &&
+                        activeClass.subclasses.length > 0)) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onOpenPicker?.({
+                            key: "subclass",
+                            label: subclassLabel,
+                            level: 1,
+                            pickerMode: "subclass"
+                          })
+                        }
+                        className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-rose-400/70"
+                      >
+                        {activeClass &&
+                          Array.isArray(activeClass.subclasses) &&
+                          activeClass.subclasses.length > 0 &&
+                          !subclass && (
+                            <IncompleteDot title={`Select ${subclassLabel}`} />
+                          )}
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-rose-500/40 bg-rose-500/15 text-rose-300">
+                          <ClassCombatIcon className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-slate-200">
+                            {subclassLabel}
+                          </div>
+                          <div className="truncate text-xs text-slate-400">
+                            {subclassValue}
+                          </div>
+                        </div>
+                      </button>
+                    )}
 
-                  {/* Indented Level 1 Class Feature Choices (e.g. Arcanima Breakthrough, Bushido Code) */}
-                  {classChoiceSlots.map((cSlot) => renderClassChoiceButton(cSlot))}
-                </div>
+                    {/* Indented Level 1 Class Feature Choices (e.g. Arcanima Breakthrough, Bushido Code) */}
+                    {classChoiceSlots.map((cSlot) => renderClassChoiceButton(cSlot))}
+                  </div>
+                )}
               </div>
 
+              {(() => {
+                const hasPrimalFist = Object.values(character?.selectedFeats || {}).some(
+                  (f) =>
+                    f &&
+                    (String(f.id || "").toLowerCase() === "primal-fist-dedication" ||
+                      String(f.name || "").trim().toLowerCase() === "primal fist dedication")
+                );
+                if (hasPrimalFist && activeClass?.id === "monk") {
+                  return (
+                    <div className="rounded-xl border border-amber-500/35 bg-amber-950/20 px-3 py-2 text-[11px] text-amber-200">
+                      <span className="font-extrabold">Primal Fist Adjustment:</span> No 1st-level Class Feat (replaced by Elemental Benefits).
+                    </div>
+                  );
+                }
+                return (
               <div className="space-y-1.5">
                 <button
                   type="button"
@@ -1584,6 +1617,8 @@ export default function BuildSidebar({
                   subChoiceContext
                 )}
               </div>
+                );
+              })()}
 
               {/* Limit Break Style + Indented Child Limit Break Feat (only when enabled in Settings) */}
               {Boolean(character?.enableLimitBreaks) && (

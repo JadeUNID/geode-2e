@@ -49,28 +49,52 @@
         "name": "Academician Thesis",
         "description": "You’ve learned arcanima magic through intense study and formalized training, which has culminated with you successfully summoning and controlling your first carbuncle. Your key attribute score is Intelligence, and you gain the Carbuncle Geometry arcanist feat.",
         "summary": "You’ve learned arcanima magic through intense study and formalized training, which has culminated with you successfully summoning and controlling your first carbuncle. Your key attribute score is Intelligence, and you gain the Carbuncle Geometry arcanist feat.",
-        "abilities": []
+        "abilities": [],
+        "grantedFeats": [
+          {
+            "name": "Carbuncle Geometry",
+            "level": 1
+          }
+        ]
       },
       {
         "id": "nymian-scholar-thesis",
         "name": "Nymian Scholar Thesis",
         "description": "You’ve learned arcanima as part of a more detailed study of healing and applications of logistics. As such, you’ve learned to split your magical focus between your own casting and a faerie familiar. Your key attribute score is Wisdom, and you gain the Faerie Geometry arcanist feat.",
         "summary": "You’ve learned arcanima as part of a more detailed study of healing and applications of logistics. As such, you’ve learned to split your magical focus between your own casting and a faerie familiar. Your key attribute score is Wisdom, and you gain the Faerie Geometry arcanist feat.",
-        "abilities": []
+        "abilities": [],
+        "grantedFeats": [
+          {
+            "name": "Faerie Geometry",
+            "level": 1
+          }
+        ]
       },
       {
         "id": "summoner-thesis",
         "name": "Summoner Thesis",
         "description": "You’ve learned the secrets of the summoning arts through an inherent understanding of the nature of summoned beasts, or perhaps even from it being passed along through your bloodline as a child of pure-blooded Summoners. Your key attribute score is Charisma, and you gain the Egi Geometry arcanist feat.",
         "summary": "You’ve learned the secrets of the summoning arts through an inherent understanding of the nature of summoned beasts, or perhaps even from it being passed along through your bloodline as a child of pure-blooded Summoners. Your key attribute score is Charisma, and you gain the Egi Geometry arcanist feat.",
-        "abilities": []
+        "abilities": [],
+        "grantedFeats": [
+          {
+            "name": "Egi Geometry",
+            "level": 1
+          }
+        ]
       },
       {
         "id": "librarian-thesis",
         "name": "Librarian Thesis",
         "description": "You prefer the solid, weighty feeling of a book in your hand than the fleeting, ephemeral aether of a summoned creature. Your key attribute score is Intelligence, and you gain the Focused Spellbook arcanist feat.",
         "summary": "You prefer the solid, weighty feeling of a book in your hand than the fleeting, ephemeral aether of a summoned creature. Your key attribute score is Intelligence, and you gain the Focused Spellbook arcanist feat.",
-        "abilities": []
+        "abilities": [],
+        "grantedFeats": [
+          {
+            "name": "Focused Spellbook",
+            "level": 1
+          }
+        ]
       }
     ],
     "classFeatures": [
@@ -9592,6 +9616,9 @@
             "description": "imperil",
             "id": "carnivalist-rote-spell-lv13"
           }
+        ],
+        "grantedSkills": [
+          "Performance"
         ]
       },
       {
@@ -9639,6 +9666,9 @@
             "description": "stoneskin",
             "id": "dominant-rote-spell-lv13"
           }
+        ],
+        "grantedSkills": [
+          "Intimidation"
         ]
       },
       {
@@ -9698,6 +9728,9 @@
             "description": "aetherial manipulation",
             "id": "gun-mage-rote-spell-lv13"
           }
+        ],
+        "grantedSkills": [
+          "Survival"
         ]
       },
       {
@@ -10784,56 +10817,80 @@
         "name": "Netherseer",
         "description": "A major aspect of your truth is that undeath is simply another stage of life.\n\nOrder Skill: Intimidation\n\nRevelation Spells: nether realm, corporeal void, impiety\n\nAffinity Traits: fire, ice, lightning, mental, shadow, unmend\n\nCursebound Feat: Echo of Power\n\nCelebrant’s Curse: Your body and soul are slightly hollow, making you lighter and less substantial than you should be. Your eyes glow with unholy energy, and your hair and clothing float and drift around you.\n\nCursebound When you have the cursebound condition, you are enfeebled with a value equal to its value, and you take a status penalty to saves and DCs against all forms of forced movement equal to that value.",
         "summary": "A major aspect of your truth is that undeath is simply another stage of life.\n\nOrder Skill: Intimidation\n\nRevelation Spells: nether realm, corporeal void, impiety\n\nAffinity Traits: fire, ice, lightning, mental, shadow, unmend\n\nCursebound Feat: Echo of Power\n\nCelebrant’s Curse: Your body and soul are slightly hollow, making you lighter and less substantial than you should be. Your eyes glow with unholy energy, and your hair and clothing float and drift around you.\n\nCursebound When you have the cursebound condition, you are enfeebled with a value equal to its value, and you take a status penalty to saves and DCs against all forms of forced movement equal to that value.",
-        "abilities": []
+        "abilities": [],
+        "grantedSkills": [
+          "Intimidation"
+        ]
       },
       {
         "id": "royal-cleric",
         "name": "Royal Cleric",
         "description": "A major aspect of your truth is that the warm energy of life and the cold energy of the undead are actually the same thing.\n\nOrder Skill: Medicine\n\nRevelation Spells: royal infusion, delay affliction, royal proclamation\n\nAffinity Traits: cure, holy, mental, shadow, unaspected, unmend\n\nCursebound Feat: Nudge the Scales\n\nCelebrant’s Curse: The dual energies of healing and unlife reside within you, encouraging healing and promoting growth in both the living and the undead. Plants grow faster near you and scars heal, even in corpses or undead bodies. As your life force seeps outward, it becomes more difficult to keep your body functioning.\n\nCursebound Magical effects that restore Hit Points to you take a status penalty equal to your level (minimum 1) times your cursebound value to the number of HP you recover.",
         "summary": "A major aspect of your truth is that the warm energy of life and the cold energy of the undead are actually the same thing.\n\nOrder Skill: Medicine\n\nRevelation Spells: royal infusion, delay affliction, royal proclamation\n\nAffinity Traits: cure, holy, mental, shadow, unaspected, unmend\n\nCursebound Feat: Nudge the Scales\n\nCelebrant’s Curse: The dual energies of healing and unlife reside within you, encouraging healing and promoting growth in both the living and the undead. Plants grow faster near you and scars heal, even in corpses or undead bodies. As your life force seeps outward, it becomes more difficult to keep your body functioning.\n\nCursebound Magical effects that restore Hit Points to you take a status penalty equal to your level (minimum 1) times your cursebound value to the number of HP you recover.",
-        "abilities": []
+        "abilities": [],
+        "grantedSkills": [
+          "Medicine"
+        ]
       },
       {
         "id": "skyseer",
         "name": "Skyseer",
         "description": "A major aspect of your truth is that the energies of light and life are the same.\n\nOrder Skill: Diplomacy\n\nRevelation Spells: sky realm, celestial void, divinity\n\nAffinity Traits: cure, earth, holy, mental, water, wind\n\nCursebound Feat: Echo of Power\n\nCelebrant’s Curse: Your focus on the heavens has dulled your reactions to earthly stimuli. Your eyes and hair glow with holy energy.\n\nCursebound When you have the cursebound condition, you are clumsy with a value equal to your cursebound value.",
         "summary": "A major aspect of your truth is that the energies of light and life are the same.\n\nOrder Skill: Diplomacy\n\nRevelation Spells: sky realm, celestial void, divinity\n\nAffinity Traits: cure, earth, holy, mental, water, wind\n\nCursebound Feat: Echo of Power\n\nCelebrant’s Curse: Your focus on the heavens has dulled your reactions to earthly stimuli. Your eyes and hair glow with holy energy.\n\nCursebound When you have the cursebound condition, you are clumsy with a value equal to your cursebound value.",
-        "abilities": []
+        "abilities": [],
+        "grantedSkills": [
+          "Diplomacy"
+        ]
       },
       {
         "id": "sorcerer",
         "name": "Sorcerer",
         "description": "A major aspect of your truth is that earth, fire, ice, lightning, wind, and water are just energy.\n\nOrder Skill: Survival\n\nRevelation Spells: dragon pit, elemental maelstrom, ecstatic rampage\n\nAffinity Traits: earth, fire, ice, lightning, wind, water\n\nCursebound Feat: Celebrant’s Premonition\n\nCelebrant’s Curse: In opening yourself to the elements, your body has become brittle.\n\nCursebound 1 You gain weakness 2 to physical damage. Any immunity or resistance you have to physical damage is suppressed.\n\nCursebound 2 You take a –1 status penalty to Fortitude saves.\n\nCursebound 3 Your weakness to physical damage is equal to 5 + your level.\n\nCursebound 4 Your status penalty to Fortitude saving throws increases to –2.\n\nOrders of Knight’s Truth",
         "summary": "A major aspect of your truth is that earth, fire, ice, lightning, wind, and water are just energy.\n\nOrder Skill: Survival\n\nRevelation Spells: dragon pit, elemental maelstrom, ecstatic rampage\n\nAffinity Traits: earth, fire, ice, lightning, wind, water\n\nCursebound Feat: Celebrant’s Premonition\n\nCelebrant’s Curse: In opening yourself to the elements, your body has become brittle.\n\nCursebound 1 You gain weakness 2 to physical damage. Any immunity or resistance you have to physical damage is suppressed.\n\nCursebound 2 You take a –1 status penalty to Fortitude saves.\n\nCursebound 3 Your weakness to physical damage is equal to 5 + your level.\n\nCursebound 4 Your status penalty to Fortitude saving throws increases to –2.\n\nOrders of Knight’s Truth",
-        "abilities": []
+        "abilities": [],
+        "grantedSkills": [
+          "Survival"
+        ]
       },
       {
         "id": "ark-knight",
         "name": "Ark Knight",
         "description": "A major aspect of your truth is that the living and the undead are no different. Both can be good or evil, ugly or beautiful; and both can be felled with simple applications of force.\n\nOrder Skill: Society\n\nRevelation Spells: destructive arc, ark probe, revel in retribution\n\nAffinity Traits: holy, mental, shadow, unaspected\n\nCursebound Feat: Celebrant’s Premonition\n\nCelebrant’s Curse: In opening yourself to the energies of both light and darkness, your body has become more vulnerable to them. You appear pallid and unhealthy regardless of your actual physical condition, and your skin randomly feels either feverish or too cold to the touch.\n\nCursebound 1 You gain weakness 2 to holy and shadow damage. Any immunity or resistance you have to holy or shadow is suppressed.\n\nCursebound 2 You take a –1 status penalty to Fortitude saves.\n\nCursebound 3 Your weakness to holy and shadow damage is equal to 5 + your level.\n\nCursebound 4 Your status penalty to Fortitude saving throws increases to –2.",
         "summary": "A major aspect of your truth is that the living and the undead are no different. Both can be good or evil, ugly or beautiful; and both can be felled with simple applications of force.\n\nOrder Skill: Society\n\nRevelation Spells: destructive arc, ark probe, revel in retribution\n\nAffinity Traits: holy, mental, shadow, unaspected\n\nCursebound Feat: Celebrant’s Premonition\n\nCelebrant’s Curse: In opening yourself to the energies of both light and darkness, your body has become more vulnerable to them. You appear pallid and unhealthy regardless of your actual physical condition, and your skin randomly feels either feverish or too cold to the touch.\n\nCursebound 1 You gain weakness 2 to holy and shadow damage. Any immunity or resistance you have to holy or shadow is suppressed.\n\nCursebound 2 You take a –1 status penalty to Fortitude saves.\n\nCursebound 3 Your weakness to holy and shadow damage is equal to 5 + your level.\n\nCursebound 4 Your status penalty to Fortitude saving throws increases to –2.",
-        "abilities": []
+        "abilities": [],
+        "grantedSkills": [
+          "Society"
+        ]
       },
       {
         "id": "heaven-knight",
         "name": "Heaven Knight",
         "description": "A major aspect of your truth is that the elemental energies normally associated with conjury are far more universal.\n\nOrder Skill: Diplomacy\n\nRevelation Spells: heaven’s wrath, mana from heaven, beacon of life\n\nAffinity Traits: earth, holy, water, wind\n\nCursebound Feat: Flash of Insight\n\nCelebrant’s Curse: Your form courses with elemental energy, overloading your body’s tolerance. You frequently flash and crackle with these energies, making for something of a spectacle wherever you go.\n\nCursebound 1 Choose one of your magical traits when your curse reaches this value. You take persistent damage of the element matching that trait equal to your cursebound value. This persistent damage cannot end while you remain cursebound, but subsides when you begin Refocusing to assuage your curse or if you fall unconscious. If your Refocus activity is interrupted or when you return to consciousness, this persistent damage resumes. Any immunity or resistance you have to that element is suppressed.\n\nCursebound 2 You take a –1 status penalty to saves against abilities, spells, and effects with the chosen elemental trait.\n\nCursebound 3 You gain weakness equal to your level to the element matching the chosen trait. This weakness doesn’t apply to the persistent damage from your cursebound condition, but if you have weakness to that element from another source, that weakness still applies.\n\nCursebound 4 Your status penalty to saves against abilities, spells, and effects with the chosen elemental trait increases to –2.",
         "summary": "A major aspect of your truth is that the elemental energies normally associated with conjury are far more universal.\n\nOrder Skill: Diplomacy\n\nRevelation Spells: heaven’s wrath, mana from heaven, beacon of life\n\nAffinity Traits: earth, holy, water, wind\n\nCursebound Feat: Flash of Insight\n\nCelebrant’s Curse: Your form courses with elemental energy, overloading your body’s tolerance. You frequently flash and crackle with these energies, making for something of a spectacle wherever you go.\n\nCursebound 1 Choose one of your magical traits when your curse reaches this value. You take persistent damage of the element matching that trait equal to your cursebound value. This persistent damage cannot end while you remain cursebound, but subsides when you begin Refocusing to assuage your curse or if you fall unconscious. If your Refocus activity is interrupted or when you return to consciousness, this persistent damage resumes. Any immunity or resistance you have to that element is suppressed.\n\nCursebound 2 You take a –1 status penalty to saves against abilities, spells, and effects with the chosen elemental trait.\n\nCursebound 3 You gain weakness equal to your level to the element matching the chosen trait. This weakness doesn’t apply to the persistent damage from your cursebound condition, but if you have weakness to that element from another source, that weakness still applies.\n\nCursebound 4 Your status penalty to saves against abilities, spells, and effects with the chosen elemental trait increases to –2.",
-        "abilities": []
+        "abilities": [],
+        "grantedSkills": [
+          "Diplomacy"
+        ]
       },
       {
         "id": "hell-knight",
         "name": "Hell Knight",
         "description": "A major aspect of your truth is that the elemental energies normally associated with thaumaturgy are far more universal.\n\nOrder Skill: Intimidation\n\nRevelation Spells: hell’s wrath, rain of hellfire, beacon of unlife\n\nAffinity Traits: fire, ice, lightning, shadow\n\nCursebound Feat: Flash of Insight\n\nCelebrant’s Curse: Your form courses with dark energies, wracking your body with pain when your curse flares up. These energies often pour out of your eyes and mouth when either is open, which many find disturbing.\n\nCursebound 1 Choose one of your elemental affinity traits when your curse reaches this value. You take persistent damage of the element matching that trait equal to your cursebound value. This persistent damage cannot end while you remain cursebound, but subsides when you begin Refocusing to assuage your curse or if you fall unconscious. If your Refocus activity is interrupted or when you return to consciousness, this persistent damage resumes. Any immunity or resistance you have to that element is suppressed.\n\nCursebound 2 You take a –1 status penalty to saves against abilities, spells, and effects with the chosen trait.\n\nCursebound 3 You gain weakness equal to your level to the element matching the chosen trait. This weakness doesn’t apply to the persistent damage from your cursebound condition, but if you have weakness to that element from another source, that weakness still applies.\n\nCursebound 4 Your status penalty to saves against abilities, spells, and effects with the chosen trait increases to –2.",
         "summary": "A major aspect of your truth is that the elemental energies normally associated with thaumaturgy are far more universal.\n\nOrder Skill: Intimidation\n\nRevelation Spells: hell’s wrath, rain of hellfire, beacon of unlife\n\nAffinity Traits: fire, ice, lightning, shadow\n\nCursebound Feat: Flash of Insight\n\nCelebrant’s Curse: Your form courses with dark energies, wracking your body with pain when your curse flares up. These energies often pour out of your eyes and mouth when either is open, which many find disturbing.\n\nCursebound 1 Choose one of your elemental affinity traits when your curse reaches this value. You take persistent damage of the element matching that trait equal to your cursebound value. This persistent damage cannot end while you remain cursebound, but subsides when you begin Refocusing to assuage your curse or if you fall unconscious. If your Refocus activity is interrupted or when you return to consciousness, this persistent damage resumes. Any immunity or resistance you have to that element is suppressed.\n\nCursebound 2 You take a –1 status penalty to saves against abilities, spells, and effects with the chosen trait.\n\nCursebound 3 You gain weakness equal to your level to the element matching the chosen trait. This weakness doesn’t apply to the persistent damage from your cursebound condition, but if you have weakness to that element from another source, that weakness still applies.\n\nCursebound 4 Your status penalty to saves against abilities, spells, and effects with the chosen trait increases to –2.",
-        "abilities": []
+        "abilities": [],
+        "grantedSkills": [
+          "Intimidation"
+        ]
       },
       {
         "id": "temple-knight",
         "name": "Temple Knight",
         "description": "A major aspect of your truth is that conflict brings the same meaning to magic and physical force.\n\nOrder Skill: Athletics\n\nRevelation Spells: temple torrent, mantra link, elemental ashura\n\nAffinity Traits: choose 3 from among earth, fire, ice, lightning, wind, and water; choose cure or unmend\n\nCursebound Feat: Nudge the Scales\n\nCelebrant’s Curse: You thrive in the thick of battle, but your focus on physical training leaves your mind weak against the tricks of spellcraft. You smell faintly of steel and blood no matter how you try to remove or mask the scent, you appear more imposing and muscular than you actually are, and you hear the faint clash and clamor of battle in the distance at all times.\n\nCursebound 1 Spells have an easier time wounding you. You gain weakness 2 to any damage dealt by a spell. Any immunity or resistance you have to spells is suppressed. This applies only to spells, not other magical abilities.\n\nCursebound 2 You take a –1 status penalty to saving throws against spells.\n\nCursebound 3 Your weakness to spells is equal to your level.\n\nCursebound 4 Your status penalty to saving throws against spells increases to –2.",
         "summary": "A major aspect of your truth is that conflict brings the same meaning to magic and physical force.\n\nOrder Skill: Athletics\n\nRevelation Spells: temple torrent, mantra link, elemental ashura\n\nAffinity Traits: choose 3 from among earth, fire, ice, lightning, wind, and water; choose cure or unmend\n\nCursebound Feat: Nudge the Scales\n\nCelebrant’s Curse: You thrive in the thick of battle, but your focus on physical training leaves your mind weak against the tricks of spellcraft. You smell faintly of steel and blood no matter how you try to remove or mask the scent, you appear more imposing and muscular than you actually are, and you hear the faint clash and clamor of battle in the distance at all times.\n\nCursebound 1 Spells have an easier time wounding you. You gain weakness 2 to any damage dealt by a spell. Any immunity or resistance you have to spells is suppressed. This applies only to spells, not other magical abilities.\n\nCursebound 2 You take a –1 status penalty to saving throws against spells.\n\nCursebound 3 Your weakness to spells is equal to your level.\n\nCursebound 4 Your status penalty to saving throws against spells increases to –2.",
-        "abilities": []
+        "abilities": [],
+        "grantedSkills": [
+          "Athletics"
+        ]
       }
     ],
     "classFeatures": [
@@ -14381,6 +14438,15 @@
             ],
             "description": "Requirements You’re wielding a ranged weapon or a thrown weapon\n\nYou let loose a projectile that flies true and leaves the blazing trail of a meteor behind it. Make a ranged Strike, ignoring the target's concealment and reducing the target's cover by one degree for this Strike only (greater to standard, standard to lesser, and lesser to none). If the Strike hits, the meteor trail hangs in the air. This gives the benefits of concealment negation and cover reduction to any attacks made against the creature (by anyone) until the start of your next turn."
           }
+        ],
+        "grantedSkills": [
+          "Society"
+        ],
+        "grantedFeats": [
+          {
+            "name": "Archer of Baron",
+            "level": 1
+          }
         ]
       },
       {
@@ -14403,6 +14469,15 @@
               "Traditions Conjury"
             ],
             "description": "Range 30 feet\n\nTarget 1 creature\n\nDuration Sustained up to one minute\n\nYou call upon the elements to undermine your foe. When you Cast this Spell, choose air, earth, fire, or water. Each time the target takes damage from a spell or effect with the chosen trait, it takes an additional 2 damage of one damage type dealt by the spell or effect. If you chose fire or water, the target also takes this additional damage when taking lightning or ice damage, respectively, from effects or spells without the chosen trait.\n\nHeightened (+2) Increase the additional damage by 1."
+          }
+        ],
+        "grantedSkills": [
+          "Nature"
+        ],
+        "grantedFeats": [
+          {
+            "name": "Steadying Stone",
+            "level": 1
           }
         ]
       },
@@ -14428,20 +14503,16 @@
               "White",
               "Traditions Conjury"
             ],
-            "description": "Area 15-foot cone\n\nDefense Fortitude\n\nYou raise your hand and create a blinding flash of light. Each enemy in the area must attempt a Fortitude save.\n\nCritical Success The creature is unaffected.\n\nSuccess The creature is dazzled for 1 round.\n\nFailure The creature is blinded for 1 round and dazzled for 1 minute. The creature can spend an Interact action rubbing its eyes to end the blinded condition.\n\nCritical Failure The creature is blinded for 1 round and dazzled for 1 hour."
-          },
+            "description": "Area 15-foot cone\n\nDefense Fortitude\n\nYou raise your hand and create a blinding flash of light. Each enemy in the area must attempt a Fortitude save.\n\nCritical Success The creature is unaffected.\n\nSuccess The creature is dazzled for 1 round.\n\nFailure The creature is blinded for 1 round and dazzled for 1 minute. The creature can spend an Interact action rubbing its eyes to end the blinded condition.\n\nCritical Failure The creature is blinded for 1 round and dazzled for 1 hour.\n\nHeightened (3rd) The area increases to a 30-foot cone."
+          }
+        ],
+        "grantedSkills": [
+          "Medicine"
+        ],
+        "grantedFeats": [
           {
-            "name": "Heightened",
-            "slotLabel": "Level 3 Conjurer’s Order Ability",
-            "level": 3,
-            "kind": "passive",
-            "actionCost": "passive",
-            "traits": [
-              "Conjurer",
-              "White Mage Order"
-            ],
-            "description": "The area increases to a 30-foot cone.",
-            "id": "white-mage-order-heightened-lv3"
+            "name": "Holy Castigation",
+            "level": 1
           }
         ]
       }
@@ -19641,6 +19712,12 @@
             "description": "Skybuilders’ Lore\n\nOnce per hour, you may use Oddly Specific Lore in place of any other skill check, regardless of specificity. This alternative use of Oddly Specific Lore does not consume a daily use.",
             "id": "boundless-sky-forge-grandmaster-lv19"
           }
+        ],
+        "grantedFeats": [
+          {
+            "name": "Additional Lore",
+            "level": 1
+          }
         ]
       },
       {
@@ -19727,6 +19804,9 @@
             "description": "Physeos Logos\n\nYou gain a single 10th-rank spell slot and can prepare a spell with an elemental trait in that slot using gift of magic. Unlike with other spell slots, you can't use 10th-rank slots with abilities that give you more spell slots (other than cyclical elements) or that let you cast spells without expending spell slots. You don't gain more 10th-rank spells as you level up, but you can take the Immaculate Gift feat to gain a second slot, subject to the same restrictions.",
             "id": "cyclical-elements-forge-grandmaster-lv19"
           }
+        ],
+        "grantedSkills": [
+          "Arcana"
         ]
       },
       {
@@ -19899,6 +19979,9 @@
             "description": "Lodestar Spells\n\nYou gain a single 10th-rank spell slot and can prepare a spell with the green and/or light trait in that slot using gift of magic. Unlike with other spell slots, you can't use 10th-rank slots with abilities that give you more spell slots (other than glorious light) or that let you cast spells without expending spell slots. You don't gain more 10th-rank spells as you level up, but you can take the Immaculate Gift feat to gain a second slot, subject to the same restrictions.",
             "id": "glorious-light-forge-grandmaster-lv19"
           }
+        ],
+        "grantedSkills": [
+          "Religion"
         ]
       },
       {
@@ -19985,6 +20068,9 @@
             "description": "Bozjan Magic\n\nYou gain an additional recollection feat of up to 16th level as a bonus feat, which you can change during your daily preparations.\n\nIn addition, if your recollection has feats that grant spellcasting benefits, you gain the feat from that archetype that grants master spellcasting benefits. Otherwise, you gain an additional recollection feat of up to 18th level as a bonus feat, which you can change during your daily preparations.",
             "id": "lost-order-forge-grandmaster-lv19"
           }
+        ],
+        "grantedSkills": [
+          "Occultism"
         ]
       },
       {
@@ -33268,6 +33354,9 @@
             "description": "You imprint a piece of ammunition with a disruptive field built upon your magical signature, disrupting the magic of whatever it hits. Make a grafted arm ranged strike Strike against a foe you can see. If you hit, you attempt to counteract a spell effect active on the target (your choice, or the highest rank effect if you don't choose). Your counteract level is equal to half your level (rounded up), and your counteract check modifier is equal to your class DC – 10.",
             "slotLabel": "Greater Deed"
           }
+        ],
+        "grantedSkills": [
+          "Crafting"
         ]
       },
       {
@@ -33324,6 +33413,9 @@
             "description": "Requirements You are wielding a gun arm\n\nWith unbelievable force, you charge and cut into a target before digging in your heels and pulling the trigger. Leap or Stride, then make a Strike with the required gun arm against an adjacent target. This Strike deals an additional 3d8 slashing damage and ignores 10 points of the target's Hardness (if any), or of their shield's Hardness if the target uses Shield Block.\n\nAfter the Strike, you become immobilized and position the required weapon defensively, gaining a +1 circumstance bonus to AC, or a +2 circumstance bonus if the chosen weapon has the parry trait. Both effects last until the start of your next turn. If a force would move you while you're immobilized in this way, it must succeed at an appropriate check against your class DC.",
             "slotLabel": "Greater Deed"
           }
+        ],
+        "grantedSkills": [
+          "Athletics"
         ]
       },
       {
@@ -33385,6 +33477,9 @@
             "description": "Requirements You have a one-handed firearm or crossbow visibly worn or wielded\n\nYou attempt to clear the room by promising a grim fate to anyone who doesn't do what you say, and quickly. Attempt a Deception or Intimidation check against the Will DCs of each creature within 30 feet, except for your allies. Regardless of whether you succeed or fail, each subject is temporarily immune to your Grim Swagger for 10 minutes.\n\nFor example, if you attempt a Deception check, you lie and boast about your prowess or the large group of friends on their way to back you up. If you attempt an Intimidation check, you promise everyone in the room that you're going to be the last thing they see.\n\nCritical Success The creature becomes frightened 3. If it's lower level than you, it's also fleeing for 1 round.\n\nSuccess The creature becomes frightened 2.",
             "slotLabel": "Greater Deed"
           }
+        ],
+        "grantedSkills": [
+          "Deception"
         ]
       },
       {
@@ -33419,6 +33514,9 @@
             "description": "Trigger You roll for initiative\n\nThe cocking of your gun is enough to intimidate your enemies all on its own. Interact to draw a two-handed firearm or crossbow. You may attempt to Demoralize one creature within 30 feet.",
             "slotLabel": "Initial Deed"
           }
+        ],
+        "grantedSkills": [
+          "Intimidation"
         ]
       }
     ],
@@ -40664,7 +40762,7 @@
         "id": "crystalsworn-oath",
         "name": "Crystalsworn Oath",
         "description": "Perhaps you have sworn yourself to the protection of (or destruction of) an elemental crystal. Perhaps instead you swore fealty to the power of an elemental god, or perhaps it was simply an oath to the spirit of a particular element itself.\n\nChoose an element from earth, fire, ice, lightning, water, or wind. You become consecrated in your chosen element, and the element that is weak to your chosen element becomes your Disfavored Element.\n\nKnight’s Prowess You gain the semi-prime devotion spell.\n\nSemi-Prime  ◆\n\nFocus 1\n\nUncommon\n\nBlack\n\nKnight\n\nManipulate\n\nTraditions Thaumaturgy\n\nDuration 1 minute\n\nYou become wreathed in elemental energy, leading to more powerful attacks. On your first weapon Strike each round, you gain a status bonus to damage equal to twice the number of weapon damage dice. This additional damage always matches the damage type of your consecration, and you may choose to deal all of your weapon damage as damage of the elemental damage type.",
-        "summary": "Perhaps you have sworn yourself to the protection of (or destruction of) an elemental crystal. Perhaps instead you swore fealty to the power of an elemental god, or perhaps it was simply an oath to the spirit of a particular element itself.\n\nChoose an element from earth, fire, ice, lightning, water, or wind. You become consecrated in your chosen element, and the element that is weak to your chosen element becomes your Disfavored Element.\n\nKnight’s Prowess You gain the semi-prime devotion spell.",
+        "summary": "Perhaps you have sworn yourself to the protection of (or destruction of) an elemental crystal. Perhaps instead you swore fealty to the power of an elemental god, or perhaps it was simply an oath to the spirit of a particular element itself.\n\nChoose an element from earth, fire, ice, lightning, water, or wind. You become consecrated in your chosen element, and the element that is weak to your chosen element becomes your Disfavored Element.\n\nKnight’s Prowess: You gain the Semi-Prime devotion spell.",
         "abilities": [
           {
             "id": "crystalsworn-oath-semi-prime-lv1",
@@ -40679,22 +40777,43 @@
               "Manipulate",
               "Traditions Thaumaturgy"
             ],
-            "description": "Duration 1 minute\n\nYou become wreathed in elemental energy, leading to more powerful attacks. On your first weapon Strike each round, you gain a status bonus to damage equal to twice the number of weapon damage dice. This additional damage always matches the damage type of your consecration, and you may choose to deal all of your weapon damage as damage of the elemental damage type."
+            "description": "Duration 1 minute\n\nYou become wreathed in elemental energy, leading to more powerful attacks. On your first weapon Strike each round, you gain a status bonus to damage equal to twice the number of weapon damage dice. This additional damage always matches the damage type of your consecration, and you may choose to deal all of your weapon damage as damage of the elemental damage type.",
+            "slotLabel": "Knight’s Prowess"
           }
+        ],
+        "traits": [
+          "Knight",
+          "Consecrated"
         ]
       },
       {
         "id": "dark-knights-oath",
         "name": "Dark Knight’s Oath",
         "description": "On some Shards, knights who swear an Astral Oath are known as Anti-Paladins or Dark Knights. More accurately, you are an Astral Knight, an aggressive blade to further your calling against those that would oppose you or stand for your anathema. Your pride would see the mutual destruction of an enemy rather than seeing your foes slither away.\n\nYou become consecrated in Shadow, and gain Holy as a Disfavored Element.\n\nKnight’s Prowess You gain the Scarlet Delirium action.\n\nScarlet Delirium  ◇                             Action\n\nKnight\n\nTrigger You suffer damage as the result of redirecting an enemy attack with Cover from an enemy within your melee range.\n\nBloodshed begets bloodshed as you drag your enemy toward oblivion. Make a melee Strike against the enemy that attacked you. On a successful hit, your Strike deals additional Shadow damage equal to your weapon’s damage dice.",
-        "summary": "On some Shards, knights who swear an Astral Oath are known as Anti-Paladins or Dark Knights. More accurately, you are an Astral Knight, an aggressive blade to further your calling against those that would oppose you or stand for your anathema. Your pride would see the mutual destruction of an enemy rather than seeing your foes slither away.\n\nYou become consecrated in Shadow, and gain Holy as a Disfavored Element.\n\nKnight’s Prowess You gain the Scarlet Delirium action.\n\nScarlet Delirium  ◇                             Action\n\nKnight\n\nTrigger You suffer damage as the result of redirecting an enemy attack with Cover from an enemy within your melee range.\n\nBloodshed begets bloodshed as you drag your enemy toward oblivion. Make a melee Strike against the enemy that attacked you. On a successful hit, your Strike deals additional Shadow damage equal to your weapon’s damage dice.",
-        "abilities": []
+        "summary": "On some Shards, knights who swear an Astral Oath are known as Anti-Paladins or Dark Knights. More accurately, you are an Astral Knight, an aggressive blade to further your calling against those that would oppose you or stand for your anathema. Your pride would see the mutual destruction of an enemy rather than seeing your foes slither away.\n\nYou become consecrated in Shadow, and gain Holy as a Disfavored Element.\n\nKnight’s Prowess: You gain the Scarlet Delirium free action.",
+        "abilities": [
+          {
+            "id": "knight-dark-knights-oath-scarlet-delirium",
+            "name": "Scarlet Delirium",
+            "level": 1,
+            "actionCost": "free",
+            "slotLabel": "Knight’s Prowess",
+            "traits": [
+              "Knight"
+            ],
+            "description": "Trigger You suffer damage as the result of redirecting an enemy attack with Cover from an enemy within your melee range.\n\nBloodshed begets bloodshed as you drag your enemy toward oblivion. Make a melee Strike against the enemy that attacked you. On a successful hit, your Strike deals additional Shadow damage equal to your weapon’s damage dice."
+          }
+        ],
+        "traits": [
+          "Knight",
+          "Consecrated"
+        ]
       },
       {
         "id": "judges-oath",
         "name": "Judge’s Oath",
         "description": "You have sworn an oath to the law of the land, and to bring justice to those who call it home. With one iron fist, you protect the innocent from outlaws, monsters, and invasions alike. With your other hand gloved in mercy, you offer clemency and forgiveness to those who would show remorse for their crimes.\n\nKnight’s Prowess You gain the Yellow Card reaction.\n\nYellow Card  ⟳\n\nAction\n\nKnight\n\nTrigger An enemy damages an ally, and both are within 25 feet of you\n\nYou issue a warning to your foe to cease and desist their actions under the threat of the Law. If the enemy is mindless or otherwise unable to repent, use the refuse result.\n\nRepent The ally is unharmed by the triggering damage.\n\nRefuse The ally gains resistance to all damage against the triggering damage equal to 2 + your level. After the damaging effect is applied, the enemy becomes enfeebled 2 until the end of its next turn.",
-        "summary": "You have sworn an oath to the law of the land, and to bring justice to those who call it home. With one iron fist, you protect the innocent from outlaws, monsters, and invasions alike. With your other hand gloved in mercy, you offer clemency and forgiveness to those who would show remorse for their crimes.\n\nKnight’s Prowess You gain the Yellow Card reaction.",
+        "summary": "You have sworn an oath to the law of the land, and to bring justice to those who call it home. With one iron fist, you protect the innocent from outlaws, monsters, and invasions alike. With your other hand gloved in mercy, you offer clemency and forgiveness to those who would show remorse for their crimes.\n\nKnight’s Prowess: You gain the Yellow Card reaction.",
         "abilities": [
           {
             "id": "judges-oath-yellow-card-lv1",
@@ -40705,7 +40824,8 @@
             "traits": [
               "Knight"
             ],
-            "description": "Trigger An enemy damages an ally, and both are within 25 feet of you\n\nYou issue a warning to your foe to cease and desist their actions under the threat of the Law. If the enemy is mindless or otherwise unable to repent, use the refuse result.\n\nRepent The ally is unharmed by the triggering damage.\n\nRefuse The ally gains resistance to all damage against the triggering damage equal to 2 + your level. After the damaging effect is applied, the enemy becomes enfeebled 2 until the end of its next turn."
+            "description": "Trigger An enemy damages an ally, and both are within 25 feet of you\n\nYou issue a warning to your foe to cease and desist their actions under the threat of the Law. If the enemy is mindless or otherwise unable to repent, use the refuse result.\n\nRepent The ally is unharmed by the triggering damage.\n\nRefuse The ally gains resistance to all damage against the triggering damage equal to 2 + your level. After the damaging effect is applied, the enemy becomes enfeebled 2 until the end of its next turn.",
+            "slotLabel": "Knight’s Prowess"
           }
         ]
       },
@@ -40713,7 +40833,7 @@
         "id": "paladins-oath",
         "name": "Paladin’s Oath",
         "description": "On any Shard where people lay defenseless, a shield comes to protect them. You are that shield. In some lands, you are the Paladin or the Holy Knight, willingly sacrificing your own life and limb to aid those in need and punish those that would cause senseless harm.\n\nYou become consecrated in Holy, and gain Shadow as a Disfavored Element.\n\nKnight’s Prowess You gain the clemency devotion spell.\n\nClemency  ◆\n\nFocus 1\n\nUncommon\n\nKnight\n\nManipulate\n\nWhite\n\nTraditions Conjury\n\nRange Touch; Targets One willing creature\n\nYour hands become infused with healing energy. You restore 6 Hit Points to a willing creature. If the target is one of your allies, they also gain a +2 status bonus to AC until the start of your next turn.\n\nHeightened (+1) The amount of healing increases by 6.",
-        "summary": "On any Shard where people lay defenseless, a shield comes to protect them. You are that shield. In some lands, you are the Paladin or the Holy Knight, willingly sacrificing your own life and limb to aid those in need and punish those that would cause senseless harm.\n\nYou become consecrated in Holy, and gain Shadow as a Disfavored Element.\n\nKnight’s Prowess You gain the clemency devotion spell.",
+        "summary": "On any Shard where people lay defenseless, a shield comes to protect them. You are that shield. In some lands, you are the Paladin or the Holy Knight, willingly sacrificing your own life and limb to aid those in need and punish those that would cause senseless harm.\n\nYou become consecrated in Holy, and gain Shadow as a Disfavored Element.\n\nKnight’s Prowess: You gain the Clemency devotion spell.",
         "abilities": [
           {
             "id": "paladins-oath-clemency-lv1",
@@ -40728,8 +40848,13 @@
               "White",
               "Traditions Conjury"
             ],
-            "description": "Range Touch; Targets One willing creature\n\nYour hands become infused with healing energy. You restore 6 Hit Points to a willing creature. If the target is one of your allies, they also gain a +2 status bonus to AC until the start of your next turn.\n\nHeightened (+1) The amount of healing increases by 6."
+            "description": "Range Touch; Targets One willing creature\n\nYour hands become infused with healing energy. You restore 6 Hit Points to a willing creature. If the target is one of your allies, they also gain a +2 status bonus to AC until the start of your next turn.\n\nHeightened (+1) The amount of healing increases by 6.",
+            "slotLabel": "Knight’s Prowess"
           }
+        ],
+        "traits": [
+          "Knight",
+          "Consecrated"
         ]
       },
       {
@@ -40748,7 +40873,14 @@
               "Concentrate",
               "Knight"
             ],
-            "description": "Whether by throwing small stones or cutting expletives, you attempt to draw an enemy to you instead of your allies. Even mindless creatures are drawn to your taunts. Choose an enemy within 30 feet. That enemy gains the Taunt status effect until the start of your next turn.\n\nYour enemy remains taunted until the start of your next turn, and you can have only one Taunt in effect at a time. Taunting a new enemy ends this effect on any current target."
+            "description": "Whether by throwing small stones or cutting expletives, you attempt to draw an enemy to you instead of your allies. Even mindless creatures are drawn to your taunts. Choose an enemy within 30 feet. That enemy gains the Taunt status effect until the start of your next turn.\n\nYour enemy remains taunted until the start of your next turn, and you can have only one Taunt in effect at a time. Taunting a new enemy ends this effect on any current target.",
+            "slotLabel": "Knight’s Prowess"
+          }
+        ],
+        "grantedFeats": [
+          {
+            "name": "Shield Block",
+            "level": 1
           }
         ]
       }
@@ -43636,7 +43768,7 @@
       "Sentinel",
       "Synergist"
     ],
-    "subclassLabel": "Monk Style",
+    "subclassLabel": null,
     "subclasses": [],
     "classFeatures": [
       {
@@ -44746,7 +44878,7 @@
             "description": "You take careful aim and set up your attack, then strike with incredible force. If you spend two actions to activate Charging Aim, make a Strike, dealing an additional die of damage per weapon die. This additional damage isn't multiplied on a critical hit. This counts as two attacks for your multiple attack penalty.\n\nIf you spend 3 actions, you instead begin charging, gaining 1 charge. For each additional action you spend charging, including in subsequent rounds, you gain an additional charge, to a maximum of 4. The next basic Strike you make becomes your expert assault, gaining a +1 circumstance bonus to the attack roll, +1 for every two charges spent, and a circumstance bonus to the damage roll equal to the number of charges multiplied by the weapon's number of damage dice (such as x2 with a savage aim I materia).\n\nAfter you make such a Strike, you lose all charges. Whenever you take non-persistent damage while charging, you must make a flat check with DC 11, or DC 16 if the damage is the result of a critical hit or a critically failed save; if you fail this flat check, you lose all charges. You also lose 1 charge for each action you take that isn't spent charging or making a basic Strike, other than reactions and free actions."
           },
           {
-            "name": "Expert Training—Focused Defense You become trained in heavy armor",
+            "name": "Expert Training — Focused Defense",
             "slotLabel": "Level 1 Esoteric Expertise Feature",
             "level": 1,
             "kind": "passive",
@@ -44755,7 +44887,7 @@
               "Ranger",
               "Aiming Expertise"
             ],
-            "description": ". Whenever a ranger class feature would grant you a higher proficiency rank in another armor category, your proficiency with heavy armor also increases to the same rank.",
+            "description": "You become trained in heavy armor. Whenever a ranger class feature would grant you a higher proficiency rank in another armor category, your proficiency with heavy armor also increases to the same rank.",
             "id": "aiming-expertise-expert-training-focused-defense-you-become-trained-in-heavy-armor-lv1"
           },
           {
@@ -44858,7 +44990,7 @@
             "description": "Make a Strike, dealing unaspected damage instead of the weapon's normal type. Ultima Shot deals an additional 1d4 unaspected damage per weapon die for each action spent beyond the first. This additional damage isn't multiplied on a critical hit."
           },
           {
-            "name": "Expert Training—Mystical Spells You gain the Prepared Cantrips ranger feat",
+            "name": "Expert Training — Mystical Spells",
             "slotLabel": "Level 1 Esoteric Expertise Feature",
             "level": 1,
             "kind": "passive",
@@ -44867,7 +44999,7 @@
               "Ranger",
               "Mystical Expertise"
             ],
-            "description": ", even if you don't meet its prerequisites.",
+            "description": "You gain the Prepared Cantrips ranger feat, even if you don't meet its prerequisites.",
             "id": "mystical-expertise-expert-training-mystical-spells-you-gain-the-prepared-cantrips-ranger-feat-lv1"
           },
           {
@@ -44948,6 +45080,12 @@
             "description": "You gain the Master Assault Spellcasting feat, even if you don’t meet its prerequisites.",
             "id": "mystical-expertise-expertise-paragon-lv17"
           }
+        ],
+        "grantedFeats": [
+          {
+            "name": "Prepared Cantrips",
+            "level": 2
+          }
         ]
       },
       {
@@ -44970,7 +45108,7 @@
             "description": "You call a random nearby animal to assist in your assault, which appears immediately regardless of the distance. Roll 1d4:\n\n1 Lagomorph Make a Strike. On a successful hit, you deal additional damage equal to your level and gain twice as many temporary Hit Points, which disappear after 1 minute.\n\n2 Squirrel Stride up to 3 times and make a Strike, in any order.\n\n3 Bee Swarm Make a Strike. On a successful hit, the target is covered in bees, taking an additional 1d4 earth damage and 1d6 persistent earth poison damage. The normal damage and persistent damage are both doubled on a critical hit. The earth damage increases by 1d4 at 3rd level and every two levels thereafter, and the persistent earth poison damage increases by 1d4 at 5th level and every 4 levels thereafter. This effect has the earth and poison traits.\n\n4 Nightingale Make a Strike. On a successful hit, each ally within a 30-foot emanation is healed for 1d4 Hit Points. This healing increases by 1d4 at 5th level and every 4 levels thereafter. This effect has the emotion, healing, mental, vitality, and white traits."
           },
           {
-            "name": "Expert Training—Nature's Discourse During your daily preparations",
+            "name": "Expert Training — Nature's Discourse",
             "slotLabel": "Level 1 Esoteric Expertise Feature",
             "level": 1,
             "kind": "passive",
@@ -44979,7 +45117,7 @@
               "Ranger",
               "Natural Expertise"
             ],
-            "description": ", choose a family of creatures of which many or most have the animal trait, subject to GM discretion. You can speak with and understand such creatures, and can take social actions with them, such as Make an Impression or Request. You can choose a different creature family when you Refocus.",
+            "description": "During your daily preparations, choose a family of creatures of which many or most have the animal trait, subject to GM discretion. You can speak with and understand such creatures, and can take social actions with them, such as Make an Impression or Request. You can choose a different creature family when you Refocus.",
             "id": "natural-expertise-expert-training-natures-discourse-during-your-daily-preparations-lv1"
           },
           {
@@ -48029,6 +48167,12 @@
             ],
             "description": "When you roll initiative, you can use Spark Cycle as a free action. If your first action on your first turn is to cast a vessel cantrip, you reduce the number of actions it takes to cast it by 1 (minimum 1 action).",
             "id": "crimson-sage-immediate-spark-lv17"
+          }
+        ],
+        "grantedFeats": [
+          {
+            "name": "Spark Cycle",
+            "level": 1
           }
         ]
       },
@@ -54671,21 +54815,30 @@
         "name": "Balamb Garden",
         "description": "Balamb Garden trains cadets in both melee and ranged combat, eventually leading to gunblade techniques. You are trained in Diplomacy.\n\nYou have access to all combination weapons and gain familiarity with them, treating such weapons as if they were one category simpler. Combination weapons you wield gain the Parry trait as long as they are in melee form.\n\nWhen you make a successful Strike with the ranged component of a combination weapon without switching fully to the ranged weapon usage, you may draw from that enemy.\n\nYou can choose Strength or Dexterity as your key ability score.",
         "summary": "Balamb Garden trains cadets in both melee and ranged combat, eventually leading to gunblade techniques. You are trained in Diplomacy.\n\nYou have access to all combination weapons and gain familiarity with them, treating such weapons as if they were one category simpler. Combination weapons you wield gain the Parry trait as long as they are in melee form.\n\nWhen you make a successful Strike with the ranged component of a combination weapon without switching fully to the ranged weapon usage, you may draw from that enemy.\n\nYou can choose Strength or Dexterity as your key ability score.",
-        "abilities": []
+        "abilities": [],
+        "grantedSkills": [
+          "Diplomacy"
+        ]
       },
       {
         "id": "galbadia-garden",
         "name": "Galbadia Garden",
         "description": "Galbadian cadets train extensively with firearms, especially (but not exclusively) with long guns. You are trained in Survival.\n\nYou have access to all firearms, and treat such weapons as if they had the Parry trait.\n\nWhen you critically Strike an enemy with a firearm, you may draw from that enemy.\n\nYou can choose Dexterity as your key ability score.",
         "summary": "Galbadian cadets train extensively with firearms, especially (but not exclusively) with long guns. You are trained in Survival.\n\nYou have access to all firearms, and treat such weapons as if they had the Parry trait.\n\nWhen you critically Strike an enemy with a firearm, you may draw from that enemy.\n\nYou can choose Dexterity as your key ability score.",
-        "abilities": []
+        "abilities": [],
+        "grantedSkills": [
+          "Survival"
+        ]
       },
       {
         "id": "trabia-garden",
         "name": "Trabia Garden",
         "description": "SeeD cadets in Trabia study melee weapons to protect allies and clients from incoming marauders of all types. You are trained in Intimidation.\n\nYou gain the Fighter’s Reactive Strike reaction.\n\nWhen you critically Strike an enemy with a melee weapon, you may draw from that enemy.\n\nYou can choose Strength as your key ability score.",
         "summary": "SeeD cadets in Trabia study melee weapons to protect allies and clients from incoming marauders of all types. You are trained in Intimidation.\n\nYou gain the Fighter’s Reactive Strike reaction.\n\nWhen you critically Strike an enemy with a melee weapon, you may draw from that enemy.\n\nYou can choose Strength as your key ability score.",
-        "abilities": []
+        "abilities": [],
+        "grantedSkills": [
+          "Intimidation"
+        ]
       },
       {
         "id": "white-garden",
@@ -60497,49 +60650,241 @@
         "id": "black-mage-order",
         "name": "Black Mage Order",
         "description": "You were drawn to the raw power of the elements, and have learned to harness devastating blasts of fire, ice, and lightning.\n\nSpells Granted 1st - flame burst, 2nd - elemental zone, 3rd - fira, 4th - ice storm, 5th - thundaga, 6th - flare, 7th - volcanic eruption, 8th - polar ray, 9th - meteor\n\nEmpowered Cantrips mysidian fire, mysidian blizzard\n\nMysidian Fire\n\nYou can drastically increase the heat against adjacent targets. When using mysidian fire as a ranged attack, increase the range to 60 feet. When using mysidian fire as a melee attack, increase your reach by 5 feet. Your mysidian fire also gains the following manifestation.\n\nManifestation You project pure heat that causes a target to combust. The initial damage changes to 1d10 fire damage plus 1 fire splash damage. When using manifested mysidian fire as a melee attack, increase the damage dice of the initial damage from d10s to d12s. You are not harmed by splash damage from manifested mysidian fire.\n\nManifestation Heightened (+1) Instead of using mysidian fire’s normal heightened entry, the initial damage increases by 1d10 (1d12 for melee) and the splash damage increases by 1. The persistent fire damage on a critical hit increases by 1d4.\n\nMysidian Blizzard\n\nYour mysidian blizzard reaches even further. The range increases to 120 feet. Your mysidian blizzard also gains the following manifestation.\n\nManifestation Your ice magic leaves a foe stiff, brittle, and primed for a fiery follow-up. The ray deals 1d10 ice damage, and the target must make a Fortitude save against your thaumaturgy spell DC. On a failure, the target gains weakness 1 to fire damage and takes a -1 status penalty to Reflex saves for one round. On a critical failure, the weakness is 3.\n\nManifestation Heightened (+1) The initial damage increases by 1d10 and the weakness on a failure or critical failure increases by 1.",
-        "summary": "You were drawn to the raw power of the elements, and have learned to harness devastating blasts of fire, ice, and lightning.\n\nSpells Granted 1st - flame burst, 2nd - elemental zone, 3rd - fira, 4th - ice storm, 5th - thundaga, 6th - flare, 7th - volcanic eruption, 8th - polar ray, 9th - meteor\n\nEmpowered Cantrips mysidian fire, mysidian blizzard\n\nMysidian Fire\n\nYou can drastically increase the heat against adjacent targets. When using mysidian fire as a ranged attack, increase the range to 60 feet. When using mysidian fire as a melee attack, increase your reach by 5 feet. Your mysidian fire also gains the following manifestation.\n\nManifestation You project pure heat that causes a target to combust. The initial damage changes to 1d10 fire damage plus 1 fire splash damage. When using manifested mysidian fire as a melee attack, increase the damage dice of the initial damage from d10s to d12s. You are not harmed by splash damage from manifested mysidian fire.\n\nManifestation Heightened (+1) Instead of using mysidian fire’s normal heightened entry, the initial damage increases by 1d10 (1d12 for melee) and the splash damage increases by 1. The persistent fire damage on a critical hit increases by 1d4.\n\nMysidian Blizzard\n\nYour mysidian blizzard reaches even further. The range increases to 120 feet. Your mysidian blizzard also gains the following manifestation.\n\nManifestation Your ice magic leaves a foe stiff, brittle, and primed for a fiery follow-up. The ray deals 1d10 ice damage, and the target must make a Fortitude save against your thaumaturgy spell DC. On a failure, the target gains weakness 1 to fire damage and takes a -1 status penalty to Reflex saves for one round. On a critical failure, the weakness is 3.\n\nManifestation Heightened (+1) The initial damage increases by 1d10 and the weakness on a failure or critical failure increases by 1.",
-        "abilities": []
+        "summary": "You were drawn to the raw power of the elements, and have learned to harness devastating blasts of fire, ice, and lightning.",
+        "abilities": [
+          {
+            "id": "thaumaturge-black-mage-mysidian-fire",
+            "name": "Mysidian Fire",
+            "level": 1,
+            "actionCost": "passive",
+            "slotLabel": "Empowered Cantrip & Manifestation",
+            "isManifestation": true,
+            "cantripName": "Mysidian Fire",
+            "traits": [
+              "Thaumaturge",
+              "Black Mage Order",
+              "Manifestation"
+            ],
+            "description": "You can drastically increase the heat against adjacent targets. When using mysidian fire as a ranged attack, increase the range to 60 feet. When using mysidian fire as a melee attack, increase your reach by 5 feet. Your mysidian fire also gains the following manifestation.\n\nManifestation\nYou project pure heat that causes a target to combust. The initial damage changes to 1d10 fire damage plus 1 fire splash damage. When using manifested mysidian fire as a melee attack, increase the damage dice of the initial damage from d10s to d12s. You are not harmed by splash damage from manifested mysidian fire.\n\nManifestation Heightened (+1)\nInstead of using mysidian fire’s normal heightened entry, the initial damage increases by 1d10 (1d12 for melee) and the splash damage increases by 1. The persistent fire damage on a critical hit increases by 1d4."
+          },
+          {
+            "id": "thaumaturge-black-mage-mysidian-blizzard",
+            "name": "Mysidian Blizzard",
+            "level": 1,
+            "actionCost": "passive",
+            "slotLabel": "Empowered Cantrip & Manifestation",
+            "isManifestation": true,
+            "cantripName": "Mysidian Blizzard",
+            "traits": [
+              "Thaumaturge",
+              "Black Mage Order",
+              "Manifestation"
+            ],
+            "description": "Your mysidian blizzard reaches even further. The range increases to 120 feet. Your mysidian blizzard also gains the following manifestation.\n\nManifestation\nYour ice magic leaves a foe stiff, brittle, and primed for a fiery follow-up. The ray deals 1d10 ice damage, and the target must make a Fortitude save against your thaumaturgy spell DC. On a failure, the target gains weakness 1 to fire damage and takes a -1 status penalty to Reflex saves for one round. On a critical failure, the weakness is 3.\n\nManifestation Heightened (+1)\nThe initial damage increases by 1d10 and the weakness on a failure or critical failure increases by 1."
+          }
+        ],
+        "spellsGranted": [
+          {
+            "rank": 1,
+            "name": "Flame Burst"
+          },
+          {
+            "rank": 2,
+            "name": "Elemental Zone"
+          },
+          {
+            "rank": 3,
+            "name": "Fira"
+          },
+          {
+            "rank": 4,
+            "name": "Ice Storm"
+          },
+          {
+            "rank": 5,
+            "name": "Thundaga"
+          },
+          {
+            "rank": 6,
+            "name": "Flare"
+          },
+          {
+            "rank": 7,
+            "name": "Volcanic Eruption"
+          },
+          {
+            "rank": 8,
+            "name": "Polar Ray"
+          },
+          {
+            "rank": 9,
+            "name": "Meteor"
+          }
+        ],
+        "empoweredCantrips": [
+          "Mysidian Fire",
+          "Mysidian Blizzard"
+        ]
       },
       {
         "id": "necromancer-order",
         "name": "Necromancer Order",
         "description": "You have delved into the dark arts of necromancy; harnessing shadow energy and summoning undead and Voidsent monsters to do your bidding.\n\nSpells Granted 1st - animate dead, 2nd - darkness, 3rd - rouse skeletons, 4th - talking corpse, 5th - haunt, 6th - decay, 7th - finger of death, 8th - devour, 9th - voidsent pact\n\nEmpowered Cantrips ghost sound, mysidian shadow\n\nGhost Sound\n\nYou can cast your ghost sounds up to 120 feet away, and can even send the effects around corners or other means that would block line of sight. You also gain the following manifestation effect.\n\nManifestation You can use your ghost sounds to disquiet foes. Choose one enemy within 15 feet of the source of your ghost sound. The chosen enemy must make a Will save with a DC equal to your thaumaturgy spell DC. On a failure, the target is frightened 1. On a critical failure, the target is frightened 2. Your ghost sound gains the Fear and Emotion traits.\n\nManifestation Heightened (3rd) The spell’s range increases to 180 feet, and you may target up to three creatures.\n\nManifestation Heightened (5th) You may target up to five creatures.\n\nMysidian Shadow\n\nYour mysidian shadow emanates shadowy tendrils, allowing you to strike at range. You can cast mysidian shadow at a range of 30 feet. Your mysidian shadow gains the following manifestation.\n\nManifestation Against living creatures, the ray deals 1d8 damage. You gain temporary Hit Points equal to half the damage the target takes (after applying resistances and the like). You lose any remaining temporary Hit Points after 1 minute.\n\nManifestation Heightened (+1) The damage increases by 1d8 instead of 1d4.",
-        "summary": "You have delved into the dark arts of necromancy; harnessing shadow energy and summoning undead and Voidsent monsters to do your bidding.\n\nSpells Granted 1st - animate dead, 2nd - darkness, 3rd - rouse skeletons, 4th - talking corpse, 5th - haunt, 6th - decay, 7th - finger of death, 8th - devour, 9th - voidsent pact\n\nEmpowered Cantrips ghost sound, mysidian shadow\n\nGhost Sound\n\nYou can cast your ghost sounds up to 120 feet away, and can even send the effects around corners or other means that would block line of sight. You also gain the following manifestation effect.\n\nManifestation You can use your ghost sounds to disquiet foes. Choose one enemy within 15 feet of the source of your ghost sound. The chosen enemy must make a Will save with a DC equal to your thaumaturgy spell DC. On a failure, the target is frightened 1. On a critical failure, the target is frightened 2. Your ghost sound gains the Fear and Emotion traits.",
+        "summary": "You have delved into the dark arts of necromancy; harnessing shadow energy and summoning undead and Voidsent monsters to do your bidding.",
         "abilities": [
           {
-            "name": "Manifestation Heightened",
-            "slotLabel": "Level 3 Field of Study Ability",
-            "level": 3,
-            "kind": "passive",
+            "id": "thaumaturge-necromancer-ghost-sound",
+            "name": "Ghost Sound",
+            "level": 1,
             "actionCost": "passive",
+            "slotLabel": "Empowered Cantrip & Manifestation",
+            "isManifestation": true,
+            "cantripName": "Ghost Sound",
             "traits": [
               "Thaumaturge",
-              "Necromancer Order"
+              "Necromancer Order",
+              "Manifestation"
             ],
-            "description": "The spell’s range increases to 180 feet, and you may target up to three creatures.",
-            "id": "necromancer-order-manifestation-heightened-lv3"
+            "description": "You can cast your ghost sounds up to 120 feet away, and can even send the effects around corners or other means that would block line of sight. You also gain the following manifestation effect.\n\nManifestation\nYou can use your ghost sounds to disquiet foes. Choose one enemy within 15 feet of the source of your ghost sound. The chosen enemy must make a Will save with a DC equal to your thaumaturgy spell DC. On a failure, the target is frightened 1. On a critical failure, the target is frightened 2. Your ghost sound gains the Fear and Emotion traits.\n\nManifestation Heightened (3rd)\nThe spell’s range increases to 180 feet, and you may target up to three creatures.\n\nManifestation Heightened (5th)\nYou may target up to five creatures."
           },
           {
-            "name": "Manifestation Heightened",
-            "slotLabel": "Level 5 Field of Study Ability",
-            "level": 5,
-            "kind": "passive",
+            "id": "thaumaturge-necromancer-mysidian-shadow",
+            "name": "Mysidian Shadow",
+            "level": 1,
             "actionCost": "passive",
+            "slotLabel": "Empowered Cantrip & Manifestation",
+            "isManifestation": true,
+            "cantripName": "Mysidian Shadow",
             "traits": [
               "Thaumaturge",
-              "Necromancer Order"
+              "Necromancer Order",
+              "Manifestation"
             ],
-            "description": "You may target up to five creatures.\n\nMysidian Shadow\n\nYour mysidian shadow emanates shadowy tendrils, allowing you to strike at range. You can cast mysidian shadow at a range of 30 feet. Your mysidian shadow gains the following manifestation.\n\nManifestation Against living creatures, the ray deals 1d8 damage. You gain temporary Hit Points equal to half the damage the target takes (after applying resistances and the like). You lose any remaining temporary Hit Points after 1 minute.\n\nManifestation Heightened (+1) The damage increases by 1d8 instead of 1d4.",
-            "id": "necromancer-order-manifestation-heightened-lv5"
+            "description": "Your mysidian shadow emanates shadowy tendrils, allowing you to strike at range. You can cast mysidian shadow at a range of 30 feet. Your mysidian shadow gains the following manifestation.\n\nManifestation\nAgainst living creatures, the ray deals 1d8 damage. You gain temporary Hit Points equal to half the damage the target takes (after applying resistances and the like). You lose any remaining temporary Hit Points after 1 minute.\n\nManifestation Heightened (+1)\nThe damage increases by 1d8 instead of 1d4."
           }
+        ],
+        "spellsGranted": [
+          {
+            "rank": 1,
+            "name": "Animate Dead"
+          },
+          {
+            "rank": 2,
+            "name": "Darkness"
+          },
+          {
+            "rank": 3,
+            "name": "Rouse Skeletons"
+          },
+          {
+            "rank": 4,
+            "name": "Talking Corpse"
+          },
+          {
+            "rank": 5,
+            "name": "Haunt"
+          },
+          {
+            "rank": 6,
+            "name": "Decay"
+          },
+          {
+            "rank": 7,
+            "name": "Finger of Death"
+          },
+          {
+            "rank": 8,
+            "name": "Devour"
+          },
+          {
+            "rank": 9,
+            "name": "Voidsent Pact"
+          }
+        ],
+        "empoweredCantrips": [
+          "Ghost Sound",
+          "Mysidian Shadow"
         ]
       },
       {
         "id": "saboteur-order",
         "name": "Saboteur Order",
         "description": "You have a knack for spells that enfeeble foes and throw them off-balance.\n\nSpells Granted 1st - repose, 2nd - mini, 3rd - stun, 4th - imperil, 5th - banish, 6th - toad, 7th - blindga, 8th - stunner, 9th - lunatic voice\n\nEmpowered Cantrips jammer, mysidian stun\n\nJammer\n\nYour jammer is particularly effective at long distances. Its range becomes a 30 foot cone. Your jammer also gains the following manifestation.\n\nManifestation Your jammer is particularly effective at hampering enemy spellcasters. The spell’s damage increases to 1d10. If the target fails its Will save, until the end of its next turn, it gains stupefied 1. On a critical failure, it gains stupefied 2 in addition to being deafened for 1 minute.\n\nManifestation Heightened (+2) The spell’s damage increases by 2d10, and the stupefied status lasts for an additional round.\n\nMysidian Stun\n\nYou can cast mysidian stun from a great distance. The range increases to 120 feet. Your mysidian stun also gains the following manifestation.\n\nManifestation Your spell cracks the target's mental defenses, leaving it susceptible to further debilitations. You may choose to remove the Nonlethal trait from this cantrip. The spell's damage changes to 1d10 plus your spellcasting modifier. If the target fails its Will save, until the end of its next turn, it gains weakness 1 to physical damage and takes a –1 status penalty to Will saves. On a critical failure, the weakness is 3 (in addition to the target being stunned 1). The weakness applies before mysidian stun deals damage.\n\nManifestation Heightened (+2) The spell's damage increases by 2d10, and the weakness on a failure or critical failure increases by 1.",
-        "summary": "You have a knack for spells that enfeeble foes and throw them off-balance.\n\nSpells Granted 1st - repose, 2nd - mini, 3rd - stun, 4th - imperil, 5th - banish, 6th - toad, 7th - blindga, 8th - stunner, 9th - lunatic voice\n\nEmpowered Cantrips jammer, mysidian stun\n\nJammer\n\nYour jammer is particularly effective at long distances. Its range becomes a 30 foot cone. Your jammer also gains the following manifestation.\n\nManifestation Your jammer is particularly effective at hampering enemy spellcasters. The spell’s damage increases to 1d10. If the target fails its Will save, until the end of its next turn, it gains stupefied 1. On a critical failure, it gains stupefied 2 in addition to being deafened for 1 minute.\n\nManifestation Heightened (+2) The spell’s damage increases by 2d10, and the stupefied status lasts for an additional round.\n\nMysidian Stun\n\nYou can cast mysidian stun from a great distance. The range increases to 120 feet. Your mysidian stun also gains the following manifestation.\n\nManifestation Your spell cracks the target's mental defenses, leaving it susceptible to further debilitations. You may choose to remove the Nonlethal trait from this cantrip. The spell's damage changes to 1d10 plus your spellcasting modifier. If the target fails its Will save, until the end of its next turn, it gains weakness 1 to physical damage and takes a –1 status penalty to Will saves. On a critical failure, the weakness is 3 (in addition to the target being stunned 1). The weakness applies before mysidian stun deals damage.\n\nManifestation Heightened (+2) The spell's damage increases by 2d10, and the weakness on a failure or critical failure increases by 1.",
-        "abilities": []
+        "summary": "You have a knack for spells that enfeeble foes and throw them off-balance.",
+        "abilities": [
+          {
+            "id": "thaumaturge-saboteur-jammer",
+            "name": "Jammer",
+            "level": 1,
+            "actionCost": "passive",
+            "slotLabel": "Empowered Cantrip & Manifestation",
+            "isManifestation": true,
+            "cantripName": "Jammer",
+            "traits": [
+              "Thaumaturge",
+              "Saboteur Order",
+              "Manifestation"
+            ],
+            "description": "Your jammer is particularly effective at long distances. Its range becomes a 30 foot cone. Your jammer also gains the following manifestation.\n\nManifestation\nYour jammer is particularly effective at hampering enemy spellcasters. The spell’s damage increases to 1d10. If the target fails its Will save, until the end of its next turn, it gains stupefied 1. On a critical failure, it gains stupefied 2 in addition to being deafened for 1 minute.\n\nManifestation Heightened (+2)\nThe spell’s damage increases by 2d10, and the stupefied status lasts for an additional round."
+          },
+          {
+            "id": "thaumaturge-saboteur-mysidian-stun",
+            "name": "Mysidian Stun",
+            "level": 1,
+            "actionCost": "passive",
+            "slotLabel": "Empowered Cantrip & Manifestation",
+            "isManifestation": true,
+            "cantripName": "Mysidian Stun",
+            "traits": [
+              "Thaumaturge",
+              "Saboteur Order",
+              "Manifestation"
+            ],
+            "description": "You can cast mysidian stun from a great distance. The range increases to 120 feet. Your mysidian stun also gains the following manifestation.\n\nManifestation\nYour spell cracks the target's mental defenses, leaving it susceptible to further debilitations. You may choose to remove the Nonlethal trait from this cantrip. The spell's damage changes to 1d10 plus your spellcasting modifier. If the target fails its Will save, until the end of its next turn, it gains weakness 1 to physical damage and takes a –1 status penalty to Will saves. On a critical failure, the weakness is 3 (in addition to the target being stunned 1). The weakness applies before mysidian stun deals damage.\n\nManifestation Heightened (+2)\nThe spell's damage increases by 2d10, and the weakness on a failure or critical failure increases by 1."
+          }
+        ],
+        "spellsGranted": [
+          {
+            "rank": 1,
+            "name": "Repose"
+          },
+          {
+            "rank": 2,
+            "name": "Mini"
+          },
+          {
+            "rank": 3,
+            "name": "Stun"
+          },
+          {
+            "rank": 4,
+            "name": "Imperil"
+          },
+          {
+            "rank": 5,
+            "name": "Banish"
+          },
+          {
+            "rank": 6,
+            "name": "Toad"
+          },
+          {
+            "rank": 7,
+            "name": "Blindga"
+          },
+          {
+            "rank": 8,
+            "name": "Stunner"
+          },
+          {
+            "rank": 9,
+            "name": "Lunatic Voice"
+          }
+        ],
+        "empoweredCantrips": [
+          "Jammer",
+          "Mysidian Stun"
+        ]
       }
     ],
     "classFeatures": [
@@ -61590,7 +61935,8 @@
     "hasFocusPool": true,
     "initialFocusPoints": 2,
     "hasFocusSpellsAvailable": false,
-    "fullFlavor": "You command powerful magic that most mortals could only dream of, harnessing dark and forbidden powers. With your arsenal of necromancy, Voidbound magic, and elemental destruction, your enemies tend to give you a wide berth while your allies rely on your powerful spells, trusting in you to retain control of your magic.\n\nDuring Combat Encounters…\nYou lay waste to your foes with powerful destructive magicks, debilitating those you cannot blast away with powerful enfeebling effects.\n\nDuring Social Encounters…\nYou tend to stay out of the limelight, but occasionally emerge from the shadows to offer advice or counsel on magical problems and solutions.\n\nWhile Exploring…\nYou remain alert for magical traps and hazards, using your magical abilities to clear the way for your party.\n\nIn Downtime…\n\nYou might research new spells, craft new magical items, or delve into the secrets of magical power sources.\n\nYou Might…\n* Jump at the chance to test your magical might against stronger foes.\n* Be a much nicer or sweeter person than your fearsome appearance lets on.\n* Risk delving too deeply into forbidden magic in search of ever greater power.\n\nOthers Probably…\n* Stand in awe of the pure destruction you can create on the battlefield.\n* Avoid you out of fear for the powerful and dangerous magic you likely know.\n* Wonder what’s actually under that massive, floppy hat of yours.\nIconic Class Representative fills this section"
+    "fullFlavor": "You command powerful magic that most mortals could only dream of, harnessing dark and forbidden powers. With your arsenal of necromancy, Voidbound magic, and elemental destruction, your enemies tend to give you a wide berth while your allies rely on your powerful spells, trusting in you to retain control of your magic.\n\nDuring Combat Encounters…\nYou lay waste to your foes with powerful destructive magicks, debilitating those you cannot blast away with powerful enfeebling effects.\n\nDuring Social Encounters…\nYou tend to stay out of the limelight, but occasionally emerge from the shadows to offer advice or counsel on magical problems and solutions.\n\nWhile Exploring…\nYou remain alert for magical traps and hazards, using your magical abilities to clear the way for your party.\n\nIn Downtime…\n\nYou might research new spells, craft new magical items, or delve into the secrets of magical power sources.\n\nYou Might…\n* Jump at the chance to test your magical might against stronger foes.\n* Be a much nicer or sweeter person than your fearsome appearance lets on.\n* Risk delving too deeply into forbidden magic in search of ever greater power.\n\nOthers Probably…\n* Stand in awe of the pure destruction you can create on the battlefield.\n* Avoid you out of fear for the powerful and dangerous magic you likely know.\n* Wonder what’s actually under that massive, floppy hat of yours.\nIconic Class Representative fills this section",
+    "usesManifestations": true
   },
   {
     "id": "thief",
@@ -61669,7 +62015,10 @@
         "name": "Treasure Hunter",
         "description": "Nothing beats the thrill of taking something that belongs to someone else, especially if you can do so completely unnoticed. You might be a pickpocket working the streets, a cat burglar sneaking through windows and escaping via rooftops, or a safecracker breaking into carefully guarded vaults. You might even work as a consultant, testing clients’ defenses by trying to steal something precious.\n\nWhen a fight breaks out, you prefer swift, lightweight weapons, and you strike where it hurts. When you attack with a finesse melee weapon, you can add your Dexterity modifier to damage rolls instead of your Strength modifier.\n\nYou are trained in Thievery.\n\nDeny Advantage\n\n3rd\n\nAs someone who takes advantage of others’ defenses, you are careful not to leave such openings yourself. You aren’t off-guard to hidden, undetected, or flanking creatures of your level or lower, or creatures of your level or lower using surprise attack. However, they can still help their allies flank.",
         "summary": "Nothing beats the thrill of taking something that belongs to someone else, especially if you can do so completely unnoticed. You might be a pickpocket working the streets, a cat burglar sneaking through windows and escaping via rooftops, or a safecracker breaking into carefully guarded vaults. You might even work as a consultant, testing clients’ defenses by trying to steal something precious.\n\nWhen a fight breaks out, you prefer swift, lightweight weapons, and you strike where it hurts. When you attack with a finesse melee weapon, you can add your Dexterity modifier to damage rolls instead of your Strength modifier.\n\nYou are trained in Thievery.\n\nDeny Advantage\n\n3rd\n\nAs someone who takes advantage of others’ defenses, you are careful not to leave such openings yourself. You aren’t off-guard to hidden, undetected, or flanking creatures of your level or lower, or creatures of your level or lower using surprise attack. However, they can still help their allies flank.",
-        "abilities": []
+        "abilities": [],
+        "grantedSkills": [
+          "Thievery"
+        ]
       }
     ],
     "classFeatures": [

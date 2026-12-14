@@ -596,109 +596,232 @@ export default function SpellsTab({
         </div>
       </div>
 
-      {/* Focus Spells Section (Only shown if class/character has a Focus Point system) */}
+      {/* Focus Spells / Thaumaturge Manifestations Section (Only shown if class/character has a Focus Point system) */}
       {focusPoolStats.hasFocusSystem && (
         <div className="space-y-3 rounded-xl border border-amber-500/30 bg-slate-950 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
-                Focus Spells (Auto-Heightened to Rank {heightenedRank})
-              </div>
-              <p className="text-[11px] text-slate-400">
-                Casting a Focus Spell spends 1 Focus Point. Refocus for 10 minutes to regain 1 Focus Point.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={currentFocusPoints >= maxFocusPoints}
-                onClick={() => setFocusPointsValue(currentFocusPoints + 1)}
-                className="rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-40"
-              >
-                Refocus (+1 FP)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setFocusSearch("");
-                  setFocusPickerOpen(true);
-                }}
-                className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
-              >
-                + Add Focus Spell
-              </button>
-            </div>
-          </div>
-
-          {knownFocusSpells.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-slate-800 bg-slate-900/50 p-3 text-center text-xs text-slate-400">
-              No Focus Spells added yet. Click <strong>+ Add Focus Spell</strong> to add your {activeClass?.name || "class"} focus spells.
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {knownFocusSpells.map((fsp) => {
-                const isFocusCantrip = (fsp.traits || []).some(
-                  (t) => String(t).toLowerCase() === "cantrip"
-                );
-                return (
-                  <div
-                    key={fsp.id}
-                    className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/70 p-2 text-xs"
-                  >
-                    <button
-                      type="button"
-                      disabled={!isFocusCantrip && currentFocusPoints <= 0}
-                      onClick={() => handleCastFocusSpell(fsp)}
-                      className={`rounded-md border px-2.5 py-1.5 font-bold transition ${
-                        isFocusCantrip
-                          ? "border-sky-500/40 bg-sky-500/15 text-sky-200"
-                          : currentFocusPoints > 0
-                          ? "border-amber-500/50 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30"
-                          : "border-slate-700 bg-slate-800 text-slate-500 cursor-not-allowed"
-                      }`}
-                    >
-                      {isFocusCantrip ? "Cantrip" : "Cast (1 FP)"}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDetailSpell({
-                          spell: fsp,
-                          canAssignToSlot: false,
-                          fromFilledSlot: false
-                        })
-                      }
-                      className="flex flex-1 items-center justify-between gap-2 px-2 py-1 text-left"
-                    >
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-white">{fsp.name}</span>
-                        <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
-                          Focus {heightenedRank}
-                        </span>
-                        {fsp._autoGranted && (
-                          <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                            Auto-Granted
-                          </span>
-                        )}
-                      </div>
-                      {fsp.actionCost && <ActionGlyph cost={fsp.actionCost} />}
-                    </button>
-
-                    {!fsp._autoGranted && (
-                      <button
-                        type="button"
-                        onClick={() => toggleKnownFocusSpell(fsp.id)}
-                        title="Remove Focus Spell"
-                        className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[11px] font-bold text-rose-300 hover:bg-rose-500/20"
-                      >
-                        ×
-                      </button>
+          {focusPoolStats.isManifestationCaster ? (
+            <>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                      Astral Cantrips &amp; Manifestations (Focus Pool: {currentFocusPoints}/{maxFocusPoints})
+                    </div>
+                    {level >= 5 && (
+                      <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                        Clear Mind (+1 FP)
+                      </span>
                     )}
                   </div>
-                );
-              })}
-            </div>
+                  <p className="text-[11px] leading-relaxed text-slate-300">
+                    You start with a focus pool of 2 Focus Points. However, unlike other spellcasters, you don&apos;t gain focus spells that cost Focus Points to cast. Instead, you use your Focus Points to boost or modify your astral cantrips by applying manifestations—specialized modifications that draw on the Void to augment a spell&apos;s power. Whenever you cast an astral cantrip, you can add a manifestation to it by spending 1 Focus Point to add the manifestation effect. You can also gain additional manifestations through feats, allowing you to substitute an astral cantrip&apos;s normal manifestation effect for another one. Unless otherwise noted, you can apply only one manifestation to a given astral cantrip.
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={currentFocusPoints >= maxFocusPoints}
+                    onClick={() => setFocusPointsValue(currentFocusPoints + 1)}
+                    className="rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-40"
+                  >
+                    Refocus (+1 FP)
+                  </button>
+                </div>
+              </div>
+
+              {(focusPoolStats.manifestations || []).length === 0 ? (
+                <div className="rounded-lg border border-dashed border-slate-800 bg-slate-900/50 p-3 text-center text-xs text-slate-400">
+                  Select a <strong>Field of Study</strong> on the Build tab to unlock your Empowered Astral Cantrips and Manifestations.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {(focusPoolStats.manifestations || []).map((man) => {
+                    const matchedBaseSpell = man.cantripName
+                      ? combinedSpellsCatalog.find(
+                          (sp) =>
+                            String(sp.name || "").trim().toLowerCase() ===
+                            String(man.cantripName || "").trim().toLowerCase()
+                        )
+                      : null;
+                    return (
+                      <div
+                        key={man.id}
+                        className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/75 p-2.5 text-xs"
+                      >
+                        <button
+                          type="button"
+                          disabled={currentFocusPoints <= 0}
+                          onClick={() => {
+                            if (currentFocusPoints > 0) {
+                              setFocusPointsValue(currentFocusPoints - 1);
+                            }
+                          }}
+                          className={`rounded-md border px-2.5 py-1.5 font-bold transition ${
+                            currentFocusPoints > 0
+                              ? "border-amber-500/50 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30"
+                              : "cursor-not-allowed border-slate-700 bg-slate-800 text-slate-500"
+                          }`}
+                        >
+                          Manifest (1 FP)
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDetailSpell({
+                              spell: {
+                                id: man.id,
+                                name: `${man.name} — Manifestation`,
+                                rank: 0,
+                                traits: man.traits || ["Thaumaturge", "Manifestation"],
+                                traditions: ["Thaumaturgy"],
+                                description: man.description || ""
+                              },
+                              canAssignToSlot: false,
+                              fromFilledSlot: false
+                            })
+                          }
+                          className="flex min-w-0 flex-1 items-center justify-between gap-2 px-2 py-1 text-left"
+                        >
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-bold text-white">{man.name}</span>
+                            <span className="rounded bg-fuchsia-500/20 px-1.5 py-0.5 text-[10px] font-bold text-fuchsia-200">
+                              {man.source}
+                            </span>
+                            <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+                              Cantrip Rank {heightenedRank}
+                            </span>
+                          </div>
+                          <span className="shrink-0 text-[11px] font-bold text-amber-300">
+                            Read Manifestation
+                          </span>
+                        </button>
+
+                        {matchedBaseSpell && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDetailSpell({
+                                spell: matchedBaseSpell,
+                                canAssignToSlot: false,
+                                fromFilledSlot: false
+                              })
+                            }
+                            className="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-semibold text-sky-300 hover:border-sky-400"
+                          >
+                            Base Cantrip
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                    Focus Spells (Auto-Heightened to Rank {heightenedRank})
+                  </div>
+                  <p className="text-[11px] text-slate-400">
+                    Casting a Focus Spell spends 1 Focus Point. Refocus for 10 minutes to regain 1 Focus Point.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={currentFocusPoints >= maxFocusPoints}
+                    onClick={() => setFocusPointsValue(currentFocusPoints + 1)}
+                    className="rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-40"
+                  >
+                    Refocus (+1 FP)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFocusSearch("");
+                      setFocusPickerOpen(true);
+                    }}
+                    className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
+                  >
+                    + Add Focus Spell
+                  </button>
+                </div>
+              </div>
+
+              {knownFocusSpells.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-slate-800 bg-slate-900/50 p-3 text-center text-xs text-slate-400">
+                  No Focus Spells added yet. Click <strong>+ Add Focus Spell</strong> to add your {activeClass?.name || "class"} focus spells.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {knownFocusSpells.map((fsp) => {
+                    const isFocusCantrip = (fsp.traits || []).some(
+                      (t) => String(t).toLowerCase() === "cantrip"
+                    );
+                    return (
+                      <div
+                        key={fsp.id}
+                        className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/70 p-2 text-xs"
+                      >
+                        <button
+                          type="button"
+                          disabled={!isFocusCantrip && currentFocusPoints <= 0}
+                          onClick={() => handleCastFocusSpell(fsp)}
+                          className={`rounded-md border px-2.5 py-1.5 font-bold transition ${
+                            isFocusCantrip
+                              ? "border-sky-500/40 bg-sky-500/15 text-sky-200"
+                              : currentFocusPoints > 0
+                              ? "border-amber-500/50 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30"
+                              : "border-slate-700 bg-slate-800 text-slate-500 cursor-not-allowed"
+                          }`}
+                        >
+                          {isFocusCantrip ? "Cantrip" : "Cast (1 FP)"}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDetailSpell({
+                              spell: fsp,
+                              canAssignToSlot: false,
+                              fromFilledSlot: false
+                            })
+                          }
+                          className="flex flex-1 items-center justify-between gap-2 px-2 py-1 text-left"
+                        >
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-bold text-white">{fsp.name}</span>
+                            <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+                              Focus {heightenedRank}
+                            </span>
+                            {fsp._autoGranted && (
+                              <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                                Auto-Granted
+                              </span>
+                            )}
+                          </div>
+                          {fsp.actionCost && <ActionGlyph cost={fsp.actionCost} />}
+                        </button>
+
+                        {!fsp._autoGranted && (
+                          <button
+                            type="button"
+                            onClick={() => toggleKnownFocusSpell(fsp.id)}
+                            title="Remove Focus Spell"
+                            className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[11px] font-bold text-rose-300 hover:bg-rose-500/20"
+                          >
+                            ×
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </>
           )}
         </div>
       )}

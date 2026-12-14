@@ -25,6 +25,8 @@ import {
   computeInitiativeStats,
   computeSkillRankMap,
   computeArmorProficiencies,
+  computeSavingThrowProficiencies,
+  getActiveClassArchetypeAdjustments,
   getCannyAcumenInfo,
   rankTokenToNum,
   getAdoptedAncestryId,
@@ -1088,14 +1090,14 @@ export default function App() {
     const acTotal =
       10 + dexCap + armProf + itemAc + shieldBonus - condPenalties.acPenalty;
 
+    const saveProfs = computeSavingThrowProficiencies(
+      effectiveCharacter,
+      activeClass,
+      activeSubclass
+    );
+
     const calcSave = (key, attr, pen) => {
-      const initRank = rankTokenToNum(
-        activeClass?.initialProficiencies?.[key] ??
-          activeClass?.savingThrows?.[key] ??
-          activeClass?.saves?.[key]
-      );
-      const cannyRank = getCannyAcumenInfo(key, effectiveCharacter).rankNum;
-      const bestRank = Math.max(initRank, cannyRank);
+      const bestRank = saveProfs?.[key]?.rankNum ?? 0;
       const prof = bestRank > 0 ? lvl + bestRank * 2 : 0;
       const gearBonus = Number(gearEffects?.saveItemBonuses?.[key]?.bonus) || 0;
       const itemBonus = Math.max(resBonus, gearBonus);
@@ -1110,7 +1112,7 @@ export default function App() {
         will: calcSave("will", "WIS", condPenalties.willPenalty)
       }
     };
-  }, [effectiveCharacter, activeClass, abilityMods, gearEffects, condPenalties]);
+  }, [effectiveCharacter, activeClass, activeSubclass, abilityMods, gearEffects, condPenalties]);
 
   // Compute incomplete choices per level (1–20) for Build yellow-dot badges & summary checklist
   const incompleteByLevel = useMemo(() => {
@@ -1118,6 +1120,7 @@ export default function App() {
     const totalSkillIncreasesUsed = Object.values(
       character?.skillIncreasesBySkill || {}
     ).reduce((acc, v) => acc + (Number(v) || 0), 0);
+    const classArchAdj = getActiveClassArchetypeAdjustments(character, activeClass);
 
     for (let lvl = 1; lvl <= 20; lvl += 1) {
       const missing = [];
@@ -1154,6 +1157,7 @@ export default function App() {
           missing.push(activeClass.subclassLabel || "Subclass");
         }
         if (
+          !classArchAdj.noLevel1ClassFeat &&
           !character?.selectedFeats?.["class-feat-1"] &&
           !character?.selectedFeats?.["class-feat-lvl-1"]
         ) {
@@ -1628,44 +1632,44 @@ export default function App() {
       const archetypeFeats = [];
       const dedicationFeats = [];
 
-      const activeClassTokens = [
-        activeClass?.id,
-        activeClass?.name,
-        activeClass?.code
-      ]
-        .filter(Boolean)
-        .map((x) => String(x).toLowerCase());
+      // Collect owned dedication ids/names so Archetype tab ONLY shows feats whose Dedication has been taken
+      const normDedKey = (s) =>
+        String(s || "")
+          .trim()
+          .toLowerCase()
+          .replace(/[’‘`]/g, "'")
+          .replace(/\s+/g, " ");
+      const ownedDedicationKeys = new Set();
+      for (const [sKey, entry] of Object.entries(character?.selectedFeats || {})) {
+        if (!entry || typeof entry !== "object") continue;
+        // Ignore the slot currently being edited when checking if a dedication is already owned
+        if (slot?.key && sKey === slot.key) continue;
+        const nName = normDedKey(entry.name);
+        const nId = normDedKey(entry.id);
+        if (nName) ownedDedicationKeys.add(nName);
+        if (nId) ownedDedicationKeys.add(nId);
+      }
 
       for (const arch of archetypesData || []) {
-        const classRestrictions =
-          arch.allowedClasses || arch.classes || arch.prerequisites;
+        const dedObj = arch.dedicationFeat || null;
+        const dedOwned = Boolean(
+          dedObj &&
+            (ownedDedicationKeys.has(normDedKey(dedObj.name)) ||
+              ownedDedicationKeys.has(normDedKey(dedObj.id)))
+        );
 
-        const classMatch =
-          !Array.isArray(classRestrictions) ||
-          classRestrictions.length === 0 ||
-          activeClassTokens.length === 0 ||
-          classRestrictions.some((c) => {
-            const target = String(c || "").toLowerCase();
-            return (
-              activeClassTokens.includes(target) ||
-              activeClassTokens.some((tok) => target.includes(tok))
-            );
-          });
-
-        if (!classMatch) continue;
-
-        if (
-          arch.dedicationFeat &&
-          (arch.dedicationFeat.level ?? 2) <= slot.level
-        ) {
+        if (dedObj && (dedObj.level ?? 2) <= slot.level) {
           dedicationFeats.push({
-            ...arch.dedicationFeat,
+            ...dedObj,
+            multiclassClassId: dedObj.multiclassClassId || arch.multiclassClassId || null,
+            requiredClass: dedObj.requiredClass || (Array.isArray(arch.allowedClasses) && arch.allowedClasses.length === 1 ? arch.allowedClasses[0] : null),
+            requiredSlotLevel: dedObj.requiredSlotLevel || null,
             category: "dedication",
             tab: "dedication",
             traits: Array.from(
               new Set(
                 [
-                  ...(arch.dedicationFeat.traits || []),
+                  ...(dedObj.traits || []),
                   "Dedication",
                   arch.type,
                   arch.name
@@ -1682,9 +1686,15 @@ export default function App() {
               (af.traits || []).some(
                 (t) => String(t).toLowerCase() === "dedication"
               );
+            // Non-dedication archetype feats ONLY show after the user has taken the archetype's Dedication!
+            if (!isDedication && !dedOwned) {
+              continue;
+            }
             const bucket = isDedication ? dedicationFeats : archetypeFeats;
             bucket.push({
               ...af,
+              parentDedicationId: af.parentDedicationId || dedObj?.id || null,
+              parentDedicationName: af.parentDedicationName || dedObj?.name || null,
               category: isDedication ? "dedication" : "archetype",
               tab: isDedication ? "dedication" : "archetype",
               traits: Array.from(
@@ -2283,6 +2293,7 @@ export default function App() {
           classes={classesData}
           ancestries={ancestriesData}
           backgrounds={backgroundsData}
+          archetypes={archetypesData}
           equipment={equipmentData}
         />
         <ToolsModal
@@ -2306,6 +2317,9 @@ export default function App() {
           theme={theme}
           onChangeTheme={setTheme}
           authUser={authUser}
+          updateState={updateState}
+          onCheckForUpdates={handleCheckForUpdates}
+          onInstallUpdate={handleInstallUpdate}
           onNewCharacter={() => {
             setCharacter(createFreshCharacter());
             setSelectedLevel(1);
@@ -2329,6 +2343,7 @@ export default function App() {
           classes={classesData}
           ancestries={ancestriesData}
           backgrounds={backgroundsData}
+          archetypes={archetypesData}
           equipment={equipmentData}
         />
         <CloudSyncModal
@@ -2712,6 +2727,7 @@ export default function App() {
             armorList={CATALOG_ARMOR}
             shieldList={CATALOG_SHIELDS}
             activeClass={activeClass}
+            activeSubclass={activeSubclass}
             gearEffects={gearEffects}
           />
         )}
@@ -2909,6 +2925,7 @@ export default function App() {
         classes={classesData}
         ancestries={ancestriesData}
         backgrounds={backgroundsData}
+        archetypes={archetypesData}
         equipment={equipmentData}
       />
 

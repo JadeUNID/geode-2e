@@ -878,6 +878,35 @@ export function getSkillTrainingSourceMap(
     });
   }
 
+  // 1b. Subclass Automatic Trained Skills (e.g., Conjurer's Order -> Society / Nature / Medicine)
+  const activeSub =
+    Array.isArray(activeClass?.subclasses) && character?.subclassId
+      ? activeClass.subclasses.find((sc) => sc.id === character.subclassId)
+      : null;
+  for (const s of activeSub?.grantedSkills || []) {
+    addSource(s, {
+      category: "class-auto",
+      label: activeSub?.name ? `Subclass (${activeSub.name})` : "Subclass"
+    });
+  }
+
+  // 1c. Dedication Granted Skills (e.g. Seiken Saint -> Medicine, Berserker -> Athletics)
+  for (const featObj of Object.values(character?.selectedFeats || {})) {
+    if (!featObj || typeof featObj !== "object") continue;
+    const fName = String(featObj.name || "").trim().toLowerCase();
+    if (fName === "seiken saint dedication") {
+      addSource("Medicine", {
+        category: "class-auto",
+        label: "Seiken Saint Dedication"
+      });
+    } else if (fName === "berserker dedication") {
+      addSource("Athletics", {
+        category: "class-auto",
+        label: "Berserker Dedication"
+      });
+    }
+  }
+
   // 2. Background Automatic Trained Skills
   for (const s of background?.trainedSkills || []) {
     addSource(s, {
@@ -1728,4 +1757,264 @@ export function getSituationalFeatNotes(character = {}) {
 
   return notes.sort((a, b) => (a.level - b.level) || a.name.localeCompare(b.name));
 }
+
+/**
+ * Returns active Class Archetype adjustments when Primal Fist Dedication (Monk)
+ * or Seiken Saint Dedication (Sword Saint) has been taken on the build.
+ */
+export function getActiveClassArchetypeAdjustments(character = {}, activeClass = null) {
+  const level = Number(character?.level) || 1;
+  const clsId = String(activeClass?.id || character?.classId || "").toLowerCase();
+
+  let hasPrimalFist = false;
+  let hasSeikenSaint = false;
+
+  for (const [slotKey, feat] of Object.entries(character?.selectedFeats || {})) {
+    if (!feat || typeof feat !== "object") continue;
+    const m = String(slotKey).match(/(\d+)$/);
+    const slotLvl = m ? Number(m[1]) : Number(feat.level) || 1;
+    // Class archetypes alter level 1 features retroactively once chosen at Lv 2
+    if (slotLvl > Math.max(2, level)) continue;
+    const nm = String(feat.name || "").trim().toLowerCase();
+    const fid = String(feat.id || "").trim().toLowerCase();
+    if (nm === "primal fist dedication" || fid === "primal-fist-dedication") {
+      hasPrimalFist = true;
+    }
+    if (nm === "seiken saint dedication" || fid === "seiken-saint-dedication") {
+      hasSeikenSaint = true;
+    }
+  }
+
+  return {
+    hasPrimalFist: hasPrimalFist && (!clsId || clsId === "monk"),
+    hasSeikenSaint: hasSeikenSaint && (!clsId || clsId === "sword-saint"),
+    noLevel1ClassFeat: hasPrimalFist && (!clsId || clsId === "monk"),
+    noIncredibleMovement: hasPrimalFist && (!clsId || clsId === "monk"),
+    skillTrainingDelta: hasPrimalFist && (!clsId || clsId === "monk") ? -2 : 0,
+    seikenStyleActive: hasSeikenSaint && (!clsId || clsId === "sword-saint"),
+    seikenGrantsConjury: hasSeikenSaint && (!clsId || clsId === "sword-saint")
+  };
+}
+
+/**
+ * Extracts saving throw proficiency rank upgrades from a rules description string,
+ * carefully ignoring pet/machine-only lines ("its proficiency rank...").
+ */
+function parseSaveRankUpgradesFromText(text = "", saveKey = "") {
+  const raw = String(text || "");
+  if (!raw || !saveKey) return 0;
+
+  let best = 0;
+  const sentences = raw.split(/(?<=[.!?\n])\s+/);
+  for (const sent of sentences) {
+    const lower = sent.toLowerCase();
+    if (!lower.includes(saveKey) && !lower.includes("all saving throws") && !lower.includes("all saves")) {
+      continue;
+    }
+    // Skip lines that ONLY describe a companion/machine/familiar save upgrade without "your"
+    if (
+      /\bits\s+proficiency\s+rank/i.test(lower) &&
+      !/\byour\b/i.test(lower)
+    ) {
+      continue;
+    }
+
+    const rankWordToNum = {
+      trained: 1,
+      expert: 2,
+      master: 3,
+      legendary: 4
+    };
+
+    // Pattern A: "Your [and your Avatar's/Beast's] proficiency rank[s] for [Perception and] <Save> saves [and ...] increase[s] to <Rank>"
+    const mA = lower.match(
+      new RegExp(
+        `your\\b[^.]*?proficiency\\s+ranks?\\s+(?:for|in)\\s+[^.]*?\\b${saveKey}\\s+saves?[^.]*?(?:increases?|becomes?)\\s+to\\s+(trained|expert|master|legendary)\\b`,
+        "i"
+      )
+    );
+    if (mA) {
+      best = Math.max(best, rankWordToNum[mA[1].toLowerCase()] || 0);
+    }
+
+    // Pattern B: "you have/gain/become <Rank> proficiency in <Save> saves"
+    const mB = lower.match(
+      new RegExp(
+        `\\b(?:have|gain|become)\\s+(trained|expert|master|legendary)(?:\\s+proficiency)?\\s+(?:in|with)\\s+[^.]*?\\b${saveKey}\\s+saves?\\b`,
+        "i"
+      )
+    );
+    if (mB) {
+      best = Math.max(best, rankWordToNum[mB[1].toLowerCase()] || 0);
+    }
+
+    // Pattern C: "<Save> [saves|saving throw proficiency] increases/becomes [to] <Rank>"
+    const mC = lower.match(
+      new RegExp(
+        `\\b${saveKey}\\s+(?:saves?|saving\\s+throws?|saving\\s+throw\\s+proficiency)?\\s*(?:increases?\\s+to|becomes?)\\s+(trained|expert|master|legendary)\\b`,
+        "i"
+      )
+    );
+    if (mC) {
+      best = Math.max(best, rankWordToNum[mC[1].toLowerCase()] || 0);
+    }
+
+    // Pattern D: "all saving throws / all saves become/increase to <Rank>"
+    const mD = lower.match(
+      /\ball\s+(?:saving\s+throws|saves)\s+(?:becomes?|increases?\s+to)\s+(trained|expert|master|legendary)\b/i
+    );
+    if (mD) {
+      best = Math.max(best, rankWordToNum[mD[1].toLowerCase()] || 0);
+    }
+  }
+  return best;
+}
+
+/**
+ * Computes Fortitude, Reflex, and Will saving throw proficiency ranks for a
+ * character at their active level across ALL 38 FF2E classes:
+ *  - Initial class proficiencies
+ *  - All level-gated `grantedFeatures` (e.g., Reflex Expertise at Lv 5,
+ *    Magical Fortitude at Lv 9, Resolve at Lv 11, Juggernaut, Evasion, etc.)
+ *  - Subclass level-gated abilities & milestone clauses (e.g., Celebrant's Truth,
+ *    Healer Connection Stages)
+ *  - Monk Path to Perfection (Lv 7, 11, 15)
+ *  - Canny Acumen general feat (Expert Lv 1–16, Master Lv 17+)
+ */
+export function computeSavingThrowProficiencies(
+  character = {},
+  activeClass = null,
+  activeSubclass = null
+) {
+  const level = Number(character?.level) || 1;
+  const classObj = activeClass || character?.activeClass || null;
+  const subObj = activeSubclass || null;
+
+  const computeOne = (saveKey) => {
+    const candidateSources = [
+      character?.saveProficiencies?.[saveKey],
+      character?.savingThrowRanks?.[saveKey],
+      character?.saveRanks?.[saveKey],
+      character?.proficiencies?.[saveKey],
+      classObj?.initialProficiencies?.[saveKey],
+      classObj?.savingThrows?.[saveKey],
+      classObj?.saves?.[saveKey],
+      classObj?.saveProficiencies?.[saveKey],
+      classObj?.proficiencies?.[saveKey]
+    ];
+
+    let baseRank = 0;
+    let source = classObj?.name ? `${classObj.name} Base` : "Base";
+    for (const raw of candidateSources) {
+      const r = rankTokenToNum(raw);
+      if (r > baseRank) baseRank = r;
+    }
+
+    // Scan class grantedFeatures (and legacy classFeatures fallback) up to active level
+    const featureLists = [
+      ...(Array.isArray(classObj?.grantedFeatures) ? classObj.grantedFeatures : []),
+      ...(Array.isArray(classObj?.classFeatures) ? classObj.classFeatures : [])
+    ];
+
+    for (const feat of featureLists) {
+      if (!feat) continue;
+      const featLvl = Number(feat.level) || 1;
+      if (featLvl > level) continue;
+      // Skip Celebrant's Truth lump description at Lv 1 (handled by subclass stage milestones below)
+      const featNameLower = String(feat.name || "").trim().toLowerCase();
+      if (featNameLower === "celebrant’s truth" || featNameLower === "celebrant's truth") {
+        continue;
+      }
+      const parsed = parseSaveRankUpgradesFromText(
+        `${feat.name || ""}. ${feat.description || ""}`,
+        saveKey
+      );
+      if (parsed > baseRank) {
+        baseRank = parsed;
+        source = `${feat.name} (Lv ${featLvl})`;
+      }
+    }
+
+    // Scan subclass structured abilities up to active level
+    if (subObj && Array.isArray(subObj.abilities)) {
+      for (const ab of subObj.abilities) {
+        if (!ab) continue;
+        const abLvl = Number(ab.level) || 1;
+        if (abLvl > level) continue;
+        const parsed = parseSaveRankUpgradesFromText(
+          `${ab.name || ""}. ${ab.description || ""}`,
+          saveKey
+        );
+        if (parsed > baseRank) {
+          baseRank = parsed;
+          source = `${ab.name} (Lv ${abLvl})`;
+        }
+      }
+    }
+
+    // Scan subclass description for level-tagged milestone clauses like "Third Truth (5th): ..." or "Second Stage (3rd) ..."
+    if (subObj && subObj.description) {
+      const lines = String(subObj.description).split(/\n+/);
+      for (const line of lines) {
+        const lvlMatch = line.match(/\((\d+)(?:st|nd|rd|th)\)/i);
+        const lineLvl = lvlMatch ? Number(lvlMatch[1]) : 1;
+        if (lineLvl > level) continue;
+        const parsed = parseSaveRankUpgradesFromText(line, saveKey);
+        if (parsed > baseRank) {
+          baseRank = parsed;
+          source = `${subObj.name} (Lv ${lineLvl})`;
+        }
+      }
+    }
+
+    // Monk Path to Perfection (Lv 7 -> Master, Lv 11 -> Master, Lv 15 -> Legendary if already Master)
+    const chosenPerfectionSaves = [];
+    if (level >= 7 && character?.perfectionSave) {
+      chosenPerfectionSaves.push({ lvl: 7, key: String(character.perfectionSave).trim().toLowerCase() });
+    }
+    if (level >= 11 && character?.secondPerfectionSave) {
+      chosenPerfectionSaves.push({ lvl: 11, key: String(character.secondPerfectionSave).trim().toLowerCase() });
+    }
+    if (level >= 15 && character?.thirdPerfectionSave) {
+      chosenPerfectionSaves.push({ lvl: 15, key: String(character.thirdPerfectionSave).trim().toLowerCase() });
+    }
+    if (Array.isArray(character?.pathToPerfectionSaves)) {
+      for (const rawS of character.pathToPerfectionSaves) {
+        if (rawS) chosenPerfectionSaves.push({ lvl: level, key: String(rawS).trim().toLowerCase() });
+      }
+    }
+    const perfMatches = chosenPerfectionSaves.filter((p) => p.key === saveKey);
+    if (perfMatches.length > 0) {
+      const targetPerfRank =
+        level >= 15 && (perfMatches.length >= 2 || baseRank >= 3) ? 4 : 3;
+      if (targetPerfRank > baseRank) {
+        baseRank = targetPerfRank;
+        source = targetPerfRank === 4 ? "Third Path to Perfection (Lv 15)" : "Path to Perfection";
+      }
+    }
+
+    // Canny Acumen general feat
+    const cannyInfo = getCannyAcumenInfo(saveKey, character);
+    const cannyUpgraded = cannyInfo.applied && cannyInfo.rankNum > baseRank;
+    const bestRank = Math.max(baseRank, cannyInfo.rankNum);
+    if (cannyUpgraded) {
+      source = cannyInfo.source || "Canny Acumen";
+    }
+
+    return {
+      rankNum: bestRank,
+      rankCode: RANK_NUM_TO_CODE[bestRank] || "U",
+      rankLabel: RANK_NUM_TO_LABEL[bestRank] || "Untrained",
+      source,
+      cannyUpgraded
+    };
+  };
+
+  return {
+    fortitude: computeOne("fortitude"),
+    reflex: computeOne("reflex"),
+    will: computeOne("will")
+  };
+}
+
 

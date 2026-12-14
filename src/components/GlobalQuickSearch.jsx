@@ -4,12 +4,14 @@ import TraitList from "./TraitBadge";
 import FormattedRulesText from "./FormattedRulesText";
 import conditionsData from "../data/conditions.json";
 import traitsData from "../data/traits.json";
+import archetypesData from "../data/archetypes.json";
 import { fuzzyScoreText } from "../utils/fuzzySearch";
 
 const CATEGORIES = [
   "All",
   "Spells",
   "Feats",
+  "Archetypes",
   "Equipment",
   "Conditions",
   "Traits",
@@ -22,8 +24,8 @@ const CATEGORIES = [
  * GlobalQuickSearch.jsx
  * ---------------------------------------------------------------------------
  * Instant Ctrl+K / ⌘+K search modal across the entire FF2E + PF2E rules
- * compendium (Spells, Feats, Equipment, Conditions, Traits, Classes,
- * Ancestries, and Backgrounds).
+ * compendium (Spells, Feats, Archetypes & Dedications, Equipment, Conditions,
+ * Traits, Classes & Subclasses, Ancestries & Heritages, and Backgrounds).
  * ---------------------------------------------------------------------------
  */
 export default function GlobalQuickSearch({
@@ -35,6 +37,7 @@ export default function GlobalQuickSearch({
   classes = [],
   ancestries = [],
   backgrounds = [],
+  archetypes = null,
   equipment = {}
 }) {
   const [query, setQuery] = useState("");
@@ -48,7 +51,9 @@ export default function GlobalQuickSearch({
     }
   }, [isOpen]);
 
-  // Build flat searchable index once
+  const effectiveArchetypes = Array.isArray(archetypes) ? archetypes : archetypesData;
+
+  // Build flat searchable index once (mirrors the entire Wiki compendium!)
   const index = useMemo(() => {
     const rows = [];
     for (const s of spells || []) {
@@ -88,6 +93,42 @@ export default function GlobalQuickSearch({
         description: f.description || ""
       });
     }
+    for (const arch of effectiveArchetypes || []) {
+      rows.push({
+        id: `arch-${arch.id}`,
+        category: "Archetypes",
+        name: arch.name,
+        subtitle: `${arch.type || "Archetype"} • ${(arch.feats || []).length + (arch.dedicationFeat ? 1 : 0)} Feats`,
+        traits: [arch.type || "Archetype", "FF2E"],
+        description:
+          arch.description ||
+          arch.dedicationFeat?.description ||
+          `${arch.name} (${arch.type || "Archetype"})`
+      });
+      if (arch.dedicationFeat) {
+        const d = arch.dedicationFeat;
+        rows.push({
+          id: `arch-ded-${arch.id}-${d.id || d.name}`,
+          category: "Archetypes",
+          name: d.name,
+          subtitle: `${arch.name} Dedication • Lv ${d.level ?? 2}${d.prerequisites ? ` • Prereq: ${d.prerequisites}` : ""}`,
+          actionCost: d.actionCost,
+          traits: Array.from(new Set([...(d.traits || []), "Dedication", arch.name])),
+          description: d.description || ""
+        });
+      }
+      for (const af of arch.feats || []) {
+        rows.push({
+          id: `arch-ft-${arch.id}-${af.id || af.name}`,
+          category: "Feats",
+          name: af.name,
+          subtitle: `${arch.name} Archetype Feat • Lv ${af.level ?? 2}`,
+          actionCost: af.actionCost,
+          traits: Array.from(new Set([...(af.traits || []), "Archetype", arch.name])),
+          description: af.description || ""
+        });
+      }
+    }
     for (const c of classes || []) {
       rows.push({
         id: `cls-${c.id}`,
@@ -95,8 +136,29 @@ export default function GlobalQuickSearch({
         name: c.name,
         subtitle: `Class • ${c.hpPerLevel ?? 8} HP/Lv`,
         traits: [c.rarity || "Common"],
-        description: c.summary || ""
+        description: c.fullFlavor || c.summary || ""
       });
+      for (const sc of c.subclasses || []) {
+        rows.push({
+          id: `sub-${c.id}-${sc.id}`,
+          category: "Classes",
+          name: sc.name,
+          subtitle: `${c.name} ${c.subclassLabel || "Subclass"}`,
+          traits: Array.from(new Set([...(sc.traits || []), c.name])),
+          description: sc.description || sc.summary || ""
+        });
+      }
+      for (const gf of c.grantedFeatures || []) {
+        rows.push({
+          id: `cf-feat-${c.id}-l${gf.level ?? 1}-${gf.name}`,
+          category: "Classes",
+          name: gf.name,
+          subtitle: `${c.name} Feature • Lv ${gf.level ?? 1}`,
+          actionCost: gf.actionCost,
+          traits: gf.traits || [c.name],
+          description: gf.description || ""
+        });
+      }
       for (const cf of c.feats || []) {
         rows.push({
           id: `cf-${c.id}-${cf.id}`,
@@ -118,6 +180,16 @@ export default function GlobalQuickSearch({
         traits: a.traits || [],
         description: a.summary || ""
       });
+      for (const h of a.heritages || []) {
+        rows.push({
+          id: `her-${a.id}-${h.id}`,
+          category: "Ancestries",
+          name: h.name,
+          subtitle: `${a.name} Heritage`,
+          traits: [a.name, "Heritage"],
+          description: h.description || ""
+        });
+      }
       for (const af of a.feats || []) {
         rows.push({
           id: `af-${a.id}-${af.id}`,
@@ -174,7 +246,7 @@ export default function GlobalQuickSearch({
       }
     }
     return rows;
-  }, [spells, generalFeats, skillFeats, classes, ancestries, backgrounds, equipment]);
+  }, [spells, generalFeats, skillFeats, effectiveArchetypes, classes, ancestries, backgrounds, equipment]);
 
   const results = useMemo(() => {
     const q = query.trim();

@@ -8,6 +8,7 @@ import runesData from "../data/runes.json";
 import {
   getCannyAcumenInfo,
   computeArmorProficiencies,
+  computeSavingThrowProficiencies,
   getDiehardInfo,
   hasShieldBlockFeat,
   formatSigned
@@ -252,6 +253,7 @@ export default function DefenseTab({
   armorList = [],
   shieldList = [],
   activeClass = null,
+  activeSubclass = null,
   gearEffects = null
 }) {
   const [hpDeltaInput, setHpDeltaInput] = useState(1);
@@ -664,40 +666,19 @@ export default function DefenseTab({
   const refItemInfo = resolveSaveItemBonus("reflex");
   const willItemInfo = resolveSaveItemBonus("will");
 
-  const getSaveRankInfo = (saveKey) => {
-    const classObj = activeClass || character?.activeClass || null;
-    const candidateSources = [
-      character?.saveProficiencies?.[saveKey],
-      character?.savingThrowRanks?.[saveKey],
-      character?.saveRanks?.[saveKey],
-      character?.proficiencies?.[saveKey],
-      classObj?.initialProficiencies?.[saveKey],
-      classObj?.savingThrows?.[saveKey],
-      classObj?.saves?.[saveKey],
-      classObj?.saveProficiencies?.[saveKey],
-      classObj?.proficiencies?.[saveKey]
-    ];
+  const saveProfs = useMemo(
+    () =>
+      computeSavingThrowProficiencies(
+        character,
+        activeClass || character?.activeClass || null,
+        activeSubclass
+      ),
+    [character, activeClass, activeSubclass]
+  );
 
-    let baseRank = 0;
-    for (const raw of candidateSources) {
-      baseRank = Math.max(baseRank, rankTokenToNum(raw));
-    }
-
-    baseRank = Math.max(
-      baseRank,
-      getClassFeatureSaveRank(saveKey, classObj, character, level)
-    );
-
-    const cannyRank = getCannyAcumenSaveRank(saveKey, character);
-    const cannyUpgraded = cannyRank > baseRank;
-    const bestRank = Math.max(baseRank, cannyRank);
-
-    return { rankNum: bestRank, cannyUpgraded };
-  };
-
-  const fortInfo = getSaveRankInfo("fortitude");
-  const refInfo = getSaveRankInfo("reflex");
-  const willInfo = getSaveRankInfo("will");
+  const fortInfo = saveProfs.fortitude;
+  const refInfo = saveProfs.reflex;
+  const willInfo = saveProfs.will;
 
   const fortRankNum = fortInfo.rankNum;
   const refRankNum = refInfo.rankNum;

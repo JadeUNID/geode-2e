@@ -3,6 +3,14 @@ import ActionGlyph from "./ActionGlyph";
 import TraitList from "./TraitBadge";
 import FormattedRulesText from "./FormattedRulesText";
 import { fuzzyScoreText } from "../utils/fuzzySearch";
+import {
+  computeArmorProficiencies,
+  computeWeaponProficiencies
+} from "../engine/featEffectsEngine";
+import generalFeatsData from "../data/generalFeats.json";
+import skillFeatsData from "../data/skillFeats.json";
+import spellsData from "../data/spells.json";
+import pf2eSpellsData from "../data/pf2eSpells.json";
 
 const STAT_NAME_TO_KEY = {
   strength: "STR",
@@ -157,6 +165,105 @@ export function checkFeatPrerequisites(
     }
   }
 
+  const resolvedClass = activeClass || character?.activeClass || null;
+  const resolvedClassId = String(resolvedClass?.id || character?.classId || "")
+    .trim()
+    .toLowerCase();
+
+  // 0b. Block taking your own class's Multiclass Dedication
+  if (resolvedClassId) {
+    const dedMulticlassId = String(feat?.multiclassClassId || "")
+      .trim()
+      .toLowerCase();
+    const isMulticlassDed =
+      Boolean(dedMulticlassId) ||
+      ((feat?.traits || []).some((t) => String(t).toLowerCase() === "multiclass") &&
+        normalizeFeatText(feat?.name) ===
+          normalizeFeatText(`${resolvedClass?.name || ""} dedication`));
+
+    if (
+      (dedMulticlassId && dedMulticlassId === resolvedClassId) ||
+      (isMulticlassDed &&
+        normalizeFeatText(feat?.name) ===
+          normalizeFeatText(`${resolvedClass?.name || ""} dedication`))
+    ) {
+      reasons.push(
+        `Cannot take ${resolvedClass?.name || "your own class"}'s multiclass dedication`
+      );
+    }
+  }
+
+  // 0c. Class Archetype requirements (e.g. Primal Fist -> Monk Lv 2; Seiken Saint -> Sword Saint Lv 2)
+  if (feat?.requiredClass) {
+    const reqCls = String(feat.requiredClass).trim().toLowerCase();
+    if (!resolvedClassId || resolvedClassId !== reqCls) {
+      const niceName = reqCls
+        .split("-")
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(" ");
+      reasons.push(`Requires class: ${niceName}`);
+    }
+  }
+  if (feat?.requiredSlotLevel && slotLevel && Number(slotLevel) !== Number(feat.requiredSlotLevel)) {
+    const ord =
+      Number(feat.requiredSlotLevel) === 2
+        ? "2nd"
+        : Number(feat.requiredSlotLevel) === 1
+        ? "1st"
+        : `${feat.requiredSlotLevel}th`;
+    reasons.push(`Must be taken as your ${ord}-level class feat`);
+  }
+
+  // Build normalized set of ALL feats currently owned by this character (selectedFeats + sub-choice bonus feats)
+  const ownedFeatNames = new Set();
+  const addOwned = (f) => {
+    if (!f) return;
+    if (typeof f === "string") {
+      const norm = normalizeFeatText(f);
+      if (norm) ownedFeatNames.add(norm);
+      return;
+    }
+    if (typeof f === "object") {
+      for (const raw of [f.name, f.id]) {
+        const norm = normalizeFeatText(raw);
+        if (norm) {
+          ownedFeatNames.add(norm);
+          const noParen = norm.replace(/\s*\([^)]*\)/g, "").trim();
+          if (noParen) ownedFeatNames.add(noParen);
+          const slug = norm.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+          if (slug) ownedFeatNames.add(slug);
+        }
+      }
+    }
+  };
+  Object.values(character?.selectedFeats || {}).forEach(addOwned);
+  Object.values(character?.featSubChoices || {}).forEach((subObj) => {
+    if (subObj && typeof subObj === "object") {
+      Object.values(subObj).forEach(addOwned);
+    }
+  });
+
+  const hasOwnedFeat = (candidateStr) => {
+    const norm = normalizeFeatText(candidateStr);
+    if (!norm) return false;
+    const noParen = norm.replace(/\s*\([^)]*\)/g, "").trim();
+    const slug = norm.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    return (
+      ownedFeatNames.has(norm) ||
+      (noParen && ownedFeatNames.has(noParen)) ||
+      (slug && ownedFeatNames.has(slug))
+    );
+  };
+
+  // 0d. Parent dedication check for non-dedication archetype feats
+  if (
+    feat?.parentDedicationName &&
+    !hasOwnedFeat(feat.parentDedicationName) &&
+    !(feat?.parentDedicationId && hasOwnedFeat(feat.parentDedicationId))
+  ) {
+    reasons.push(`Requires ${feat.parentDedicationName}`);
+  }
+
   const activeSubId = String(subclass?.id || "").trim().toLowerCase();
   const activeSubName = String(subclass?.name || "").trim().toLowerCase();
 
@@ -262,71 +369,7 @@ export function checkFeatPrerequisites(
     }
   }
 
-  // 1. Check Attribute prerequisites (supports both Remaster "+2" and Legacy "14")
-  const statMatches = [
-    ...prereqText.matchAll(
-      /\b(strength|dexterity|constitution|intelligence|wisdom|charisma|str|dex|con|int|wis|cha)\s*(\+)?(-?\d+)\b/gi
-    )
-  ];
-
-  for (const match of statMatches) {
-    const attrKey = STAT_NAME_TO_KEY[String(match[1]).toLowerCase()];
-    const hasPlus = Boolean(match[2]);
-    let rawNum = Number(match[3]);
-    if (!attrKey || Number.isNaN(rawNum)) continue;
-    const requiredMod =
-      !hasPlus && rawNum >= 10 ? Math.floor((rawNum - 10) / 2) : rawNum;
-    const currentMod = Number(mods?.[attrKey]) ?? 0;
-    if (currentMod < requiredMod) {
-      reasons.push(
-        `Needs ${attrKey} +${requiredMod} (currently ${currentMod >= 0 ? `+${currentMod}` : currentMod})`
-      );
-    }
-  }
-
-  // Build normalized set of ALL feats currently owned by this character (selectedFeats + sub-choice bonus feats)
-  const ownedFeatNames = new Set();
-  const addOwned = (f) => {
-    if (!f) return;
-    if (typeof f === "string") {
-      const norm = normalizeFeatText(f);
-      if (norm) ownedFeatNames.add(norm);
-      return;
-    }
-    if (typeof f === "object") {
-      for (const raw of [f.name, f.id]) {
-        const norm = normalizeFeatText(raw);
-        if (norm) {
-          ownedFeatNames.add(norm);
-          const noParen = norm.replace(/\s*\([^)]*\)/g, "").trim();
-          if (noParen) ownedFeatNames.add(noParen);
-          const slug = norm.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-          if (slug) ownedFeatNames.add(slug);
-        }
-      }
-    }
-  };
-  Object.values(character?.selectedFeats || {}).forEach(addOwned);
-  Object.values(character?.featSubChoices || {}).forEach((subObj) => {
-    if (subObj && typeof subObj === "object") {
-      Object.values(subObj).forEach(addOwned);
-    }
-  });
-
-  const hasOwnedFeat = (candidateStr) => {
-    const norm = normalizeFeatText(candidateStr);
-    if (!norm) return false;
-    const noParen = norm.replace(/\s*\([^)]*\)/g, "").trim();
-    const slug = norm.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-    return (
-      ownedFeatNames.has(norm) ||
-      (noParen && ownedFeatNames.has(noParen)) ||
-      (slug && ownedFeatNames.has(slug))
-    );
-  };
-
   // Determine whether the character has a Spellcasting class feature
-  const resolvedClass = activeClass || character?.activeClass || null;
   const hasSpellcastingClassFeature = Boolean(
     resolvedClass?.spellcasting &&
       ((Array.isArray(resolvedClass.spellcasting.traditions) &&
@@ -335,7 +378,133 @@ export function checkFeatPrerequisites(
         resolvedClass.spellcasting.enabled === true)
   );
 
-  // 2. Check Skill, Perception, Spellcasting, Dedication, Archetype, and Feat prerequisites
+  // Compute weapon & armor proficiencies once for proficiency prereqs (e.g. Dragoon spear/polearm, Blitzer blitzballs, martial weapons, heavy armor)
+  const weaponProfs = computeWeaponProficiencies(character, resolvedClass);
+  const armorProfs = computeArmorProficiencies(character, resolvedClass);
+
+  // Build normalized set of owned Lore skills (from background + customLores)
+  const ownedLores = new Set();
+  for (const lore of character?.customLores || []) {
+    const n = normalizeFeatText(typeof lore === "string" ? lore : lore?.name);
+    if (n) ownedLores.add(n);
+  }
+  for (const skKey of Object.keys(skillRanks || {})) {
+    if (skKey.toLowerCase().includes("lore") && Number(skillRanks[skKey]) >= 1) {
+      ownedLores.add(normalizeFeatText(skKey));
+    }
+  }
+
+  // Helper: evaluate Attribute modifier requirements in a single clause
+  // Handles: "Strength +2", "+2 Strength", "WIS +2", "Wisdom 14", "+2 Strength and Dexterity",
+  // "Strength or Dexterity +2", "+2 Intelligence or +2 Charisma", "INT +2 or CHA +2"
+  const STAT_WORD_RE = "(?:strength|dexterity|constitution|intelligence|wisdom|charisma|str|dex|con|int|wis|cha)";
+  const toRequiredMod = (rawNum, hasPlus) =>
+    !hasPlus && rawNum >= 10 ? Math.floor((rawNum - 10) / 2) : rawNum;
+
+  const evaluateAttributeClause = (clauseStr) => {
+    const c = String(clauseStr || "").trim();
+    if (!c) return false;
+    // Skip HP-per-level clauses like "class granting no more Hit Points per level than 8 + your Constitution modifier"
+    if (/hit\s+points\s+per\s+level/i.test(c)) return false;
+
+    const pairs = []; // { attrKey, reqMod }
+
+    // Case 1: "+2 Strength and Dexterity" or "+2 Strength or Dexterity"
+    const sharedPrefix = c.match(
+      new RegExp(`([+])?(\\d+)\\s+(${STAT_WORD_RE})\\s+(and|or)\\s+(${STAT_WORD_RE})\\b`, "i")
+    );
+    if (sharedPrefix) {
+      const reqMod = toRequiredMod(Number(sharedPrefix[2]), Boolean(sharedPrefix[1]));
+      const a1 = STAT_NAME_TO_KEY[sharedPrefix[3].toLowerCase()];
+      const a2 = STAT_NAME_TO_KEY[sharedPrefix[5].toLowerCase()];
+      const isOr = sharedPrefix[4].toLowerCase() === "or";
+      if (a1 && a2) {
+        if (isOr) {
+          if ((Number(mods?.[a1]) || 0) < reqMod && (Number(mods?.[a2]) || 0) < reqMod) {
+            reasons.push(`Needs ${a1} +${reqMod} or ${a2} +${reqMod}`);
+          }
+        } else {
+          for (const k of [a1, a2]) {
+            const cur = Number(mods?.[k]) || 0;
+            if (cur < reqMod) {
+              reasons.push(`Needs ${k} +${reqMod} (currently ${cur >= 0 ? `+${cur}` : cur})`);
+            }
+          }
+        }
+        return true;
+      }
+    }
+
+    // Case 2: "Strength or Dexterity +2" / "Strength and Dexterity +2"
+    const sharedSuffix = c.match(
+      new RegExp(`\\b(${STAT_WORD_RE})\\s+(and|or)\\s+(${STAT_WORD_RE})\\s*([+])?(\\d+)\\b`, "i")
+    );
+    if (sharedSuffix) {
+      const a1 = STAT_NAME_TO_KEY[sharedSuffix[1].toLowerCase()];
+      const a2 = STAT_NAME_TO_KEY[sharedSuffix[3].toLowerCase()];
+      const isOr = sharedSuffix[2].toLowerCase() === "or";
+      const reqMod = toRequiredMod(Number(sharedSuffix[5]), Boolean(sharedSuffix[4]));
+      if (a1 && a2) {
+        if (isOr) {
+          if ((Number(mods?.[a1]) || 0) < reqMod && (Number(mods?.[a2]) || 0) < reqMod) {
+            reasons.push(`Needs ${a1} +${reqMod} or ${a2} +${reqMod}`);
+          }
+        } else {
+          for (const k of [a1, a2]) {
+            const cur = Number(mods?.[k]) || 0;
+            if (cur < reqMod) {
+              reasons.push(`Needs ${k} +${reqMod} (currently ${cur >= 0 ? `+${cur}` : cur})`);
+            }
+          }
+        }
+        return true;
+      }
+    }
+
+    // Case 3: General scan for BOTH "STR +2" / "Wisdom 14" AND "+2 Strength" pairs (supports "or" between them!)
+    const suffixMatches = [
+      ...c.matchAll(new RegExp(`\\b(${STAT_WORD_RE})\\s*(\\+)?(-?\\d+)\\b`, "gi"))
+    ];
+    for (const m of suffixMatches) {
+      const k = STAT_NAME_TO_KEY[m[1].toLowerCase()];
+      const reqMod = toRequiredMod(Number(m[3]), Boolean(m[2]));
+      if (k && !Number.isNaN(reqMod)) pairs.push({ attrKey: k, reqMod });
+    }
+    const prefixMatches = [
+      ...c.matchAll(new RegExp(`(\\+)(\\d+)\\s+(${STAT_WORD_RE})\\b`, "gi"))
+    ];
+    for (const m of prefixMatches) {
+      const k = STAT_NAME_TO_KEY[m[3].toLowerCase()];
+      const reqMod = toRequiredMod(Number(m[2]), true);
+      if (k && !Number.isNaN(reqMod) && !pairs.some((p) => p.attrKey === k)) {
+        pairs.push({ attrKey: k, reqMod });
+      }
+    }
+
+    if (pairs.length === 0) return false;
+
+    const isOrClause = pairs.length >= 2 && /\bor\b/i.test(c);
+    if (isOrClause) {
+      const metAny = pairs.some((p) => (Number(mods?.[p.attrKey]) || 0) >= p.reqMod);
+      if (!metAny) {
+        reasons.push(
+          `Needs ${pairs.map((p) => `${p.attrKey} +${p.reqMod}`).join(" or ")}`
+        );
+      }
+    } else {
+      for (const p of pairs) {
+        const cur = Number(mods?.[p.attrKey]) || 0;
+        if (cur < p.reqMod) {
+          reasons.push(
+            `Needs ${p.attrKey} +${p.reqMod} (currently ${cur >= 0 ? `+${cur}` : cur})`
+          );
+        }
+      }
+    }
+    return true;
+  };
+
+  // 2. Check Attribute, Skill, Perception, Weapon/Armor Proficiency, Spellcasting, Dedication, and Feat prerequisites
   const clauses = combinedPrereqAndAccess
     .split(/[;,]/)
     .map((s) => s.trim())
@@ -381,7 +550,10 @@ export function checkFeatPrerequisites(
   for (const clause of clauses) {
     const clauseLower = normalizeFeatText(clause);
 
-    // 0. Spellcasting class feature / ability to cast spells checks (e.g. Adapted Cantrip, Adaptive Adept)
+    // 0. Attribute modifier checks in this clause
+    evaluateAttributeClause(clause);
+
+    // 1. Spellcasting class feature / ability to cast spells checks (e.g. Adapted Cantrip, Adaptive Adept)
     if (
       clauseLower.includes("spellcasting class feature") ||
       clauseLower.includes("ability to cast spells from spell slots") ||
@@ -398,7 +570,55 @@ export function checkFeatPrerequisites(
       continue;
     }
 
-    // A. Skill & Perception proficiency checks ("trained/expert/master/legendary in <target>")
+    // 2. Weapon / Armor / Blitzball proficiency checks
+    if (
+      /trained in at least one weapon from the spear or polearm/i.test(clauseLower)
+    ) {
+      // Spears include simple weapons (spear, longspear); polearms are martial weapons
+      const hasSpearOrPolearm =
+        (weaponProfs?.martial?.rankNum || 0) >= 1 ||
+        (weaponProfs?.simple?.rankNum || 0) >= 1;
+      if (!hasSpearOrPolearm) {
+        reasons.push("Requires trained proficiency in a spear or polearm weapon");
+      }
+      continue;
+    }
+
+    if (/proficient with blitzballs?/i.test(clauseLower)) {
+      const hasMartial = (weaponProfs?.martial?.rankNum || 0) >= 1;
+      if (!hasMartial) {
+        reasons.push("Requires proficiency with Blitzballs (Martial Weapons)");
+      }
+      continue;
+    }
+
+    const wepProfMatch = clauseLower.match(
+      /\b(trained|expert|master|legendary)\s+(?:in|with)\s+(simple|martial|advanced|unarmed)\s+(?:weapons?|attacks?)\b/i
+    );
+    if (wepProfMatch) {
+      const reqRank = PROF_WORD_TO_RANK[wepProfMatch[1].toLowerCase()] || 1;
+      const cat = wepProfMatch[2].toLowerCase();
+      const curRank = weaponProfs?.[cat]?.rankNum || 0;
+      if (curRank < reqRank) {
+        reasons.push(`Requires ${wepProfMatch[1]} in ${cat} weapons`);
+      }
+      continue;
+    }
+
+    const armProfMatch = clauseLower.match(
+      /\b(trained|expert|master|legendary)\s+(?:in|with)\s+(unarmored|light|medium|heavy)\s+armor\b/i
+    );
+    if (armProfMatch) {
+      const reqRank = PROF_WORD_TO_RANK[armProfMatch[1].toLowerCase()] || 1;
+      const cat = armProfMatch[2].toLowerCase();
+      const curRank = armorProfs?.[cat]?.rankNum || 0;
+      if (curRank < reqRank) {
+        reasons.push(`Requires ${armProfMatch[1]} in ${cat} armor`);
+      }
+      continue;
+    }
+
+    // 3. Skill, Lore, & Perception proficiency checks ("trained/expert/master/legendary in <target>")
     const rankRegex = /\b(trained|expert|master|legendary)\s+in\s+([a-z\s'-]+)/gi;
     const rankMatches = [...clauseLower.matchAll(rankRegex)];
 
@@ -424,10 +644,23 @@ export function checkFeatPrerequisites(
             ok: bestSkill >= reqRank,
             label: `${rm[1]} in at least one skill`
           });
+        } else if (/\blore\b/i.test(targetPhrase)) {
+          const specificLore = normalizeFeatText(targetPhrase);
+          const ok =
+            ownedLores.has(specificLore) ||
+            Array.from(ownedLores).some(
+              (l) => l.includes(specificLore) || specificLore.includes(l)
+            );
+          subChecks.push({
+            ok,
+            label: `${rm[1]} in ${targetPhrase}`
+          });
         } else {
+          // Handle FF2E alias "piloting" -> "vehicles"
+          const phraseNormalized = targetPhrase.replace(/\bpiloting\b/gi, "vehicles");
           const matchedSkills = [];
           for (const sk of SKILL_NAME_SET) {
-            if (new RegExp(`\\b${sk}\\b`, "i").test(targetPhrase)) {
+            if (new RegExp(`\\b${sk}\\b`, "i").test(phraseNormalized)) {
               matchedSkills.push(sk);
             }
           }
@@ -454,7 +687,7 @@ export function checkFeatPrerequisites(
       continue;
     }
 
-    // B. Dedication / Esper Bond / Archetype / Known Feat prerequisite check
+    // 4. Dedication / Esper Bond / Archetype / Known Feat prerequisite check
     const cleanClause = clauseLower.replace(/\s*\([^)]*\)/g, "").trim();
     const isDedicationOrBond =
       clauseLower.includes("dedication") ||
@@ -472,7 +705,10 @@ export function checkFeatPrerequisites(
         .filter(Boolean);
       const anyOwned = orParts.some((part) => hasOwnedFeat(part));
       if (!anyOwned) {
-        reasons.push(`Requires ${clause}`);
+        const msg = `Requires ${clause}`;
+        if (!reasons.includes(msg)) {
+          reasons.push(msg);
+        }
       }
     }
   }
@@ -814,18 +1050,226 @@ function ClassDetailsSheet({ classObj }) {
   );
 }
 
-function SubclassDetailsSheet({ subclassObj }) {
+function lookupFeatDetailsByName(featName, activeClass = null) {
+  const target = normalizeFeatText(featName);
+  if (!target) return null;
+  const pools = [
+    ...(Array.isArray(activeClass?.feats) ? activeClass.feats : []),
+    ...(Array.isArray(skillFeatsData) ? skillFeatsData : []),
+    ...(Array.isArray(generalFeatsData) ? generalFeatsData : [])
+  ];
+  return (
+    pools.find(
+      (f) =>
+        normalizeFeatText(f?.name) === target ||
+        normalizeFeatText(f?.id) === target
+    ) || null
+  );
+}
+
+function lookupSpellDetailsByName(spellName) {
+  const target = normalizeFeatText(spellName);
+  if (!target) return null;
+  const ffHit = (spellsData || []).find(
+    (s) => normalizeFeatText(s?.name) === target || normalizeFeatText(s?.id) === target
+  );
+  if (ffHit) return { ...ffHit, system: ffHit.system || "FF2E" };
+  const pfHit = (pf2eSpellsData || []).find(
+    (s) => normalizeFeatText(s?.name) === target || normalizeFeatText(s?.id) === target
+  );
+  if (pfHit) return { ...pfHit, system: pfHit.system || "PF2E" };
+  return null;
+}
+
+function GrantedGrantsSection({
+  grantedSkills = [],
+  grantedFeats = [],
+  spellsGranted = [],
+  empoweredCantrips = [],
+  activeClass = null,
+  onInspectFeat,
+  onInspectSpell
+}) {
+  const hasSkills = Array.isArray(grantedSkills) && grantedSkills.length > 0;
+  const hasFeats = Array.isArray(grantedFeats) && grantedFeats.length > 0;
+  const hasSpells = Array.isArray(spellsGranted) && spellsGranted.length > 0;
+  const hasCantrips = Array.isArray(empoweredCantrips) && empoweredCantrips.length > 0;
+
+  if (!hasSkills && !hasFeats && !hasSpells && !hasCantrips) return null;
+
+  const ordRank = (r) =>
+    r === 1 ? "1st" : r === 2 ? "2nd" : r === 3 ? "3rd" : `${r}th`;
+
+  return (
+    <div className="space-y-3 border-t border-slate-800 pt-3.5">
+      {(hasSkills || hasFeats) && (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {hasSkills && (
+            <div className="rounded-xl border border-sky-500/30 bg-sky-950/15 p-3">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-300">
+                Granted Skill Training
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {grantedSkills.map((sk) => (
+                  <span
+                    key={sk}
+                    className="rounded-md border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-xs font-bold text-sky-100"
+                  >
+                    Trained: {sk}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {hasFeats && (
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/15 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+                  Granted Feats
+                </span>
+                <span className="text-[10px] text-slate-400">Click to inspect</span>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {grantedFeats.map((gf, idx) => {
+                  const name = typeof gf === "string" ? gf : gf?.name;
+                  const lvl = typeof gf === "object" && gf?.level ? Number(gf.level) : 1;
+                  if (!name) return null;
+                  const matched = lookupFeatDetailsByName(name, activeClass);
+                  return (
+                    <button
+                      key={`${name}-${idx}`}
+                      type="button"
+                      onClick={() =>
+                        onInspectFeat?.(
+                          matched || {
+                            name,
+                            level: lvl,
+                            traits: [activeClass?.name, "Granted Feat"].filter(Boolean),
+                            description: `Granted automatically at Level ${lvl}.`
+                          }
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/50 bg-emerald-500/20 px-2.5 py-1 text-xs font-bold text-emerald-100 transition hover:border-emerald-300 hover:bg-emerald-500/30"
+                      title={`Click to read ${name}`}
+                    >
+                      <span>{name}</span>
+                      {lvl > 1 && (
+                        <span className="rounded bg-slate-950/60 px-1 font-mono text-[10px] text-emerald-300">
+                          Lv {lvl}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {(hasSpells || hasCantrips) && (
+        <div className="space-y-2.5 rounded-xl border border-indigo-500/30 bg-indigo-950/15 p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-300">
+              Spells Granted &amp; Empowered Cantrips
+            </span>
+            <span className="text-[10px] text-slate-400">
+              Click any spell to view full wiki details
+            </span>
+          </div>
+
+          {hasCantrips && (
+            <div className="space-y-1">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-fuchsia-300">
+                Empowered Cantrips
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {empoweredCantrips.map((cName) => {
+                  const matched = lookupSpellDetailsByName(cName);
+                  return (
+                    <button
+                      key={cName}
+                      type="button"
+                      onClick={() =>
+                        onInspectSpell?.(
+                          matched || {
+                            name: cName,
+                            rank: 0,
+                            traits: ["Cantrip", "Thaumaturgy"],
+                            description: `Empowered cantrip: ${cName}.`
+                          }
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-md border border-fuchsia-500/50 bg-fuchsia-500/20 px-2.5 py-1 text-xs font-bold text-fuchsia-100 transition hover:border-fuchsia-300 hover:bg-fuchsia-500/30"
+                      title={`Click to view ${cName} spell rules`}
+                    >
+                      <span>{cName}</span>
+                      {matched?.actionCost && matched.actionCost !== "passive" && (
+                        <ActionGlyph cost={matched.actionCost} />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {hasSpells && (
+            <div className="space-y-1">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-300">
+                Spells Granted
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {spellsGranted.map((sp) => {
+                  const matched = lookupSpellDetailsByName(sp.name);
+                  return (
+                    <button
+                      key={`${sp.rank}-${sp.name}`}
+                      type="button"
+                      onClick={() =>
+                        onInspectSpell?.(
+                          matched || {
+                            name: sp.name,
+                            rank: sp.rank,
+                            traits: ["Thaumaturgy"],
+                            description: `${ordRank(sp.rank)}-rank granted spell: ${sp.name}.`
+                          }
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-md border border-indigo-500/45 bg-indigo-500/15 px-2 py-1 text-xs font-semibold text-indigo-100 transition hover:border-indigo-300 hover:bg-indigo-500/30"
+                      title={`Click to view ${sp.name} (${ordRank(sp.rank)} rank)`}
+                    >
+                      <span className="rounded bg-slate-950/70 px-1 font-mono text-[10px] font-bold text-amber-300">
+                        {ordRank(sp.rank)}
+                      </span>
+                      <span>{sp.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SubclassDetailsSheet({ subclassObj, activeClass = null }) {
   const [inspectingAbility, setInspectingAbility] = useState(null);
+  const [inspectingFeat, setInspectingFeat] = useState(null);
+  const [inspectingSpell, setInspectingSpell] = useState(null);
   const abilities = Array.isArray(subclassObj?.abilities)
     ? subclassObj.abilities
     : [];
   const summaryText =
-    abilities.length > 0
+    abilities.length > 0 ||
+    (Array.isArray(subclassObj?.spellsGranted) && subclassObj.spellsGranted.length > 0)
       ? subclassObj?.summary || subclassObj?.description || ""
       : subclassObj?.description || "";
 
   // Build lookup regex for clicking ability names directly inside the summary lines
-  // (e.g., "Solid Barrel", "Rough Divide", "Danger Zone", "Lion Heart")
   const abilityByLower = useMemo(() => {
     const map = new Map();
     for (const ab of abilities) {
@@ -890,7 +1334,6 @@ function SubclassDetailsSheet({ subclassObj }) {
     return parts;
   };
 
-  // Format summary paragraphs cleanly (bolding metadata labels like Gunner's Reload, Deeds, Style Skill, Formulas)
   const summaryParas = useMemo(
     () =>
       String(summaryText || "")
@@ -901,7 +1344,7 @@ function SubclassDetailsSheet({ subclassObj }) {
   );
 
   const META_LABEL_RE =
-    /^(Gunner['’]s Reload|Deeds|Style Skill|Formulas|Paradigm Weapons|Darkness spell|Order Spell|Domain Spell|Granted Spell|Level 1 Feat|Skills?|Damage|Tradition|Anathema|Instinct Ability|Acts of Leadership)\s*:?\s+(.+)$/i;
+    /^(Gunner['’]s Reload|Deeds|Style Skill|Formulas|Paradigm Weapons|Darkness spell|Order Spell|Domain Spell|Granted Spell|Level 1 Feat|Skills?|Damage|Tradition|Anathema|Instinct Ability|Acts of Leadership|Knight['’]s Prowess)\s*:?\s+(.+)$/i;
 
   return (
     <div className="space-y-4">
@@ -924,7 +1367,6 @@ function SubclassDetailsSheet({ subclassObj }) {
                 </p>
               );
             }
-            // If this paragraph contains an inline ability name, render clickable links; else full FormattedRulesText
             if (summaryAbilityRegex && summaryAbilityRegex.test(para)) {
               summaryAbilityRegex.lastIndex = 0;
               return (
@@ -939,6 +1381,17 @@ function SubclassDetailsSheet({ subclassObj }) {
       ) : (
         <FormattedRulesText text={summaryText} />
       )}
+
+      {/* Granted Trained Skills, Clickable Granted Feats, & Clickable Spells Granted / Empowered Cantrips */}
+      <GrantedGrantsSection
+        grantedSkills={subclassObj?.grantedSkills || []}
+        grantedFeats={subclassObj?.grantedFeats || []}
+        spellsGranted={subclassObj?.spellsGranted || []}
+        empoweredCantrips={subclassObj?.empoweredCantrips || []}
+        activeClass={activeClass}
+        onInspectFeat={setInspectingFeat}
+        onInspectSpell={setInspectingSpell}
+      />
 
       {/* Clickable Granted Abilities by Level */}
       {abilities.length > 0 && (
@@ -1054,6 +1507,117 @@ function SubclassDetailsSheet({ subclassObj }) {
           </div>
         </div>
       )}
+
+      {/* Popup Modal for Inspecting a Clicked Granted Feat */}
+      {inspectingFeat && (
+        <div
+          className="fixed inset-0 z-[75] flex items-center justify-center bg-black/80 p-4"
+          onClick={() => setInspectingFeat(null)}
+        >
+          <div
+            className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-emerald-500/45 bg-slate-900 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-800 bg-slate-950 px-5 py-4">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h4 className="text-base font-extrabold text-white">
+                    {inspectingFeat.name}
+                  </h4>
+                  {inspectingFeat.actionCost &&
+                    inspectingFeat.actionCost !== "passive" && (
+                      <ActionGlyph cost={inspectingFeat.actionCost} />
+                    )}
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                  <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono font-bold text-emerald-300">
+                    Feat {inspectingFeat.level ?? 1}
+                  </span>
+                  {inspectingFeat.prerequisites && (
+                    <span>Prereq: {inspectingFeat.prerequisites}</span>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectingFeat(null)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-bold text-slate-200 hover:border-emerald-400"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 space-y-3 overflow-y-auto p-5">
+              {Array.isArray(inspectingFeat.traits) &&
+                inspectingFeat.traits.length > 0 && (
+                  <TraitList traits={inspectingFeat.traits} size="xs" />
+                )}
+              <FormattedRulesText
+                text={
+                  inspectingFeat.description ||
+                  "No detailed feat rules available."
+                }
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Popup Modal for Inspecting a Clicked Granted Spell / Cantrip */}
+      {inspectingSpell && (
+        <div
+          className="fixed inset-0 z-[75] flex items-center justify-center bg-black/80 p-4"
+          onClick={() => setInspectingSpell(null)}
+        >
+          <div
+            className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-indigo-500/45 bg-slate-900 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-800 bg-slate-950 px-5 py-4">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h4 className="text-base font-extrabold text-white">
+                    {inspectingSpell.name}
+                  </h4>
+                  {inspectingSpell.actionCost &&
+                    inspectingSpell.actionCost !== "passive" && (
+                      <ActionGlyph cost={inspectingSpell.actionCost} />
+                    )}
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                  <span className="rounded bg-indigo-500/20 px-1.5 py-0.5 font-mono font-bold text-indigo-200">
+                    {inspectingSpell.rank === 0
+                      ? "Cantrip"
+                      : `Rank ${inspectingSpell.rank ?? 1}`}
+                  </span>
+                  {Array.isArray(inspectingSpell.traditions) &&
+                    inspectingSpell.traditions.length > 0 && (
+                      <span>{inspectingSpell.traditions.join(", ")}</span>
+                    )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectingSpell(null)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-bold text-slate-200 hover:border-indigo-400"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 space-y-3 overflow-y-auto p-5">
+              {Array.isArray(inspectingSpell.traits) &&
+                inspectingSpell.traits.length > 0 && (
+                  <TraitList traits={inspectingSpell.traits} size="xs" />
+                )}
+              <FormattedRulesText
+                text={
+                  inspectingSpell.description ||
+                  "No detailed spell rules available."
+                }
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1081,6 +1645,7 @@ export default function PreviewAcceptModal({
   const [activeTab, setActiveTab] = useState("class");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedId, setSelectedId] = useState(null);
+  const [inspectingGrantedFeat, setInspectingGrantedFeat] = useState(null);
 
   const showClassTabs = mode === "class-feat";
   const showGeneralTabs = mode === "general-feat";
@@ -1513,6 +2078,8 @@ export default function PreviewAcceptModal({
                 <div className="py-8 text-center text-xs text-slate-500">
                   {showAncestryTabs
                     ? "No matching ancestries found."
+                    : showClassTabs && activeTab === "archetype"
+                    ? "No Archetype feats unlocked yet. Take a Dedication feat first to unlock its Archetype feats."
                     : "No matching feats found."}
                 </div>
               )}
@@ -1573,7 +2140,10 @@ export default function PreviewAcceptModal({
                 ) : mode === "subclass" ||
                   (Array.isArray(activeFeat.abilities) &&
                     activeFeat.abilities.length > 0) ? (
-                  <SubclassDetailsSheet subclassObj={activeFeat} />
+                  <SubclassDetailsSheet
+                    subclassObj={activeFeat}
+                    activeClass={activeClass}
+                  />
                 ) : (
                   <>
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1631,6 +2201,24 @@ export default function PreviewAcceptModal({
                       text={activeFeat.description}
                       ignoreConditions={activeFeat.ignoreConditions}
                     />
+
+                    <GrantedGrantsSection
+                      grantedSkills={[
+                        ...(Array.isArray(activeFeat.grantedSkills)
+                          ? activeFeat.grantedSkills
+                          : []),
+                        ...(activeFeat.trainedSkill ? [activeFeat.trainedSkill] : []),
+                        ...(activeFeat.loreSkill ? [activeFeat.loreSkill] : [])
+                      ].filter(Boolean)}
+                      grantedFeats={[
+                        ...(Array.isArray(activeFeat.grantedFeats)
+                          ? activeFeat.grantedFeats
+                          : []),
+                        ...(activeFeat.grantedFeat ? [activeFeat.grantedFeat] : [])
+                      ].filter(Boolean)}
+                      activeClass={activeClass}
+                      onInspectFeat={setInspectingGrantedFeat}
+                    />
                   </>
                 )}
               </div>
@@ -1642,6 +2230,60 @@ export default function PreviewAcceptModal({
           </div>
         </div>
       </div>
+
+      {/* Popup Modal for Inspecting a Clicked Granted Feat (Backgrounds, Heritages, etc.) */}
+      {inspectingGrantedFeat && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4"
+          onClick={() => setInspectingGrantedFeat(null)}
+        >
+          <div
+            className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-emerald-500/45 bg-slate-900 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-800 bg-slate-950 px-5 py-4">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h4 className="text-base font-extrabold text-white">
+                    {inspectingGrantedFeat.name}
+                  </h4>
+                  {inspectingGrantedFeat.actionCost &&
+                    inspectingGrantedFeat.actionCost !== "passive" && (
+                      <ActionGlyph cost={inspectingGrantedFeat.actionCost} />
+                    )}
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                  <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono font-bold text-emerald-300">
+                    Feat {inspectingGrantedFeat.level ?? 1}
+                  </span>
+                  {inspectingGrantedFeat.prerequisites && (
+                    <span>Prereq: {inspectingGrantedFeat.prerequisites}</span>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectingGrantedFeat(null)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-bold text-slate-200 hover:border-emerald-400"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex-1 space-y-3 overflow-y-auto p-5">
+              {Array.isArray(inspectingGrantedFeat.traits) &&
+                inspectingGrantedFeat.traits.length > 0 && (
+                  <TraitList traits={inspectingGrantedFeat.traits} size="xs" />
+                )}
+              <FormattedRulesText
+                text={
+                  inspectingGrantedFeat.description ||
+                  "No detailed feat rules available."
+                }
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -413,11 +413,32 @@ export function getGrantedAbilitiesForCharacter({
 
   // 4. Class Automatic / Granted Features (Levels 1–20)
   const limitBreaksEnabled = Boolean(character?.enableLimitBreaks);
+  const selectedFeatVals = Object.entries(character?.selectedFeats || {})
+    .filter(([, f]) => f && typeof f === "object" && f.name)
+    .map(([slotKey, f]) => {
+      const m = String(slotKey).match(/(\d+)$/);
+      return {
+        slotKey,
+        slotLevel: Number(f.slotLevel ?? (m ? m[1] : f.level)) || 1,
+        feat: f
+      };
+    });
+
+  const hasPrimalFistDedication = selectedFeatVals.some(
+    ({ feat }) =>
+      String(feat.id || "").toLowerCase() === "primal-fist-dedication" ||
+      String(feat.name || "").trim().toLowerCase() === "primal fist dedication"
+  );
+
   if (activeClass && Array.isArray(activeClass.grantedFeatures)) {
     for (const cf of activeClass.grantedFeatures) {
       const cfNameLower = String(cf.name || "").trim().toLowerCase();
       // Hide Limit Break action when Limit Breaks variant rule is toggled OFF
       if ((cf.requiresLimitBreak || cfNameLower === "limit break") && !limitBreaksEnabled) {
+        continue;
+      }
+      // Primal Fist Class Archetype removes Monk's Incredible Movement class feature
+      if (hasPrimalFistDedication && activeClass.id === "monk" && cfNameLower === "incredible movement") {
         continue;
       }
       // Skip features that have their own interactive choice card on Build page
@@ -482,6 +503,39 @@ export function getGrantedAbilitiesForCharacter({
         affectsPet: Boolean(cf.affectsPet),
         traits,
         description: desc
+      });
+    }
+  }
+
+  // 4b. Actions explicitly granted by selected feats / dedications (e.g. Berserker Dedication -> Rage)
+  for (const { slotLevel, feat } of selectedFeatVals) {
+    if (Array.isArray(feat.grantedActions)) {
+      for (const ga of feat.grantedActions) {
+        if (!ga?.name) continue;
+        pushUnique({
+          id: ga.id || `feat-act-${normalizeKey(feat.name)}-${normalizeKey(ga.name)}`,
+          name: ga.name,
+          level: slotLevel,
+          source: "Feat",
+          sourceName: feat.name,
+          kind: "action",
+          actionCost: ga.actionCost || "1",
+          traits: Array.isArray(ga.traits) && ga.traits.length > 0 ? ga.traits : feat.traits || [],
+          description: ga.description || `Granted by ${feat.name}.`
+        });
+      }
+    }
+    if (feat.classAdjustments?.summary) {
+      pushUnique({
+        id: `cls-adj-${normalizeKey(feat.name)}`,
+        name: `${feat.name.replace(/\s+Dedication$/i, "")} Class Adjustments`,
+        level: 1,
+        source: "Class",
+        sourceName: feat.name,
+        kind: "passive",
+        actionCost: "passive",
+        traits: Array.isArray(feat.traits) ? feat.traits : [activeClass?.name].filter(Boolean),
+        description: feat.classAdjustments.summary
       });
     }
   }
@@ -678,7 +732,11 @@ export function computeFocusPoolStats(
   activeSubclass = null
 ) {
   const activeLevel = Number(character?.level) || 1;
-  const classHasBaseFocus = Boolean(activeClass?.hasFocusPool);
+  const classId = String(activeClass?.id || "").toLowerCase();
+  const isManifestationCaster = Boolean(
+    activeClass?.usesManifestations || classId === "thaumaturge"
+  );
+  const classHasBaseFocus = Boolean(activeClass?.hasFocusPool || isManifestationCaster);
 
   // Check if active subclass grants a focus pool / focus spell (e.g., Thief -> Ninja, Knight -> Paladin's Oath / Crystalsworn Oath)
   const subDescLower = `${activeSubclass?.name || ""} ${activeSubclass?.description || ""}`.toLowerCase();
@@ -688,7 +746,7 @@ export function computeFocusPoolStats(
       subDescLower
     );
 
-  // Check active class granted features up to current level (e.g., Knight Lv 19 Hero's Defiance, Samurai Bushido Style, SeeD Guardian Force)
+  // Check active class granted features up to current level
   const activeGrantedFeatures = (activeClass?.grantedFeatures || []).filter(
     (gf) => (Number(gf.level) || 1) <= activeLevel
   );
@@ -698,6 +756,30 @@ export function computeFocusPoolStats(
       txt
     );
   });
+
+  // Count level-advancement Focus Point pool increases (e.g. Thaumaturge Lv 5 Clear Mind, Red Mage Lv 7 Third Spark & Lv 15 Fourth Spark)
+  let featureBonusFP = 0;
+  let maxPoolCap = 3;
+  for (const gf of activeGrantedFeatures) {
+    const nmLower = String(gf.name || "").trim().toLowerCase();
+    const descLower = String(gf.description || "").toLowerCase();
+    const increasesPool =
+      /(?:increase\s+the\s+number\s+of\s+focus\s+points\s+in\s+your\s+focus\s+pool\s+by\s+(\d+)|the\s+number\s+of\s+focus\s+points\s+in\s+your\s+focus\s+pool\s+increases?\s+by\s+(\d+)|gain\s+(\d+|an?)\s+additional\s+focus\s+points?)/i.exec(
+        descLower
+      );
+    if (increasesPool) {
+      const rawAmt = increasesPool[1] || increasesPool[2] || increasesPool[3] || "1";
+      const amt = /^\d+$/.test(rawAmt) ? Number(rawAmt) : 1;
+      featureBonusFP += amt;
+    } else if (nmLower === "clear mind" || nmLower === "third spark" || nmLower === "fourth spark") {
+      featureBonusFP += 1;
+    }
+
+    const capMatch = descLower.match(/maximum\s+(?:number\s+of\s+)?focus\s+points?\s+(?:increases?\s+to|becomes?)\s+(\d+)/i);
+    if (capMatch) {
+      maxPoolCap = Math.max(maxPoolCap, Number(capMatch[1]) || 3);
+    }
+  }
 
   // Collect all selected feats AND nested sub-choice feats up to activeLevel
   const selectedFeats = [];
@@ -718,21 +800,29 @@ export function computeFocusPoolStats(
     }
   }
 
-  const focusGrantingFeats = selectedFeats.filter((feat) => {
+  // Strictly match feats that GRANT or INCREASE a Focus Pool / Focus Point (not feats that merely mention spending Focus Points!)
+  const featGrantsOrExpandsPool = (feat) => {
     const txt = `${feat.name || ""} ${feat.description || ""}`.toLowerCase();
+    if (feat?.classAdjustments?.grantsFocusPool) return true;
     return (
-      txt.includes("focus pool") ||
-      txt.includes("focus point") ||
-      txt.includes("focus spell") ||
-      txt.includes("ki spell") ||
-      txt.includes("devotion spell") ||
-      txt.includes("runic spell") ||
-      txt.includes("avatar spell") ||
-      txt.includes("dragoon spell") ||
-      txt.includes("composition spell") ||
-      txt.includes("manadrive")
+      /(?:gain\s+(?:a\s+)?focus\s+pool|increase\s+the\s+number\s+of\s+focus\s+points|gain\s+(?:an\s+)?additional\s+focus\s+point|granting\s+you\s+a\s+focus\s+pool|expanding\s+that\s+pool|add\s+1\s+focus\s+point\s+to\s+your\s+focus\s+pool)/i.test(
+        txt
+      ) ||
+      /(?:you\s+(?:gain|learn)\s+the\s+[^\n.]{2,45}\s+(?:focus|ki|devotion|runic|avatar|dragoon|composition|order|domain|bloodline|hex|blitz)\s+spell)/i.test(
+        txt
+      )
     );
-  });
+  };
+
+  const focusGrantingFeats = selectedFeats.filter(featGrantsOrExpandsPool);
+
+  for (const feat of selectedFeats) {
+    const descLower = String(feat.description || "").toLowerCase();
+    const capMatch = descLower.match(/maximum\s+(?:number\s+of\s+)?focus\s+points?\s+(?:increases?\s+to|becomes?)\s+(\d+)/i);
+    if (capMatch) {
+      maxPoolCap = Math.max(maxPoolCap, Number(capMatch[1]) || 3);
+    }
+  }
 
   const knownFocusIds = Array.isArray(character?.knownFocusSpells)
     ? character.knownFocusSpells
@@ -748,15 +838,16 @@ export function computeFocusPoolStats(
   if (!hasFocusSystem) {
     return {
       hasFocusSystem: false,
+      isManifestationCaster: false,
       maxFocusPoints: 0,
       classFocusSpells: [],
       allFocusSpells: [],
-      autoFocusSpells: []
+      autoFocusSpells: [],
+      manifestations: []
     };
   }
 
   const allFocusSpells = (spellsCatalog || []).filter((s) => Boolean(s.isFocus));
-  const classId = activeClass?.id;
   const classFocusSpells = classId
     ? allFocusSpells.filter((s) => s.classId === classId)
     : [];
@@ -772,26 +863,67 @@ export function computeFocusPoolStats(
 
   const autoFocusSpells = [];
   const autoSeen = new Set();
-  const candidatePool = classFocusSpells.length > 0 ? classFocusSpells : allFocusSpells;
-  for (const fsp of candidatePool) {
-    const nm = String(fsp.name || "").trim().toLowerCase();
-    if (!nm || nm.length < 4 || autoSeen.has(fsp.id)) continue;
-    const escaped = nm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/['’]/g, "['’]");
-    const grantPattern = new RegExp(
-      `(?:gain|learn|cast|and)\\s+(?:the\\s+)?${escaped}\\b|${escaped}\\s+(?:[a-z]+\\s+)?(?:focus|devotion|ki|darkness|dragoon|runic|avatar|warp|revelation|epiphany|vessel|contract|symphonic)\\s+spell`,
-      "i"
-    );
-    const isSeeDSummonGF = classId === "seed" && nm === "summon gf";
-    if (isSeeDSummonGF || grantPattern.test(grantCorpus)) {
-      autoSeen.add(fsp.id);
-      autoFocusSpells.push(fsp);
+  if (!isManifestationCaster) {
+    const candidatePool = classFocusSpells.length > 0 ? classFocusSpells : allFocusSpells;
+    for (const fsp of candidatePool) {
+      const nm = String(fsp.name || "").trim().toLowerCase();
+      if (!nm || nm.length < 4 || autoSeen.has(fsp.id)) continue;
+      const escaped = nm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/['’]/g, "['’]");
+      const grantPattern = new RegExp(
+        `(?:gain|learn|cast|and)\\s+(?:the\\s+)?${escaped}\\b|${escaped}\\s+(?:[a-z]+\\s+)?(?:focus|devotion|ki|darkness|dragoon|runic|avatar|warp|revelation|epiphany|vessel|contract|symphonic)\\s+spell`,
+        "i"
+      );
+      const isSeeDSummonGF = classId === "seed" && nm === "summon gf";
+      if (isSeeDSummonGF || grantPattern.test(grantCorpus)) {
+        autoSeen.add(fsp.id);
+        autoFocusSpells.push(fsp);
+      }
     }
   }
 
-  // Compute max Focus Points (1..3)
+  // Collect Thaumaturge Field of Study Astral Cantrips & Manifestations (+ any selected manifestation feats)
+  const manifestations = [];
+  if (isManifestationCaster) {
+    for (const ab of activeSubclass?.abilities || []) {
+      if (ab && (ab.isManifestation || /manifestation/i.test(ab.description || ""))) {
+        manifestations.push({
+          id: ab.id || `man-${normalizeKey(ab.name)}`,
+          name: ab.name,
+          cantripName: ab.cantripName || ab.name,
+          source: activeSubclass?.name || "Field of Study",
+          traits: ab.traits || ["Thaumaturge", "Manifestation"],
+          description: ab.description || ""
+        });
+      }
+    }
+    for (const feat of selectedFeats) {
+      const traitsLower = (feat.traits || []).map((t) => String(t).toLowerCase());
+      const descLower = String(feat.description || "").toLowerCase();
+      if (
+        traitsLower.includes("manifestation") ||
+        /\bsubstitute\b[^.]{0,60}\bmanifestation\b|\bgain\s+(?:the\s+)?following\s+manifestation\b/i.test(
+          descLower
+        )
+      ) {
+        manifestations.push({
+          id: `feat-man-${feat.id || normalizeKey(feat.name)}`,
+          name: feat.name,
+          cantripName: null,
+          source: `Feat (Lv ${feat.level ?? 1})`,
+          traits: feat.traits || ["Thaumaturge", "Manifestation"],
+          description: feat.description || ""
+        });
+      }
+    }
+  }
+
+  // Compute max Focus Points (1..maxPoolCap)
   let baseCount =
-    (classHasBaseFocus ? Number(activeClass?.initialFocusPoints) || 1 : 0) +
+    (classHasBaseFocus
+      ? Number(activeClass?.initialFocusPoints) || (isManifestationCaster ? 2 : 1)
+      : 0) +
     (!classHasBaseFocus && (subclassGrantsFocus || featureGrantsFocus) ? 1 : 0) +
+    featureBonusFP +
     focusGrantingFeats.length;
 
   // SeeD specifically gains +1 FP at 8th and 15th levels
@@ -800,21 +932,25 @@ export function computeFocusPoolStats(
     if (activeLevel >= 15) baseCount += 1;
   }
 
-  const totalUniqueKnown = new Set([
-    ...knownFocusIds,
-    ...autoFocusSpells.map((s) => s.id)
-  ]).size;
+  const totalUniqueKnown = isManifestationCaster
+    ? 0
+    : new Set([
+        ...knownFocusIds,
+        ...autoFocusSpells.map((s) => s.id)
+      ]).size;
 
   const maxFocusPoints = Math.max(
     1,
-    Math.min(3, Math.max(baseCount, totalUniqueKnown))
+    Math.min(maxPoolCap, Math.max(baseCount, totalUniqueKnown))
   );
 
   return {
     hasFocusSystem: true,
+    isManifestationCaster,
     maxFocusPoints,
     classFocusSpells,
     allFocusSpells,
-    autoFocusSpells
+    autoFocusSpells,
+    manifestations
   };
 }

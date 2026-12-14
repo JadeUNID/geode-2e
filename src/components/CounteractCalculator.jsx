@@ -490,7 +490,7 @@ export default function CounteractCalculator({ onRollCompleted }) {
                   <tr>
                     <th className="px-3.5 py-2.5">Degree</th>
                     <th className="px-3 py-2.5">Total vs DC</th>
-                    <th className="px-3 py-2.5">Natural d20</th>
+                    <th className="px-3 py-2.5">D20 Roll Result</th>
                     <th className="px-3.5 py-2.5 text-right">Counteracts?</th>
                   </tr>
                 </thead>

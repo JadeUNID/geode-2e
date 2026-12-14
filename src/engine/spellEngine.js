@@ -33,6 +33,18 @@ export function getEligibleTraditions(character, classObj = null, heritageObj = 
     traditions.add(extraT);
   }
 
+  // Seiken Saint Dedication grants Conjury cantrips / spellcasting
+  const hasSeikenSaint = Object.values(character?.selectedFeats || {}).some(
+    (f) =>
+      f &&
+      typeof f === "object" &&
+      (String(f.id || "").toLowerCase() === "seiken-saint-dedication" ||
+        String(f.name || "").trim().toLowerCase() === "seiken saint dedication")
+  );
+  if (hasSeikenSaint) {
+    traditions.add("Conjury");
+  }
+
   return Array.from(traditions);
 }
 

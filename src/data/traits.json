@@ -972,6 +972,12 @@
     "description": "A people that are made of cosmic force given consciousness and housed within unique exoskeletons."
   },
   {
+    "id": "consecrated",
+    "name": "Consecrated",
+    "system": "FF2E",
+    "description": "Consecration shows that you are marked by a specific elemental energy. If you are consecrated to a specific element, your Strikes gain the trait of the listed element. Additionally, other effects may refer to your consecrated element, if you have one."
+  },
+  {
     "id": "consecration",
     "name": "Consecration",
     "system": "PF2E",
