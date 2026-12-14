@@ -1500,11 +1500,12 @@ export default function App() {
           : "Choose Heritage (Select an Ancestry First)",
         mode: "feat",
         options: (activeAncestry?.heritages || []).map((h) => ({
+          ...h,
           id: h.id,
           name: h.name,
           level: 1,
-          actionCost: "passive",
-          traits: h.traits || [activeAncestry?.name].filter(Boolean),
+          actionCost: h.actionCost || "passive",
+          traits: h.traits || [activeAncestry?.name, "Heritage"].filter(Boolean),
           ignoreConditions: h.ignoreConditions,
           description: h.description
         }))
@@ -1516,12 +1517,21 @@ export default function App() {
         title: "Choose Background",
         mode: "feat",
         options: backgroundsData.map((b) => ({
+          ...b,
           id: b.id,
           name: b.name,
           level: 1,
           actionCost: "passive",
-          traits: ["Background"],
-          description: `${b.description}\n\nAttribute Boosts: ${(b.boostOptions || []).join(" or ")} + 1 Free Boost\nTrained Skill: ${(b.trainedSkills || []).join(", ")} • Lore: ${b.loreSkill || "Lore"}`
+          isBackground: true,
+          traits: Array.from(
+            new Set(
+              [
+                "Background",
+                b.rarity && b.rarity !== "Common" ? b.rarity : null
+              ].filter(Boolean)
+            )
+          ),
+          description: b.description || ""
         }))
       };
     }
@@ -1557,11 +1567,18 @@ export default function App() {
           : "Choose Subclass (Select a Class First)",
         mode: "subclass",
         options: (activeClass?.subclasses || []).map((sc) => ({
+          ...sc,
           id: sc.id,
           name: sc.name,
           level: 1,
-          actionCost: "passive",
-          traits: [activeClass?.name, label].filter(Boolean),
+          actionCost: sc.actionCost || "passive",
+          traits: Array.from(
+            new Set([
+              activeClass?.name,
+              label,
+              ...(Array.isArray(sc.traits) ? sc.traits : [])
+            ].filter(Boolean))
+          ),
           summary: sc.summary || "",
           abilities: Array.isArray(sc.abilities) ? sc.abilities : [],
           description:

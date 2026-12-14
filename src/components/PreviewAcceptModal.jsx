@@ -1,7 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import ActionGlyph from "./ActionGlyph";
-import TraitList from "./TraitBadge";
-import FormattedRulesText from "./FormattedRulesText";
+import TraitList, { TraitDefinitionModal } from "./TraitBadge";
+import FormattedRulesText, {
+  ConditionDefinitionModal,
+  FeatDefinitionModal,
+  lookupFeat,
+  renderTextWithClickableTerms
+} from "./FormattedRulesText";
 import { fuzzyScoreText } from "../utils/fuzzySearch";
 import {
   computeArmorProficiencies,
@@ -879,9 +884,9 @@ function AncestryDetailsSheet({ ancestryObj }) {
               className="rounded-lg border border-slate-800 bg-slate-950/60 p-2.5"
             >
               <div className="text-xs font-bold text-amber-200">{feat.name}</div>
-              <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-slate-300">
-                {feat.description}
-              </p>
+              <div className="mt-1">
+                <FormattedRulesText text={feat.description} compact />
+              </div>
             </div>
           ))}
         </div>
@@ -1053,8 +1058,17 @@ function ClassDetailsSheet({ classObj }) {
 function lookupFeatDetailsByName(featName, activeClass = null) {
   const target = normalizeFeatText(featName);
   if (!target) return null;
+  if (Array.isArray(activeClass?.feats)) {
+    const clsHit = activeClass.feats.find(
+      (f) =>
+        normalizeFeatText(f?.name) === target ||
+        normalizeFeatText(f?.id) === target
+    );
+    if (clsHit) return { ...clsHit, _featCategory: `${activeClass.name} Class Feat` };
+  }
+  const globalHit = lookupFeat(featName);
+  if (globalHit) return globalHit;
   const pools = [
-    ...(Array.isArray(activeClass?.feats) ? activeClass.feats : []),
     ...(Array.isArray(skillFeatsData) ? skillFeatsData : []),
     ...(Array.isArray(generalFeatsData) ? generalFeatsData : [])
   ];
@@ -1081,175 +1095,481 @@ function lookupSpellDetailsByName(spellName) {
   return null;
 }
 
-function GrantedGrantsSection({
-  grantedSkills = [],
-  grantedFeats = [],
-  spellsGranted = [],
-  empoweredCantrips = [],
+const CORE_SKILL_LIST = [
+  "Acrobatics",
+  "Arcana",
+  "Athletics",
+  "Computers",
+  "Crafting",
+  "Deception",
+  "Diplomacy",
+  "Intimidation",
+  "Medicine",
+  "Nature",
+  "Occultism",
+  "Performance",
+  "Religion",
+  "Society",
+  "Stealth",
+  "Survival",
+  "Thievery",
+  "Vehicles"
+];
+
+function cleanLoreLabel(raw) {
+  const s = String(raw || "")
+    .trim()
+    .replace(/^(?:Lore:\s*)+/i, "")
+    .trim();
+  if (!s) return "";
+  return /\blore\b/i.test(s) ? s : `${s} Lore`;
+}
+
+/**
+ * Extracts ALL automatically granted skills/skill increases, feats, actions,
+ * and structured abilities for ANY choice item (Subclass, Background, Heritage,
+ * Dedication, Feat) so every choice UI displays them uniformly inside
+ * "Granted Abilities".
+ */
+export function extractChoiceGrants(item, activeClass = null) {
+  if (!item || typeof item !== "object") {
+    return { skills: [], feats: [], actions: [], abilities: [] };
+  }
+
+  const skills = [];
+  const seenSkills = new Set();
+  const addSkill = (name, rankLabel = "Trained") => {
+    const clean = String(name || "").trim();
+    if (!clean) return;
+    const key = clean.toLowerCase();
+    if (seenSkills.has(key)) return;
+    seenSkills.add(key);
+    skills.push({
+      name: clean,
+      rankLabel,
+      detail: `${rankLabel} in ${clean}`
+    });
+  };
+
+  // 1a. Explicit structured skills
+  for (const sk of item.grantedSkills || []) addSkill(sk, "Trained");
+  for (const sk of item.trainedSkills || []) addSkill(sk, "Trained");
+  if (item.trainedSkill) addSkill(item.trainedSkill, "Trained");
+  if (item.loreSkill) {
+    const lore = cleanLoreLabel(item.loreSkill);
+    if (lore) addSkill(lore, "Trained");
+  }
+
+  // 1b. Text-detected skill trainings & proficiency increases (for Heritages, Dedications, Feats, Subclasses without explicit arrays)
+  const textCorpus = [item.summary, item.description].filter(Boolean).join("\n\n");
+  if (textCorpus) {
+    // Core skills: "you are/become trained/expert/master/legendary in <Skill>" or "proficiency rank in <Skill> increases to <Rank>"
+    for (const sk of CORE_SKILL_LIST) {
+      const mRank = textCorpus.match(
+        new RegExp(
+          `(?:you(?:'re|’re|\\s+are|\\s+become|\\s+gain)?\\s+(trained|expert|master|legendary)(?:\\s+proficiency)?\\s+in\\s+(?:the\\s+)?(?:[a-z]+\\s+and\\s+)?${sk}\\b|proficiency\\s+rank\\s+(?:in|with)\\s+${sk}\\s+increases?\\s+to\\s+(trained|expert|master|legendary)\\b)`,
+          "i"
+        )
+      );
+      if (mRank) {
+        const rawRank = (mRank[1] || mRank[2] || "trained").toLowerCase();
+        const niceRank = rawRank.charAt(0).toUpperCase() + rawRank.slice(1);
+        addSkill(sk, niceRank);
+      }
+    }
+
+    // Specific Lore skills: "trained in Hunting Lore", "trained in Gambling Lore", "expert in Gambling Lore"
+    const loreRe =
+      /(?:trained|expert|master|legendary)\s+in\s+(?:the\s+)?(?:[a-z]+\s+skill\s+and\s+(?:the\s+)?)?([A-Z][A-Za-z'’ -]{1,28}\s+Lore)\b/g;
+    let lm;
+    while ((lm = loreRe.exec(textCorpus)) !== null) {
+      const loreName = lm[1].trim();
+      if (loreName && !/^a\s+lore$/i.test(loreName)) {
+        addSkill(loreName, "Trained");
+      }
+    }
+  }
+
+  // 2. Granted Feats (explicit + text-detected)
+  const feats = [];
+  const seenFeats = new Set();
+  const selfNameNorm = normalizeFeatText(item.name);
+  const addFeat = (rawName, lvl = 1) => {
+    const clean = String(rawName || "").trim();
+    if (!clean) return;
+    const key = normalizeFeatText(clean);
+    if (!key || key === selfNameNorm || seenFeats.has(key)) return;
+    const matched = lookupFeatDetailsByName(clean, activeClass);
+    const resolvedKey = normalizeFeatText(matched?.name || clean);
+    if (resolvedKey === selfNameNorm || seenFeats.has(resolvedKey)) return;
+    seenFeats.add(key);
+    seenFeats.add(resolvedKey);
+    feats.push({
+      name: matched?.name || clean,
+      level: Number(lvl) || Number(matched?.level) || 1,
+      featObj: matched || {
+        name: clean,
+        level: Number(lvl) || 1,
+        traits: [activeClass?.name, "Granted Feat"].filter(Boolean),
+        description: `Granted automatically by ${item.name || "this selection"}.`
+      }
+    });
+  };
+
+  for (const gf of item.grantedFeats || []) {
+    if (typeof gf === "string") addFeat(gf, 1);
+    else if (gf?.name) addFeat(gf.name, gf.level ?? 1);
+  }
+  if (item.grantedFeat) addFeat(item.grantedFeat, 1);
+
+  // Text fallback: "You [also] gain the <Feat Name> [skill|general|class|ranger|...] feat"
+  if (textCorpus) {
+    const featQual =
+      "(?:(?:skill|general|class|ancestry|archetype|dedication|bonus|ranger|conjurer|knight|monk|fighter|arcanist|thaumaturge|samurai|reaper|berserker|gunner|thief|bard|chemist|dancer|dragoon|engineer|healer|illusionist|jammer|machinist|sage|viper|warmage|red mage|blue mage|sword saint|rune fencer)\\s+)*";
+    const fRe = new RegExp(
+      `(?:you\\s+(?:also\\s+)?)?(?:gain|receive|get)\\s+(?:the\\s+)?([A-Z][A-Za-z0-9'’\\- ]{2,42}?)\\s+${featQual}feats?\\b`,
+      "g"
+    );
+    let fm;
+    while ((fm = fRe.exec(textCorpus)) !== null) {
+      const raw = fm[1]
+        .replace(/^(?:the|a|an)\s+/i, "")
+        .replace(/\s+(?:skill|general|class|ancestry|archetype|bonus|ranger|conjurer|knight|monk|arcanist)$/i, "")
+        .trim();
+      if (!raw || raw.length < 3) continue;
+      // Only auto-add from prose if it resolves to a real feat in our compendium (prevents false positives like "1st-level class feat")
+      const matched = lookupFeatDetailsByName(raw, activeClass);
+      if (matched) {
+        const before = textCorpus.slice(Math.max(0, fm.index - 45), fm.index);
+        const lm = before.match(/at\s+(\d+)(?:st|nd|rd|th)\s+level/i);
+        addFeat(matched.name, lm ? Number(lm[1]) : Number(matched.level) || 1);
+      }
+    }
+  }
+
+  // 3. Granted Actions (e.g. Berserker Dedication -> Rage)
+  const actions = Array.isArray(item.grantedActions)
+    ? item.grantedActions.filter((a) => a && a.name)
+    : [];
+
+  // 4. Structured Subclass Abilities (e.g. Glare, Scarlet Delirium, Mysidian Fire)
+  const abilities = Array.isArray(item.abilities)
+    ? item.abilities.filter((a) => a && a.name)
+    : [];
+
+  return { skills, feats, actions, abilities };
+}
+
+function BackgroundBoostsCard({ item }) {
+  const boostOpts = Array.isArray(item?.boostOptions) ? item.boostOptions : [];
+  if (boostOpts.length === 0) return null;
+  const freeCount =
+    typeof item.freeBoostCount === "number"
+      ? item.freeBoostCount
+      : typeof item.freeBoosts === "number"
+      ? item.freeBoosts
+      : item.hasFreeBoost === false
+      ? 0
+      : 1;
+
+  return (
+    <div className="space-y-2 border-t border-slate-800 pt-3.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">
+          Attribute Boosts
+        </span>
+        <span className="text-[10px] text-slate-400">
+          Applied in Set Abilities
+        </span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-950/15 px-3.5 py-2.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {boostOpts.map((code, idx) => (
+            <React.Fragment key={code}>
+              {idx > 0 && (
+                <span className="text-[11px] font-bold uppercase text-slate-400">
+                  or
+                </span>
+              )}
+              <span className="rounded-md border border-emerald-500/50 bg-emerald-500/20 px-2.5 py-1 text-xs font-extrabold text-emerald-100">
+                {formatBoostCode(code)}
+              </span>
+            </React.Fragment>
+          ))}
+        </div>
+        {freeCount > 0 && (
+          <>
+            <span className="font-bold text-slate-400">+</span>
+            <span className="rounded-md border border-amber-500/45 bg-amber-500/15 px-2.5 py-1 text-xs font-extrabold text-amber-200">
+              {freeCount} Free Boost{freeCount > 1 ? "s" : ""}
+            </span>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function UnifiedGrantedAbilitiesSection({
+  item,
   activeClass = null,
+  onInspectAbility,
   onInspectFeat,
   onInspectSpell
 }) {
-  const hasSkills = Array.isArray(grantedSkills) && grantedSkills.length > 0;
-  const hasFeats = Array.isArray(grantedFeats) && grantedFeats.length > 0;
-  const hasSpells = Array.isArray(spellsGranted) && spellsGranted.length > 0;
-  const hasCantrips = Array.isArray(empoweredCantrips) && empoweredCantrips.length > 0;
+  const { skills, feats, actions, abilities } = useMemo(
+    () => extractChoiceGrants(item, activeClass),
+    [item, activeClass]
+  );
 
-  if (!hasSkills && !hasFeats && !hasSpells && !hasCantrips) return null;
+  const spellsGranted = Array.isArray(item?.spellsGranted) ? item.spellsGranted : [];
+  const empoweredCantrips = Array.isArray(item?.empoweredCantrips)
+    ? item.empoweredCantrips
+    : [];
+  const hasSpells = spellsGranted.length > 0 || empoweredCantrips.length > 0;
+  const totalCount = skills.length + feats.length + actions.length + abilities.length;
 
   const ordRank = (r) =>
     r === 1 ? "1st" : r === 2 ? "2nd" : r === 3 ? "3rd" : `${r}th`;
 
-  return (
-    <div className="space-y-3 border-t border-slate-800 pt-3.5">
-      {(hasSkills || hasFeats) && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {hasSkills && (
-            <div className="rounded-xl border border-sky-500/30 bg-sky-950/15 p-3">
-              <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-300">
-                Granted Skill Training
-              </div>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {grantedSkills.map((sk) => (
-                  <span
-                    key={sk}
-                    className="rounded-md border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-xs font-bold text-sky-100"
-                  >
-                    Trained: {sk}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
+  if (!hasSpells && totalCount === 0) return null;
 
-          {hasFeats && (
-            <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/15 p-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
-                  Granted Feats
-                </span>
-                <span className="text-[10px] text-slate-400">Click to inspect</span>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {grantedFeats.map((gf, idx) => {
-                  const name = typeof gf === "string" ? gf : gf?.name;
-                  const lvl = typeof gf === "object" && gf?.level ? Number(gf.level) : 1;
-                  if (!name) return null;
-                  const matched = lookupFeatDetailsByName(name, activeClass);
-                  return (
-                    <button
-                      key={`${name}-${idx}`}
-                      type="button"
-                      onClick={() =>
-                        onInspectFeat?.(
-                          matched || {
-                            name,
-                            level: lvl,
-                            traits: [activeClass?.name, "Granted Feat"].filter(Boolean),
-                            description: `Granted automatically at Level ${lvl}.`
-                          }
-                        )
-                      }
-                      className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/50 bg-emerald-500/20 px-2.5 py-1 text-xs font-bold text-emerald-100 transition hover:border-emerald-300 hover:bg-emerald-500/30"
-                      title={`Click to read ${name}`}
-                    >
-                      <span>{name}</span>
-                      {lvl > 1 && (
-                        <span className="rounded bg-slate-950/60 px-1 font-mono text-[10px] text-emerald-300">
-                          Lv {lvl}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+  return (
+    <div className="space-y-4">
+      {/* Spells Granted & Empowered Cantrips (Thaumaturge Fields of Study) */}
+      {hasSpells && (
+        <div className="space-y-2.5 border-t border-slate-800 pt-3.5">
+          <div className="space-y-2.5 rounded-xl border border-indigo-500/30 bg-indigo-950/15 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-300">
+                Spells Granted &amp; Empowered Cantrips
+              </span>
+              <span className="text-[10px] text-slate-400">
+                Click any spell to view full wiki details
+              </span>
             </div>
-          )}
+
+            {empoweredCantrips.length > 0 && (
+              <div className="space-y-1">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-fuchsia-300">
+                  Empowered Cantrips
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {empoweredCantrips.map((cName) => {
+                    const matched = lookupSpellDetailsByName(cName);
+                    return (
+                      <button
+                        key={cName}
+                        type="button"
+                        onClick={() =>
+                          onInspectSpell?.(
+                            matched || {
+                              name: cName,
+                              rank: 0,
+                              traits: ["Cantrip", "Thaumaturgy"],
+                              description: `Empowered cantrip: ${cName}.`
+                            }
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-md border border-fuchsia-500/50 bg-fuchsia-500/20 px-2.5 py-1 text-xs font-bold text-fuchsia-100 transition hover:border-fuchsia-300 hover:bg-fuchsia-500/30"
+                        title={`Click to view ${cName} spell rules`}
+                      >
+                        <span>{cName}</span>
+                        {matched?.actionCost && matched.actionCost !== "passive" && (
+                          <ActionGlyph cost={matched.actionCost} />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {spellsGranted.length > 0 && (
+              <div className="space-y-1">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-300">
+                  Spells Granted
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {spellsGranted.map((sp) => {
+                    const matched = lookupSpellDetailsByName(sp.name);
+                    return (
+                      <button
+                        key={`${sp.rank}-${sp.name}`}
+                        type="button"
+                        onClick={() =>
+                          onInspectSpell?.(
+                            matched || {
+                              name: sp.name,
+                              rank: sp.rank,
+                              traits: ["Thaumaturgy"],
+                              description: `${ordRank(sp.rank)}-rank granted spell: ${sp.name}.`
+                            }
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-md border border-indigo-500/45 bg-indigo-500/15 px-2 py-1 text-xs font-semibold text-indigo-100 transition hover:border-indigo-300 hover:bg-indigo-500/30"
+                        title={`Click to view ${sp.name} (${ordRank(sp.rank)} rank)`}
+                      >
+                        <span className="rounded bg-slate-950/70 px-1 font-mono text-[10px] font-bold text-amber-300">
+                          {ordRank(sp.rank)}
+                        </span>
+                        <span>{sp.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
-      {(hasSpells || hasCantrips) && (
-        <div className="space-y-2.5 rounded-xl border border-indigo-500/30 bg-indigo-950/15 p-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-300">
-              Spells Granted &amp; Empowered Cantrips
+      {/* Unified Granted Abilities (Skills, Feats, Actions & Abilities) */}
+      {totalCount > 0 && (
+        <div className="space-y-2 border-t border-slate-800 pt-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+              Granted Abilities ({totalCount})
             </span>
             <span className="text-[10px] text-slate-400">
-              Click any spell to view full wiki details
+              Click any feat or ability to read its full rules
             </span>
           </div>
 
-          {hasCantrips && (
-            <div className="space-y-1">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-fuchsia-300">
-                Empowered Cantrips
+          <div className="space-y-1.5">
+            {/* 1. Granted Skill Trainings / Increases */}
+            {skills.map((sk) => (
+              <div
+                key={`sk-${sk.name}`}
+                className="flex w-full items-center justify-between gap-3 rounded-xl border border-sky-500/30 bg-slate-950/85 px-3.5 py-2.5 text-left"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded bg-sky-500/20 px-1.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-sky-300">
+                      Skill
+                    </span>
+                    <span className="text-sm font-bold text-white">
+                      {sk.name}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-slate-400">
+                    {sk.detail}
+                  </div>
+                </div>
+                <span className="shrink-0 rounded-md border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-[11px] font-bold text-sky-200">
+                  {sk.rankLabel}
+                </span>
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {empoweredCantrips.map((cName) => {
-                  const matched = lookupSpellDetailsByName(cName);
-                  return (
-                    <button
-                      key={cName}
-                      type="button"
-                      onClick={() =>
-                        onInspectSpell?.(
-                          matched || {
-                            name: cName,
-                            rank: 0,
-                            traits: ["Cantrip", "Thaumaturgy"],
-                            description: `Empowered cantrip: ${cName}.`
-                          }
-                        )
-                      }
-                      className="inline-flex items-center gap-1.5 rounded-md border border-fuchsia-500/50 bg-fuchsia-500/20 px-2.5 py-1 text-xs font-bold text-fuchsia-100 transition hover:border-fuchsia-300 hover:bg-fuchsia-500/30"
-                      title={`Click to view ${cName} spell rules`}
-                    >
-                      <span>{cName}</span>
-                      {matched?.actionCost && matched.actionCost !== "passive" && (
-                        <ActionGlyph cost={matched.actionCost} />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+            ))}
 
-          {hasSpells && (
-            <div className="space-y-1">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-300">
-                Spells Granted
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {spellsGranted.map((sp) => {
-                  const matched = lookupSpellDetailsByName(sp.name);
-                  return (
-                    <button
-                      key={`${sp.rank}-${sp.name}`}
-                      type="button"
-                      onClick={() =>
-                        onInspectSpell?.(
-                          matched || {
-                            name: sp.name,
-                            rank: sp.rank,
-                            traits: ["Thaumaturgy"],
-                            description: `${ordRank(sp.rank)}-rank granted spell: ${sp.name}.`
-                          }
-                        )
-                      }
-                      className="inline-flex items-center gap-1.5 rounded-md border border-indigo-500/45 bg-indigo-500/15 px-2 py-1 text-xs font-semibold text-indigo-100 transition hover:border-indigo-300 hover:bg-indigo-500/30"
-                      title={`Click to view ${sp.name} (${ordRank(sp.rank)} rank)`}
-                    >
-                      <span className="rounded bg-slate-950/70 px-1 font-mono text-[10px] font-bold text-amber-300">
-                        {ordRank(sp.rank)}
+            {/* 2. Clickable Granted Feats */}
+            {feats.map((gf) => {
+              const hasAct =
+                gf.featObj?.actionCost && gf.featObj.actionCost !== "passive";
+              return (
+                <button
+                  key={`gf-${gf.name}`}
+                  type="button"
+                  onClick={() => onInspectFeat?.(gf.featObj)}
+                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-emerald-500/35 bg-slate-950/85 px-3.5 py-2.5 text-left transition hover:border-emerald-400 hover:bg-slate-900"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-emerald-300">
+                        Feat
                       </span>
-                      <span>{sp.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+                      <span className="text-sm font-bold text-white">
+                        {gf.name}
+                      </span>
+                      {hasAct && <ActionGlyph cost={gf.featObj.actionCost} />}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-slate-400">
+                      {gf.featObj?._featCategory || "Granted Feat"} • Level{" "}
+                      {gf.level}
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded-md border border-emerald-500/40 bg-slate-900 px-2 py-0.5 text-[11px] font-bold text-emerald-300">
+                    Read
+                  </span>
+                </button>
+              );
+            })}
+
+            {/* 3. Clickable Granted Actions (e.g. Berserker Dedication -> Rage) */}
+            {actions.map((act) => (
+              <button
+                key={`act-${act.id || act.name}`}
+                type="button"
+                onClick={() =>
+                  onInspectAbility?.({
+                    ...act,
+                    level: item?.level ?? 1,
+                    slotLabel: `Granted Action (${item?.name || "Selection"})`
+                  })
+                }
+                className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/85 px-3.5 py-2.5 text-left transition hover:border-amber-400/70 hover:bg-slate-900"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-amber-300">
+                      Action
+                    </span>
+                    <span className="text-sm font-bold text-white">
+                      {act.name}
+                    </span>
+                    {act.actionCost && act.actionCost !== "passive" && (
+                      <ActionGlyph cost={act.actionCost} />
+                    )}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-slate-400">
+                    Added automatically to Actions
+                  </div>
+                </div>
+                <span className="shrink-0 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] font-bold text-amber-300">
+                  Read
+                </span>
+              </button>
+            ))}
+
+            {/* 4. Clickable Structured Subclass Abilities by Level */}
+            {abilities.map((ab) => {
+              const lvl = Number(ab.level) || 1;
+              const hasAct = ab.actionCost && ab.actionCost !== "passive";
+              const ord =
+                lvl === 1 ? "1st" : lvl === 2 ? "2nd" : lvl === 3 ? "3rd" : `${lvl}th`;
+              return (
+                <button
+                  key={ab.id || `${ab.name}-${lvl}`}
+                  type="button"
+                  onClick={() => onInspectAbility?.(ab)}
+                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/85 px-3.5 py-2.5 text-left transition hover:border-amber-400/70 hover:bg-slate-900"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-amber-300">
+                        Lv {lvl}
+                      </span>
+                      <span className="text-sm font-bold text-white">
+                        {ab.name}
+                        {lvl > 1 && !/\(\d+(?:st|nd|rd|th)/.test(ab.name)
+                          ? ` (${ord})`
+                          : ""}
+                      </span>
+                      {hasAct && <ActionGlyph cost={ab.actionCost} />}
+                    </div>
+                    {ab.slotLabel && (
+                      <div className="mt-0.5 text-[11px] text-slate-400">
+                        {ab.slotLabel}
+                      </div>
+                    )}
+                  </div>
+                  <span className="shrink-0 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] font-bold text-amber-300">
+                    Read
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>
@@ -1260,6 +1580,8 @@ function SubclassDetailsSheet({ subclassObj, activeClass = null }) {
   const [inspectingAbility, setInspectingAbility] = useState(null);
   const [inspectingFeat, setInspectingFeat] = useState(null);
   const [inspectingSpell, setInspectingSpell] = useState(null);
+  const [inspectingTrait, setInspectingTrait] = useState(null);
+  const [inspectingCondition, setInspectingCondition] = useState(null);
   const abilities = Array.isArray(subclassObj?.abilities)
     ? subclassObj.abilities
     : [];
@@ -1268,6 +1590,22 @@ function SubclassDetailsSheet({ subclassObj, activeClass = null }) {
     (Array.isArray(subclassObj?.spellsGranted) && subclassObj.spellsGranted.length > 0)
       ? subclassObj?.summary || subclassObj?.description || ""
       : subclassObj?.description || "";
+
+  const openTrait = (label, info) => {
+    setInspectingCondition(null);
+    setInspectingFeat(null);
+    setInspectingTrait({ label, info });
+  };
+  const openCondition = (label, info) => {
+    setInspectingTrait(null);
+    setInspectingFeat(null);
+    setInspectingCondition({ label, info });
+  };
+  const openFeat = (_label, info) => {
+    setInspectingTrait(null);
+    setInspectingCondition(null);
+    setInspectingFeat(info);
+  };
 
   // Build lookup regex for clicking ability names directly inside the summary lines
   const abilityByLower = useMemo(() => {
@@ -1291,13 +1629,27 @@ function SubclassDetailsSheet({ subclassObj, activeClass = null }) {
   }, [abilities]);
 
   const renderSummaryLineWithAbilityLinks = (line) => {
-    if (!summaryAbilityRegex) return line;
+    if (!summaryAbilityRegex) {
+      return renderTextWithClickableTerms(line, openTrait, openCondition, null, openFeat);
+    }
     const parts = [];
     let lastIdx = 0;
     let m;
     summaryAbilityRegex.lastIndex = 0;
     while ((m = summaryAbilityRegex.exec(line)) !== null) {
-      if (m.index > lastIdx) parts.push(line.slice(lastIdx, m.index));
+      if (m.index > lastIdx) {
+        parts.push(
+          <React.Fragment key={`seg-${lastIdx}`}>
+            {renderTextWithClickableTerms(
+              line.slice(lastIdx, m.index),
+              openTrait,
+              openCondition,
+              null,
+              openFeat
+            )}
+          </React.Fragment>
+        );
+      }
       const matched = m[0];
       const ab =
         abilityByLower.get(matched.toLowerCase()) ||
@@ -1330,7 +1682,19 @@ function SubclassDetailsSheet({ subclassObj, activeClass = null }) {
       }
       lastIdx = m.index + matched.length;
     }
-    if (lastIdx < line.length) parts.push(line.slice(lastIdx));
+    if (lastIdx < line.length) {
+      parts.push(
+        <React.Fragment key={`seg-end-${lastIdx}`}>
+          {renderTextWithClickableTerms(
+            line.slice(lastIdx),
+            openTrait,
+            openCondition,
+            null,
+            openFeat
+          )}
+        </React.Fragment>
+      );
+    }
     return parts;
   };
 
@@ -1352,7 +1716,7 @@ function SubclassDetailsSheet({ subclassObj, activeClass = null }) {
         <TraitList traits={subclassObj.traits} />
       )}
 
-      {/* Clean Pathbuilder-Style Subclass Overview */}
+      {/* Clean Pathbuilder-Style Subclass Overview (with clickable Abilities, Feats, Conditions & Traits) */}
       {abilities.length > 0 ? (
         <div className="space-y-2.5 text-sm leading-relaxed text-slate-200">
           {summaryParas.map((para, idx) => {
@@ -1382,75 +1746,19 @@ function SubclassDetailsSheet({ subclassObj, activeClass = null }) {
         <FormattedRulesText text={summaryText} />
       )}
 
-      {/* Granted Trained Skills, Clickable Granted Feats, & Clickable Spells Granted / Empowered Cantrips */}
-      <GrantedGrantsSection
-        grantedSkills={subclassObj?.grantedSkills || []}
-        grantedFeats={subclassObj?.grantedFeats || []}
-        spellsGranted={subclassObj?.spellsGranted || []}
-        empoweredCantrips={subclassObj?.empoweredCantrips || []}
+      {/* Unified Granted Abilities (Skills, Feats, Actions, Abilities & Thaumaturge Spells) */}
+      <UnifiedGrantedAbilitiesSection
+        item={subclassObj}
         activeClass={activeClass}
+        onInspectAbility={setInspectingAbility}
         onInspectFeat={setInspectingFeat}
         onInspectSpell={setInspectingSpell}
       />
 
-      {/* Clickable Granted Abilities by Level */}
-      {abilities.length > 0 && (
-        <div className="space-y-2 border-t border-slate-800 pt-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
-              Granted Abilities ({abilities.length})
-            </span>
-            <span className="text-[10px] text-slate-400">
-              Click any ability to read its full rules • Added automatically at each level
-            </span>
-          </div>
-
-          <div className="space-y-1.5">
-            {abilities.map((ab) => {
-              const lvl = Number(ab.level) || 1;
-              const hasAct = ab.actionCost && ab.actionCost !== "passive";
-              const ord =
-                lvl === 1 ? "1st" : lvl === 2 ? "2nd" : lvl === 3 ? "3rd" : `${lvl}th`;
-              return (
-                <button
-                  key={ab.id || `${ab.name}-${lvl}`}
-                  type="button"
-                  onClick={() => setInspectingAbility(ab)}
-                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/85 px-3.5 py-2.5 text-left transition hover:border-amber-400/70 hover:bg-slate-900"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-amber-300">
-                        Lv {lvl}
-                      </span>
-                      <span className="text-sm font-bold text-white">
-                        {ab.name}
-                        {lvl > 1 && !/\(\d+(?:st|nd|rd|th)/.test(ab.name)
-                          ? ` (${ord})`
-                          : ""}
-                      </span>
-                      {hasAct && <ActionGlyph cost={ab.actionCost} />}
-                    </div>
-                    {ab.slotLabel && (
-                      <div className="mt-0.5 text-[11px] text-slate-400">
-                        {ab.slotLabel}
-                      </div>
-                    )}
-                  </div>
-                  <span className="shrink-0 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] font-bold text-amber-300">
-                    Read
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
       {/* Popup Modal for Inspecting a Clicked Subclass Ability */}
       {inspectingAbility && (
         <div
-          className="fixed inset-0 z-[75] flex items-center justify-center bg-black/80 p-4"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4"
           onClick={() => setInspectingAbility(null)}
         >
           <div
@@ -1508,64 +1816,40 @@ function SubclassDetailsSheet({ subclassObj, activeClass = null }) {
         </div>
       )}
 
-      {/* Popup Modal for Inspecting a Clicked Granted Feat */}
+      {/* Popup Modal for Inspecting a Clicked Granted / Inline Feat */}
       {inspectingFeat && (
-        <div
-          className="fixed inset-0 z-[75] flex items-center justify-center bg-black/80 p-4"
-          onClick={() => setInspectingFeat(null)}
-        >
-          <div
-            className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-emerald-500/45 bg-slate-900 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-800 bg-slate-950 px-5 py-4">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h4 className="text-base font-extrabold text-white">
-                    {inspectingFeat.name}
-                  </h4>
-                  {inspectingFeat.actionCost &&
-                    inspectingFeat.actionCost !== "passive" && (
-                      <ActionGlyph cost={inspectingFeat.actionCost} />
-                    )}
-                </div>
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-                  <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono font-bold text-emerald-300">
-                    Feat {inspectingFeat.level ?? 1}
-                  </span>
-                  {inspectingFeat.prerequisites && (
-                    <span>Prereq: {inspectingFeat.prerequisites}</span>
-                  )}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setInspectingFeat(null)}
-                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-bold text-slate-200 hover:border-emerald-400"
-              >
-                Close
-              </button>
-            </div>
-            <div className="flex-1 space-y-3 overflow-y-auto p-5">
-              {Array.isArray(inspectingFeat.traits) &&
-                inspectingFeat.traits.length > 0 && (
-                  <TraitList traits={inspectingFeat.traits} size="xs" />
-                )}
-              <FormattedRulesText
-                text={
-                  inspectingFeat.description ||
-                  "No detailed feat rules available."
-                }
-              />
-            </div>
-          </div>
-        </div>
+        <FeatDefinitionModal
+          featInfo={inspectingFeat}
+          onClose={() => setInspectingFeat(null)}
+          onSelectTrait={openTrait}
+          onSelectCondition={openCondition}
+          onSelectFeat={openFeat}
+        />
+      )}
+
+      {inspectingTrait && (
+        <TraitDefinitionModal
+          traitLabel={inspectingTrait.label}
+          traitInfo={inspectingTrait.info}
+          onClose={() => setInspectingTrait(null)}
+        />
+      )}
+
+      {inspectingCondition && (
+        <ConditionDefinitionModal
+          matchedLabel={inspectingCondition.label}
+          conditionInfo={inspectingCondition.info}
+          onClose={() => setInspectingCondition(null)}
+          onSelectTrait={openTrait}
+          onSelectCondition={openCondition}
+          onSelectFeat={openFeat}
+        />
       )}
 
       {/* Popup Modal for Inspecting a Clicked Granted Spell / Cantrip */}
       {inspectingSpell && (
         <div
-          className="fixed inset-0 z-[75] flex items-center justify-center bg-black/80 p-4"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4"
           onClick={() => setInspectingSpell(null)}
         >
           <div
@@ -1646,6 +1930,9 @@ export default function PreviewAcceptModal({
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedId, setSelectedId] = useState(null);
   const [inspectingGrantedFeat, setInspectingGrantedFeat] = useState(null);
+  const [inspectingGrantedAbility, setInspectingGrantedAbility] = useState(null);
+  const [inspectingGrantedTrait, setInspectingGrantedTrait] = useState(null);
+  const [inspectingGrantedCondition, setInspectingGrantedCondition] = useState(null);
 
   const showClassTabs = mode === "class-feat";
   const showGeneralTabs = mode === "general-feat";
@@ -2202,21 +2489,14 @@ export default function PreviewAcceptModal({
                       ignoreConditions={activeFeat.ignoreConditions}
                     />
 
-                    <GrantedGrantsSection
-                      grantedSkills={[
-                        ...(Array.isArray(activeFeat.grantedSkills)
-                          ? activeFeat.grantedSkills
-                          : []),
-                        ...(activeFeat.trainedSkill ? [activeFeat.trainedSkill] : []),
-                        ...(activeFeat.loreSkill ? [activeFeat.loreSkill] : [])
-                      ].filter(Boolean)}
-                      grantedFeats={[
-                        ...(Array.isArray(activeFeat.grantedFeats)
-                          ? activeFeat.grantedFeats
-                          : []),
-                        ...(activeFeat.grantedFeat ? [activeFeat.grantedFeat] : [])
-                      ].filter(Boolean)}
+                    {/* Background Attribute Boosts at a Glance */}
+                    <BackgroundBoostsCard item={activeFeat} />
+
+                    {/* Unified Granted Abilities (Skills, Clickable Feats, Actions & Abilities) */}
+                    <UnifiedGrantedAbilitiesSection
+                      item={activeFeat}
                       activeClass={activeClass}
+                      onInspectAbility={setInspectingGrantedAbility}
                       onInspectFeat={setInspectingGrantedFeat}
                     />
                   </>
@@ -2231,58 +2511,99 @@ export default function PreviewAcceptModal({
         </div>
       </div>
 
-      {/* Popup Modal for Inspecting a Clicked Granted Feat (Backgrounds, Heritages, etc.) */}
+      {/* Popup Modal for Inspecting a Clicked Granted Feat (Backgrounds, Heritages, Dedications, etc.) */}
       {inspectingGrantedFeat && (
+        <FeatDefinitionModal
+          featInfo={inspectingGrantedFeat}
+          onClose={() => setInspectingGrantedFeat(null)}
+          onSelectTrait={(lbl, info) => {
+            setInspectingGrantedCondition(null);
+            setInspectingGrantedTrait({ label: lbl, info });
+          }}
+          onSelectCondition={(lbl, info) => {
+            setInspectingGrantedTrait(null);
+            setInspectingGrantedCondition({ label: lbl, info });
+          }}
+          onSelectFeat={(_lbl, info) => setInspectingGrantedFeat(info)}
+        />
+      )}
+
+      {/* Popup Modal for Inspecting a Clicked Granted Action / Ability (e.g. Berserker Dedication -> Rage) */}
+      {inspectingGrantedAbility && (
         <div
           className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4"
-          onClick={() => setInspectingGrantedFeat(null)}
+          onClick={() => setInspectingGrantedAbility(null)}
         >
           <div
-            className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-emerald-500/45 bg-slate-900 shadow-2xl"
+            className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-amber-500/40 bg-slate-900 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-800 bg-slate-950 px-5 py-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h4 className="text-base font-extrabold text-white">
-                    {inspectingGrantedFeat.name}
+                    {inspectingGrantedAbility.name}
                   </h4>
-                  {inspectingGrantedFeat.actionCost &&
-                    inspectingGrantedFeat.actionCost !== "passive" && (
-                      <ActionGlyph cost={inspectingGrantedFeat.actionCost} />
+                  {inspectingGrantedAbility.actionCost &&
+                    inspectingGrantedAbility.actionCost !== "passive" && (
+                      <ActionGlyph cost={inspectingGrantedAbility.actionCost} />
                     )}
                 </div>
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-                  <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono font-bold text-emerald-300">
-                    Feat {inspectingGrantedFeat.level ?? 1}
-                  </span>
-                  {inspectingGrantedFeat.prerequisites && (
-                    <span>Prereq: {inspectingGrantedFeat.prerequisites}</span>
-                  )}
-                </div>
+                {inspectingGrantedAbility.slotLabel && (
+                  <div className="mt-1 text-[11px] text-slate-400">
+                    {inspectingGrantedAbility.slotLabel}
+                  </div>
+                )}
               </div>
               <button
                 type="button"
-                onClick={() => setInspectingGrantedFeat(null)}
-                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-bold text-slate-200 hover:border-emerald-400"
+                onClick={() => setInspectingGrantedAbility(null)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-bold text-slate-200 hover:border-amber-400"
               >
                 Close
               </button>
             </div>
             <div className="flex-1 space-y-3 overflow-y-auto p-5">
-              {Array.isArray(inspectingGrantedFeat.traits) &&
-                inspectingGrantedFeat.traits.length > 0 && (
-                  <TraitList traits={inspectingGrantedFeat.traits} size="xs" />
+              {Array.isArray(inspectingGrantedAbility.traits) &&
+                inspectingGrantedAbility.traits.length > 0 && (
+                  <TraitList traits={inspectingGrantedAbility.traits} size="xs" />
                 )}
               <FormattedRulesText
                 text={
-                  inspectingGrantedFeat.description ||
-                  "No detailed feat rules available."
+                  inspectingGrantedAbility.description ||
+                  "No detailed description available."
                 }
               />
             </div>
           </div>
         </div>
+      )}
+
+      {inspectingGrantedTrait && (
+        <TraitDefinitionModal
+          traitLabel={inspectingGrantedTrait.label}
+          traitInfo={inspectingGrantedTrait.info}
+          onClose={() => setInspectingGrantedTrait(null)}
+        />
+      )}
+
+      {inspectingGrantedCondition && (
+        <ConditionDefinitionModal
+          matchedLabel={inspectingGrantedCondition.label}
+          conditionInfo={inspectingGrantedCondition.info}
+          onClose={() => setInspectingGrantedCondition(null)}
+          onSelectTrait={(lbl, info) => {
+            setInspectingGrantedCondition(null);
+            setInspectingGrantedTrait({ label: lbl, info });
+          }}
+          onSelectCondition={(lbl, info) =>
+            setInspectingGrantedCondition({ label: lbl, info })
+          }
+          onSelectFeat={(_lbl, info) => {
+            setInspectingGrantedCondition(null);
+            setInspectingGrantedFeat(info);
+          }}
+        />
       )}
     </div>
   );

@@ -1,7 +1,13 @@
 import React, { useMemo, useState } from "react";
 import traitsData from "../data/traits.json";
 import conditionsData from "../data/conditions.json";
-import { TraitDefinitionModal, lookupTrait } from "./TraitBadge";
+import generalFeatsData from "../data/generalFeats.json";
+import skillFeatsData from "../data/skillFeats.json";
+import classesData from "../data/classes.json";
+import ancestriesData from "../data/ancestries.json";
+import archetypesData from "../data/archetypes.json";
+import ActionGlyph from "./ActionGlyph";
+import TraitList, { TraitDefinitionModal, lookupTrait } from "./TraitBadge";
 
 /**
  * FormattedRulesText.jsx
@@ -227,31 +233,325 @@ const COMBINED_INLINE_REGEX = (() => {
   return new RegExp(`\\b(${all.join("|")})\\b`, "gi");
 })();
 
+// ---------------------------------------------------------------------------
+// Global Feat Lookup Map (O(1) — covers General, Skill, Class, Ancestry & Archetype Feats)
+// ---------------------------------------------------------------------------
+const FEAT_STOP_NAMES = new Set([
+  "hit points",
+  "saving throw",
+  "saving throws",
+  "armor class",
+  "spell attack",
+  "spell dc",
+  "class dc",
+  "focus point",
+  "focus points",
+  "focus pool",
+  "focus spell",
+  "free action",
+  "single action",
+  "critical hit",
+  "critical success",
+  "critical failure",
+  "daily preparations",
+  "make a strike",
+  "melee strike",
+  "ranged strike",
+  "unarmed attack",
+  "skill feat",
+  "general feat",
+  "class feat",
+  "ancestry feat",
+  "archetype feat",
+  "dedication feat",
+  "skill increase",
+  "attribute boost",
+  "limit break",
+  "weapon art",
+  "light armor",
+  "medium armor",
+  "heavy armor",
+  "simple weapons",
+  "martial weapons",
+  "advanced weapons",
+  "darkvision",
+  "low-light vision",
+  "scent"
+]);
+
+const SINGLE_WORD_AUTO_FEATS = new Set([
+  "assurance",
+  "diehard",
+  "toughness",
+  "fleet",
+  "forager",
+  "multilingual",
+  "streetwise",
+  "catfall",
+  "healer",
+  "cackle",
+  "counterspell"
+]);
+
+function normFeatKey(str) {
+  return String(str || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[’‘`]/g, "'")
+    .replace(/[–—]/g, "-")
+    .replace(/\s+/g, " ");
+}
+
+const FEAT_LOOKUP_MAP = (() => {
+  const map = new Map();
+  const register = (feat, categoryLabel) => {
+    if (!feat || !feat.name) return;
+    const rawName = String(feat.name).trim();
+    const key = normFeatKey(rawName);
+    if (!key || key.length < 3 || FEAT_STOP_NAMES.has(key)) return;
+    if (CONDITION_MAP.has(key)) return;
+    if (!map.has(key)) {
+      map.set(key, {
+        ...feat,
+        _featCategory: categoryLabel
+      });
+    }
+    // Also index stripped parenthetical name if unique (e.g., "Specialty Crafting")
+    const noParen = key.replace(/\s*\([^)]*\)/g, "").trim();
+    if (noParen && noParen !== key && noParen.length >= 4 && !FEAT_STOP_NAMES.has(noParen) && !map.has(noParen)) {
+      map.set(noParen, {
+        ...feat,
+        _featCategory: categoryLabel
+      });
+    }
+  };
+
+  for (const f of skillFeatsData || []) register(f, "Skill Feat");
+  for (const f of generalFeatsData || []) register(f, "General Feat");
+  for (const c of classesData || []) {
+    for (const f of c.feats || []) register(f, `${c.name} Class Feat`);
+  }
+  for (const a of ancestriesData || []) {
+    for (const f of a.feats || []) register(f, `${a.name} Ancestry Feat`);
+  }
+  for (const arch of archetypesData || []) {
+    if (arch.dedicationFeat) register(arch.dedicationFeat, `${arch.name} Dedication`);
+    for (const f of arch.feats || []) register(f, `${arch.name} Archetype Feat`);
+  }
+  return map;
+})();
+
+export function lookupFeat(rawName) {
+  const key = normFeatKey(rawName);
+  if (!key) return null;
+  return FEAT_LOOKUP_MAP.get(key) || null;
+}
+
 function capitalizeFirst(str) {
   const s = String(str || "").trim();
   if (!s) return "";
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-function renderTextWithClickableTerms(
+/**
+ * Finds inline feat references in plain text using fast O(1) dictionary lookups
+ * (zero huge regexes):
+ *  1) Any feat explicitly followed by "[skill|general|class|ancestry|...] feat"
+ *     (supports 1-word and multi-word feats like "Assurance skill feat", "Holy Castigation feat").
+ *  2) Any Title-Cased 2–4 word feat name (e.g., "Experienced Tracker", "Shield Block",
+ *     "Battle Medicine", "SeeD Dedication") or unambiguous single-word feat.
+ */
+function findInlineFeatMatches(text) {
+  if (!text || text.length < 4) return [];
+  const matches = [];
+  const occupied = [];
+  const overlaps = (start, end) =>
+    occupied.some(([s, e]) => start < e && end > s);
+
+  const FEAT_QUAL =
+    "(?:(?:skill|general|class|ancestry|archetype|dedication|bonus|ranger|conjurer|knight|monk|fighter|arcanist|thaumaturge|samurai|reaper|berserker|gunner|thief|bard|chemist|dancer|dragoon|engineer|healer|illusionist|jammer|machinist|sage|viper|warmage|red mage|blue mage|sword saint|rune fencer)\\s+)*";
+
+  // Pass 1: Explicit "<Feat Name> [qualifier] feat" context (allows 1..5 words, including single-word feats)
+  const ctxRe = new RegExp(
+    `([A-Z][A-Za-z0-9'’\\-]*(?:\\s+(?:of|the|to|in|and|for|on|with|a|an|[A-Z][A-Za-z0-9'’\\-]*)){0,4})(?=\\s+${FEAT_QUAL}feats?\\b)`,
+    "g"
+  );
+  let m;
+  while ((m = ctxRe.exec(text)) !== null) {
+    const fullPhrase = m[1];
+    const words = fullPhrase.split(/\s+/);
+    // Try longest suffix of the captured phrase (handles leading words like "You gain the Holy Castigation")
+    for (let i = 0; i < words.length; i += 1) {
+      const candidate = words.slice(i).join(" ");
+      const feat = lookupFeat(candidate);
+      if (feat) {
+        const offsetInFull = fullPhrase.lastIndexOf(candidate);
+        const start = m.index + offsetInFull;
+        const end = start + candidate.length;
+        if (!overlaps(start, end)) {
+          matches.push({ start, end, text: candidate, feat });
+          occupied.push([start, end]);
+        }
+        break;
+      }
+    }
+  }
+
+  // Pass 2: Title-Cased multi-word spans (2..5 words) anywhere in prose -> O(1) FEAT_LOOKUP_MAP check
+  const titleSpanRe =
+    /\b([A-Z][A-Za-z0-9'’\-]+(?:\s+(?:of|the|to|in|and|for|on|with|a|an|[A-Z][A-Za-z0-9'’\-]+)){1,4})\b/g;
+  while ((m = titleSpanRe.exec(text)) !== null) {
+    const span = m[1];
+    const spanStart = m.index;
+    const tokens = span.split(/\s+/);
+    // Walk windows longest-first inside this Title-Cased span
+    let cursor = 0;
+    while (cursor < tokens.length) {
+      let matchedLen = 0;
+      for (let len = Math.min(5, tokens.length - cursor); len >= 2; len -= 1) {
+        const sub = tokens.slice(cursor, cursor + len).join(" ");
+        if (!/^[A-Z]/.test(sub) || sub.length < 7) continue;
+        const feat = lookupFeat(sub);
+        if (feat) {
+          // Compute exact character offset
+          const prefixStr = tokens.slice(0, cursor).join(" ");
+          const start = spanStart + (prefixStr ? prefixStr.length + 1 : 0);
+          const end = start + sub.length;
+          if (!overlaps(start, end)) {
+            matches.push({ start, end, text: sub, feat });
+            occupied.push([start, end]);
+          }
+          matchedLen = len;
+          break;
+        }
+      }
+      cursor += matchedLen > 0 ? matchedLen : 1;
+    }
+  }
+
+  // Pass 3: Unambiguous Title-Cased single-word feats (e.g. Diehard, Toughness, Assurance)
+  const singleRe = /\b([A-Z][a-z]{4,18})\b/g;
+  while ((m = singleRe.exec(text)) !== null) {
+    const word = m[1];
+    if (!SINGLE_WORD_AUTO_FEATS.has(word.toLowerCase())) continue;
+    const feat = lookupFeat(word);
+    if (!feat) continue;
+    const start = m.index;
+    const end = start + word.length;
+    if (!overlaps(start, end)) {
+      matches.push({ start, end, text: word, feat });
+      occupied.push([start, end]);
+    }
+  }
+
+  return matches.sort((a, b) => a.start - b.start);
+}
+
+function renderPlainSegmentWithFeats(text, keyPrefix, onClickFeat) {
+  if (!text || !onClickFeat) return text;
+  const featMatches = findInlineFeatMatches(text);
+  if (featMatches.length === 0) return text;
+
+  const out = [];
+  let cursor = 0;
+  for (const fm of featMatches) {
+    if (fm.start > cursor) {
+      out.push(text.slice(cursor, fm.start));
+    }
+    out.push(
+      <button
+        key={`${keyPrefix}-feat-${fm.start}-${fm.text}`}
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onClickFeat(fm.text, fm.feat);
+        }}
+        title={`Click to view ${fm.feat.name} feat rules`}
+        className="inline cursor-pointer font-semibold text-emerald-300 underline decoration-emerald-400/80 decoration-dotted underline-offset-2 transition hover:text-emerald-200"
+      >
+        {fm.text}
+      </button>
+    );
+    cursor = fm.end;
+  }
+  if (cursor < text.length) {
+    out.push(text.slice(cursor));
+  }
+  return out;
+}
+
+export function renderTextWithClickableTerms(
   text,
   onClickTrait,
   onClickCondition,
-  ignoreConditionSet = null
+  ignoreConditionSet = null,
+  onClickFeat = null
 ) {
-  if (!text || !COMBINED_INLINE_REGEX) return text;
-  const parts = [];
-  let lastIndex = 0;
+  if (!text) return text;
+  if (!COMBINED_INLINE_REGEX) {
+    return onClickFeat ? renderPlainSegmentWithFeats(text, "root", onClickFeat) : text;
+  }
+
+  // First find inline feat matches so multi-word feat names (e.g. "Experienced Tracker") aren't broken up mid-phrase
+  const featMatches = onClickFeat ? findInlineFeatMatches(text) : [];
+  const isInsideFeat = (start, end) =>
+    featMatches.some((fm) => start < fm.end && end > fm.start);
+
+  // Collect all non-overlapping tokens (Feats + Conditions + FF2E Traits)
+  const tokens = featMatches.map((fm) => ({
+    kind: "feat",
+    start: fm.start,
+    end: fm.end,
+    text: fm.text,
+    data: fm.feat
+  }));
+
   let match;
   COMBINED_INLINE_REGEX.lastIndex = 0;
-
   while ((match = COMBINED_INLINE_REGEX.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      parts.push(text.slice(lastIndex, match.index));
-    }
-    const matchedText = match[0];
+    const start = match.index;
+    const end = start + match[0].length;
+    if (isInsideFeat(start, end)) continue;
+    tokens.push({
+      kind: "term",
+      start,
+      end,
+      text: match[0]
+    });
+  }
 
-    // Check Condition first (covers valued conditions like "frightened 2" & "flat-footed")
+  if (tokens.length === 0) return text;
+  tokens.sort((a, b) => a.start - b.start);
+
+  const parts = [];
+  let lastIndex = 0;
+
+  for (const tok of tokens) {
+    if (tok.start < lastIndex) continue;
+    if (tok.start > lastIndex) {
+      parts.push(text.slice(lastIndex, tok.start));
+    }
+
+    if (tok.kind === "feat") {
+      parts.push(
+        <button
+          key={`feat-${tok.start}-${tok.text}`}
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onClickFeat(tok.text, tok.data);
+          }}
+          title={`Click to view ${tok.data.name} feat rules`}
+          className="inline cursor-pointer font-semibold text-emerald-300 underline decoration-emerald-400/80 decoration-dotted underline-offset-2 transition hover:text-emerald-200"
+        >
+          {tok.text}
+        </button>
+      );
+      lastIndex = tok.end;
+      continue;
+    }
+
+    const matchedText = tok.text;
     const condInfo = lookupCondition(matchedText);
     const isIgnoredCond =
       condInfo &&
@@ -262,7 +562,7 @@ function renderTextWithClickableTerms(
     if (condInfo && !isIgnoredCond) {
       parts.push(
         <button
-          key={`cond-${match.index}-${matchedText}`}
+          key={`cond-${tok.start}-${matchedText}`}
           type="button"
           onClick={(e) => {
             e.stopPropagation();
@@ -281,7 +581,7 @@ function renderTextWithClickableTerms(
       if (traitInfo) {
         parts.push(
           <button
-            key={`trait-${match.index}-${matchedText}`}
+            key={`trait-${tok.start}-${matchedText}`}
             type="button"
             onClick={(e) => {
               e.stopPropagation();
@@ -297,7 +597,7 @@ function renderTextWithClickableTerms(
         parts.push(matchedText);
       }
     }
-    lastIndex = match.index + matchedText.length;
+    lastIndex = tok.end;
   }
 
   if (lastIndex < text.length) {
@@ -306,12 +606,88 @@ function renderTextWithClickableTerms(
   return parts;
 }
 
+export function FeatDefinitionModal({
+  featInfo,
+  onClose,
+  onSelectCondition,
+  onSelectTrait,
+  onSelectFeat
+}) {
+  if (!featInfo) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[85] flex items-center justify-center bg-black/80 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-emerald-500/45 bg-slate-900 text-slate-100 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-800 bg-slate-950 px-5 py-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+                {featInfo._featCategory || "Feat"}
+              </span>
+              <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                Level {featInfo.level ?? 1}
+              </span>
+              {featInfo.system === "FF2E" && (
+                <span className="rounded border border-fuchsia-500/50 bg-fuchsia-500/20 px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-fuchsia-200">
+                  FF2E
+                </span>
+              )}
+            </div>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              <h3 className="text-lg font-extrabold text-white">
+                {featInfo.name}
+              </h3>
+              {featInfo.actionCost && featInfo.actionCost !== "passive" && (
+                <ActionGlyph cost={featInfo.actionCost} />
+              )}
+            </div>
+            {featInfo.prerequisites && (
+              <div className="mt-1 text-[11px] font-semibold text-slate-400">
+                Prerequisites: {featInfo.prerequisites}
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-bold text-slate-200 hover:border-emerald-400"
+          >
+            Close
+          </button>
+        </div>
+
+        <div className="flex-1 space-y-3 overflow-y-auto p-5">
+          {Array.isArray(featInfo.traits) && featInfo.traits.length > 0 && (
+            <TraitList traits={featInfo.traits} size="xs" />
+          )}
+          <div className="whitespace-pre-line text-sm leading-relaxed text-slate-200">
+            {renderTextWithClickableTerms(
+              featInfo.description || "No detailed feat description available.",
+              (lbl, info) => onSelectTrait?.(lbl, info),
+              (lbl, info) => onSelectCondition?.(lbl, info),
+              null,
+              (lbl, info) => onSelectFeat?.(lbl, info)
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ConditionDefinitionModal({
   matchedLabel,
   conditionInfo,
   onClose,
   onSelectCondition,
-  onSelectTrait
+  onSelectTrait,
+  onSelectFeat
 }) {
   if (!conditionInfo) return null;
   const isLegacyFlatFooted = /flat[-\s]?footed/i.test(String(matchedLabel || ""));
@@ -320,7 +696,7 @@ export function ConditionDefinitionModal({
 
   return (
     <div
-      className="fixed inset-0 z-[75] flex items-center justify-center bg-black/75 p-4"
+      className="fixed inset-0 z-[85] flex items-center justify-center bg-black/75 p-4"
       onClick={onClose}
     >
       <div
@@ -362,7 +738,9 @@ export function ConditionDefinitionModal({
           {renderTextWithClickableTerms(
             conditionInfo.description || "No condition rules description available.",
             (lbl, info) => onSelectTrait?.(lbl, info),
-            (lbl, info) => onSelectCondition?.(lbl, info)
+            (lbl, info) => onSelectCondition?.(lbl, info),
+            null,
+            (lbl, info) => onSelectFeat?.(lbl, info)
           )}
         </div>
       </div>
@@ -547,6 +925,7 @@ export default function FormattedRulesText({
 }) {
   const [activeTrait, setActiveTrait] = useState(null);
   const [activeCondition, setActiveCondition] = useState(null);
+  const [activeFeat, setActiveFeat] = useState(null);
 
   const ignoreConditionSet = useMemo(() => {
     if (!Array.isArray(ignoreConditions) || ignoreConditions.length === 0) {
@@ -561,11 +940,18 @@ export default function FormattedRulesText({
   const textSize = compact ? "text-xs" : "text-sm";
   const openTrait = (label, info) => {
     setActiveCondition(null);
+    setActiveFeat(null);
     setActiveTrait({ label, info });
   };
   const openCondition = (label, info) => {
     setActiveTrait(null);
+    setActiveFeat(null);
     setActiveCondition({ label, info });
+  };
+  const openFeat = (_label, info) => {
+    setActiveTrait(null);
+    setActiveCondition(null);
+    setActiveFeat(info);
   };
 
   return (
@@ -601,7 +987,8 @@ export default function FormattedRulesText({
                   blk.body,
                   openTrait,
                   openCondition,
-                  ignoreConditionSet
+                  ignoreConditionSet,
+                  openFeat
                 )}
               </p>
             );
@@ -637,7 +1024,8 @@ export default function FormattedRulesText({
                       blk.body,
                       openTrait,
                       openCondition,
-                      ignoreConditionSet
+                      ignoreConditionSet,
+                      openFeat
                     )}
                   </p>
                 )}
@@ -669,7 +1057,8 @@ export default function FormattedRulesText({
                   blk.body,
                   openTrait,
                   openCondition,
-                  ignoreConditionSet
+                  ignoreConditionSet,
+                  openFeat
                 )}
               </p>
             );
@@ -689,7 +1078,8 @@ export default function FormattedRulesText({
                       blk.body,
                       openTrait,
                       openCondition,
-                      ignoreConditionSet
+                      ignoreConditionSet,
+                      openFeat
                     )}
                   </p>
                 )}
@@ -719,7 +1109,8 @@ export default function FormattedRulesText({
                   blk.body,
                   openTrait,
                   openCondition,
-                  ignoreConditionSet
+                  ignoreConditionSet,
+                  openFeat
                 )}
               </p>
             );
@@ -745,7 +1136,8 @@ export default function FormattedRulesText({
                   blk.body,
                   openTrait,
                   openCondition,
-                  ignoreConditionSet
+                  ignoreConditionSet,
+                  openFeat
                 )}
               </p>
             );
@@ -760,7 +1152,8 @@ export default function FormattedRulesText({
                 blk.text,
                 openTrait,
                 openCondition,
-                ignoreConditionSet
+                ignoreConditionSet,
+                openFeat
               )}
             </p>
           );
@@ -782,6 +1175,17 @@ export default function FormattedRulesText({
           onClose={() => setActiveCondition(null)}
           onSelectCondition={openCondition}
           onSelectTrait={openTrait}
+          onSelectFeat={openFeat}
+        />
+      )}
+
+      {activeFeat && (
+        <FeatDefinitionModal
+          featInfo={activeFeat}
+          onClose={() => setActiveFeat(null)}
+          onSelectCondition={openCondition}
+          onSelectTrait={openTrait}
+          onSelectFeat={openFeat}
         />
       )}
     </>
