@@ -160,14 +160,23 @@ export default function SpellsTab({
     }
     return Math.max(mods.INT ?? 0, mods.WIS ?? 0, mods.CHA ?? 0);
   }, [activeClass, mods]);
-  // Live Spell Attack, Spell DC, and Class DC proficiency scaling (Trained -> Expert -> Master -> Legendary)
+  // Live Spell Attack, Spell DC, Class DC & Per-Tradition (School of Magic) proficiencies
   const spellProfs = useMemo(
     () => computeSpellcastingProficiencies(character, activeClass),
     [character, activeClass]
   );
-  const spellAttackProf = spellProfs.spellAttack.effectiveProfBonus;
-  const spellDcProf = spellProfs.spellDC.effectiveProfBonus;
-  const spellProf = spellDcProf;
+  const effectiveTraditions = useMemo(() => {
+    const merged = new Set(Array.isArray(eligibleTraditions) ? eligibleTraditions : []);
+    for (const tName of spellProfs.trainedTraditionNames || []) {
+      merged.add(tName);
+    }
+    return Array.from(merged);
+  }, [eligibleTraditions, spellProfs.trainedTraditionNames]);
+
+  const spellAttackProf = spellProfs.spellAttack.profBonus;
+  const spellDcProf = spellProfs.spellDC.profBonus;
+  // Innate spells always grant at least Trained proficiency (or use your highest spellcasting proficiency if higher)
+  const spellProf = Math.max(2 + level, spellDcProf);
   const spellDC = 10 + castingMod + spellDcProf;
   const spellAttack = castingMod + spellAttackProf;
 
@@ -542,7 +551,7 @@ export default function SpellsTab({
             </span>
             <span
               className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/80 px-2 py-0.5"
-              title={`Spellcasting Proficiency: ${spellProfs.spellDC.effectiveRankLabel} (${spellProfs.spellDC.source})`}
+              title={`Primary Spellcasting Proficiency: ${spellProfs.spellDC.rankLabel} (${spellProfs.spellDC.source})`}
             >
               {[
                 { code: "T", rank: 1 },
@@ -550,7 +559,7 @@ export default function SpellsTab({
                 { code: "M", rank: 3 },
                 { code: "L", rank: 4 }
               ].map((circle) => {
-                const active = spellProfs.spellDC.effectiveRankNum >= circle.rank;
+                const active = spellProfs.spellDC.rankNum >= circle.rank;
                 return (
                   <span
                     key={circle.code}
@@ -565,7 +574,7 @@ export default function SpellsTab({
                 );
               })}
               <span className="ml-1 text-[10px] font-bold text-amber-300">
-                {spellProfs.spellDC.effectiveRankLabel}
+                {spellProfs.spellDC.rankLabel}
               </span>
             </span>
             {activeClass && (
@@ -578,12 +587,12 @@ export default function SpellsTab({
             )}
           </div>
           <div className="text-[11px] text-slate-400">
-            Traditions:{" "}
-            {eligibleTraditions.length > 0
-              ? eligibleTraditions.join(", ")
+            Trained Schools:{" "}
+            {effectiveTraditions.length > 0
+              ? effectiveTraditions.join(", ")
               : focusPoolStats.hasFocusSystem
               ? `${activeClass?.name || "Class"} Focus Spells`
-              : "None (Use Bonus Spells or Archetype to add casting)"}
+              : "None (Untrained — add a Spellcasting Dedication or Bonus Spells)"}
           </div>
         </div>
 
@@ -641,6 +650,83 @@ export default function SpellsTab({
               </span>
             )}
           </button>
+        </div>
+      </div>
+
+      {/* Spellcasting Proficiencies by School of Magic (T / E / M / L Bubbles) */}
+      <div className="rounded-xl border border-slate-800 bg-slate-950/90 p-3.5">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            Spellcasting Proficiencies (By School of Magic)
+          </span>
+          <span className="text-[10px] text-slate-500">
+            Schools without class or dedication training remain Untrained
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {(spellProfs.traditionList || []).map((trad) => {
+            const isTrained = trad.rankNum > 0;
+            const tradDC = 10 + castingMod + trad.profBonus;
+            const tradAtk = castingMod + trad.profBonus;
+            return (
+              <div
+                key={trad.key}
+                title={`${trad.label}: ${trad.rankLabel} (${trad.source})`}
+                className={`rounded-lg border px-2.5 py-2 transition ${
+                  trad.upgradedByFeat
+                    ? "border-emerald-500/45 bg-emerald-500/5"
+                    : isTrained
+                    ? "border-amber-500/40 bg-amber-500/5"
+                    : "border-slate-800/80 bg-slate-900/40 opacity-75"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span
+                    className={`text-xs font-bold ${
+                      isTrained ? "text-slate-100" : "text-slate-400"
+                    }`}
+                  >
+                    {trad.label}
+                  </span>
+                  {isTrained && (
+                    <span className="font-mono text-[10px] font-bold text-amber-300">
+                      DC {tradDC}
+                    </span>
+                  )}
+                </div>
+                <div className="mt-1.5 flex items-center gap-1">
+                  {[
+                    { code: "T", rank: 1 },
+                    { code: "E", rank: 2 },
+                    { code: "M", rank: 3 },
+                    { code: "L", rank: 4 }
+                  ].map((circle) => {
+                    const active = trad.rankNum >= circle.rank;
+                    return (
+                      <span
+                        key={circle.code}
+                        className={`flex h-4 w-4 items-center justify-center rounded-full font-mono text-[9px] font-extrabold ${
+                          active
+                            ? "bg-orange-500 text-white"
+                            : "border border-slate-700 bg-slate-950 text-slate-600"
+                        }`}
+                      >
+                        {circle.code}
+                      </span>
+                    );
+                  })}
+                  <span className="ml-1 text-[10px] text-slate-400">
+                    {trad.rankLabel}
+                  </span>
+                </div>
+                <div className="mt-1 truncate text-[9px] text-slate-500">
+                  {isTrained
+                    ? `Atk ${tradAtk >= 0 ? `+${tradAtk}` : tradAtk} • ${trad.source}`
+                    : "Untrained"}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 

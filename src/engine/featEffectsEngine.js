@@ -2003,6 +2003,190 @@ export function computeSpellcastingProficiencies(
     classDC.source = spellDC.source;
   }
 
+  // -------------------------------------------------------------------------
+  // Per-Tradition (School of Magic) Proficiencies
+  // Each school starts Untrained (0) unless granted by the character's class,
+  // a spellcasting Dedication / Expert / Master Archetype feat, or an innate
+  // spell feat for that specific tradition.
+  // -------------------------------------------------------------------------
+  const TRADITION_DEFS = [
+    { key: "arcanima", label: "Arcanima" },
+    { key: "conjury", label: "Conjury" },
+    { key: "thaumaturgy", label: "Thaumaturgy" },
+    { key: "blue", label: "Blue" },
+    { key: "bard-song", label: "Bard Song" }
+  ];
+
+  const traditions = {};
+  for (const t of TRADITION_DEFS) {
+    traditions[t.key] = {
+      key: t.key,
+      label: t.label,
+      rankNum: 0,
+      source: "Untrained",
+      upgradedByFeat: false
+    };
+  }
+
+  const normalizeTraditionKey = (raw = "") => {
+    const low = String(raw || "").trim().toLowerCase();
+    if (low === "arcanima" || low === "arcane") return "arcanima";
+    if (low === "conjury" || low === "divine" || low === "primal") return "conjury";
+    if (low === "thaumaturgy") return "thaumaturgy";
+    if (low === "blue" || low === "blue magic") return "blue";
+    if (low === "bard song" || low === "bard-song" || low === "occult") return "bard-song";
+    return null;
+  };
+
+  const applyTraditionRank = (tradKey, rankNum, source, upgradedByFeat = false) => {
+    const entry = traditions[tradKey];
+    if (!entry) return;
+    if (rankNum > entry.rankNum) {
+      entry.rankNum = rankNum;
+      entry.source = source;
+      entry.upgradedByFeat = upgradedByFeat;
+    }
+  };
+
+  // 1. Apply primary class spellcasting traditions ONLY (e.g., Arcanist -> Arcanima only; Conjury/Thaumaturgy stay Untrained)
+  const classTraditions = Array.isArray(activeClass?.spellcasting?.traditions)
+    ? activeClass.spellcasting.traditions
+    : [];
+  const classSpellRank = Math.max(
+    spellAttack.rankNum,
+    spellDC.rankNum,
+    classTraditions.length > 0 ? 1 : 0
+  );
+  const classSpellSource =
+    spellDC.rankNum > 0
+      ? spellDC.source
+      : `${activeClass?.name || "Class"} Spellcasting`;
+
+  for (const rawTrad of classTraditions) {
+    const tKey = normalizeTraditionKey(rawTrad);
+    if (tKey && classSpellRank > 0) {
+      applyTraditionRank(tKey, classSpellRank, classSpellSource, false);
+    }
+  }
+
+  // 2. Scan selected feats (Dedications, Expert/Master Spellcasting archetype feats, Devotion feats, Innate spell feats)
+  const DEDICATION_TRADITION_MAP = [
+    { match: /arcanist/i, trads: ["arcanima"] },
+    { match: /astrologian/i, trads: ["arcanima"] },
+    { match: /disciple/i, trads: ["arcanima"] },
+    { match: /illusionist/i, trads: ["arcanima"] },
+    { match: /jammer/i, trads: ["arcanima"] },
+    { match: /conjurer/i, trads: ["conjury"] },
+    { match: /celebrant/i, trads: ["conjury"] },
+    { match: /healer/i, trads: ["conjury"] },
+    { match: /sage/i, trads: ["conjury"] },
+    { match: /seiken\s*saint/i, trads: ["conjury"] },
+    { match: /thaumaturge/i, trads: ["thaumaturgy"] },
+    { match: /blaster/i, trads: ["thaumaturgy"] },
+    { match: /blue(?:\s+mage)?/i, trads: ["blue"] },
+    { match: /\bbard\b/i, trads: ["bard-song", "arcanima"] },
+    { match: /red\s*mage/i, trads: ["arcanima", "conjury", "thaumaturgy"] },
+    { match: /dragoon/i, trads: ["arcanima", "conjury", "thaumaturgy"] }
+  ];
+
+  const DEVOTION_EXPERTISE_MAP = [
+    { match: /draconic\s+expertise/i, trads: ["arcanima"] },
+    { match: /vortex\s+expertise|whirlpool\s+expertise|quake\s+expertise/i, trads: ["conjury"] },
+    { match: /inferno\s+expertise|shadow\s+expertise|lore\s+of\s+levin|growing\s+chill/i, trads: ["thaumaturgy"] }
+  ];
+
+  const allSelectedFeatObjs = [];
+  if (character?.selectedFeats && typeof character.selectedFeats === "object") {
+    for (const val of Object.values(character.selectedFeats)) {
+      if (val && typeof val === "object" && (val.name || val.id)) {
+        allSelectedFeatObjs.push(val);
+      } else if (typeof val === "string" && val.trim()) {
+        allSelectedFeatObjs.push({ id: val, name: val, description: "" });
+      }
+    }
+  }
+  if (character?.featSubChoices && typeof character.featSubChoices === "object") {
+    for (const subMap of Object.values(character.featSubChoices)) {
+      if (!subMap || typeof subMap !== "object") continue;
+      for (const subVal of Object.values(subMap)) {
+        if (subVal && typeof subVal === "object" && (subVal.name || subVal.id)) {
+          allSelectedFeatObjs.push(subVal);
+        }
+      }
+    }
+  }
+
+  for (const featObj of allSelectedFeatObjs) {
+    const fName = String(featObj?.name || featObj?.id || "").trim();
+    const fDesc = String(featObj?.description || "");
+    if (!fName) continue;
+
+    // 2a. Master / Expert / Basic / Dedication archetype spellcasting feats
+    if (/saint\s+bringer/i.test(fName)) {
+      applyTraditionRank("conjury", 3, fName, true);
+      continue;
+    }
+
+    const isMasterSpell = /^master\s+.+\s+spellcasting$/i.test(fName);
+    const isExpertSpell = /^expert\s+.+\s+spellcasting$/i.test(fName);
+    const isBasicSpell = /^basic\s+.+\s+spellcasting$/i.test(fName);
+    const isDedication = /dedication$/i.test(fName);
+
+    if (isMasterSpell || isExpertSpell || isBasicSpell || isDedication) {
+      const targetRank = isMasterSpell ? 3 : isExpertSpell ? 2 : 1;
+      for (const row of DEDICATION_TRADITION_MAP) {
+        if (row.match.test(fName)) {
+          // Only grant from Dedication if it actually grants spellcasting (not martial-only dedications)
+          for (const tk of row.trads) {
+            applyTraditionRank(tk, targetRank, fName, true);
+          }
+          break;
+        }
+      }
+      continue;
+    }
+
+    // 2b. Primal Devotion Expertise feats (Lv 10 -> Expert in innate tradition)
+    for (const row of DEVOTION_EXPERTISE_MAP) {
+      if (row.match.test(fName)) {
+        for (const tk of row.trads) {
+          applyTraditionRank(tk, 2, fName, true);
+        }
+      }
+    }
+
+    // 2c. Innate spell feats (e.g., Mist Sensitivity -> innate Blue cantrip; Devotion innate spells)
+    const innateMatch = fDesc.match(
+      /\binnate\s+(arcanima|conjury|thaumaturgy|blue|bard\s+song)\b|\b(arcanima|conjury|thaumaturgy|blue|bard\s+song)\s+innate\s+(?:spell|cantrip)/i
+    );
+    if (innateMatch) {
+      const tKey = normalizeTraditionKey(innateMatch[1] || innateMatch[2]);
+      if (tKey) {
+        applyTraditionRank(tKey, 1, `${fName} (Innate)`, true);
+      }
+    }
+  }
+
+  // Sync top-level spellAttack / spellDC with highest trained tradition (so e.g. Fighter + Conjurer Dedication reflects Trained!)
+  let highestTrad = null;
+  for (const entry of Object.values(traditions)) {
+    entry.rankCode = RANK_NUM_TO_CODE[entry.rankNum] || "U";
+    entry.rankLabel = RANK_NUM_TO_LABEL[entry.rankNum] || "Untrained";
+    entry.profBonus = entry.rankNum > 0 ? entry.rankNum * 2 + level : 0;
+    if (entry.rankNum > (highestTrad?.rankNum || 0)) {
+      highestTrad = entry;
+    }
+  }
+
+  if (highestTrad && highestTrad.rankNum > spellAttack.rankNum) {
+    spellAttack.rankNum = highestTrad.rankNum;
+    spellAttack.source = highestTrad.source;
+  }
+  if (highestTrad && highestTrad.rankNum > spellDC.rankNum) {
+    spellDC.rankNum = highestTrad.rankNum;
+    spellDC.source = highestTrad.source;
+  }
+
   const finalize = (obj, fallbackMinRank = 0) => {
     const effRank = Math.max(fallbackMinRank, obj.rankNum);
     return {
@@ -2018,11 +2202,53 @@ export function computeSpellcastingProficiencies(
     };
   };
 
+  const trainedTraditionNames = TRADITION_DEFS.filter(
+    (t) => traditions[t.key].rankNum > 0
+  ).map((t) => t.label);
+
   return {
-    // For casting spells (including innate / focus / archetype spells), minimum Trained (1) when casting
-    spellAttack: finalize(spellAttack, 1),
-    spellDC: finalize(spellDC, 1),
-    classDC: finalize(classDC, 1)
+    spellAttack: finalize(spellAttack, 0),
+    spellDC: finalize(spellDC, 0),
+    classDC: finalize(classDC, 1),
+    traditions,
+    traditionList: TRADITION_DEFS.map((t) => traditions[t.key]),
+    trainedTraditionNames,
+    primaryTradition: highestTrad
+  };
+}
+
+/**
+ * Resolves the spellcasting proficiency entry for a specific spell tradition
+ * (e.g., "Arcanima", "Conjury", "Thaumaturgy", "Blue", "Bard Song").
+ * Returns Untrained (rankNum 0, profBonus 0) if the character is untrained in that school.
+ */
+export function getSpellProficiencyForTradition(traditionName = "", spellProfs = null) {
+  const low = String(traditionName || "").trim().toLowerCase();
+  const mapKey =
+    low === "arcanima" || low === "arcane"
+      ? "arcanima"
+      : low === "conjury" || low === "divine" || low === "primal"
+      ? "conjury"
+      : low === "thaumaturgy"
+      ? "thaumaturgy"
+      : low === "blue" || low === "blue magic"
+      ? "blue"
+      : low === "bard song" || low === "bard-song" || low === "occult"
+      ? "bard-song"
+      : null;
+
+  if (mapKey && spellProfs?.traditions?.[mapKey]) {
+    return spellProfs.traditions[mapKey];
+  }
+  return {
+    key: mapKey || "unknown",
+    label: traditionName || "Unknown",
+    rankNum: 0,
+    rankCode: "U",
+    rankLabel: "Untrained",
+    profBonus: 0,
+    source: "Untrained",
+    upgradedByFeat: false
   };
 }
 
