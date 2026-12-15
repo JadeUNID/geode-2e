@@ -8,6 +8,7 @@ import {
   computePerceptionStats,
   computeInitiativeStats,
   computeWeaponProficiencies,
+  getWeaponProficiencyForWeapon,
   RANK_NUM_TO_LABEL,
   formatSigned
 } from "../engine/featEffectsEngine";
@@ -304,15 +305,7 @@ export default function OffenseTab({
   );
 
   const isWeaponProficient = (wep) => {
-    const cat = String(wep?.category || "martial").toLowerCase();
-    if ((weaponProfs.categories?.[cat]?.rankNum ?? 0) >= 1) return true;
-    const wepId = String(wep?.id || "").toLowerCase();
-    const wepName = String(wep?.name || "").toLowerCase();
-    return (weaponProfs.specificWeapons || []).some(
-      (sw) =>
-        String(sw.id || "").toLowerCase() === wepId ||
-        String(sw.name || "").toLowerCase() === wepName
-    );
+    return getWeaponProficiencyForWeapon(wep, weaponProfs).rankNum >= 1;
   };
 
   const weaponFilterOptions = useMemo(() => {
@@ -658,6 +651,52 @@ export default function OffenseTab({
             );
           })}
         </div>
+
+        {/* Class-Specific Extra Weapon Proficiency Categories (e.g., Gunner Firearms/Bows/Gun Arms/Crossbows, Fighter Weapon Group, Power Weapons) */}
+        {Array.isArray(weaponProfs.extraCategories) &&
+          weaponProfs.extraCategories.length > 0 && (
+            <div className="mt-2.5 grid grid-cols-1 gap-2.5 border-t border-slate-800/80 pt-2.5 sm:grid-cols-2">
+              {weaponProfs.extraCategories.map((ec) => (
+                <div
+                  key={ec.key}
+                  className={`rounded-lg border px-3 py-2.5 transition ${
+                    ec.pendingChoice
+                      ? "border-amber-500/40 bg-amber-500/5"
+                      : "border-rose-500/35 bg-rose-500/5"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="text-xs font-bold text-slate-100">
+                      {ec.label}
+                    </div>
+                    <span className="shrink-0 rounded border border-slate-700/80 bg-slate-900/90 px-1.5 py-0.5 text-[9px] font-semibold text-slate-300">
+                      {ec.source}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 flex items-center gap-1">
+                    {RANK_CIRCLES.map((circle) => {
+                      const active = !ec.pendingChoice && ec.rankNum >= circle.rank;
+                      return (
+                        <span
+                          key={circle.code}
+                          className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[10px] font-extrabold ${
+                            active
+                              ? "bg-orange-500 text-white"
+                              : "border border-slate-700 bg-slate-950 text-slate-500"
+                          }`}
+                        >
+                          {circle.code}
+                        </span>
+                      );
+                    })}
+                    <span className="ml-1.5 text-[10px] text-slate-400">
+                      {ec.pendingChoice ? "Select group in Build" : ec.rankLabel}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
       </div>
 
       <button
@@ -746,26 +785,12 @@ export default function OffenseTab({
           const abilityKey = useDex ? "DEX" : "STR";
           const abilityMod = mods[abilityKey] ?? 0;
 
-          // Resolve true weapon proficiency from Weapon Categories + Specific Advanced Weapon picks
+          // Resolve true weapon proficiency across base categories, class specialties (Gunner ranged, Fighter weapon group, Power weapons, etc.), and Weapon Proficiency feat
           const wepCat = String(wep.category || "simple").toLowerCase();
-          const catProf =
-            weaponProfs.categories[wepCat] || weaponProfs.categories.simple;
-          const specificMatch = weaponProfs.specificWeapons.find(
-            (sw) =>
-              sw.id === wep.id ||
-              String(sw.name || "").toLowerCase() ===
-                String(wep.name || "").toLowerCase()
-          );
-
-          let profRankNum = catProf?.rankNum ?? resolveWeaponRank(wep);
-          let profSource = catProf?.source || "Base";
-          let upgradedByFeat = Boolean(catProf?.upgradedByFeat);
-
-          if (specificMatch && specificMatch.rankNum > profRankNum) {
-            profRankNum = specificMatch.rankNum;
-            profSource = `Weapon Proficiency (${specificMatch.name})`;
-            upgradedByFeat = true;
-          }
+          const resolvedWepProf = getWeaponProficiencyForWeapon(wep, weaponProfs);
+          const profRankNum = resolvedWepProf.rankNum;
+          const profSource = resolvedWepProf.source;
+          const upgradedByFeat = Boolean(resolvedWepProf.upgradedByFeat);
 
           const profBonus = profRankNum > 0 ? profRankNum * 2 + level : 0;
           const itemAttackBonus =

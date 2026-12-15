@@ -3,7 +3,10 @@ import ActionGlyph from "./ActionGlyph";
 import TraitList from "./TraitBadge";
 import FormattedRulesText from "./FormattedRulesText";
 import { computeFocusPoolStats } from "../engine/grantedAbilitiesEngine";
-import { formatSigned } from "../engine/featEffectsEngine";
+import {
+  computeSpellcastingProficiencies,
+  formatSigned
+} from "../engine/featEffectsEngine";
 import { fuzzyFilterAndSort } from "../utils/fuzzySearch";
 
 const FF2E_TRADITIONS = ["All", "Arcanima", "Conjury", "Thaumaturgy", "Blue", "Bard Song"];
@@ -157,9 +160,16 @@ export default function SpellsTab({
     }
     return Math.max(mods.INT ?? 0, mods.WIS ?? 0, mods.CHA ?? 0);
   }, [activeClass, mods]);
-  const spellProf = 2 + level;
-  const spellDC = 10 + castingMod + spellProf;
-  const spellAttack = castingMod + spellProf;
+  // Live Spell Attack, Spell DC, and Class DC proficiency scaling (Trained -> Expert -> Master -> Legendary)
+  const spellProfs = useMemo(
+    () => computeSpellcastingProficiencies(character, activeClass),
+    [character, activeClass]
+  );
+  const spellAttackProf = spellProfs.spellAttack.effectiveProfBonus;
+  const spellDcProf = spellProfs.spellDC.effectiveProfBonus;
+  const spellProf = spellDcProf;
+  const spellDC = 10 + castingMod + spellDcProf;
+  const spellAttack = castingMod + spellAttackProf;
 
   const openPickerForSlot = (slotKey, slotRank) => {
     setTargetSlotKey(slotKey);
@@ -526,8 +536,46 @@ export default function SpellsTab({
               ? " • Focus Spellcasting"
               : ""}
           </div>
-          <div className="mt-0.5 font-mono text-lg font-extrabold text-white">
-            DC {spellDC} (Attack {spellAttack >= 0 ? `+${spellAttack}` : spellAttack})
+          <div className="mt-0.5 flex flex-wrap items-center gap-2.5">
+            <span className="font-mono text-lg font-extrabold text-white">
+              DC {spellDC} (Attack {spellAttack >= 0 ? `+${spellAttack}` : spellAttack})
+            </span>
+            <span
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/80 px-2 py-0.5"
+              title={`Spellcasting Proficiency: ${spellProfs.spellDC.effectiveRankLabel} (${spellProfs.spellDC.source})`}
+            >
+              {[
+                { code: "T", rank: 1 },
+                { code: "E", rank: 2 },
+                { code: "M", rank: 3 },
+                { code: "L", rank: 4 }
+              ].map((circle) => {
+                const active = spellProfs.spellDC.effectiveRankNum >= circle.rank;
+                return (
+                  <span
+                    key={circle.code}
+                    className={`flex h-4 w-4 items-center justify-center rounded-full font-mono text-[9px] font-extrabold ${
+                      active
+                        ? "bg-orange-500 text-white"
+                        : "border border-slate-700 bg-slate-950 text-slate-500"
+                    }`}
+                  >
+                    {circle.code}
+                  </span>
+                );
+              })}
+              <span className="ml-1 text-[10px] font-bold text-amber-300">
+                {spellProfs.spellDC.effectiveRankLabel}
+              </span>
+            </span>
+            {activeClass && (
+              <span
+                className="rounded-md border border-slate-700/80 bg-slate-900 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-300"
+                title={`Class DC Proficiency: ${spellProfs.classDC.effectiveRankLabel} (${spellProfs.classDC.source})`}
+              >
+                Class DC {10 + castingMod + spellProfs.classDC.effectiveProfBonus} ({spellProfs.classDC.effectiveRankCode})
+              </span>
+            )}
           </div>
           <div className="text-[11px] text-slate-400">
             Traditions:{" "}

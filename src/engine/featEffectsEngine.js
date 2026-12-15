@@ -545,45 +545,124 @@ export function computeMaxHPStats(
   };
 }
 
+function collectClassFeaturesUpToLevel(classObj, level) {
+  const seen = new Set();
+  const out = [];
+  const pools = [
+    ...(Array.isArray(classObj?.grantedFeatures) ? classObj.grantedFeatures : []),
+    ...(Array.isArray(classObj?.classFeatures) ? classObj.classFeatures : [])
+  ];
+  for (const feat of pools) {
+    if (!feat) continue;
+    const featLvl = Number(feat?.level) || 1;
+    if (featLvl > level) continue;
+    const key = `${featLvl}::${String(feat?.name || "").trim().toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(feat);
+  }
+  return out;
+}
+
+function splitProficiencySentences(description = "") {
+  return String(description || "")
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+}
+
+function isSentenceGatedByHigherLevel(sentence = "", level = 1) {
+  // e.g. Celebrant's Truth at Lv 1 lists "Fourth Truth (7th): ...", "Final Truth (19th): ..."
+  const m = sentence.match(/(?:truth|stage|tier|level)\s*\((\d+)(?:st|nd|rd|th)\)/i);
+  if (m && Number(m[1]) > level) return true;
+  const m2 = sentence.match(/^at\s+(\d+)(?:st|nd|rd|th)\s+level\b/i);
+  if (m2 && Number(m2[1]) > level) return true;
+  return false;
+}
+
+function isConditionalOrCompanionOnlySentence(lower = "") {
+  if (
+    lower.startsWith("if you ") ||
+    lower.startsWith("if your ") ||
+    lower.startsWith("when you have ") ||
+    lower.startsWith("whenever you ") ||
+    lower.includes("treat your proficiency")
+  ) {
+    return true;
+  }
+  // Skip sentences that ONLY upgrade a companion/pet/avatar/machine (not the PC)
+  if (
+    lower.startsWith("its proficiency") ||
+    lower.startsWith("your beast") ||
+    lower.startsWith("your avatar") ||
+    lower.startsWith("your companion") ||
+    lower.startsWith("your robot") ||
+    lower.startsWith("your mech") ||
+    lower.startsWith("your turret")
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function extractRankFromSentence(lower = "") {
+  if (!lower.includes("proficienc")) return 0;
+  if (
+    /(?:increase|increases|becomes?|gain)[^.;]*?\blegendary\b/.test(lower) ||
+    /\blegendary\s+proficienc/.test(lower)
+  ) {
+    return 4;
+  }
+  if (
+    /(?:increase|increases|becomes?|gain)[^.;]*?\bmaster\b/.test(lower) ||
+    /\bmaster\s+proficienc/.test(lower)
+  ) {
+    return 3;
+  }
+  if (
+    /(?:increase|increases|becomes?|gain)[^.;]*?\bexpert\b/.test(lower) ||
+    /\bexpert\s+proficienc/.test(lower)
+  ) {
+    return 2;
+  }
+  if (/\bgain\s+trained\s+proficienc/.test(lower)) {
+    return 1;
+  }
+  return 0;
+}
+
 /**
  * Checks class features up to `level` for Perception proficiency upgrades.
  */
 function getClassFeaturePerceptionRank(classObj, level) {
   let rank = 0;
   let sourceName = null;
-  const features = Array.isArray(classObj?.classFeatures)
-    ? classObj.classFeatures
-    : [];
+  const features = collectClassFeaturesUpToLevel(classObj, level);
 
   for (const feat of features) {
-    const featLvl = Number(feat?.level) || 1;
-    if (featLvl > level) continue;
-    const text = `${feat?.name || ""} ${feat?.description || ""}`.toLowerCase();
+    const sentences = splitProficiencySentences(feat?.description || "");
+    for (const rawSent of sentences) {
+      if (isSentenceGatedByHigherLevel(rawSent, level)) continue;
+      const lower = rawSent.toLowerCase();
+      if (isConditionalOrCompanionOnlySentence(lower)) continue;
+      if (!lower.includes("perception")) continue;
 
-    if (
-      /perception[^.;]*?(?:increase|increases|becomes)[^.;]*?legendary/.test(text) ||
-      text.includes("perception mastery (legendary)") ||
-      text.includes("legendary in perception")
-    ) {
-      if (4 > rank) {
-        rank = 4;
-        sourceName = feat.name;
-      }
-    } else if (
-      /perception[^.;]*?(?:increase|increases|becomes)[^.;]*?master/.test(text) ||
-      text.includes("perception mastery")
-    ) {
-      if (3 > rank) {
-        rank = 3;
-        sourceName = feat.name;
-      }
-    } else if (
-      /perception[^.;]*?(?:increase|increases|becomes)[^.;]*?expert/.test(text) ||
-      text.includes("perception expertise")
-    ) {
-      if (2 > rank) {
-        rank = 2;
-        sourceName = feat.name;
+      // Split on " and your " / ", and your " in case a sentence mentions multiple stats
+      const clauses = lower.split(/(?:,\s*and\s+|\band\s+)(?=your\s+proficienc)/i);
+      for (const clause of clauses) {
+        if (!clause.includes("perception")) continue;
+        if (
+          clause.startsWith("your beast") ||
+          clause.startsWith("your avatar") ||
+          clause.startsWith("its ")
+        ) {
+          continue;
+        }
+        const r = extractRankFromSentence(clause);
+        if (r > rank) {
+          rank = r;
+          sourceName = feat.name;
+        }
       }
     }
   }
@@ -1168,66 +1247,76 @@ export function computeArmorProficiencies(character = {}, activeClass = null) {
   };
 
   // Check class features up to current level for armor proficiency upgrades
-  const features = Array.isArray(activeClass?.classFeatures)
-    ? activeClass.classFeatures
-    : [];
+  const features = collectClassFeaturesUpToLevel(activeClass, level);
+  const clsId = String(activeClass?.id || "").toLowerCase();
 
   for (const feat of features) {
-    const featLvl = Number(feat?.level) || 1;
-    if (featLvl > level) continue;
-    const text = `${feat?.name || ""} ${feat?.description || ""}`.toLowerCase();
-
-    let targetRank = 0;
-    if (
-      text.includes("legendary armor") ||
-      /armor[^.;]*?(?:increase|becomes)[^.;]*?legendary/.test(text) ||
-      /unarmored defense[^.;]*?(?:increase|becomes)[^.;]*?legendary/.test(text)
-    ) {
-      targetRank = 4;
-    } else if (
-      text.includes("armor mastery") ||
-      /armor[^.;]*?(?:increase|becomes)[^.;]*?master/.test(text) ||
-      /unarmored defense[^.;]*?(?:increase|becomes)[^.;]*?master/.test(text)
-    ) {
-      targetRank = 3;
-    } else if (
-      text.includes("armor expertise") ||
-      /armor[^.;]*?(?:increase|becomes)[^.;]*?expert/.test(text) ||
-      /unarmored defense[^.;]*?(?:increase|becomes)[^.;]*?expert/.test(text)
-    ) {
-      targetRank = 2;
+    const featNameLow = String(feat?.name || "").toLowerCase();
+    // Skip Sword Saint's bleed-through stubs on Lv 10 "2 rounds" / Lv 12 "Skilled Blade"
+    if (clsId === "sword-saint" && (featNameLow === "2 rounds" || featNameLow === "skilled blade")) {
+      continue;
     }
+    const sentences = splitProficiencySentences(feat?.description || "");
+    for (const rawSent of sentences) {
+      if (isSentenceGatedByHigherLevel(rawSent, level)) continue;
+      const lower = rawSent.toLowerCase();
+      if (isConditionalOrCompanionOnlySentence(lower)) continue;
+      if (
+        !lower.includes("armor") &&
+        !lower.includes("unarmored") &&
+        !lower.includes("unarmed defense")
+      ) {
+        continue;
+      }
 
-    if (targetRank <= 0) continue;
-
-    const allArmorsMentioned =
-      text.includes("all armors") ||
-      text.includes("armor proficiencies become") ||
-      (text.includes("light") && text.includes("medium") && text.includes("heavy"));
-
-    if (allArmorsMentioned) {
-      for (const k of ["unarmored", "light", "medium", "heavy"]) {
-        if (categories[k].rankNum > 0 && targetRank > categories[k].rankNum) {
-          categories[k].rankNum = targetRank;
-          categories[k].source = feat.name;
+      // Split compound clauses like "...unarmored defense increases to expert, and your Avatar's..."
+      const clauses = lower.split(/(?:,\s*and\s+|\band\s+)(?=your\s+(?:proficienc|avatar|beast|companion))/i);
+      for (const clause of clauses) {
+        if (
+          clause.startsWith("your avatar") ||
+          clause.startsWith("your beast") ||
+          clause.startsWith("your companion") ||
+          clause.startsWith("its ")
+        ) {
+          continue;
         }
-      }
-    } else {
-      if (text.includes("unarmored") && targetRank > categories.unarmored.rankNum) {
-        categories.unarmored.rankNum = targetRank;
-        categories.unarmored.source = feat.name;
-      }
-      if (text.includes("light armor") && targetRank > categories.light.rankNum) {
-        categories.light.rankNum = targetRank;
-        categories.light.source = feat.name;
-      }
-      if (text.includes("medium armor") && targetRank > categories.medium.rankNum) {
-        categories.medium.rankNum = targetRank;
-        categories.medium.source = feat.name;
-      }
-      if (text.includes("heavy armor") && targetRank > categories.heavy.rankNum) {
-        categories.heavy.rankNum = targetRank;
-        categories.heavy.source = feat.name;
+        const targetRank = extractRankFromSentence(clause);
+        if (targetRank <= 0) continue;
+
+        const hasUnarmored =
+          clause.includes("unarmored") || clause.includes("unarmed defense");
+        const hasAllArmor = /\ball\s+armors?\b/.test(clause);
+        const hasLight =
+          hasAllArmor ||
+          /\blight\s+armor\b/.test(clause) ||
+          /\blight(?:,\s*and\s+|,\s*|\s+and\s+)medium\b/.test(clause) ||
+          /\blight,\s*medium,\s*(?:and\s+)?heavy\b/.test(clause);
+        const hasMedium =
+          hasAllArmor ||
+          /\bmedium\s+armor\b/.test(clause) ||
+          /\blight(?:,\s*and\s+|,\s*|\s+and\s+)medium\b/.test(clause) ||
+          /\blight,\s*medium,\s*(?:and\s+)?heavy\b/.test(clause);
+        const hasHeavy =
+          hasAllArmor ||
+          /\bheavy\s+armor\b/.test(clause) ||
+          /\blight,\s*medium,\s*(?:and\s+)?heavy\b/.test(clause);
+
+        if (hasUnarmored && targetRank > categories.unarmored.rankNum) {
+          categories.unarmored.rankNum = targetRank;
+          categories.unarmored.source = feat.name;
+        }
+        if (hasLight && targetRank > categories.light.rankNum) {
+          categories.light.rankNum = targetRank;
+          categories.light.source = feat.name;
+        }
+        if (hasMedium && targetRank > categories.medium.rankNum) {
+          categories.medium.rankNum = targetRank;
+          categories.medium.source = feat.name;
+        }
+        if (hasHeavy && targetRank > categories.heavy.rankNum) {
+          categories.heavy.rankNum = targetRank;
+          categories.heavy.source = feat.name;
+        }
       }
     }
   }
@@ -1303,12 +1392,43 @@ export function doesWeaponProficiencyNeedAdvancedChoice(
 }
 
 /**
- * Computes Weapon Category Proficiencies (Unarmed, Simple, Martial, Advanced)
- * plus any specific Advanced Weapons granted by the Weapon Proficiency General Feat
- * (Trained, scaling to Expert at Level 11+ per PF2e Remaster).
+ * Helper to resolve a Fighter weapon group choice saved at Level 5 or Level 13.
+ */
+function resolveFighterWeaponGroup(character = {}, levelSlot = 5) {
+  const featKey =
+    levelSlot === 5
+      ? "class-choice-fighter-weapon-mastery-5"
+      : "class-choice-fighter-weapon-legend-13";
+  const fieldKey =
+    levelSlot === 5 ? "fighterWeaponGroup5" : "fighterWeaponGroup13";
+  const featVal = character?.selectedFeats?.[featKey];
+  if (featVal && typeof featVal === "object") {
+    return featVal.weaponGroup || featVal.name || "";
+  }
+  if (typeof featVal === "string" && featVal.trim()) {
+    return featVal.trim();
+  }
+  const rawField = character?.[fieldKey];
+  if (typeof rawField === "string" && rawField.trim()) {
+    // Convert slug like "gun-arm" back to Title Case "Gun Arm"
+    return rawField
+      .split("-")
+      .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ""))
+      .join(" ");
+  }
+  return "";
+}
+
+/**
+ * Computes Weapon Category Proficiencies (Unarmed, Simple, Martial, Advanced),
+ * Class-specific extra weapon proficiency categories (Gunner ranged groups,
+ * Fighter Weapon Mastery / Legend chosen weapon groups, Caster Power Weapons,
+ * Chemist Bombs, Dragoon Weapons), and any specific Advanced Weapons granted
+ * by the Weapon Proficiency General Feat (Trained, scaling to Expert at Lv 11+).
  */
 export function computeWeaponProficiencies(character = {}, activeClass = null) {
   const level = Number(character?.level) || 1;
+  const clsId = String(activeClass?.id || "").toLowerCase();
   const initAtk = activeClass?.initialProficiencies?.attacks || {};
 
   const categories = {
@@ -1342,55 +1462,325 @@ export function computeWeaponProficiencies(character = {}, activeClass = null) {
     }
   };
 
-  // Check class features up to active level
-  const features = Array.isArray(activeClass?.classFeatures)
-    ? activeClass.classFeatures
-    : [];
+  // Class-specific extra weapon proficiency categories (rendered on OffenseTab & used in Strike math)
+  const extraCategories = [];
+
+  // Power Weapons (Arcanist, Astrologian, Blue Mage, Conjurer, Illusionist, Sage, Thaumaturge)
+  if (initAtk.power) {
+    extraCategories.push({
+      key: "power-weapons",
+      label: "Power Weapons",
+      rankNum: rankTokenToNum(initAtk.power),
+      source: `${activeClass?.name || "Class"} Initial`,
+      groups: ["Power Weapon"],
+      categories: ["simple", "martial", "advanced"],
+      traitMatch: "power"
+    });
+  }
+
+  // Gunner Ranged Specialty: Firearms, Bows, Gun Arms, and Crossbows
+  if (clsId === "gunner") {
+    const rangedGroups = Array.isArray(initAtk.rangedGroups)
+      ? initAtk.rangedGroups
+      : ["Firearm", "Bow", "Gun Arm", "Crossbow"];
+    extraCategories.push(
+      {
+        key: "gunner-simple-martial-ranged",
+        label: "Simple & Martial Firearms / Bows / Gun Arms / Crossbows",
+        shortLabel: "Firearms/Bows/Gun Arms/Crossbows (S/M)",
+        rankNum: initAtk.rangedSimpleMartial
+          ? rankTokenToNum(initAtk.rangedSimpleMartial)
+          : 2,
+        source: "Gunner Initial",
+        groups: rangedGroups,
+        categories: ["simple", "martial"]
+      },
+      {
+        key: "gunner-advanced-ranged",
+        label: "Advanced Firearms / Bows / Gun Arms / Crossbows",
+        shortLabel: "Firearms/Bows/Gun Arms/Crossbows (Adv)",
+        rankNum: initAtk.rangedAdvanced
+          ? rankTokenToNum(initAtk.rangedAdvanced)
+          : 1,
+        source: "Gunner Initial",
+        groups: rangedGroups,
+        categories: ["advanced"]
+      }
+    );
+  }
+
+  // Dragoon Weapons (Polearms & Spears)
+  if (clsId === "dragoon") {
+    extraCategories.push(
+      {
+        key: "dragoon-simple-martial",
+        label: "Dragoon Weapons (Polearms & Spears — S/M)",
+        rankNum: 1,
+        source: "Dragoon Training",
+        groups: ["Polearm", "Spear"],
+        categories: ["simple", "martial"]
+      },
+      {
+        key: "dragoon-advanced",
+        label: "Dragoon Weapons (Polearms & Spears — Adv)",
+        rankNum: 0,
+        source: "Dragoon Training",
+        groups: ["Polearm", "Spear"],
+        categories: ["advanced"]
+      }
+    );
+  }
+
+  // Chemist Alchemical Bombs
+  if (clsId === "chemist") {
+    extraCategories.push({
+      key: "alchemical-bombs",
+      label: "Alchemical Bombs",
+      rankNum: 1,
+      source: "Chemist Initial",
+      groups: ["Bomb"],
+      categories: ["simple", "martial"]
+    });
+  }
+
+  // Scan class features up to active level
+  const features = collectClassFeaturesUpToLevel(activeClass, level);
 
   for (const feat of features) {
-    const featLvl = Number(feat?.level) || 1;
-    if (featLvl > level) continue;
-    const text = `${feat?.name || ""} ${feat?.description || ""}`.toLowerCase();
+    const featNameLow = String(feat?.name || "").toLowerCase();
+    const sentences = splitProficiencySentences(feat?.description || "");
 
-    let targetRank = 0;
+    // Special handling: Gunner Lv 5 (Gunner Weapon Mastery) & Lv 13 (Gunslinging Legend)
+    if (clsId === "gunner") {
+      if (featNameLow.includes("gunner weapon mastery")) {
+        const sm = extraCategories.find((e) => e.key === "gunner-simple-martial-ranged");
+        const adv = extraCategories.find((e) => e.key === "gunner-advanced-ranged");
+        if (sm && 3 > sm.rankNum) { sm.rankNum = 3; sm.source = feat.name; }
+        if (adv && 2 > adv.rankNum) { adv.rankNum = 2; adv.source = feat.name; }
+        for (const k of ["simple", "martial", "unarmed"]) {
+          if (2 > categories[k].rankNum) { categories[k].rankNum = 2; categories[k].source = feat.name; }
+        }
+        continue;
+      }
+      if (featNameLow.includes("gunslinging legend")) {
+        const sm = extraCategories.find((e) => e.key === "gunner-simple-martial-ranged");
+        const adv = extraCategories.find((e) => e.key === "gunner-advanced-ranged");
+        if (sm && 4 > sm.rankNum) { sm.rankNum = 4; sm.source = feat.name; }
+        if (adv && 3 > adv.rankNum) { adv.rankNum = 3; adv.source = feat.name; }
+        for (const k of ["simple", "martial", "unarmed"]) {
+          if (3 > categories[k].rankNum) { categories[k].rankNum = 3; categories[k].source = feat.name; }
+        }
+        continue;
+      }
+    }
+
+    // Special handling: Dragoon Lancers (Polearms & Spears)
+    if (clsId === "dragoon") {
+      const sm = extraCategories.find((e) => e.key === "dragoon-simple-martial");
+      const adv = extraCategories.find((e) => e.key === "dragoon-advanced");
+      if (featNameLow.includes("expert lancer")) {
+        if (sm && 3 > sm.rankNum) { sm.rankNum = 3; sm.source = feat.name; }
+        if (adv && 2 > adv.rankNum) { adv.rankNum = 2; adv.source = feat.name; }
+        continue;
+      }
+      if (featNameLow.includes("master lancer")) {
+        if (adv && 3 > adv.rankNum) { adv.rankNum = 3; adv.source = feat.name; }
+        continue;
+      }
+      if (featNameLow.includes("legendary lancer")) {
+        if (sm && 4 > sm.rankNum) { sm.rankNum = 4; sm.source = feat.name; }
+        continue;
+      }
+    }
+
+    // Special handling: Fighter Lv 5 Fighter Weapon Mastery (only upgrades chosen group, NOT global)
+    if (clsId === "fighter" && featNameLow.includes("fighter weapon mastery")) {
+      continue;
+    }
+
+    // Special handling: Sword Saint group-specific features
     if (
-      /weapon[^.;]*?(?:increase|becomes)[^.;]*?legendary/.test(text) ||
-      /unarmed[^.;]*?(?:increase|becomes)[^.;]*?legendary/.test(text)
+      clsId === "sword-saint" &&
+      (featNameLow.includes("singular focus") || featNameLow.includes("legendary saint"))
     ) {
-      targetRank = 4;
-    } else if (
-      text.includes("weapon mastery") ||
-      text.includes("master strikes") ||
-      /weapon[^.;]*?(?:increase|becomes)[^.;]*?master/.test(text) ||
-      /unarmed[^.;]*?(?:increase|becomes)[^.;]*?master/.test(text)
-    ) {
-      targetRank = 3;
-    } else if (
-      text.includes("weapon expertise") ||
-      text.includes("expert strikes") ||
-      /weapon[^.;]*?(?:increase|becomes)[^.;]*?expert/.test(text) ||
-      /unarmed[^.;]*?(?:increase|becomes)[^.;]*?expert/.test(text)
-    ) {
-      targetRank = 2;
+      if (featNameLow.includes("legendary saint")) {
+        for (const k of ["simple", "martial", "unarmed"]) {
+          if (2 > categories[k].rankNum) {
+            categories[k].rankNum = 2;
+            categories[k].source = feat.name;
+          }
+        }
+      }
+      continue;
     }
 
-    if (targetRank <= 0) continue;
+    for (const rawSent of sentences) {
+      if (isSentenceGatedByHigherLevel(rawSent, level)) continue;
+      const lower = rawSent.toLowerCase();
+      if (isConditionalOrCompanionOnlySentence(lower)) continue;
+      if (
+        /in that (?:weapon )?group/.test(lower) ||
+        lower.includes("in your chosen") ||
+        lower.includes("same group as")
+      ) {
+        continue;
+      }
+      if (
+        !lower.includes("weapon") &&
+        !lower.includes("unarmed") &&
+        !lower.includes("bomb")
+      ) {
+        continue;
+      }
 
-    if (text.includes("unarmed") && targetRank > categories.unarmed.rankNum) {
-      categories.unarmed.rankNum = targetRank;
-      categories.unarmed.source = feat.name;
+      // Split compound clauses like "simple/martial/unarmed increase to legendary, and your proficiency rank for advanced weapons increases to master."
+      const clauses = lower.split(/(?:,\s*and\s+|\band\s+)(?=your\s+(?:proficienc|avatar|beast|companion)|to\s+(?:expert|master|legendary))/i);
+      for (const clause of clauses) {
+        if (
+          clause.startsWith("your avatar") ||
+          clause.startsWith("your beast") ||
+          clause.startsWith("your companion") ||
+          clause.startsWith("its ")
+        ) {
+          continue;
+        }
+        const targetRank = extractRankFromSentence(clause);
+        if (targetRank <= 0) continue;
+
+        if (
+          (clause.includes("unarmed attack") ||
+            clause.includes("unarmed strike") ||
+            /\bunarmed\b/.test(clause)) &&
+          targetRank > categories.unarmed.rankNum
+        ) {
+          categories.unarmed.rankNum = targetRank;
+          categories.unarmed.source = feat.name;
+        }
+        if (
+          (/\bsimple\s+weapons?\b/.test(clause) ||
+            /\bsimple\s+and\s+martial\s+weapons?\b/.test(clause)) &&
+          targetRank > categories.simple.rankNum
+        ) {
+          categories.simple.rankNum = targetRank;
+          categories.simple.source = feat.name;
+        }
+        if (
+          (/\bmartial\s+weapons?\b/.test(clause) ||
+            /\bsimple\s+and\s+martial\s+weapons?\b/.test(clause)) &&
+          targetRank > categories.martial.rankNum
+        ) {
+          categories.martial.rankNum = targetRank;
+          categories.martial.source = feat.name;
+        }
+        if (
+          /\badvanced\s+weapons?\b/.test(clause) &&
+          targetRank > categories.advanced.rankNum
+        ) {
+          categories.advanced.rankNum = targetRank;
+          categories.advanced.source = feat.name;
+        }
+        if (/\bpower\s+weapons?\b/.test(clause)) {
+          const pw = extraCategories.find((e) => e.key === "power-weapons");
+          if (pw && targetRank > pw.rankNum) {
+            pw.rankNum = targetRank;
+            pw.source = feat.name;
+          }
+        }
+        if (/\balchemical\s+bombs?\b/.test(clause)) {
+          const bm = extraCategories.find((e) => e.key === "alchemical-bombs");
+          if (bm && targetRank > bm.rankNum) {
+            bm.rankNum = targetRank;
+            bm.source = feat.name;
+          }
+        }
+      }
     }
-    if (text.includes("simple weapon") && targetRank > categories.simple.rankNum) {
-      categories.simple.rankNum = targetRank;
-      categories.simple.source = feat.name;
+  }
+
+  // Fighter Weapon Mastery (Lv 5) & Weapon Legend (Lv 13) Weapon Group Proficiencies
+  if (clsId === "fighter" && level >= 5) {
+    const group5 = resolveFighterWeaponGroup(character, 5);
+    if (group5) {
+      extraCategories.push(
+        {
+          key: "fighter-mastery-smu",
+          label: `${group5} Group (Simple / Martial / Unarmed)`,
+          rankNum: Math.max(3, categories.martial.rankNum),
+          source: "Fighter Weapon Mastery (Lv 5)",
+          groups: [group5],
+          categories: ["unarmed", "simple", "martial"]
+        },
+        {
+          key: "fighter-mastery-adv",
+          label: `${group5} Group (Advanced)`,
+          rankNum: Math.max(2, categories.advanced.rankNum),
+          source: "Fighter Weapon Mastery (Lv 5)",
+          groups: [group5],
+          categories: ["advanced"]
+        }
+      );
+    } else if (level < 13) {
+      extraCategories.push({
+        key: "fighter-mastery-unpicked",
+        label: "Weapon Mastery Group (Choose at Lv 5)",
+        rankNum: 3,
+        source: "Fighter Weapon Mastery (Pending)",
+        groups: [],
+        categories: [],
+        pendingChoice: true
+      });
     }
-    if (text.includes("martial weapon") && targetRank > categories.martial.rankNum) {
-      categories.martial.rankNum = targetRank;
-      categories.martial.source = feat.name;
-    }
-    if (text.includes("advanced weapon") && targetRank > categories.advanced.rankNum) {
-      categories.advanced.rankNum = targetRank;
-      categories.advanced.source = feat.name;
+  }
+  if (clsId === "fighter" && level >= 13) {
+    const group13 = resolveFighterWeaponGroup(character, 13);
+    if (group13) {
+      // If same group as Lv 5, upgrade those cards cleanly instead of duplicating
+      const existingSmu = extraCategories.find(
+        (e) =>
+          e.key === "fighter-mastery-smu" &&
+          String(e.groups?.[0] || "").toLowerCase() === group13.toLowerCase()
+      );
+      const existingAdv = extraCategories.find(
+        (e) =>
+          e.key === "fighter-mastery-adv" &&
+          String(e.groups?.[0] || "").toLowerCase() === group13.toLowerCase()
+      );
+      if (existingSmu) {
+        existingSmu.rankNum = 4;
+        existingSmu.source = "Weapon Legend (Lv 13)";
+      } else {
+        extraCategories.push({
+          key: "fighter-legend-smu",
+          label: `${group13} Group (Simple / Martial / Unarmed)`,
+          rankNum: 4,
+          source: "Weapon Legend (Lv 13)",
+          groups: [group13],
+          categories: ["unarmed", "simple", "martial"]
+        });
+      }
+      if (existingAdv) {
+        existingAdv.rankNum = 3;
+        existingAdv.source = "Weapon Legend (Lv 13)";
+      } else {
+        extraCategories.push({
+          key: "fighter-legend-adv",
+          label: `${group13} Group (Advanced)`,
+          rankNum: 3,
+          source: "Weapon Legend (Lv 13)",
+          groups: [group13],
+          categories: ["advanced"]
+        });
+      }
+    } else if (level < 19) {
+      extraCategories.push({
+        key: "fighter-legend-unpicked",
+        label: "Weapon Legend Group (Choose at Lv 13)",
+        rankNum: 4,
+        source: "Weapon Legend (Pending)",
+        groups: [],
+        categories: [],
+        pendingChoice: true
+      });
     }
   }
 
@@ -1436,10 +1826,203 @@ export function computeWeaponProficiencies(character = {}, activeClass = null) {
     cat.rankLabel = RANK_NUM_TO_LABEL[cat.rankNum];
   }
 
+  for (const ec of extraCategories) {
+    ec.rankCode = RANK_NUM_TO_CODE[ec.rankNum];
+    ec.rankLabel = RANK_NUM_TO_LABEL[ec.rankNum];
+  }
+
   return {
     categories,
+    extraCategories: extraCategories.filter((ec) => ec.rankNum > 0 || ec.pendingChoice),
     specificWeapons,
     classTrainedInMartial: isClassTrainedInMartial(activeClass)
+  };
+}
+
+/**
+ * Resolves the highest matching weapon proficiency for a specific weapon item
+ * across base categories (Unarmed/Simple/Martial/Advanced), class-specific
+ * extraCategories (Gunner firearms/bows/gun arms/crossbows, Fighter Weapon
+ * Mastery/Legend groups, Power Weapons, Dragoon Weapons, Bombs), and specific
+ * Advanced Weapons granted by the Weapon Proficiency general feat.
+ */
+export function getWeaponProficiencyForWeapon(weapon = {}, weaponProfs = null) {
+  const wepCat = String(weapon?.category || "simple").toLowerCase();
+  const wepGroup = String(weapon?.group || "").trim().toLowerCase();
+  const wepId = String(weapon?.id || "").toLowerCase();
+  const wepName = String(weapon?.name || "").toLowerCase();
+  const wepTraits = Array.isArray(weapon?.traits)
+    ? weapon.traits.map((t) => String(t).trim().toLowerCase())
+    : [];
+
+  const catProf =
+    weaponProfs?.categories?.[wepCat] || weaponProfs?.categories?.simple || null;
+
+  let bestRankNum = catProf?.rankNum ?? 0;
+  let bestSource = catProf?.source || "Untrained";
+  let upgradedByFeat = Boolean(catProf?.upgradedByFeat);
+
+  // Check class-specific extraCategories (Gunner ranged, Fighter weapon group, Power weapons, etc.)
+  for (const ec of weaponProfs?.extraCategories || []) {
+    if (ec.pendingChoice || !ec.rankNum) continue;
+    const catMatch =
+      !Array.isArray(ec.categories) ||
+      ec.categories.length === 0 ||
+      ec.categories.includes(wepCat);
+    if (!catMatch) continue;
+
+    const groupMatch =
+      Array.isArray(ec.groups) &&
+      ec.groups.some((g) => String(g).trim().toLowerCase() === wepGroup);
+    const traitMatch =
+      ec.traitMatch &&
+      (wepGroup.includes(ec.traitMatch) ||
+        wepTraits.some((t) => t.includes(ec.traitMatch)));
+
+    if ((groupMatch || traitMatch) && ec.rankNum > bestRankNum) {
+      bestRankNum = ec.rankNum;
+      bestSource = ec.source || ec.label;
+      upgradedByFeat = false;
+    }
+  }
+
+  // Check specific Advanced Weapons granted by Weapon Proficiency general feat
+  for (const sw of weaponProfs?.specificWeapons || []) {
+    const idMatch = sw.id && String(sw.id).toLowerCase() === wepId;
+    const nameMatch = sw.name && String(sw.name).toLowerCase() === wepName;
+    if ((idMatch || nameMatch) && sw.rankNum > bestRankNum) {
+      bestRankNum = sw.rankNum;
+      bestSource = `Weapon Proficiency (${sw.name})`;
+      upgradedByFeat = true;
+    }
+  }
+
+  return {
+    rankNum: bestRankNum,
+    rankCode: RANK_NUM_TO_CODE[bestRankNum] || "U",
+    rankLabel: RANK_NUM_TO_LABEL[bestRankNum] || "Untrained",
+    source: bestSource,
+    upgradedByFeat
+  };
+}
+
+/**
+ * Computes Spell Attack, Spell DC, and Class DC proficiencies across all 38
+ * classes from initialProficiencies + level-based class features up to active
+ * character level (Trained -> Expert -> Master -> Legendary).
+ */
+export function computeSpellcastingProficiencies(
+  character = {},
+  activeClass = null
+) {
+  const level = Number(character?.level) || 1;
+  const initProf = activeClass?.initialProficiencies || {};
+
+  const spellAttack = {
+    rankNum: initProf.spellAttack ? rankTokenToNum(initProf.spellAttack) : 0,
+    source: initProf.spellAttack
+      ? `${activeClass?.name || "Class"} Initial`
+      : "Untrained"
+  };
+  const spellDC = {
+    rankNum: initProf.spellDC ? rankTokenToNum(initProf.spellDC) : 0,
+    source: initProf.spellDC
+      ? `${activeClass?.name || "Class"} Initial`
+      : "Untrained"
+  };
+  const classDC = {
+    rankNum: initProf.classDC ? rankTokenToNum(initProf.classDC) : 1,
+    source: initProf.classDC
+      ? `${activeClass?.name || "Class"} Initial`
+      : "Base"
+  };
+
+  // Some classes with focus spells (e.g., Knight, Monk, Rune Fencer, Dragoon, Samurai, SeeD)
+  // start Trained in spell attack/DC when casting focus spells even if initialProficiencies omitted it
+  const hasSpellcastingBlock =
+    Boolean(activeClass?.spellcasting) ||
+    Boolean(initProf.spellAttack) ||
+    Boolean(initProf.spellDC);
+
+  const features = collectClassFeaturesUpToLevel(activeClass, level);
+
+  for (const feat of features) {
+    const sentences = splitProficiencySentences(feat?.description || "");
+    for (const rawSent of sentences) {
+      if (isSentenceGatedByHigherLevel(rawSent, level)) continue;
+      const lower = rawSent.toLowerCase();
+      if (isConditionalOrCompanionOnlySentence(lower)) continue;
+
+      const hasSpellRef =
+        /spell\s+attack/.test(lower) || /\bspell\s+dcs?\b/.test(lower);
+      const hasClassDcRef =
+        /\bclass\s+dcs?\b/.test(lower) ||
+        /\b(?:viper|rune fencer|arcanist|alchemist|chemist|fighter|gunner|knight|monk|ranger|reaper|samurai|thief|warmage|defender|berserker|dancer|elementalist|engineer|enhancer|machinist|seed|dragoon|disciple|beastmaster|blue mage|jammer)\s+(?:class\s+)?dc\b/.test(
+          lower
+        );
+
+      if (!hasSpellRef && !hasClassDcRef) continue;
+
+      // Split multi-stat clauses like "unarmored defense increases to legendary, and your proficiency rank for your monk class DC increases to master."
+      const clauses = lower.split(
+        /(?:,\s*and\s+|\band\s+)(?=your\s+proficienc)/i
+      );
+      for (const clause of clauses) {
+        const targetRank = extractRankFromSentence(clause);
+        if (targetRank <= 0) continue;
+
+        const clauseSpellAtk =
+          /spell\s+attack/.test(clause) ||
+          (/spell\s+dcs?/.test(clause) && /spell/.test(clause));
+        const clauseSpellDC =
+          /\bspell\s+dcs?\b/.test(clause) || /spell\s+attack/.test(clause);
+        const clauseClassDC =
+          /\bclass\s+dcs?\b/.test(clause) ||
+          /\b(?:viper|rune fencer)\s+dc\b/.test(clause);
+
+        if (clauseSpellAtk && targetRank > spellAttack.rankNum) {
+          spellAttack.rankNum = targetRank;
+          spellAttack.source = feat.name;
+        }
+        if (clauseSpellDC && targetRank > spellDC.rankNum) {
+          spellDC.rankNum = targetRank;
+          spellDC.source = feat.name;
+        }
+        if (clauseClassDC && targetRank > classDC.rankNum) {
+          classDC.rankNum = targetRank;
+          classDC.source = feat.name;
+        }
+      }
+    }
+  }
+
+  // Full casters whose spell proficiency scales also keep their Class DC at least at their spell DC rank
+  // (e.g., Arcanist Lv 7 Expert Spellcaster / Lv 15 Master / Lv 19 Legendary, Conjurer, Thaumaturge, etc.)
+  if (hasSpellcastingBlock && spellDC.rankNum > classDC.rankNum) {
+    classDC.rankNum = spellDC.rankNum;
+    classDC.source = spellDC.source;
+  }
+
+  const finalize = (obj, fallbackMinRank = 0) => {
+    const effRank = Math.max(fallbackMinRank, obj.rankNum);
+    return {
+      rankNum: obj.rankNum,
+      effectiveRankNum: effRank,
+      rankCode: RANK_NUM_TO_CODE[obj.rankNum] || "U",
+      rankLabel: RANK_NUM_TO_LABEL[obj.rankNum] || "Untrained",
+      effectiveRankCode: RANK_NUM_TO_CODE[effRank] || "U",
+      effectiveRankLabel: RANK_NUM_TO_LABEL[effRank] || "Untrained",
+      profBonus: obj.rankNum > 0 ? obj.rankNum * 2 + level : 0,
+      effectiveProfBonus: effRank > 0 ? effRank * 2 + level : 0,
+      source: obj.source
+    };
+  };
+
+  return {
+    // For casting spells (including innate / focus / archetype spells), minimum Trained (1) when casting
+    spellAttack: finalize(spellAttack, 1),
+    spellDC: finalize(spellDC, 1),
+    classDC: finalize(classDC, 1)
   };
 }
 

@@ -137,7 +137,56 @@ export function getClassChoiceSlotsForLevel(activeClass, level = 1, character = 
     });
   }
 
-  // 4. General class choice detector: any class grantedFeature explicitly asking
+  // 4. Fighter: Fighter Weapon Mastery (Lv 5) & Weapon Legend (Lv 13) — pick a Weapon Group
+  if (clsId === "fighter" && (lvl === 5 || lvl === 13)) {
+    const WEAPON_GROUPS = [
+      "Axe",
+      "Bomb",
+      "Bow",
+      "Brawling",
+      "Club",
+      "Crossbow",
+      "Dart",
+      "Firearm",
+      "Flail",
+      "Gun Arm",
+      "Hammer",
+      "Knife",
+      "Pick",
+      "Polearm",
+      "Power Weapon",
+      "Shield",
+      "Sling",
+      "Spear",
+      "Sword"
+    ];
+    const isLv5 = lvl === 5;
+    slots.push({
+      key: isLv5
+        ? "class-choice-fighter-weapon-mastery-5"
+        : "class-choice-fighter-weapon-legend-13",
+      featureMatchName: isLv5 ? "fighter weapon mastery" : "weapon legend",
+      saveCharacterField: isLv5 ? "fighterWeaponGroup5" : "fighterWeaponGroup13",
+      label: isLv5
+        ? "Fighter Weapon Mastery (Weapon Group)"
+        : "Weapon Legend (Weapon Group)",
+      level: lvl,
+      pickerMode: "class-feature-choice",
+      options: WEAPON_GROUPS.map((group) => ({
+        id: group.toLowerCase().replace(/\s+/g, "-"),
+        name: group,
+        weaponGroup: group,
+        level: lvl,
+        actionCost: "passive",
+        traits: ["Fighter", isLv5 ? "Fighter Weapon Mastery" : "Weapon Legend"],
+        description: isLv5
+          ? `Choose the ${group} weapon group. Your proficiency rank increases to Master with simple weapons, martial weapons, and unarmed attacks in the ${group} group, and to Expert with advanced weapons in the ${group} group. You also gain access to the critical specialization effects of all weapons and unarmed attacks for which you have Master proficiency.`
+          : `Choose the ${group} weapon group. Your proficiency rank increases to Legendary with simple weapons, martial weapons, and unarmed attacks in the ${group} group, and to Master with advanced weapons in the ${group} group (in addition to Master with all simple/martial/unarmed and Expert with all advanced weapons).`
+      }))
+    });
+  }
+
+  // 5. General class choice detector: any class grantedFeature explicitly asking
   // the player to choose between named options that isn't already covered above
   // (e.g., Arcane Thesis is already Subclass; companion choices live on Pets tab!)
   return slots;

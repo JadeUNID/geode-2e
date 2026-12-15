@@ -951,9 +951,45 @@ function ClassDetailsSheet({ classObj }) {
     skillLines.push("Trained in additional skills per class rules");
   }
 
-  const attackLines = Object.entries(initProf.attacks || {}).map(
-    ([k, v]) => `${formatProfLabel(v)} in ${k} attacks/weapons`
-  );
+  const rawAtk = initProf.attacks || {};
+  const attackLines = [];
+  if (rawAtk.rangedSimpleMartial) {
+    const grpList = Array.isArray(rawAtk.rangedGroups)
+      ? rawAtk.rangedGroups.map((g) => {
+          const low = String(g).toLowerCase();
+          return low.endsWith("s") ? low : `${low}s`;
+        })
+      : ["firearms", "bows", "gun arms", "crossbows"];
+    const grpLabel =
+      grpList.length > 1
+        ? `${grpList.slice(0, -1).join(", ")}, and ${grpList[grpList.length - 1]}`
+        : grpList[0];
+    attackLines.push(
+      `${formatProfLabel(rawAtk.rangedSimpleMartial)} in simple ${grpLabel}`,
+      `${formatProfLabel(rawAtk.rangedSimpleMartial)} in martial ${grpLabel}`
+    );
+    if (rawAtk.rangedAdvanced) {
+      attackLines.push(
+        `${formatProfLabel(rawAtk.rangedAdvanced)} in advanced ${grpLabel}`
+      );
+    }
+  }
+  const atkLabelMap = {
+    simple: "simple weapons",
+    martial: "martial weapons",
+    advanced: "advanced weapons",
+    power: "power weapons",
+    unarmed: "unarmed attacks"
+  };
+  for (const [k, v] of Object.entries(rawAtk)) {
+    if (["rangedSimpleMartial", "rangedAdvanced", "rangedGroups"].includes(k)) {
+      continue;
+    }
+    if (String(v || "").toUpperCase() === "U") continue;
+    attackLines.push(
+      `${formatProfLabel(v)} in ${atkLabelMap[k] || `${k} weapons`}`
+    );
+  }
   if (attackLines.length === 0) {
     attackLines.push("Trained in simple weapons and unarmed attacks");
   }

@@ -4,6 +4,7 @@ import runesData from "../data/runes.json";
 import { computeConditionPenalties } from "./DefenseTab";
 import {
   computeWeaponProficiencies,
+  getWeaponProficiencyForWeapon,
   formatSigned
 } from "../engine/featEffectsEngine";
 
@@ -112,17 +113,8 @@ export default function CombatModeBar({
         ? mods.DEX ?? 0
         : mods.STR ?? 0;
 
-    const wepCat = String(wep.category || "simple").toLowerCase();
-    const catProf = weaponProfs.categories[wepCat] || weaponProfs.categories.simple;
-    const specificMatch = weaponProfs.specificWeapons.find(
-      (sw) =>
-        sw.id === wep.id ||
-        String(sw.name || "").toLowerCase() === String(wep.name || "").toLowerCase()
-    );
-    let profRankNum = catProf?.rankNum ?? 1;
-    if (specificMatch && specificMatch.rankNum > profRankNum) {
-      profRankNum = specificMatch.rankNum;
-    }
+    const resolvedWepProf = getWeaponProficiencyForWeapon(wep, weaponProfs);
+    const profRankNum = resolvedWepProf.rankNum;
     const profBonus = profRankNum > 0 ? profRankNum * 2 + level : 0;
     const totalAttack =
       abilityMod + profBonus + (potencyObj?.attackBonus || 0) - condPenalties.attackPenalty;
