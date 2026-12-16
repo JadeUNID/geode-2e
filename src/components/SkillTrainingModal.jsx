@@ -189,13 +189,28 @@ export default function SkillTrainingModal({
     : [];
 
   const allRows = useMemo(() => {
-    const loreRows = customLores.map((lore) => ({
-      name: lore.name.startsWith("Lore:") ? lore.name : `Lore: ${lore.name}`,
-      attr: lore.attr || "INT",
-      isLore: true
-    }));
+    const loreRows = [];
+    const seenLore = new Set();
+    const pushLore = (rawName, attr = "INT", fromBackground = false) => {
+      const clean = String(rawName || "").trim();
+      if (!clean) return;
+      const nm = clean.startsWith("Lore:") ? clean : `Lore: ${clean}`;
+      if (seenLore.has(nm.toLowerCase())) return;
+      seenLore.add(nm.toLowerCase());
+      loreRows.push({ name: nm, attr, isLore: true, fromBackground });
+    };
+
+    if (background?.loreSkill) {
+      pushLore(background.loreSkill, "INT", true);
+    }
+    if (character?.backgroundCustomLore) {
+      pushLore(character.backgroundCustomLore, "INT", true);
+    }
+    for (const lore of customLores) {
+      pushLore(lore.name, lore.attr || "INT", false);
+    }
     return [...CORE_SKILLS, ...loreRows];
-  }, [customLores]);
+  }, [customLores, background?.loreSkill, character?.backgroundCustomLore]);
 
   if (!isOpen) return null;
 

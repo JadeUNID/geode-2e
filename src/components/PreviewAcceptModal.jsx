@@ -1214,13 +1214,24 @@ export function extractChoiceGrants(item, activeClass = null) {
       }
     }
 
-    // Specific Lore skills: "trained in Hunting Lore", "trained in Gambling Lore", "expert in Gambling Lore"
+    // Specific Lore skills: "trained in Hunting Lore", "trained in Thievery and Underworld Lore"
+    // Skip any leading "<CoreSkill> [skill] and [the]" so we never capture "Thievery and Underworld Lore" as one skill!
     const loreRe =
-      /(?:trained|expert|master|legendary)\s+in\s+(?:the\s+)?(?:[a-z]+\s+skill\s+and\s+(?:the\s+)?)?([A-Z][A-Za-z'’ -]{1,28}\s+Lore)\b/g;
+      /(?:trained|expert|master|legendary)\s+in\s+(?:the\s+)?(?:[a-z]+(?:\s+skill)?\s+and\s+(?:the\s+)?)?([A-Z][A-Za-z'’-]{1,22}(?:\s+[A-Z][A-Za-z'’-]{1,22})?\s+Lore)\b/g;
     let lm;
     while ((lm = loreRe.exec(textCorpus)) !== null) {
-      const loreName = lm[1].trim();
-      if (loreName && !/^a\s+lore$/i.test(loreName)) {
+      let loreName = lm[1].trim();
+      // Safety strip if a core skill + "and"/"or" was still captured
+      for (const sk of CORE_SKILL_LIST) {
+        loreName = loreName
+          .replace(new RegExp(`^${sk}\\s+(?:and|or)\\s+`, "i"), "")
+          .trim();
+      }
+      if (
+        loreName &&
+        !/^a\s+lore$/i.test(loreName) &&
+        !/\b(?:and|or)\b/i.test(loreName)
+      ) {
         addSkill(loreName, "Trained");
       }
     }

@@ -1,7 +1,10 @@
 import React, { useMemo, useState } from "react";
 import { ATTRIBUTE_KEYS } from "../engine/statsEngine";
 import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
-import { computeSpeedStats } from "../engine/featEffectsEngine";
+import {
+  computeSpeedStats,
+  computeSpellcastingProficiencies
+} from "../engine/featEffectsEngine";
 
 export const FF2E_LANGUAGE_CATEGORIES = {
   common: [
@@ -237,6 +240,41 @@ export default function AboutTab({
   );
   const computedSpeed = speedStats.totalSpeed;
 
+  // Compute live Class DC (10 + Key Attribute Mod + Class DC Proficiency) for ALL classes (martial & caster)
+  const classDcInfo = useMemo(() => {
+    const profs = computeSpellcastingProficiencies(character, classObj);
+    const keyOpts = Array.isArray(classObj?.keyAttributeOptions)
+      ? classObj.keyAttributeOptions
+      : [];
+    let keyAttr =
+      character?.keyAttribute && keyOpts.includes(character.keyAttribute)
+        ? character.keyAttribute
+        : keyOpts[0] || null;
+    if (!keyAttr && keyOpts.length === 0) {
+      // Pick highest modifier if no class chosen yet
+      keyAttr = ATTRIBUTE_KEYS.reduce(
+        (best, k) => ((mods?.[k] ?? 0) > (mods?.[best] ?? -99) ? k : best),
+        "STR"
+      );
+    } else if (keyOpts.length > 1 && !character?.keyAttribute) {
+      keyAttr = keyOpts.reduce(
+        (best, k) => ((mods?.[k] ?? 0) > (mods?.[best] ?? -99) ? k : best),
+        keyOpts[0]
+      );
+    }
+    const keyMod = Number(mods?.[keyAttr]) || 0;
+    const profBonus = profs.classDC.effectiveProfBonus;
+    return {
+      total: 10 + keyMod + profBonus,
+      keyAttr,
+      keyMod,
+      rankNum: profs.classDC.effectiveRankNum,
+      rankCode: profs.classDC.effectiveRankCode,
+      rankLabel: profs.classDC.effectiveRankLabel,
+      source: profs.classDC.source
+    };
+  }, [character, classObj, mods]);
+
   const activeCommonEntry = selectedLanguages.find((entry) =>
     COMMON_VARIANTS.has(entry)
   );
@@ -364,33 +402,75 @@ export default function AboutTab({
             </div>
           </div>
 
-          {/* Hero Points */}
-          <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 px-4 py-3 text-sm">
-            <span className="font-semibold text-slate-300">Hero Points</span>
-            <div className="flex items-center gap-1.5">
-              {[1, 2, 3].map((pip) => {
-                const filled = pip <= heroPoints;
-                return (
-                  <button
-                    key={pip}
-                    type="button"
-                    onClick={() =>
-                      onUpdateCharacter((prev) => ({
-                        ...prev,
-                        heroPoints: prev.heroPoints === pip ? pip - 1 : pip
-                      }))
-                    }
-                    className={`h-6 w-6 rounded-full border text-xs font-bold transition ${
-                      filled
-                        ? "border-amber-400 bg-amber-500 text-slate-950"
-                        : "border-slate-700 bg-slate-900 text-slate-500 hover:border-slate-500"
-                    }`}
-                    title={`Set Hero Points to ${pip}`}
-                  >
-                    ✦
-                  </button>
-                );
-              })}
+          {/* Hero Points & Class DC */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 px-4 py-3 text-sm">
+              <span className="font-semibold text-slate-300">Hero Points</span>
+              <div className="flex items-center gap-1.5">
+                {[1, 2, 3].map((pip) => {
+                  const filled = pip <= heroPoints;
+                  return (
+                    <button
+                      key={pip}
+                      type="button"
+                      onClick={() =>
+                        onUpdateCharacter((prev) => ({
+                          ...prev,
+                          heroPoints: prev.heroPoints === pip ? pip - 1 : pip
+                        }))
+                      }
+                      className={`h-6 w-6 rounded-full border text-xs font-bold transition ${
+                        filled
+                          ? "border-amber-400 bg-amber-500 text-slate-950"
+                          : "border-slate-700 bg-slate-900 text-slate-500 hover:border-slate-500"
+                      }`}
+                      title={`Set Hero Points to ${pip}`}
+                    >
+                      ✦
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div
+              className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950 px-4 py-3 text-sm"
+              title={`Class DC = 10 + ${classDcInfo.keyAttr} (${classDcInfo.keyMod >= 0 ? `+${classDcInfo.keyMod}` : classDcInfo.keyMod}) + ${classDcInfo.rankLabel} (${classDcInfo.source})`}
+            >
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  {classObj?.name ? `${classObj.name} Class DC` : "Class DC"}
+                </div>
+                <div className="mt-1 flex items-center gap-1">
+                  {[
+                    { code: "T", rank: 1 },
+                    { code: "E", rank: 2 },
+                    { code: "M", rank: 3 },
+                    { code: "L", rank: 4 }
+                  ].map((circle) => {
+                    const active = classDcInfo.rankNum >= circle.rank;
+                    return (
+                      <span
+                        key={circle.code}
+                        className={`flex h-4 w-4 items-center justify-center rounded-full font-mono text-[9px] font-extrabold ${
+                          active
+                            ? "bg-orange-500 text-white"
+                            : "border border-slate-700 bg-slate-950 text-slate-500"
+                        }`}
+                      >
+                        {circle.code}
+                      </span>
+                    );
+                  })}
+                  <span className="ml-1 text-[10px] text-slate-400">
+                    {classDcInfo.rankLabel} ({classDcInfo.keyAttr}{" "}
+                    {classDcInfo.keyMod >= 0 ? `+${classDcInfo.keyMod}` : classDcInfo.keyMod})
+                  </span>
+                </div>
+              </div>
+              <span className="font-mono text-2xl font-extrabold text-amber-300">
+                {classDcInfo.total}
+              </span>
             </div>
           </div>
         </div>

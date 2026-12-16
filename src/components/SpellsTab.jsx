@@ -7,6 +7,7 @@ import {
   computeSpellcastingProficiencies,
   formatSigned
 } from "../engine/featEffectsEngine";
+import { computeSpellHeightenedEffect } from "../engine/spellHeighteningEngine";
 import { fuzzyFilterAndSort } from "../utils/fuzzySearch";
 
 const FF2E_TRADITIONS = ["All", "Arcanima", "Conjury", "Thaumaturgy", "Blue", "Bard Song"];
@@ -194,6 +195,7 @@ export default function SpellsTab({
       setTargetSlotRank(slotRank);
       setDetailSpell({
         spell: existingSpell,
+        castRank: slotRank === 0 ? heightenedRank : slotRank,
         canAssignToSlot: true,
         fromFilledSlot: true
       });
@@ -895,6 +897,11 @@ export default function SpellsTab({
                     const isFocusCantrip = (fsp.traits || []).some(
                       (t) => String(t).toLowerCase() === "cantrip"
                     );
+                    const fspEffect = computeSpellHeightenedEffect(
+                      fsp,
+                      heightenedRank,
+                      { castingMod }
+                    );
                     return (
                       <div
                         key={fsp.id}
@@ -920,6 +927,7 @@ export default function SpellsTab({
                           onClick={() =>
                             setDetailSpell({
                               spell: fsp,
+                              castRank: heightenedRank,
                               canAssignToSlot: false,
                               fromFilledSlot: false
                             })
@@ -931,6 +939,20 @@ export default function SpellsTab({
                             <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
                               Focus {heightenedRank}
                             </span>
+                            {fspEffect?.effectLabel && (
+                              <span
+                                className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                                  fspEffect.effectKind === "healing"
+                                    ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
+                                    : fspEffect.effectKind === "temp-hp"
+                                    ? "border-sky-500/40 bg-sky-500/15 text-sky-200"
+                                    : "border-rose-500/40 bg-rose-500/15 text-rose-200"
+                                }`}
+                                title={`Calculated at Rank ${heightenedRank}`}
+                              >
+                                {fspEffect.effectLabel}
+                              </span>
+                            )}
                             {fsp._autoGranted && (
                               <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
                                 Auto-Granted
@@ -987,22 +1009,48 @@ export default function SpellsTab({
               {Array.from({ length: totalCantripSlots }).map((_, idx) => {
                 const slotKey = `cantrip-${idx}`;
                 const chosen = preparedSpells[slotKey];
+                const cantripEffect = chosen
+                  ? computeSpellHeightenedEffect(chosen, heightenedRank, {
+                      castingMod
+                    })
+                  : null;
                 return (
                   <button
                     key={slotKey}
                     type="button"
                     onClick={() => handleSlotClick(slotKey, 0, chosen)}
-                    className="flex w-full items-center justify-between rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2 text-left text-xs transition hover:border-amber-400"
+                    className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2 text-left text-xs transition hover:border-amber-400"
                   >
-                    <span
-                      className={
-                        chosen
-                          ? "font-bold text-white"
-                          : "font-semibold text-rose-400"
-                      }
-                    >
-                      {chosen ? chosen.name : "Not Selected"}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={
+                          chosen
+                            ? "font-bold text-white"
+                            : "font-semibold text-rose-400"
+                        }
+                      >
+                        {chosen ? chosen.name : "Not Selected"}
+                      </span>
+                      {cantripEffect?.activeTierName && (
+                        <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                          {cantripEffect.activeTierName}
+                        </span>
+                      )}
+                      {cantripEffect?.effectLabel && (
+                        <span
+                          className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                            cantripEffect.effectKind === "healing"
+                              ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
+                              : cantripEffect.effectKind === "temp-hp"
+                              ? "border-sky-500/40 bg-sky-500/15 text-sky-200"
+                              : "border-rose-500/40 bg-rose-500/15 text-rose-200"
+                          }`}
+                          title={`Calculated at Cantrip Rank ${heightenedRank}`}
+                        >
+                          {cantripEffect.effectLabel}
+                        </span>
+                      )}
+                    </div>
                     {chosen?.actionCost && <ActionGlyph cost={chosen.actionCost} />}
                   </button>
                 );
@@ -1030,6 +1078,11 @@ export default function SpellsTab({
                 const slotKey = `rank-${group.rank}-${idx}`;
                 const chosen = preparedSpells[slotKey];
                 const isExpended = !!expendedSlots[slotKey];
+                const slotEffect = chosen
+                  ? computeSpellHeightenedEffect(chosen, group.rank, {
+                      castingMod
+                    })
+                  : null;
                 return (
                   <div
                     key={slotKey}
@@ -1051,17 +1104,42 @@ export default function SpellsTab({
                       onClick={() =>
                         handleSlotClick(slotKey, group.rank, chosen)
                       }
-                      className="flex flex-1 items-center justify-between px-2 py-1 text-left"
+                      className="flex flex-1 items-center justify-between gap-2 px-2 py-1 text-left"
                     >
-                      <span
-                        className={
-                          chosen
-                            ? "font-bold text-white"
-                            : "font-semibold text-rose-400"
-                        }
-                      >
-                        {chosen ? chosen.name : "Not Selected"}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={
+                            chosen
+                              ? "font-bold text-white"
+                              : "font-semibold text-rose-400"
+                          }
+                        >
+                          {chosen ? chosen.name : "Not Selected"}
+                        </span>
+                        {slotEffect?.activeTierName && (
+                          <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                            {slotEffect.activeTierName}
+                          </span>
+                        )}
+                        {slotEffect?.effectLabel && (
+                          <span
+                            className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                              slotEffect.effectKind === "healing"
+                                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
+                                : slotEffect.effectKind === "temp-hp"
+                                ? "border-sky-500/40 bg-sky-500/15 text-sky-200"
+                                : "border-rose-500/40 bg-rose-500/15 text-rose-200"
+                            }`}
+                            title={
+                              slotEffect.isHeightened
+                                ? `Heightened from Rank ${slotEffect.baseRank} → Rank ${group.rank}`
+                                : `Rank ${group.rank} effect`
+                            }
+                          >
+                            {slotEffect.effectLabel}
+                          </span>
+                        )}
+                      </div>
                       {chosen?.actionCost && (
                         <ActionGlyph cost={chosen.actionCost} />
                       )}
@@ -1104,6 +1182,14 @@ export default function SpellsTab({
             {(innateSpells.fixedSpells || []).map((isp) => {
               const castKey = `item-spell-cast-innate-${isp.id}`;
               const isExpended = !!expendedSlots[castKey];
+              const innateCastRank = isp.isCantrip
+                ? heightenedRank
+                : Number(isp.rank) || 1;
+              const innateEffect = computeSpellHeightenedEffect(
+                isp,
+                innateCastRank,
+                { castingMod: mods.CHA ?? 0 }
+              );
               return (
                 <div
                   key={isp.id}
@@ -1138,6 +1224,7 @@ export default function SpellsTab({
                               ? isp.traditions
                               : [isp.tradition || "Innate"]
                         },
+                        castRank: innateCastRank,
                         canAssignToSlot: false,
                         fromFilledSlot: false
                       })
@@ -1152,6 +1239,19 @@ export default function SpellsTab({
                             ? `Cantrip (Rank ${heightenedRank})`
                             : `Rank ${isp.rank}`}
                         </span>
+                        {innateEffect?.effectLabel && (
+                          <span
+                            className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                              innateEffect.effectKind === "healing"
+                                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
+                                : innateEffect.effectKind === "temp-hp"
+                                ? "border-sky-500/40 bg-sky-500/15 text-sky-200"
+                                : "border-rose-500/40 bg-rose-500/15 text-rose-200"
+                            }`}
+                          >
+                            {innateEffect.effectLabel}
+                          </span>
+                        )}
                         {isp.tradition && (
                           <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300">
                             Innate {isp.tradition}
@@ -1716,6 +1816,67 @@ export default function SpellsTab({
             {(detailSpell.spell.traits || []).length > 0 && (
               <TraitList traits={detailSpell.spell.traits} />
             )}
+
+            {(() => {
+              const effCastRank =
+                detailSpell.castRank ||
+                (detailSpell.spell.isFocus || getSpellRank(detailSpell.spell) === 0
+                  ? heightenedRank
+                  : getSpellRank(detailSpell.spell));
+              const calc = computeSpellHeightenedEffect(
+                detailSpell.spell,
+                effCastRank,
+                { castingMod }
+              );
+              if (!calc || (!calc.effectLabel && !calc.isHeightened)) return null;
+              const ord =
+                effCastRank === 1
+                  ? "1st"
+                  : effCastRank === 2
+                  ? "2nd"
+                  : effCastRank === 3
+                  ? "3rd"
+                  : `${effCastRank}th`;
+              return (
+                <div className="space-y-2 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+                        Cast as {ord} Level Spell
+                      </span>
+                      {calc.activeTierName && (
+                        <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
+                          {calc.activeTierName}
+                        </span>
+                      )}
+                    </div>
+                    {calc.effectLabel && (
+                      <span
+                        className={`rounded-md border px-2 py-0.5 font-mono text-xs font-extrabold ${
+                          calc.effectKind === "healing"
+                            ? "border-emerald-500/50 bg-emerald-500/20 text-emerald-200"
+                            : calc.effectKind === "temp-hp"
+                            ? "border-sky-500/50 bg-sky-500/20 text-sky-200"
+                            : "border-rose-500/50 bg-rose-500/20 text-rose-200"
+                        }`}
+                      >
+                        🎲 {calc.effectLabel}
+                      </span>
+                    )}
+                  </div>
+                  {calc.isHeightened && calc.activeHeightenedNotes?.length > 0 && (
+                    <div className="space-y-1 border-t border-amber-500/20 pt-1.5 text-[11px] text-amber-100/90">
+                      {calc.activeHeightenedNotes.map((note, ni) => (
+                        <div key={ni}>
+                          <strong className="text-amber-300">{note.header}:</strong>{" "}
+                          <span>{note.text}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             <FormattedRulesText
               text={

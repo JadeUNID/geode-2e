@@ -1891,11 +1891,14 @@ export default function App() {
         };
       }
       if (slot.pickerMode === "background") {
+        const isSwitchingBg = prev.backgroundId && prev.backgroundId !== chosen.id;
         return {
           ...prev,
           backgroundId: chosen.id,
           backgroundBoosts: [],
-          backgroundFreeBoosts: []
+          backgroundFreeBoosts: [],
+          backgroundCustomLore: isSwitchingBg ? "" : prev.backgroundCustomLore || "",
+          backgroundChosenSkill: isSwitchingBg ? "" : prev.backgroundChosenSkill || ""
         };
       }
       if (slot.pickerMode === "class") {
@@ -2684,6 +2687,7 @@ export default function App() {
                 background={activeBackground}
                 activeClass={activeClass}
                 subclass={activeSubclass}
+                onUpdateCharacter={setCharacter}
                 mods={abilityMods}
                 resolvedNames={resolvedNames}
                 allAncestries={ancestriesData}

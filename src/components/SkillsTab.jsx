@@ -145,6 +145,18 @@ export default function SkillsTab({
         lores.push({ name: bgLore, attr: "INT", isLore: true, autoTrained: true });
       }
     }
+    if (character?.backgroundCustomLore) {
+      const rawCustom = String(character.backgroundCustomLore).trim();
+      if (rawCustom) {
+        const bgCustomLore = rawCustom.startsWith("Lore:")
+          ? rawCustom
+          : `Lore: ${rawCustom}`;
+        if (!seenLore.has(bgCustomLore.toLowerCase())) {
+          seenLore.add(bgCustomLore.toLowerCase());
+          lores.push({ name: bgCustomLore, attr: "INT", isLore: true, autoTrained: true });
+        }
+      }
+    }
     for (const [, subMap] of Object.entries(character?.featSubChoices || {})) {
       const loreChoice = subMap?.chosenLore?.name;
       if (loreChoice) {
@@ -156,7 +168,7 @@ export default function SkillsTab({
       }
     }
     return [...CORE_SKILLS, ...lores];
-  }, [character?.customLores, character?.featSubChoices, background]);
+  }, [character?.customLores, character?.featSubChoices, character?.backgroundCustomLore, background]);
 
   const resolveRank = (skillName) => {
     const lower = String(skillName || "").toLowerCase();

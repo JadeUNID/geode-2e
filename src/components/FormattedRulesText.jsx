@@ -1003,6 +1003,7 @@ export default function FormattedRulesText({
                 : blk.level === 3
                 ? "3rd"
                 : `${blk.level}th`;
+            const isSpellHeighten = /heightened/i.test(String(blk.title || ""));
             return (
               <div
                 key={idx}
@@ -1013,7 +1014,7 @@ export default function FormattedRulesText({
                     {blk.title} ({ord})
                   </span>
                   <span className="rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-amber-300">
-                    Lv {blk.level}
+                    {isSpellHeighten ? `${ord} Level Spell` : `Lv ${blk.level}`}
                   </span>
                 </div>
                 {blk.body && (

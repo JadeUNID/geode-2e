@@ -986,12 +986,42 @@ export function getSkillTrainingSourceMap(
     }
   }
 
-  // 2. Background Automatic Trained Skills
+  // 2. Background Automatic Trained Skills (fixed + custom Lore / ambiguous skill choice)
+  const bgSourceLabel = background?.name
+    ? `Background (${background.name})`
+    : "Background";
   for (const s of background?.trainedSkills || []) {
     addSource(s, {
       category: "background",
-      label: background?.name ? `Background (${background.name})` : "Background"
+      label: bgSourceLabel
     });
+  }
+  if (character?.backgroundChosenSkill) {
+    addSource(character.backgroundChosenSkill, {
+      category: "background",
+      label: bgSourceLabel
+    });
+  }
+  if (background?.loreSkill) {
+    const bgLore = background.loreSkill.startsWith("Lore:")
+      ? background.loreSkill
+      : `Lore: ${background.loreSkill}`;
+    addSource(bgLore, {
+      category: "background",
+      label: bgSourceLabel
+    });
+  }
+  if (character?.backgroundCustomLore) {
+    const rawBgCustom = String(character.backgroundCustomLore).trim();
+    if (rawBgCustom) {
+      const formattedCustom = rawBgCustom.startsWith("Lore:")
+        ? rawBgCustom
+        : `Lore: ${rawBgCustom}`;
+      addSource(formattedCustom, {
+        category: "background",
+        label: bgSourceLabel
+      });
+    }
   }
 
   // 3. Ancestry Automatic Trained Skills
@@ -1164,8 +1194,11 @@ export function computeSkillRankMap(
     map[skillName.toLowerCase()] = rank;
   }
 
-  // Also track Lore proficiency (from background lore, custom lores, or Additional Lore / Eclectic Knowledge sub-choices)
-  let bestLoreRank = background?.loreSkill ? 1 : 0;
+  // Also track Lore proficiency (from background lore, background custom lore, custom lores, or Additional Lore / Eclectic Knowledge sub-choices)
+  let bestLoreRank =
+    background?.loreSkill || String(character?.backgroundCustomLore || "").trim()
+      ? 1
+      : 0;
   for (const [, subMap] of Object.entries(character?.featSubChoices || {})) {
     if (subMap?.chosenLore?.name) {
       bestLoreRank = Math.max(bestLoreRank, 1);

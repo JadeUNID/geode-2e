@@ -23,6 +23,7 @@ import {
   getClassChoiceSlotsForLevel,
   getGrantedRouteLabel
 } from "../engine/grantedAbilitiesEngine";
+import { getBackgroundCustomChoices } from "../engine/spellHeighteningEngine";
 
 function IncompleteDot({ title = "Selection needed" }) {
   return (
@@ -1129,10 +1130,19 @@ export default function BuildSidebar({
   allAncestries = [],
   catalogWeapons = [],
   grantedAbilities = [],
-  incompleteByLevel = {}
+  incompleteByLevel = {},
+  onUpdateCharacter = null
 }) {
   const [inspectingGranted, setInspectingGranted] = useState(null);
   const [bonusSkillModal, setBonusSkillModal] = useState(null);
+  const [bgLoreModalOpen, setBgLoreModalOpen] = useState(false);
+  const [bgLoreDraft, setBgLoreDraft] = useState("");
+  const [bgSkillModalOpen, setBgSkillModalOpen] = useState(false);
+
+  const bgCustomChoices = useMemo(
+    () => getBackgroundCustomChoices(background),
+    [background]
+  );
 
   const subChoiceContext = useMemo(
     () => ({
@@ -1466,31 +1476,95 @@ export default function BuildSidebar({
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={() =>
-                  onOpenPicker?.({
-                    key: "background",
-                    label: "Background",
-                    level: 1,
-                    pickerMode: "background"
-                  })
-                }
-                className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-amber-400/70"
-              >
-                {!background && <IncompleteDot title="Select Background" />}
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-amber-500/40 bg-amber-500/15 text-amber-300">
-                  <BackgroundBookIcon className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-slate-200">
-                    Background
+              {/* Background + Indented Custom Lore / Ambiguous Skill Sub-Choices (e.g., Bandit terrain Lore, Martial Disciple skill choice) */}
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenPicker?.({
+                      key: "background",
+                      label: "Background",
+                      level: 1,
+                      pickerMode: "background"
+                    })
+                  }
+                  className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-amber-400/70"
+                >
+                  {!background && <IncompleteDot title="Select Background" />}
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-amber-500/40 bg-amber-500/15 text-amber-300">
+                    <BackgroundBookIcon className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-200">
+                      Background
+                    </div>
+                    <div className="truncate text-xs text-slate-400">
+                      {background?.name || "Not Selected"}
+                    </div>
                   </div>
-                  <div className="truncate text-xs text-slate-400">
-                    {background?.name || "Not Selected"}
-                  </div>
-                </div>
-              </button>
+                </button>
+
+                {background &&
+                  (bgCustomChoices.needsCustomLore ||
+                    bgCustomChoices.needsSkillChoice) && (
+                    <div className="ml-4 space-y-1.5 border-l-2 border-amber-500/35 pl-2.5">
+                      {bgCustomChoices.needsSkillChoice && (
+                        <button
+                          type="button"
+                          onClick={() => setBgSkillModalOpen(true)}
+                          className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-sky-400/70"
+                        >
+                          {!character?.backgroundChosenSkill && (
+                            <IncompleteDot
+                              title={`Choose ${background.name} Background Skill`}
+                            />
+                          )}
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-sky-500/40 bg-sky-500/15 text-sky-300">
+                            <SkillHammerIcon className="h-3.5 w-3.5" />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-slate-200">
+                              Background Skill
+                            </div>
+                            <div className="truncate text-xs text-slate-400">
+                              {character?.backgroundChosenSkill ||
+                                `Choose (${bgCustomChoices.skillOptions.slice(0, 3).join(" / ")}${bgCustomChoices.skillOptions.length > 3 ? "..." : ""})`}
+                            </div>
+                          </div>
+                        </button>
+                      )}
+
+                      {bgCustomChoices.needsCustomLore && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBgLoreDraft(character?.backgroundCustomLore || "");
+                            setBgLoreModalOpen(true);
+                          }}
+                          className="relative flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-left transition hover:border-amber-400/70"
+                        >
+                          {!String(character?.backgroundCustomLore || "").trim() && (
+                            <IncompleteDot
+                              title={`Enter ${background.name} Custom Lore`}
+                            />
+                          )}
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-sky-500/40 bg-sky-500/15 text-sky-300">
+                            <SkillHammerIcon className="h-3.5 w-3.5" />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-slate-200">
+                              Background Lore
+                            </div>
+                            <div className="truncate text-xs text-slate-400">
+                              {String(character?.backgroundCustomLore || "").trim() ||
+                                "Click to enter custom Lore..."}
+                            </div>
+                          </div>
+                        </button>
+                      )}
+                    </div>
+                  )}
+              </div>
 
               {/* Class + Indented Subclass + Indented Level-1 Class Sub-Choices (Arcanima Breakthrough, Bushido Code, etc.) */}
               <div className="space-y-1.5">
@@ -2223,6 +2297,196 @@ export default function BuildSidebar({
                   Clear Selection
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Background Custom Lore Modal (e.g., Bandit terrain Lore, Nomad, Hermit, Guard, Driver) */}
+      {bgLoreModalOpen && background && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+          <div className="w-full max-w-md overflow-hidden rounded-2xl border border-amber-500/40 bg-slate-900 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950 px-5 py-3.5">
+              <div>
+                <h3 className="text-sm font-extrabold text-amber-200">
+                  {background.name} — Background Lore
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  Automatically added as Trained in Skills &amp; Skill Training
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBgLoreModalOpen(false)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-bold text-slate-300 hover:border-amber-400"
+              >
+                Close
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const cleaned = bgLoreDraft.trim();
+                const normalized =
+                  cleaned && !/\blore\b/i.test(cleaned)
+                    ? `${cleaned} Lore`
+                    : cleaned;
+                onUpdateCharacter?.((prev) => ({
+                  ...prev,
+                  backgroundCustomLore: normalized
+                }));
+                setBgLoreModalOpen(false);
+              }}
+              className="space-y-4 p-5"
+            >
+              {bgCustomChoices.lorePrompt && (
+                <p className="rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs leading-relaxed text-slate-300">
+                  {bgCustomChoices.lorePrompt}
+                </p>
+              )}
+
+              {bgCustomChoices.loreSuggestions.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Quick Pick / Examples
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {bgCustomChoices.loreSuggestions.map((sug) => (
+                      <button
+                        key={sug}
+                        type="button"
+                        onClick={() => setBgLoreDraft(sug)}
+                        className={`rounded-md border px-2.5 py-1 text-xs font-bold transition ${
+                          bgLoreDraft.trim().toLowerCase() === sug.toLowerCase()
+                            ? "border-amber-400 bg-amber-500/20 text-amber-200"
+                            : "border-slate-700 bg-slate-950 text-slate-200 hover:border-amber-400/70"
+                        }`}
+                      >
+                        {sug}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Lore Name
+                </label>
+                <input
+                  type="text"
+                  autoFocus
+                  value={bgLoreDraft}
+                  onChange={(e) => setBgLoreDraft(e.target.value)}
+                  placeholder="e.g., Desert Lore, Plains Lore, Forest Lore..."
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+                />
+                <p className="mt-1 text-[10px] text-slate-500">
+                  You can click Background Lore again anytime to rename it.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <button
+                  type="submit"
+                  className="rounded-lg bg-amber-500 px-4 py-2 text-xs font-extrabold text-slate-950 transition hover:bg-amber-400"
+                >
+                  Save Lore
+                </button>
+                {character?.backgroundCustomLore && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onUpdateCharacter?.((prev) => ({
+                        ...prev,
+                        backgroundCustomLore: ""
+                      }));
+                      setBgLoreDraft("");
+                      setBgLoreModalOpen(false);
+                    }}
+                    className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-300 hover:bg-rose-500/20"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Background Ambiguous Skill Choice Modal (e.g., Martial Disciple, Scholar, Hermit) */}
+      {bgSkillModalOpen && background && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+          <div className="flex max-h-[82vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-sky-500/40 bg-slate-900 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950 px-5 py-3.5">
+              <div>
+                <h3 className="text-sm font-extrabold text-sky-200">
+                  {background.name} — Choose Trained Skill
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  Automatically synced to Skills &amp; Skill Training at Trained
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBgSkillModalOpen(false)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-bold text-slate-300 hover:border-sky-400"
+              >
+                Close
+              </button>
+            </div>
+
+            {bgCustomChoices.skillPrompt && (
+              <div className="border-b border-slate-800/80 bg-slate-950/60 px-5 py-2.5 text-xs text-slate-300">
+                {bgCustomChoices.skillPrompt}
+              </div>
+            )}
+
+            <div className="flex-1 space-y-2 overflow-y-auto p-4">
+              {bgCustomChoices.skillOptions.map((sk) => {
+                const isPicked = character?.backgroundChosenSkill === sk;
+                const otherSources = (currentSkillSourceMap[sk] || []).filter(
+                  (src) => src.category !== "background"
+                );
+                return (
+                  <button
+                    key={sk}
+                    type="button"
+                    onClick={() => {
+                      onUpdateCharacter?.((prev) => ({
+                        ...prev,
+                        backgroundChosenSkill: sk
+                      }));
+                      setBgSkillModalOpen(false);
+                    }}
+                    className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition ${
+                      isPicked
+                        ? "border-sky-400 bg-sky-500/20 text-white"
+                        : "border-slate-800 bg-slate-950/80 text-slate-200 hover:border-sky-400/70"
+                    }`}
+                  >
+                    <div>
+                      <div className="text-sm font-bold">{sk}</div>
+                      {otherSources.length > 0 && (
+                        <div className="text-[10px] text-amber-300">
+                          Already trained via {otherSources.map((s) => s.label).join(", ")}
+                        </div>
+                      )}
+                    </div>
+                    <span
+                      className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase ${
+                        isPicked
+                          ? "bg-sky-400 text-slate-950"
+                          : "border border-slate-700 bg-slate-900 text-slate-300"
+                      }`}
+                    >
+                      {isPicked ? "Selected" : "Choose"}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
