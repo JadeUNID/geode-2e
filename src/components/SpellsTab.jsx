@@ -181,11 +181,42 @@ export default function SpellsTab({
   const spellDC = 10 + castingMod + spellDcProf;
   const spellAttack = castingMod + spellAttackProf;
 
-  const openPickerForSlot = (slotKey, slotRank) => {
+  const openPickerForSlot = (slotKey, slotRank, preferredTradition = null) => {
     setTargetSlotKey(slotKey);
     setTargetSlotRank(slotRank);
     setDetailSpell(null);
     setPickerLimit(80);
+
+    // Default the spell picker to the main class's system (FF2E or PF2E) and primary school of magic
+    const mainClassSys = String(activeClass?.system || "FF2E").toUpperCase();
+    const defaultSys = mainClassSys === "PF2E" ? "PF2E" : "FF2E";
+    const mainClassTrads = Array.isArray(activeClass?.spellcasting?.traditions)
+      ? activeClass.spellcasting.traditions
+      : [];
+    const mainClassPrimaryTrad =
+      preferredTradition ||
+      (String(activeClass?.id || "").toLowerCase() === "bard"
+        ? "Bard Song"
+        : mainClassTrads[0]) ||
+      spellProfs.trainedTraditionNames?.[0] ||
+      "All";
+
+    const validForSys =
+      defaultSys === "PF2E" ? PF2E_TRADITIONS : FF2E_TRADITIONS;
+    if (validForSys.includes(mainClassPrimaryTrad)) {
+      setPickerSysFilter(defaultSys);
+      setTraditionFilter(mainClassPrimaryTrad);
+    } else if (PF2E_TRADITIONS.includes(mainClassPrimaryTrad)) {
+      setPickerSysFilter("PF2E");
+      setTraditionFilter(mainClassPrimaryTrad);
+    } else if (FF2E_TRADITIONS.includes(mainClassPrimaryTrad)) {
+      setPickerSysFilter("FF2E");
+      setTraditionFilter(mainClassPrimaryTrad);
+    } else {
+      setPickerSysFilter(defaultSys);
+      setTraditionFilter("All");
+    }
+
     setPickerOpen(true);
   };
 
@@ -1597,11 +1628,15 @@ export default function SpellsTab({
                           onClick={() =>
                             setDetailSpell({
                               spell: sp,
+                              castRank:
+                                targetSlotRank === 0
+                                  ? heightenedRank
+                                  : targetSlotRank || spRank || 1,
                               canAssignToSlot: true,
                               fromFilledSlot: false
                             })
                           }
-                          className="flex flex-1 items-center justify-between gap-3 text-left"
+                          className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left"
                         >
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="text-sm font-bold text-white">
@@ -1623,18 +1658,28 @@ export default function SpellsTab({
                           <ActionGlyph cost={spAction} />
                         </button>
 
-                        <button
-                          type="button"
-                          onClick={() => toggleSpellbook(sp.id)}
-                          className={`rounded-md border px-2.5 py-1 text-xs font-bold ${
-                            inBook
-                              ? "border-sky-400 bg-sky-500/20 text-sky-200"
-                              : "border-slate-700 bg-slate-900 text-slate-400 hover:text-white"
-                          }`}
-                          title={inBook ? "In Spellbook" : "Add to Spellbook"}
-                        >
-                          {inBook ? "📖" : "+ Book"}
-                        </button>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => toggleSpellbook(sp.id)}
+                            className={`rounded-md border px-2.5 py-1 text-xs font-bold ${
+                              inBook
+                                ? "border-sky-400 bg-sky-500/20 text-sky-200"
+                                : "border-slate-700 bg-slate-900 text-slate-400 hover:text-white"
+                            }`}
+                            title={inBook ? "In Spellbook" : "Add to Spellbook"}
+                          >
+                            {inBook ? "📖" : "+ Book"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleConfirmSpellSelection(sp)}
+                            className="rounded-md bg-emerald-500 px-3 py-1 text-xs font-extrabold text-slate-950 transition hover:bg-emerald-400"
+                            title={`Select ${sp.name} for this slot`}
+                          >
+                            Select
+                          </button>
+                        </div>
                       </div>
                     );
                   })}

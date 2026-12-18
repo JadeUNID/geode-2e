@@ -194,7 +194,7 @@ function extractBaseEffect(baseBody = "") {
 
   // 1. Check for primary typed damage (non-persistent first)
   const dmgRe = new RegExp(
-    `(\\d+d\\d+(?:\\s*\\+\\s*\\d+)?)(\\s*(?:plus|\\+)\\s*(?:your\\s+)?spellcasting\\s+(?:ability\\s+)?modifier)?\\s+(?:(persistent)\\s+)?(?:(${DAMAGE_TYPE_PAT})\\s+)?damage\\b`,
+    `(\\d+d\\d+(?:\\s*\\+\\s*\\d+)?)(\\s*(?:plus|\\+)\\s*(?:your\\s+)?spellcasting\\s+(?:ability|attribute)\\s+modifier)?\\s+(?:(persistent)\\s+)?(?:(${DAMAGE_TYPE_PAT})\\s+)?damage\\b|(?:(${DAMAGE_TYPE_PAT})(?:\\s+or\\s+(?:${DAMAGE_TYPE_PAT}))?\\s+)?damage\\s+equal\\s+to\\s+(\\d+d\\d+(?:\\s*\\+\\s*\\d+)?)(\\s*(?:plus|\\+)\\s*(?:your\\s+)?spellcasting\\s+(?:ability|attribute)\\s+modifier)?`,
     "gi"
   );
 
@@ -202,11 +202,12 @@ function extractBaseEffect(baseBody = "") {
   let persistent = null;
   let m;
   while ((m = dmgRe.exec(clean)) !== null) {
-    const parsed = parseDiceToken(m[1]);
+    const diceRaw = m[1] || m[6];
+    const parsed = parseDiceToken(diceRaw);
     if (!parsed) continue;
     const isPersistent = Boolean(m[3]);
-    const dmgType = m[4] ? m[4].toLowerCase() : "";
-    const usesMod = Boolean(m[2]);
+    const dmgType = (m[4] || m[5] || "").toLowerCase();
+    const usesMod = Boolean(m[2] || m[7]);
 
     if (isPersistent) {
       if (!persistent) {
@@ -235,7 +236,7 @@ function extractBaseEffect(baseBody = "") {
   // 2. Check for Healing (if no damage found, or if healing is primary like Cure / Heal)
   if (!primary) {
     const healRe =
-      /(?:heals?|restores?|regains?|recovers?)\s+(?:a\s+number\s+of\s+Hit\s+Points\s+equal\s+to\s+)?(\d+d\d+(?:\s*\+\s*\d+)?)(\s*(?:plus|\+)\s*(?:your\s+)?spellcasting\s+(?:ability\s+)?modifier)?(?:\s+Hit\s+Points)?|\b(\d+d\d+(?:\s*\+\s*\d+)?)\s+healing\b/i;
+      /(?:heals?|restores?|regains?|recovers?)\s+(?:a\s+number\s+of\s+Hit\s+Points\s+equal\s+to\s+)?(\d+d\d+(?:\s*\+\s*\d+)?)(\s*(?:plus|\+)\s*(?:your\s+)?spellcasting\s+(?:ability|attribute)\s+modifier)?(?:\s+Hit\s+Points)?|\b(\d+d\d+(?:\s*\+\s*\d+)?)\s+healing\b/i;
     const hm = clean.match(healRe);
     if (hm) {
       const parsed = parseDiceToken(hm[1] || hm[3]);
@@ -253,7 +254,7 @@ function extractBaseEffect(baseBody = "") {
   // 3. Check for Temporary Hit Points
   if (!primary) {
     const thpRe =
-      /(\d+d\d+(?:\s*\+\s*\d+)?)(\s*(?:plus|\+)\s*(?:your\s+)?spellcasting\s+(?:ability\s+)?modifier)?\s+temporary\s+Hit\s+Points/i;
+      /(\d+d\d+(?:\s*\+\s*\d+)?)(\s*(?:plus|\+)\s*(?:your\s+)?spellcasting\s+(?:ability|attribute)\s+modifier)?\s+temporary\s+Hit\s+Points/i;
     const tm = clean.match(thpRe);
     if (tm) {
       const parsed = parseDiceToken(tm[1]);
@@ -271,7 +272,7 @@ function extractBaseEffect(baseBody = "") {
   // 4. Fallback: "deals XdY" without the word "damage" right after
   if (!primary) {
     const looseRe =
-      /(?:deals?|inflicts?|takes?)\s+(\d+d\d+(?:\s*\+\s*\d+)?)(\s*(?:plus|\+)\s*(?:your\s+)?spellcasting\s+(?:ability\s+)?modifier)?/i;
+      /(?:deals?|inflicts?|takes?)\s+(\d+d\d+(?:\s*\+\s*\d+)?)(\s*(?:plus|\+)\s*(?:your\s+)?spellcasting\s+(?:ability|attribute)\s+modifier)?/i;
     const lm = clean.match(looseRe);
     if (lm) {
       const parsed = parseDiceToken(lm[1]);
@@ -387,23 +388,35 @@ export function computeSpellHeightenedEffect(
 
     const tClean = tier.text.replace(/\s+/g, " ");
 
-    // Check sentences inside the (+N) block so persistent & primary increases don't collide
+    // Split on sentences AND compound clauses ("...by 1d6 and the persistent bleed damage ... by 1d4")
+    // so primary damage and persistent/secondary damage inside the same sentence BOTH scale cleanly!
     const sentences = tClean.split(/(?<=[.!?])\s+/);
-    for (const sent of sentences) {
-      const isPersSent = /\bpersistent\b/i.test(sent);
-      const isSplashOnly = /\bsplash\b/i.test(sent) && !/\binitial\b/i.test(sent);
+    const clauses = [];
+    for (const s of sentences) {
+      const subParts = s.split(
+        /(?:,\s*and\s+|\s+and\s+)(?=(?:the\s+)?(?:persistent|splash|temporary|healing|secondary|bonus|damage|bleed|fire|cold|acid|poison|lightning|void|shadow|holy))/i
+      );
+      for (const p of subParts) {
+        const trimmed = p.trim();
+        if (trimmed) clauses.push(trimmed);
+      }
+    }
+
+    for (const clause of clauses) {
+      const isPersClause = /\bpersistent\b/i.test(clause);
+      const isSplashOnly = /\bsplash\b/i.test(clause) && !/\binitial\b/i.test(clause);
       if (isSplashOnly) continue;
 
-      const incDice = sent.match(
-        /(?:increases?\s+by|increase[sd]?\s+(?:the\s+)?[^.;]{0,55}?\bby|additional|extra|deals?\s+an\s+additional|adds?)\s+(\d+d\d+(?:\s*\+\s*\d+)?)/i
+      const incDice = clause.match(
+        /(?:increases?\s+by|increase[sd]?\s+(?:the\s+)?[^.;]{0,55}?\bby|additional|extra|deals?\s+an\s+additional|adds?|\bby)\s+(\d+d\d+(?:\s*\+\s*\d+)?)/i
       );
       if (incDice) {
         const parsed = parseDiceToken(incDice[1]);
         if (parsed) {
-          if (isPersSent && curPersistent && parsed.sides === curPersistent.sides) {
+          if (isPersClause && curPersistent && parsed.sides === curPersistent.sides) {
             curPersistent.count += parsed.count * steps;
             curPersistent.flat += parsed.flat * steps;
-          } else if (!isPersSent && curPrimary) {
+          } else if (!isPersClause && curPrimary) {
             if (parsed.sides === curPrimary.sides) {
               curPrimary.count += parsed.count * steps;
               curPrimary.flat += parsed.flat * steps;
@@ -413,12 +426,24 @@ export function computeSpellHeightenedEffect(
         continue;
       }
 
-      // Flat-only increase like "The healing increases by 8" or "temporary Hit Points increase by 5"
-      const incFlat = sent.match(
-        /(?:damage|healing|temporary\s+Hit\s+Points|bonus)\s+increases?\s+by\s+(\d+)\b(?!\s*(?:feet|foot|ft|rounds?|minutes?|hours?|targets?|creatures?|squares?))/i
+      // Flat-only increase like "The healing increases by 8" or "persistent bleed damage on a crit by 2"
+      const incFlat = clause.match(
+        /(damage|healing|temporary\s+Hit\s+Points|bonus)[^.;]{0,35}?\bby\s+(\d+)\b(?!\s*(?:feet|foot|ft|rounds?|minutes?|hours?|targets?|creatures?|squares?))/i
       );
-      if (incFlat && curPrimary && !isPersSent) {
-        curPrimary.flat += Number(incFlat[1]) * steps;
+      if (incFlat) {
+        const flatKind = incFlat[1].toLowerCase();
+        const amt = Number(incFlat[2]) * steps;
+        if (isPersClause && curPersistent) {
+          curPersistent.flat += amt;
+        } else if (!isPersClause && curPrimary) {
+          const matchesKind =
+            (curPrimary.kind === "damage" && (flatKind === "damage" || flatKind === "bonus")) ||
+            (curPrimary.kind === "healing" && flatKind === "healing") ||
+            (curPrimary.kind === "temp-hp" && flatKind.includes("temporary"));
+          if (matchesKind) {
+            curPrimary.flat += amt;
+          }
+        }
       }
     }
   }

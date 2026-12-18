@@ -1194,23 +1194,58 @@ export function computeSkillRankMap(
     map[skillName.toLowerCase()] = rank;
   }
 
-  // Also track Lore proficiency (from background lore, background custom lore, custom lores, or Additional Lore / Eclectic Knowledge sub-choices)
-  let bestLoreRank =
-    background?.loreSkill || String(character?.backgroundCustomLore || "").trim()
-      ? 1
-      : 0;
-  for (const [, subMap] of Object.entries(character?.featSubChoices || {})) {
+  // Also track Lore proficiency — both individual named Lore ranks (e.g. "gambling lore": 2)
+  // AND overall best Lore rank (map.lore) for generic "trained/expert/legendary in Lore" prerequisites.
+  let bestLoreRank = 0;
+  const recordLoreRank = (rawLoreName, baseRank = 1) => {
+    const clean = String(rawLoreName || "")
+      .replace(/^Lore:\s*/i, "")
+      .trim();
+    if (!clean) return;
+    const withLoreWord = /\blore\b/i.test(clean) ? clean : `${clean} Lore`;
+    const loreKeyFull = `Lore: ${withLoreWord}`;
+    const inc =
+      Number(character?.skillIncreasesBySkill?.[loreKeyFull]) ||
+      Number(character?.skillIncreasesBySkill?.[withLoreWord]) ||
+      Number(character?.skillIncreasesBySkill?.[clean]) ||
+      0;
+    const explicit =
+      Number(character?.skillRanks?.[loreKeyFull]) ||
+      Number(character?.skillRanks?.[withLoreWord]) ||
+      Number(character?.skillRanks?.[clean]) ||
+      0;
+    const finalRank = Math.min(4, Math.max(baseRank + inc, explicit));
+    const normKey = withLoreWord.toLowerCase();
+    map[normKey] = Math.max(map[normKey] || 0, finalRank);
+    bestLoreRank = Math.max(bestLoreRank, finalRank);
+  };
+
+  if (background?.loreSkill) {
+    recordLoreRank(background.loreSkill, 1);
+  }
+  if (String(character?.backgroundCustomLore || "").trim()) {
+    recordLoreRank(character.backgroundCustomLore, 1);
+  }
+  // Ranger's Esoteric Lore auto-scales: T@1, E@3, M@7, L@15
+  if (String(activeClass?.id || "").toLowerCase() === "ranger") {
+    const esoRank = charLevel >= 15 ? 4 : charLevel >= 7 ? 3 : charLevel >= 3 ? 2 : 1;
+    recordLoreRank("Esoteric Lore", esoRank);
+  }
+  // Additional Lore / Eclectic Knowledge sub-choices
+  const addLoreAutoRank = charLevel >= 15 ? 4 : charLevel >= 7 ? 3 : charLevel >= 3 ? 2 : 1;
+  for (const [parentKey, subMap] of Object.entries(character?.featSubChoices || {})) {
     if (subMap?.chosenLore?.name) {
-      bestLoreRank = Math.max(bestLoreRank, 1);
+      const parentFeat = character?.selectedFeats?.[parentKey];
+      const isAdditionalLore =
+        String(parentFeat?.name || "").toLowerCase() === "additional lore" ||
+        String(parentFeat?.id || "").toLowerCase() === "additional-lore";
+      recordLoreRank(subMap.chosenLore.name, isAdditionalLore ? addLoreAutoRank : 1);
     }
   }
   for (const lore of character?.customLores || []) {
-    const loreKey = lore.name.startsWith("Lore:")
-      ? lore.name
-      : `Lore: ${lore.name}`;
-    const inc = Number(character?.skillIncreasesBySkill?.[loreKey]) || 0;
-    const explicit = Number(character?.skillRanks?.[loreKey]) || 1;
-    bestLoreRank = Math.max(bestLoreRank, Math.min(4, Math.max(1 + inc, explicit)));
+    if (lore?.name) {
+      recordLoreRank(lore.name, 1);
+    }
   }
   map.lore = bestLoreRank;
 

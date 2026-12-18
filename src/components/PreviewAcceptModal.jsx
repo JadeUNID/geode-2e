@@ -510,10 +510,20 @@ export function checkFeatPrerequisites(
   };
 
   // 2. Check Attribute, Skill, Perception, Weapon/Armor Proficiency, Spellcasting, Dedication, and Feat prerequisites
-  const clauses = combinedPrereqAndAccess
-    .split(/[;,]/)
-    .map((s) => s.trim())
-    .filter(Boolean);
+  // Split on semicolons first, and only split on commas when the comma is NOT inside a "trained/expert/master/legendary in X, Y, or Z" list
+  const clauses = [];
+  for (const semiPart of combinedPrereqAndAccess.split(";").map((s) => s.trim()).filter(Boolean)) {
+    if (
+      /\b(trained|expert|master|legendary)\s+in\s+/i.test(semiPart) &&
+      /\bor\b/i.test(semiPart)
+    ) {
+      clauses.push(semiPart);
+    } else {
+      for (const cPart of semiPart.split(",").map((s) => s.trim()).filter(Boolean)) {
+        clauses.push(cPart);
+      }
+    }
+  }
 
   const knownFeatPrereqs = new Set([
     "fleet",
@@ -551,6 +561,39 @@ export function checkFeatPrerequisites(
     "adapted cantrip",
     "clever improviser"
   ]);
+
+  const checkSingleLoreRank = (rawLorePhrase, reqRank) => {
+    const norm = normalizeFeatText(rawLorePhrase)
+      .replace(/^(?:a|an|the|any)\s+/i, "")
+      .replace(/\s+skill$/i, "")
+      .trim();
+
+    // Generic Lore prereqs ("trained in Lore", "expert in Lore", "a Lore skill", "Lore about a specific terrain")
+    const isGenericLore =
+      norm === "lore" ||
+      norm === "any lore" ||
+      /^lore\s+about\b/.test(norm) ||
+      /^lore\s+related\b/.test(norm) ||
+      /^a\s+lore\b/.test(norm);
+
+    if (isGenericLore) {
+      return (Number(skillRanks?.lore) || 0) >= reqRank;
+    }
+
+    // Specific named Lore (e.g., "hero-god lore", "legendary beast lore", "gambling lore", "warfare lore")
+    // NEVER allow generic "lore" to satisfy a specific Lore requirement!
+    const exactRank = Number(skillRanks?.[norm]) || 0;
+    if (exactRank >= reqRank) return true;
+
+    // Also check normalized keys in skillRanks that end in " lore" (excluding bare "lore")
+    for (const [skKey, rk] of Object.entries(skillRanks || {})) {
+      if (skKey === "lore" || !skKey.endsWith(" lore")) continue;
+      if (normalizeFeatText(skKey) === norm && Number(rk) >= reqRank) {
+        return true;
+      }
+    }
+    return false;
+  };
 
   for (const clause of clauses) {
     const clauseLower = normalizeFeatText(clause);
@@ -624,7 +667,7 @@ export function checkFeatPrerequisites(
     }
 
     // 3. Skill, Lore, & Perception proficiency checks ("trained/expert/master/legendary in <target>")
-    const rankRegex = /\b(trained|expert|master|legendary)\s+in\s+([a-z\s'-]+)/gi;
+    const rankRegex = /\b(trained|expert|master|legendary)\s+in\s+([a-z0-9,\s'-]+)/gi;
     const rankMatches = [...clauseLower.matchAll(rankRegex)];
 
     if (rankMatches.length > 0) {
@@ -633,49 +676,49 @@ export function checkFeatPrerequisites(
 
       for (const rm of rankMatches) {
         const reqRank = PROF_WORD_TO_RANK[rm[1].toLowerCase()] || 1;
-        const targetPhrase = rm[2].trim();
+        const rawTarget = rm[2].trim();
 
-        if (targetPhrase.startsWith("perception")) {
-          subChecks.push({
-            ok: (Number(perceptionRank) || 0) >= reqRank,
-            label: `${rm[1]} in Perception`
-          });
-        } else if (
-          targetPhrase.includes("at least one skill") ||
-          targetPhrase.includes("a skill")
-        ) {
-          const bestSkill = Math.max(0, ...Object.values(skillRanks || {}));
-          subChecks.push({
-            ok: bestSkill >= reqRank,
-            label: `${rm[1]} in at least one skill`
-          });
-        } else if (/\blore\b/i.test(targetPhrase)) {
-          const specificLore = normalizeFeatText(targetPhrase);
-          const ok =
-            ownedLores.has(specificLore) ||
-            Array.from(ownedLores).some(
-              (l) => l.includes(specificLore) || specificLore.includes(l)
-            );
-          subChecks.push({
-            ok,
-            label: `${rm[1]} in ${targetPhrase}`
-          });
-        } else {
-          // Handle FF2E alias "piloting" -> "vehicles"
-          const phraseNormalized = targetPhrase.replace(/\bpiloting\b/gi, "vehicles");
-          const matchedSkills = [];
-          for (const sk of SKILL_NAME_SET) {
-            if (new RegExp(`\\b${sk}\\b`, "i").test(phraseNormalized)) {
-              matchedSkills.push(sk);
-            }
-          }
-          if (matchedSkills.length > 0) {
-            for (const sk of matchedSkills) {
-              const cur = Number(skillRanks?.[sk]) || 0;
-              subChecks.push({
-                ok: cur >= reqRank,
-                label: `${rm[1]} in ${sk.charAt(0).toUpperCase() + sk.slice(1)}`
-              });
+        // Split multi-option lists like "hero-god lore or legendary beast lore" or "crafting, herbalism lore, or medicine"
+        const parts = rawTarget
+          .split(/,\s*(?:or|and)\s+|\s+or\s+|,\s*/i)
+          .map((p) => p.trim())
+          .filter(Boolean);
+
+        for (const part of parts) {
+          const cleanPart = part.replace(/^(?:either|a|an|the)\s+/i, "").trim();
+          if (!cleanPart) continue;
+
+          if (cleanPart.startsWith("perception")) {
+            subChecks.push({
+              ok: (Number(perceptionRank) || 0) >= reqRank,
+              label: `${rm[1]} in Perception`
+            });
+          } else if (
+            cleanPart.includes("at least one skill") ||
+            cleanPart === "skill" ||
+            cleanPart.includes("a skill")
+          ) {
+            const bestSkill = Math.max(0, ...Object.values(skillRanks || {}));
+            subChecks.push({
+              ok: bestSkill >= reqRank,
+              label: `${rm[1]} in at least one skill`
+            });
+          } else if (/\blore\b/i.test(cleanPart)) {
+            subChecks.push({
+              ok: checkSingleLoreRank(cleanPart, reqRank),
+              label: `${rm[1]} in ${cleanPart}`
+            });
+          } else {
+            // Handle FF2E alias "piloting" -> "vehicles"
+            const phraseNormalized = cleanPart.replace(/\bpiloting\b/gi, "vehicles");
+            for (const sk of SKILL_NAME_SET) {
+              if (new RegExp(`\\b${sk}\\b`, "i").test(phraseNormalized)) {
+                const cur = Number(skillRanks?.[sk]) || 0;
+                subChecks.push({
+                  ok: cur >= reqRank,
+                  label: `${rm[1]} in ${sk.charAt(0).toUpperCase() + sk.slice(1)}`
+                });
+              }
             }
           }
         }

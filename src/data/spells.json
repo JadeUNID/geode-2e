@@ -64,27 +64,6 @@
     "description": "Range touch | Defense AC\n\nYou temporarily morph your limb into a clawed appendage akin to a Behemoth’s. Make a melee spell attack roll against your target's AC. If you hit, you deal 2d6 slashing damage and 2 persistent bleed damage. On a critical success, you deal double damage plus 1d4 persistent bleed damage.\n\nHeightened (+1) The damage increases by 1d6 and the persistent bleed damage on a critical increases by 1d4."
   },
   {
-    "id": "behemoths-claw",
-    "name": "Behemoth’s Claw",
-    "rank": 0,
-    "actionCost": "2",
-    "rarity": "Common",
-    "traditions": [
-      "Arcanima",
-      "Blue"
-    ],
-    "traits": [
-      "Attack",
-      "Cantrip",
-      "Concentrate",
-      "Manipulate",
-      "Morph",
-      "Summoning"
-    ],
-    "system": "FF2E",
-    "description": "Range Touch | Defense AC | Target 1 creature\n\nYou temporarily morph your limb into a clawed appendage akin to a Behemoth’s. Make a melee spell attack roll against your target's AC. If you hit, you deal your choice of slashing or piercing damage equal to 1d6 plus your spellcasting attribute modifier. On a critical success, you deal double damage plus 1d4 persistent bleed damage.\n\nHeightened (+1) The damage increases by 1d6 and the persistent bleed damage on a critical increases by 1d4."
-  },
-  {
     "id": "blessing-of-earth",
     "name": "Blessing of Earth",
     "rank": 0,
