@@ -56,18 +56,32 @@ export default function GlobalQuickSearch({
   // Build flat searchable index once (mirrors the entire Wiki compendium!)
   const index = useMemo(() => {
     const rows = [];
+    const seenSpellIds = new Set();
     for (const s of spells || []) {
+      const spKey = `${s.system || "FF2E"}::${s.id || s.name}`;
+      if (seenSpellIds.has(spKey)) continue;
+      seenSpellIds.add(spKey);
+      const combinedTraits = [];
+      const seenT = new Set();
+      for (const t of [...(s.traditions || []), ...(s.traits || [])]) {
+        const clean = String(t || "").trim();
+        if (clean && !seenT.has(clean.toLowerCase())) {
+          seenT.add(clean.toLowerCase());
+          combinedTraits.push(clean);
+        }
+      }
+      const rankLabel = s.isFocus
+        ? `Focus ${s.rank ?? 1}${s.className ? ` • ${s.className}` : ""}`
+        : s.rank === 0 || String(s.rank || "").toLowerCase() === "cantrip"
+        ? "Cantrip"
+        : `Rank ${s.rank ?? 1}`;
       rows.push({
-        id: `sp-${s.id}`,
+        id: `sp-${spKey}`,
         category: "Spells",
         name: s.name,
-        subtitle: s.isFocus
-          ? `Focus ${s.rank ?? 1} • ${s.className || "Focus"}`
-          : s.rank === 0
-          ? "Cantrip"
-          : `Rank ${s.rank ?? 1}`,
+        subtitle: `${rankLabel} • ${s.system || "FF2E"}`,
         actionCost: s.actionCost,
-        traits: s.traits || [],
+        traits: combinedTraits,
         description: s.description || ""
       });
     }

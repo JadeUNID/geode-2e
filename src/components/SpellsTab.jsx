@@ -101,7 +101,64 @@ export default function SpellsTab({
     : [];
   const preparedSpells = character.preparedSpells || {};
   const expendedSlots = character.expendedSpellSlots || {};
+  const expendedPoolSlots = character.expendedPoolSlots || {};
   const bonusSpellsByRank = character.bonusSpellsByRank || {};
+
+  const rawCastingType = String(activeClass?.spellcasting?.castingType || "").toLowerCase();
+  const isSpontaneous = rawCastingType === "spontaneous";
+  const isPrepared = rawCastingType === "prepared";
+  const isThaumaturge = String(activeClass?.id || "").toLowerCase() === "thaumaturge";
+
+  const spellByNormName = useMemo(() => {
+    const norm = (s) =>
+      String(s || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[’‘`]/g, "'");
+    const map = new Map();
+    for (const sp of combinedSpellsCatalog) {
+      const key = norm(sp.name);
+      if (!map.has(key)) map.set(key, sp);
+    }
+    return map;
+  }, [combinedSpellsCatalog]);
+
+  const fieldOfStudyCantrips = useMemo(() => {
+    if (!isThaumaturge || !Array.isArray(activeSubclass?.empoweredCantrips)) {
+      return [];
+    }
+    const norm = (s) =>
+      String(s || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[’‘`]/g, "'");
+    return activeSubclass.empoweredCantrips.map((name) => ({
+      name,
+      spell: spellByNormName.get(norm(name)) || null
+    }));
+  }, [isThaumaturge, activeSubclass, spellByNormName]);
+
+  const fieldOfStudySpellByRank = useMemo(() => {
+    const map = {};
+    if (!isThaumaturge || !Array.isArray(activeSubclass?.spellsGranted)) {
+      return map;
+    }
+    const norm = (s) =>
+      String(s || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[’‘`]/g, "'");
+    for (const entry of activeSubclass.spellsGranted) {
+      const rk = Number(entry.rank);
+      if (!rk) continue;
+      map[rk] = {
+        rank: rk,
+        name: entry.name,
+        spell: spellByNormName.get(norm(entry.name)) || null
+      };
+    }
+    return map;
+  }, [isThaumaturge, activeSubclass, spellByNormName]);
 
   const focusPoolStats = useMemo(
     () =>
@@ -307,13 +364,39 @@ export default function SpellsTab({
     });
   };
 
+  const setRankPoolExpended = (rank, nextSpent, maxSlots) => {
+    const clamped = Math.max(0, Math.min(maxSlots, Number(nextSpent) || 0));
+    onUpdateCharacter((prev) => ({
+      ...prev,
+      expendedPoolSlots: {
+        ...(prev.expendedPoolSlots || {}),
+        [rank]: clamped
+      }
+    }));
+  };
+
+  const castFromRankPool = (rank, maxSlots) => {
+    onUpdateCharacter((prev) => {
+      const prevMap = prev.expendedPoolSlots || {};
+      const curSpent = Math.max(0, Number(prevMap[rank]) || 0);
+      if (curSpent >= maxSlots) return prev;
+      return {
+        ...prev,
+        expendedPoolSlots: {
+          ...prevMap,
+          [rank]: curSpent + 1
+        }
+      };
+    });
+  };
+
   const flashRestNotice = (msg) => {
     setRestNotice(msg);
     window.clearTimeout(window.__ff2eSpellRestTimer);
     window.__ff2eSpellRestTimer = window.setTimeout(() => setRestNotice(""), 2400);
   };
 
-  // Long Rest: restores regular spell slots & Focus Points (keeps once-per-day magic item uses separate)
+  // Long Rest: restores regular spell slots, spontaneous pools, Field of Study slots & Focus Points
   const handleLongRest = () => {
     onUpdateCharacter((prev) => {
       const exp = prev.expendedSpellSlots || {};
@@ -323,6 +406,7 @@ export default function SpellsTab({
       return {
         ...prev,
         expendedSpellSlots: keptDaily,
+        expendedPoolSlots: {},
         ...(focusPoolStats.hasFocusSystem ? { focusPoints: maxFocusPoints } : {})
       };
     });
@@ -572,11 +656,29 @@ export default function SpellsTab({
       {/* Caster Header & DC / Attack */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950 p-4">
         <div>
-          <div className="text-xs font-bold uppercase text-amber-300">
-            {activeClass?.name || "Spellcaster"}
-            {focusPoolStats.hasFocusSystem && !hasCantrips && rankedSpellGroups.length === 0
-              ? " • Focus Spellcasting"
-              : ""}
+          <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase text-amber-300">
+            <span>
+              {activeClass?.name || "Spellcaster"}
+              {focusPoolStats.hasFocusSystem && !hasCantrips && rankedSpellGroups.length === 0
+                ? " • Focus Spellcasting"
+                : ""}
+            </span>
+            {isSpontaneous && (
+              <span
+                className="rounded border border-amber-500/45 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-extrabold normal-case tracking-normal text-amber-200"
+                title="Spontaneous Caster: Casting any known spell spends 1 slot from that rank's shared Spell Slot Pool."
+              >
+                Spontaneous
+              </span>
+            )}
+            {isPrepared && (
+              <span
+                className="rounded border border-sky-500/45 bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-extrabold normal-case tracking-normal text-sky-200"
+                title="Prepared Caster: Each spell slot is prepared and expended individually."
+              >
+                Prepared
+              </span>
+            )}
           </div>
           <div className="mt-0.5 flex flex-wrap items-center gap-2.5">
             <span className="font-mono text-lg font-extrabold text-white">
@@ -1086,100 +1188,344 @@ export default function SpellsTab({
                   </button>
                 );
               })}
+
+              {/* Thaumaturge Field of Study Empowered Cantrips */}
+              {isThaumaturge && fieldOfStudyCantrips.length > 0 && (
+                <div className="mt-3 space-y-2 border-t border-fuchsia-500/25 pt-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-fuchsia-300">
+                      Field of Study — Empowered Cantrips
+                      {activeSubclass?.name ? ` • ${activeSubclass.name}` : ""}
+                    </span>
+                    <span className="rounded border border-fuchsia-500/35 bg-fuchsia-500/10 px-2 py-0.5 text-[10px] font-bold text-fuchsia-200">
+                      Bonus Cantrips
+                    </span>
+                  </div>
+                  {fieldOfStudyCantrips.map((entry) => {
+                    const cEffect = entry.spell
+                      ? computeSpellHeightenedEffect(entry.spell, heightenedRank, {
+                          castingMod
+                        })
+                      : null;
+                    return (
+                      <button
+                        key={entry.name}
+                        type="button"
+                        onClick={() => {
+                          if (entry.spell) {
+                            setDetailSpell({
+                              spell: entry.spell,
+                              castRank: heightenedRank,
+                              canAssignToSlot: false,
+                              fromFilledSlot: false
+                            });
+                          }
+                        }}
+                        className="flex w-full items-center justify-between gap-2 rounded-lg border border-fuchsia-500/30 bg-fuchsia-500/5 px-3 py-2 text-left text-xs transition hover:border-fuchsia-400"
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                            At-Will
+                          </span>
+                          <span className="font-bold text-white">{entry.name}</span>
+                          {cEffect?.activeTierName && (
+                            <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                              {cEffect.activeTierName}
+                            </span>
+                          )}
+                          {cEffect?.effectLabel && (
+                            <span
+                              className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                                cEffect.effectKind === "healing"
+                                  ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
+                                  : cEffect.effectKind === "temp-hp"
+                                  ? "border-sky-500/40 bg-sky-500/15 text-sky-200"
+                                  : "border-rose-500/40 bg-rose-500/15 text-rose-200"
+                              }`}
+                              title={`Calculated at Cantrip Rank ${heightenedRank}`}
+                            >
+                              {cEffect.effectLabel}
+                            </span>
+                          )}
+                        </div>
+                        {entry.spell?.actionCost && (
+                          <ActionGlyph cost={entry.spell.actionCost} />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 
-          {rankedSpellGroups.map((group) => (
-            <div
-              key={group.rank}
-              className="space-y-2 rounded-xl border border-slate-800 bg-slate-950 p-4"
-            >
-              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-sky-300">
-                <span>
-                  {group.label} ({group.totalSlots} Slot
-                  {group.totalSlots === 1 ? "" : "s"})
-                </span>
-                {group.bonusSlots > 0 && (
-                  <span className="rounded bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] text-amber-300">
-                    +{group.bonusSlots} Bonus
-                  </span>
-                )}
-              </div>
-              {Array.from({ length: group.totalSlots }).map((_, idx) => {
-                const slotKey = `rank-${group.rank}-${idx}`;
-                const chosen = preparedSpells[slotKey];
-                const isExpended = !!expendedSlots[slotKey];
-                const slotEffect = chosen
-                  ? computeSpellHeightenedEffect(chosen, group.rank, {
-                      castingMod
-                    })
-                  : null;
-                return (
-                  <div
-                    key={slotKey}
-                    className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/70 p-1.5 text-xs"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => toggleCastSlot(slotKey)}
-                      className={`rounded border px-2.5 py-1.5 font-semibold transition ${
-                        isExpended
-                          ? "border-slate-700 bg-slate-800 text-slate-500 line-through"
-                          : "border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
-                      }`}
+          {rankedSpellGroups.map((group) => {
+            const spentInPool = Math.min(
+              group.totalSlots,
+              Math.max(0, Number(expendedPoolSlots[group.rank]) || 0)
+            );
+            const remainingInPool = Math.max(0, group.totalSlots - spentInPool);
+            const showFieldOfStudySlot =
+              isThaumaturge && group.baseSlots > 0 && group.rank >= 1 && group.rank <= 9;
+            const fosEntry = showFieldOfStudySlot
+              ? fieldOfStudySpellByRank[group.rank] || null
+              : null;
+            const fosSlotKey = `fos-rank-${group.rank}`;
+            const fosExpended = !!expendedSlots[fosSlotKey];
+            const fosEffect = fosEntry?.spell
+              ? computeSpellHeightenedEffect(fosEntry.spell, group.rank, {
+                  castingMod
+                })
+              : null;
+
+            return (
+              <div
+                key={group.rank}
+                className="space-y-2 rounded-xl border border-slate-800 bg-slate-950 p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-sky-300">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span>
+                      {group.label} ({group.totalSlots}{" "}
+                      {isSpontaneous
+                        ? `Spell${group.totalSlots === 1 ? "" : "s"} Known`
+                        : `Slot${group.totalSlots === 1 ? "" : "s"}`}
+                      )
+                    </span>
+                    {group.bonusSlots > 0 && (
+                      <span className="rounded bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] text-amber-300">
+                        +{group.bonusSlots} Bonus
+                      </span>
+                    )}
+                  </div>
+
+                  {isSpontaneous && (
+                    <div
+                      className="flex items-center gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1 normal-case tracking-normal"
+                      title="Spontaneous Spell Slot Pool — click Cast on any known spell of this rank or click an orb to spend/restore slots."
                     >
-                      {isExpended ? "Cast ✓" : "Cast"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleSlotClick(slotKey, group.rank, chosen)
-                      }
-                      className="flex flex-1 items-center justify-between gap-2 px-2 py-1 text-left"
+                      <div className="flex items-center gap-1">
+                        {Array.from({ length: group.totalSlots }).map((_, orbIdx) => {
+                          const isAvailable = orbIdx < remainingInPool;
+                          return (
+                            <button
+                              key={orbIdx}
+                              type="button"
+                              onClick={() => {
+                                const nextRemaining =
+                                  isAvailable && orbIdx + 1 === remainingInPool
+                                    ? orbIdx
+                                    : orbIdx + 1;
+                                setRankPoolExpended(
+                                  group.rank,
+                                  group.totalSlots - nextRemaining,
+                                  group.totalSlots
+                                );
+                              }}
+                              title={
+                                isAvailable
+                                  ? `Slot ${orbIdx + 1} available (click to spend)`
+                                  : `Slot ${orbIdx + 1} spent (click to restore)`
+                              }
+                              className={`flex h-4 w-4 items-center justify-center rounded-full border text-[9px] font-extrabold transition ${
+                                isAvailable
+                                  ? "border-amber-300 bg-amber-500 text-slate-950 shadow-[0_0_8px_rgba(245,158,11,0.45)]"
+                                  : "border-slate-600 bg-slate-900 text-slate-600 hover:border-amber-400"
+                              }`}
+                            >
+                              ●
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <span
+                        className={`font-mono text-[11px] font-bold ${
+                          remainingInPool > 0 ? "text-amber-200" : "text-slate-400"
+                        }`}
+                      >
+                        {remainingInPool}/{group.totalSlots} Remaining
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {Array.from({ length: group.totalSlots }).map((_, idx) => {
+                  const slotKey = `rank-${group.rank}-${idx}`;
+                  const chosen = preparedSpells[slotKey];
+                  const isExpended = !!expendedSlots[slotKey];
+                  const slotEffect = chosen
+                    ? computeSpellHeightenedEffect(chosen, group.rank, {
+                        castingMod
+                      })
+                    : null;
+                  return (
+                    <div
+                      key={slotKey}
+                      className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/70 p-1.5 text-xs"
                     >
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={
-                            chosen
-                              ? "font-bold text-white"
-                              : "font-semibold text-rose-400"
+                      {isSpontaneous ? (
+                        <button
+                          type="button"
+                          disabled={!chosen || remainingInPool <= 0}
+                          onClick={() => castFromRankPool(group.rank, group.totalSlots)}
+                          title={
+                            !chosen
+                              ? "Select a spell first"
+                              : remainingInPool <= 0
+                              ? `No Rank ${group.rank} spell slots remaining`
+                              : `Spend 1 Rank ${group.rank} slot from pool (${remainingInPool} left)`
                           }
+                          className={`rounded border px-2.5 py-1.5 font-semibold transition ${
+                            !chosen
+                              ? "cursor-not-allowed border-slate-800 bg-slate-900 text-slate-600"
+                              : remainingInPool > 0
+                              ? "border-amber-500/45 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"
+                              : "cursor-not-allowed border-slate-700 bg-slate-800 text-slate-500"
+                          }`}
                         >
-                          {chosen ? chosen.name : "Not Selected"}
-                        </span>
-                        {slotEffect?.activeTierName && (
-                          <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
-                            {slotEffect.activeTierName}
-                          </span>
-                        )}
-                        {slotEffect?.effectLabel && (
+                          {remainingInPool <= 0 && chosen ? "0 Left" : "Cast"}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => toggleCastSlot(slotKey)}
+                          className={`rounded border px-2.5 py-1.5 font-semibold transition ${
+                            isExpended
+                              ? "border-slate-700 bg-slate-800 text-slate-500 line-through"
+                              : "border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                          }`}
+                        >
+                          {isExpended ? "Cast ✓" : "Cast"}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleSlotClick(slotKey, group.rank, chosen)
+                        }
+                        className="flex flex-1 items-center justify-between gap-2 px-2 py-1 text-left"
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
                           <span
-                            className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${
-                              slotEffect.effectKind === "healing"
-                                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
-                                : slotEffect.effectKind === "temp-hp"
-                                ? "border-sky-500/40 bg-sky-500/15 text-sky-200"
-                                : "border-rose-500/40 bg-rose-500/15 text-rose-200"
-                            }`}
-                            title={
-                              slotEffect.isHeightened
-                                ? `Heightened from Rank ${slotEffect.baseRank} → Rank ${group.rank}`
-                                : `Rank ${group.rank} effect`
+                            className={
+                              chosen
+                                ? "font-bold text-white"
+                                : "font-semibold text-rose-400"
                             }
                           >
-                            {slotEffect.effectLabel}
+                            {chosen ? chosen.name : "Not Selected"}
                           </span>
+                          {slotEffect?.activeTierName && (
+                            <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                              {slotEffect.activeTierName}
+                            </span>
+                          )}
+                          {slotEffect?.effectLabel && (
+                            <span
+                              className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                                slotEffect.effectKind === "healing"
+                                  ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
+                                  : slotEffect.effectKind === "temp-hp"
+                                  ? "border-sky-500/40 bg-sky-500/15 text-sky-200"
+                                  : "border-rose-500/40 bg-rose-500/15 text-rose-200"
+                              }`}
+                              title={
+                                slotEffect.isHeightened
+                                  ? `Heightened from Rank ${slotEffect.baseRank} → Rank ${group.rank}`
+                                  : `Rank ${group.rank} effect`
+                              }
+                            >
+                              {slotEffect.effectLabel}
+                            </span>
+                          )}
+                        </div>
+                        {chosen?.actionCost && (
+                          <ActionGlyph cost={chosen.actionCost} />
                         )}
+                      </button>
+                    </div>
+                  );
+                })}
+
+                {/* Thaumaturge Field of Study Dedicated Bonus Spell Slot */}
+                {showFieldOfStudySlot && (
+                  <div className="mt-3 space-y-1.5 border-t border-fuchsia-500/25 pt-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-fuchsia-300">
+                        Field of Study Spell
+                        {activeSubclass?.name ? ` • ${activeSubclass.name}` : ""}
+                      </span>
+                      <span className="rounded border border-fuchsia-500/35 bg-fuchsia-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-fuchsia-200">
+                        {fosExpended ? "0/1 Left" : "1 Bonus Slot"}
+                      </span>
+                    </div>
+
+                    {fosEntry ? (
+                      <div className="flex items-center gap-2 rounded-lg border border-fuchsia-500/35 bg-fuchsia-500/5 p-1.5 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => toggleCastSlot(fosSlotKey)}
+                          className={`rounded border px-2.5 py-1.5 font-semibold transition ${
+                            fosExpended
+                              ? "border-slate-700 bg-slate-800 text-slate-500 line-through"
+                              : "border-fuchsia-500/50 bg-fuchsia-500/20 text-fuchsia-100 hover:bg-fuchsia-500/30"
+                          }`}
+                        >
+                          {fosExpended ? "Cast ✓" : "Cast"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (fosEntry.spell) {
+                              setDetailSpell({
+                                spell: fosEntry.spell,
+                                castRank: group.rank,
+                                canAssignToSlot: false,
+                                fromFilledSlot: false
+                              });
+                            }
+                          }}
+                          className="flex flex-1 items-center justify-between gap-2 px-2 py-1 text-left"
+                        >
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-bold text-white">
+                              {fosEntry.name}
+                            </span>
+                            {fosEffect?.activeTierName && (
+                              <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                                {fosEffect.activeTierName}
+                              </span>
+                            )}
+                            {fosEffect?.effectLabel && (
+                              <span
+                                className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                                  fosEffect.effectKind === "healing"
+                                    ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
+                                    : fosEffect.effectKind === "temp-hp"
+                                    ? "border-sky-500/40 bg-sky-500/15 text-sky-200"
+                                    : "border-rose-500/40 bg-rose-500/15 text-rose-200"
+                                }`}
+                                title={`Field of Study Rank ${group.rank} spell effect`}
+                              >
+                                {fosEffect.effectLabel}
+                              </span>
+                            )}
+                          </div>
+                          {fosEntry.spell?.actionCost && (
+                            <ActionGlyph cost={fosEntry.spell.actionCost} />
+                          )}
+                        </button>
                       </div>
-                      {chosen?.actionCost && (
-                        <ActionGlyph cost={chosen.actionCost} />
-                      )}
-                    </button>
+                    ) : (
+                      <div className="rounded-lg border border-dashed border-fuchsia-500/25 bg-slate-900/50 px-3 py-2 text-[11px] text-slate-400">
+                        Select a <strong>Field of Study</strong> on the Build tab to unlock your bonus Rank {group.rank} order spell.
+                      </div>
+                    )}
                   </div>
-                );
-              })}
-            </div>
-          ))}
+                )}
+              </div>
+            );
+          })}
         </>
       )}
 

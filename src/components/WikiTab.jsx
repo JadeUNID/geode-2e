@@ -180,12 +180,27 @@ export default function WikiTab({
     }
 
     for (const sp of spells) {
+      const rankLabel = sp.isFocus
+        ? `Focus ${sp.rank ?? 1}`
+        : sp.rank === 0 || String(sp.rank || "").toLowerCase() === "cantrip"
+        ? "Cantrip"
+        : `Rank ${sp.rank ?? 1}`;
+      const mergedTraits = [];
+      const seenTr = new Set();
+      for (const t of [...(sp.traditions || []), ...(sp.traits || [])]) {
+        const clean = String(t || "").trim();
+        if (clean && !seenTr.has(clean.toLowerCase())) {
+          seenTr.add(clean.toLowerCase());
+          mergedTraits.push(clean);
+        }
+      }
       items.push({
-        id: `sp-${sp.id || sp.name}`,
+        id: `sp-${sp.system || "FF2E"}-${sp.id || sp.name}`,
         title: sp.name,
+        rankLabel,
         category: "Spells",
         system: sp.system || "FF2E",
-        traits: [...(sp.traditions || []), ...(sp.traits || [])],
+        traits: mergedTraits,
         body: sp.description || `Rank ${sp.rank ?? 1} spell.`
       });
     }
@@ -335,6 +350,11 @@ export default function WikiTab({
                   <span className="text-sm font-bold text-white">
                     {item.title}
                   </span>
+                  {item.rankLabel && (
+                    <span className="rounded border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-200">
+                      {item.rankLabel}
+                    </span>
+                  )}
                   <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-300">
                     {item.category}
                   </span>

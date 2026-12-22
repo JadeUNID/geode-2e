@@ -32,6 +32,7 @@ const CORE_SKILL_NAMES = [
 ];
 
 const DAMAGE_TYPES = [
+  "non-elemental",
   "fire",
   "cold",
   "ice",
@@ -64,6 +65,8 @@ const DAMAGE_TYPES = [
 ];
 
 const DAMAGE_TYPE_PAT = DAMAGE_TYPES.join("|");
+// Matches single OR multi-type lists like "bludgeoning, piercing, or slashing" or "slashing or piercing"
+const MULTI_DAMAGE_TYPE_PAT = `(?:${DAMAGE_TYPE_PAT})(?:(?:,\\s*(?:${DAMAGE_TYPE_PAT}))*,?\\s+or\\s+(?:${DAMAGE_TYPE_PAT}))?`;
 
 function formatOrdinal(n) {
   const num = Number(n) || 1;
@@ -86,7 +89,7 @@ function parseDiceToken(str = "") {
   };
 }
 
-function formatDiceExpr({ count, sides, flat = 0, addMod = 0 }) {
+function formatDiceExpr({ count, sides, flat = 0, addMod = 0, usesMod = false }) {
   const totalFlat = (Number(flat) || 0) + (Number(addMod) || 0);
   if (count > 0 && sides > 0) {
     if (totalFlat > 0) return `${count}d${sides}+${totalFlat}`;
@@ -94,6 +97,7 @@ function formatDiceExpr({ count, sides, flat = 0, addMod = 0 }) {
     return `${count}d${sides}`;
   }
   if (totalFlat !== 0) return `${totalFlat}`;
+  if (usesMod) return `${Math.max(0, Number(addMod) || 0)}`;
   return "";
 }
 
@@ -192,9 +196,12 @@ function parseSpellSections(description = "") {
 function extractBaseEffect(baseBody = "") {
   const clean = String(baseBody || "").replace(/\s+/g, " ");
 
-  // 1. Check for primary typed damage (non-persistent first)
+  // 1. Check for primary typed damage (single OR multi-type like "bludgeoning, piercing, or slashing")
+  // Handles both:
+  //   - "6d8 bludgeoning, piercing, or slashing damage"
+  //   - "bludgeoning, piercing, or slashing damage—as appropriate for the shape of the energy—equal to 1d6 plus your spellcasting attribute modifier"
   const dmgRe = new RegExp(
-    `(\\d+d\\d+(?:\\s*\\+\\s*\\d+)?)(\\s*(?:plus|\\+)\\s*(?:your\\s+)?spellcasting\\s+(?:ability|attribute)\\s+modifier)?\\s+(?:(persistent)\\s+)?(?:(${DAMAGE_TYPE_PAT})\\s+)?damage\\b|(?:(${DAMAGE_TYPE_PAT})(?:\\s+or\\s+(?:${DAMAGE_TYPE_PAT}))?\\s+)?damage\\s+equal\\s+to\\s+(\\d+d\\d+(?:\\s*\\+\\s*\\d+)?)(\\s*(?:plus|\\+)\\s*(?:your\\s+)?spellcasting\\s+(?:ability|attribute)\\s+modifier)?`,
+    `(\\d+d\\d+(?:\\s*\\+\\s*\\d+)?)(\\s*(?:plus|\\+)\\s*(?:your\\s+)?spellcasting\\s+(?:(?:ability|attribute)\\s+)?modifier)?\\s+(?:(?:points\\s+of|of\\s+your\\s+choice\\s+of)\\s+)?(?:(persistent)\\s+)?(?:(${MULTI_DAMAGE_TYPE_PAT})\\s+)?damage\\b|(?:(${MULTI_DAMAGE_TYPE_PAT})\\s+)?damage(?:\\s*[—–-]\\s*[^—–-]{1,65}[—–-]\\s*|\\s+)equal\\s+to\\s+(\\d+d\\d+(?:\\s*\\+\\s*\\d+)?)(\\s*(?:plus|\\+)\\s*(?:your\\s+)?spellcasting\\s+(?:(?:ability|attribute)\\s+)?modifier)?`,
     "gi"
   );
 
@@ -206,7 +213,7 @@ function extractBaseEffect(baseBody = "") {
     const parsed = parseDiceToken(diceRaw);
     if (!parsed) continue;
     const isPersistent = Boolean(m[3]);
-    const dmgType = (m[4] || m[5] || "").toLowerCase();
+    const dmgType = (m[4] || m[5] || "").toLowerCase().replace(/\s+/g, " ").trim();
     const usesMod = Boolean(m[2] || m[7]);
 
     if (isPersistent) {
@@ -219,6 +226,27 @@ function extractBaseEffect(baseBody = "") {
         kind: "damage",
         type: dmgType,
         usesMod
+      };
+    }
+  }
+
+  // 1b. Check for spellcasting-modifier-ONLY base damage (no base dice, e.g. Mysidian Aero, Jammer, Mysidian Stun):
+  //   "takes bludgeoning damage equal to your spellcasting attribute modifier"
+  //   "deals non-elemental damage equal to your spellcasting ability modifier"
+  if (!primary) {
+    const modOnlyRe = new RegExp(
+      `(?:(${MULTI_DAMAGE_TYPE_PAT})\\s+)?damage(?:\\s*[—–-]\\s*[^—–-]{1,65}[—–-]\\s*|\\s+)equal\\s+to\\s+(?:your\\s+)?spellcasting\\s+(?:(?:ability|attribute)\\s+)?modifier\\b`,
+      "i"
+    );
+    const mm = clean.match(modOnlyRe);
+    if (mm) {
+      primary = {
+        count: 0,
+        sides: 0,
+        flat: 0,
+        kind: "damage",
+        type: (mm[1] || "").toLowerCase().replace(/\s+/g, " ").trim(),
+        usesMod: true
       };
     }
   }
@@ -236,7 +264,7 @@ function extractBaseEffect(baseBody = "") {
   // 2. Check for Healing (if no damage found, or if healing is primary like Cure / Heal)
   if (!primary) {
     const healRe =
-      /(?:heals?|restores?|regains?|recovers?)\s+(?:a\s+number\s+of\s+Hit\s+Points\s+equal\s+to\s+)?(\d+d\d+(?:\s*\+\s*\d+)?)(\s*(?:plus|\+)\s*(?:your\s+)?spellcasting\s+(?:ability|attribute)\s+modifier)?(?:\s+Hit\s+Points)?|\b(\d+d\d+(?:\s*\+\s*\d+)?)\s+healing\b/i;
+      /(?:heals?|restores?|regains?|recovers?)\s+(?:a\s+number\s+of\s+Hit\s+Points\s+equal\s+to\s+)?(\d+d\d+(?:\s*\+\s*\d+)?)(\s*(?:plus|\+)\s*(?:your\s+)?spellcasting\s+(?:(?:ability|attribute)\s+)?modifier)?(?:\s+Hit\s+Points)?|\b(\d+d\d+(?:\s*\+\s*\d+)?)\s+healing\b/i;
     const hm = clean.match(healRe);
     if (hm) {
       const parsed = parseDiceToken(hm[1] || hm[3]);
@@ -254,7 +282,7 @@ function extractBaseEffect(baseBody = "") {
   // 3. Check for Temporary Hit Points
   if (!primary) {
     const thpRe =
-      /(\d+d\d+(?:\s*\+\s*\d+)?)(\s*(?:plus|\+)\s*(?:your\s+)?spellcasting\s+(?:ability|attribute)\s+modifier)?\s+temporary\s+Hit\s+Points/i;
+      /(\d+d\d+(?:\s*\+\s*\d+)?)(\s*(?:plus|\+)\s*(?:your\s+)?spellcasting\s+(?:(?:ability|attribute)\s+)?modifier)?\s+temporary\s+Hit\s+Points/i;
     const tm = clean.match(thpRe);
     if (tm) {
       const parsed = parseDiceToken(tm[1]);
@@ -272,7 +300,7 @@ function extractBaseEffect(baseBody = "") {
   // 4. Fallback: "deals XdY" without the word "damage" right after
   if (!primary) {
     const looseRe =
-      /(?:deals?|inflicts?|takes?)\s+(\d+d\d+(?:\s*\+\s*\d+)?)(\s*(?:plus|\+)\s*(?:your\s+)?spellcasting\s+(?:ability|attribute)\s+modifier)?/i;
+      /(?:deals?|inflicts?|takes?)\s+(\d+d\d+(?:\s*\+\s*\d+)?)(\s*(?:plus|\+)\s*(?:your\s+)?spellcasting\s+(?:(?:ability|attribute)\s+)?modifier)?/i;
     const lm = clean.match(looseRe);
     if (lm) {
       const parsed = parseDiceToken(lm[1]);
@@ -354,9 +382,15 @@ export function computeSpellHeightenedEffect(
       const am = tLow.match(addRe);
       if (am && curPrimary) {
         const parsed = parseDiceToken(am[1]);
-        if (parsed && parsed.sides === curPrimary.sides) {
-          curPrimary.count += parsed.count;
-          curPrimary.flat += parsed.flat;
+        if (parsed) {
+          if (curPrimary.sides === 0) {
+            curPrimary.sides = parsed.sides;
+            curPrimary.count = parsed.count;
+            curPrimary.flat += parsed.flat;
+          } else if (parsed.sides === curPrimary.sides) {
+            curPrimary.count += parsed.count;
+            curPrimary.flat += parsed.flat;
+          }
         }
       }
     }
@@ -417,7 +451,12 @@ export function computeSpellHeightenedEffect(
             curPersistent.count += parsed.count * steps;
             curPersistent.flat += parsed.flat * steps;
           } else if (!isPersClause && curPrimary) {
-            if (parsed.sides === curPrimary.sides) {
+            if (curPrimary.sides === 0) {
+              // e.g. Mysidian Aero / Jammer / Mysidian Stun: base mod-only damage gains 1d6 per +2 ranks!
+              curPrimary.sides = parsed.sides;
+              curPrimary.count = parsed.count * steps;
+              curPrimary.flat += parsed.flat * steps;
+            } else if (parsed.sides === curPrimary.sides) {
               curPrimary.count += parsed.count * steps;
               curPrimary.flat += parsed.flat * steps;
             }
@@ -461,7 +500,8 @@ export function computeSpellHeightenedEffect(
       count: curPrimary.count,
       sides: curPrimary.sides,
       flat: curPrimary.flat,
-      addMod
+      addMod,
+      usesMod: curPrimary.usesMod
     });
     if (primaryFormula) {
       const labelSuffix = curPrimary.type ? ` ${curPrimary.type}` : "";

@@ -673,7 +673,7 @@
       "traditions": [
         "Arcanima"
       ],
-      "castingType": "prepared-spellbook",
+      "castingType": "spontaneous",
       "slotsByLevel": {
         "1": {
           "1": 2,
@@ -2313,7 +2313,7 @@
       "traditions": [
         "Arcanima"
       ],
-      "castingType": "spontaneous",
+      "castingType": "prepared",
       "slotsByLevel": {
         "1": {
           "1": 2,
@@ -5346,7 +5346,7 @@
         "Arcanima",
         "Bard Song"
       ],
-      "castingType": "spontaneous",
+      "castingType": "focus",
       "slotsByLevel": {
         "1": {
           "1": 2,
@@ -10388,7 +10388,7 @@
       "traditions": [
         "Blue"
       ],
-      "castingType": "spontaneous",
+      "castingType": "prepared",
       "slotsByLevel": {
         "1": {
           "1": 2,
@@ -21808,7 +21808,7 @@
         "Conjury",
         "Thaumaturgy"
       ],
-      "castingType": "spontaneous",
+      "castingType": "prepared",
       "slotsByLevel": {
         "1": {
           "1": 1,
@@ -38384,7 +38384,7 @@
       "traditions": [
         "Arcanima"
       ],
-      "castingType": "spontaneous",
+      "castingType": "prepared",
       "slotsByLevel": {
         "1": {
           "1": 2,
@@ -49956,7 +49956,7 @@
         "Conjury",
         "Thaumaturgy"
       ],
-      "castingType": "prepared-spellbook",
+      "castingType": "spontaneous",
       "slotsByLevel": {
         "1": {
           "1": 2,
@@ -52458,7 +52458,7 @@
       "traditions": [
         "Conjury"
       ],
-      "castingType": "prepared-spellbook",
+      "castingType": "spontaneous",
       "slotsByLevel": {
         "1": {
           "1": 2,

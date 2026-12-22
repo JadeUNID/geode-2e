@@ -1934,7 +1934,15 @@ export default function App() {
                 perfectionSave: "",
                 secondPerfectionSave: "",
                 thirdPerfectionSave: "",
-                knownFocusSpells: []
+                fighterWeaponGroup5: "",
+                fighterWeaponGroup13: "",
+                preparedSpells: {},
+                expendedSpellSlots: {},
+                expendedPoolSlots: {},
+                spellbook: [],
+                bonusSpellsByRank: {},
+                knownFocusSpells: [],
+                currentFocusPoints: undefined
               }
             : {})
         };
