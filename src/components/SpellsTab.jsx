@@ -670,8 +670,30 @@ export default function SpellsTab({
     return map;
   }, [primarySpellSlots]);
 
+  const hasCantripExpansion = useMemo(() => {
+    const checkList = [];
+    for (const [slotKey, val] of Object.entries(character?.selectedFeats || {})) {
+      if (!val || typeof val !== "object") continue;
+      const m = String(slotKey).match(/(\d+)$/);
+      const slotLvl = m ? Number(m[1]) : Number(val.level) || 1;
+      if (slotLvl <= level) checkList.push(val);
+    }
+    for (const [subKey, val] of Object.entries(character?.featSubChoices || {})) {
+      if (!val || typeof val !== "object") continue;
+      const m = String(subKey).match(/^(\d+)_/);
+      const slotLvl = m ? Number(m[1]) : 1;
+      if (slotLvl <= level) checkList.push(val);
+    }
+    return checkList.some((f) =>
+      /cantrip\s+expansion/i.test(String(f?.name || ""))
+    );
+  }, [character?.selectedFeats, character?.featSubChoices, level]);
+
+  const cantripExpansionBonus = hasCantripExpansion ? 2 : 0;
   const totalCantripSlots =
-    (baseSlotsByRank[0] || 0) + (Number(bonusSpellsByRank[0]) || 0);
+    (baseSlotsByRank[0] || 0) +
+    cantripExpansionBonus +
+    (Number(bonusSpellsByRank[0]) || 0);
   const hasCantrips = totalCantripSlots > 0;
 
   // Include any rank 1..10 that has base slots OR bonus slots
@@ -1261,9 +1283,16 @@ export default function SpellsTab({
           {hasCantrips && (
             <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
-                <span>
-                  Cantrips (Heightened Rank {heightenedRank} • {totalCantripSlots} Slots)
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span>
+                    Cantrips (Heightened Rank {heightenedRank} • {totalCantripSlots} Slots)
+                  </span>
+                  {hasCantripExpansion && (
+                    <span className="rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold normal-case tracking-normal text-amber-200">
+                      +2 Cantrip Expansion
+                    </span>
+                  )}
+                </div>
                 <span className="rounded border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
                   At-Will (Unlimited)
                 </span>
@@ -2357,7 +2386,7 @@ export default function SpellsTab({
                         onClick={() => setShowSignatureRulesInfo((v) => !v)}
                         className="rounded border border-amber-500/40 bg-slate-950/60 px-2 py-0.5 text-[10px] font-bold text-amber-300 hover:bg-amber-500/20"
                       >
-                        {showSignatureRulesInfo ? "Hide Rules" : "? How Signature Spells Work"}
+                        {showSignatureRulesInfo ? "Hide Rules" : "How do Signature Spells Work?"}
                       </button>
                     </div>
                     {showSignatureRulesInfo && (
@@ -2743,7 +2772,7 @@ export default function SpellsTab({
                         onClick={() => setShowSignatureRulesInfo((v) => !v)}
                         className="rounded border border-amber-500/40 bg-slate-950/60 px-2 py-1 text-[10px] font-bold text-amber-300 hover:bg-amber-500/20"
                       >
-                        {showSignatureRulesInfo ? "Hide Rules" : "? Signature Rules"}
+                        {showSignatureRulesInfo ? "Hide Rules" : "How do Signature Spells Work?"}
                       </button>
                     </div>
                     {showSignatureRulesInfo && (

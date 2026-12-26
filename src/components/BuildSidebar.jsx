@@ -444,6 +444,105 @@ export function getSubChoicesForFeat(featObj, context = {}) {
     });
   }
 
+  // 6a2. Alternative Subclass Explorer (e.g., Conjurer Order Explorer, Samurai Style Explorer,
+  //      or any class feat letting you choose another order/style/path/oath/field + its Lv 1 feat)
+  const isSubclassExplorer =
+    normalizedName === "order explorer" ||
+    normalizedId === "order-explorer" ||
+    normalizedName === "style explorer" ||
+    normalizedId === "style-explorer" ||
+    /choose\s+(?:an?|another|a\s+second)\s+(?:order|style|oath|path|field|instinct|muse|thesis|doctrine|school|tradition|expertise)\s+other\s+than\s+your\s+own/i.test(
+      desc
+    );
+
+  if (
+    isSubclassExplorer &&
+    Array.isArray(context.activeClass?.subclasses) &&
+    context.activeClass.subclasses.length > 1
+  ) {
+    const subLabel = context.activeClass.subclassLabel || "Order";
+    const primarySubId = String(context.character?.subclassId || "").toLowerCase();
+    // Exclude primary subclass and any subclass already explored in OTHER slots
+    const otherExploredIds = new Set();
+    for (const [otherSlotKey, subMap] of Object.entries(
+      context.character?.featSubChoices || {}
+    )) {
+      if (otherSlotKey === context.slotKey) continue;
+      const exId = subMap?.exploredSubclass?.id;
+      if (exId) otherExploredIds.add(String(exId).toLowerCase());
+    }
+
+    const alternateSubclasses = context.activeClass.subclasses
+      .filter((sub) => {
+        const sid = String(sub.id || "").toLowerCase();
+        return sid && sid !== primarySubId && !otherExploredIds.has(sid);
+      })
+      .map((sub) => ({
+        ...sub,
+        level: featObj.level ?? 2,
+        actionCost: "passive",
+        traits: [context.activeClass.name, subLabel]
+      }));
+
+    dynamicChoices.push({
+      key: "exploredSubclass",
+      label: `Select Another ${subLabel}`,
+      pickerSubMode: "class-feat",
+      options: alternateSubclasses
+    });
+
+    const pickedAltSub = savedForParent?.exploredSubclass || null;
+    const altSubNameLower = String(pickedAltSub?.name || "").trim().toLowerCase();
+    const altSubCore = altSubNameLower
+      .replace(/\s+(?:order|style|oath|path|field|instinct|muse|thesis|doctrine|school|tradition)$/i, "")
+      .trim();
+
+    const lv1ClassFeats = (context.activeClass?.feats || []).filter(
+      (f) => (Number(f.level) || 1) === 1
+    );
+
+    let matchingAltFeats = lv1ClassFeats;
+    if (pickedAltSub) {
+      const subDescLower = String(pickedAltSub.description || "").toLowerCase();
+      const filtered = lv1ClassFeats.filter((f) => {
+        const pre = String(f.prerequisites || "").toLowerCase();
+        const fNameLower = String(f.name || "").toLowerCase();
+        return (
+          (altSubNameLower && pre.includes(altSubNameLower)) ||
+          (altSubCore && altSubCore.length >= 3 && pre.includes(altSubCore)) ||
+          (fNameLower && subDescLower.includes(fNameLower))
+        );
+      });
+      if (filtered.length > 0) {
+        matchingAltFeats = filtered;
+      }
+    } else {
+      // Before an alternate order/style is chosen, show all Lv 1 feats that belong to any alternate order
+      const altNames = alternateSubclasses.map((s) =>
+        String(s.name || "")
+          .toLowerCase()
+          .replace(/\s+(?:order|style|oath|path|field|instinct|muse|thesis|doctrine|school|tradition)$/i, "")
+          .trim()
+      );
+      const filteredAnyAlt = lv1ClassFeats.filter((f) => {
+        const pre = String(f.prerequisites || "").toLowerCase();
+        return pre && altNames.some((nm) => nm && pre.includes(nm));
+      });
+      if (filteredAnyAlt.length > 0) {
+        matchingAltFeats = filteredAnyAlt;
+      }
+    }
+
+    dynamicChoices.push({
+      key: "exploredSubclassFeat",
+      label: pickedAltSub
+        ? `Select 1st-Level ${pickedAltSub.name} Feat`
+        : `Select 1st-Level ${subLabel} Feat`,
+      pickerSubMode: "class-feat",
+      options: matchingAltFeats
+    });
+  }
+
   // 6b. Bonus 1st-level General Feat (e.g., Hume heritage, General Training)
   if (
     normalizedName === "general training" ||

@@ -8,6 +8,7 @@ import {
   isApexItem,
   parseApexItemInfo
 } from "../engine/gearEffectsEngine";
+import { parseDamageTypeChoiceInfo } from "../engine/defensesEngine";
 import { fuzzyFilterAndSort } from "../utils/fuzzySearch";
 
 const PB_PRIMARY_TABS = ["Gear", "Consumables", "Magic Items", "All", "Custom"];
@@ -124,6 +125,7 @@ export default function GearTab({
   const [recentlyAdded, setRecentlyAdded] = useState({}); // { [itemId]: "give" | "buy" }
   const [gilFeedback, setGilFeedback] = useState(null); // null | "added" | "removed"
   const [overBulkPrompt, setOverBulkPrompt] = useState(null); // { item, mode, currentBulk, itemBulk, nextBulk, maxBulk, onConfirmExtra, qtyUid }
+  const [damageTypePrompt, setDamageTypePrompt] = useState(null); // { item, mode, options, choiceInfo, picked }
 
   const [customItem, setCustomItem] = useState({
     name: "",
@@ -296,11 +298,27 @@ export default function GearTab({
     const price = roundGil(item.priceGil);
     if (mode === "buy" && gil + 1e-6 < price) return;
 
+    // If this item requires picking a damage/energy type (e.g., Energy-Resistant / Ring of Energy Resistance), prompt before adding!
+    if (!options.chosenDamageType && !item.chosenDamageType) {
+      const choiceInfo = parseDamageTypeChoiceInfo(item);
+      if (choiceInfo) {
+        setDamageTypePrompt({
+          item,
+          mode,
+          options,
+          choiceInfo,
+          picked: choiceInfo.options[0] || ""
+        });
+        return;
+      }
+    }
+
+    const effectiveChosenType = options.chosenDamageType || item.chosenDamageType || null;
     const itemBulk = parseBulkValue(item.bulk);
     const projectedBulk = Math.round((currentBulkTotal + itemBulk) * 10) / 10;
     if (!options.bypassMaxBulk && itemBulk > 0 && projectedBulk > maxBulkThreshold) {
       setOverBulkPrompt({
-        item,
+        item: effectiveChosenType ? { ...item, chosenDamageType: effectiveChosenType } : item,
         mode,
         currentBulk: currentBulkTotal,
         itemBulk,
@@ -314,7 +332,10 @@ export default function GearTab({
     onUpdateCharacter((prev) => {
       const list = Array.isArray(prev.inventory) ? prev.inventory : [];
       const existingIdx = list.findIndex(
-        (entry) => entry.id === item.id && (entry.containerId || "main") === "main"
+        (entry) =>
+          entry.id === item.id &&
+          (entry.containerId || "main") === "main" &&
+          (entry.chosenDamageType || null) === effectiveChosenType
       );
       let nextList;
       if (existingIdx >= 0) {
@@ -326,6 +347,7 @@ export default function GearTab({
           ...list,
           {
             ...item,
+            ...(effectiveChosenType ? { chosenDamageType: effectiveChosenType } : {}),
             uid: `${item.id}-${Date.now()}`,
             qty: 1,
             containerId: "main"
@@ -1568,6 +1590,85 @@ export default function GearTab({
                 className="rounded-lg border border-rose-400 bg-rose-500 px-4 py-2 text-xs font-extrabold text-white hover:bg-rose-400"
               >
                 Add Anyway (Bypass Rule)
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Damage / Energy Type Picker Modal for Choice-Based Resistance Gear */}
+      {damageTypePrompt && (
+        <div
+          className="fixed inset-0 z-[75] flex items-center justify-center bg-black/85 p-4"
+          onClick={() => setDamageTypePrompt(null)}
+        >
+          <div
+            className="w-full max-w-md space-y-4 rounded-2xl border border-amber-500/50 bg-slate-900 p-5 text-slate-100 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div>
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">
+                {damageTypePrompt.choiceInfo.label}
+              </div>
+              <h3 className="mt-0.5 text-lg font-extrabold text-white">
+                {damageTypePrompt.item.name}
+              </h3>
+              <p className="mt-1 text-xs text-slate-300">
+                Choose the damage type this item protects against
+                {damageTypePrompt.choiceInfo.amount
+                  ? ` (Resistance ${damageTypePrompt.choiceInfo.amount})`
+                  : ""}
+                . It will link automatically to your Resistances on the Defense tab
+                {itemRequiresInvestiture(damageTypePrompt.item) ? " once invested" : ""}.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              {damageTypePrompt.choiceInfo.options.map((opt) => {
+                const selected = damageTypePrompt.picked === opt;
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() =>
+                      setDamageTypePrompt((prev) =>
+                        prev ? { ...prev, picked: opt } : prev
+                      )
+                    }
+                    className={`rounded-xl border px-3 py-2.5 text-xs font-extrabold transition ${
+                      selected
+                        ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
+                        : "border-slate-700 bg-slate-950 text-slate-300 hover:border-amber-400/60"
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-slate-800 pt-3">
+              <button
+                type="button"
+                onClick={() => setDamageTypePrompt(null)}
+                className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!damageTypePrompt.picked}
+                onClick={() => {
+                  const p = damageTypePrompt;
+                  setDamageTypePrompt(null);
+                  handleAddItem(p.item, p.mode, {
+                    ...(p.options || {}),
+                    chosenDamageType: p.picked
+                  });
+                }}
+                className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-emerald-400 disabled:opacity-40"
+              >
+                Add ({damageTypePrompt.picked})
               </button>
             </div>
           </div>

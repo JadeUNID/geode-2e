@@ -2,12 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import ActionGlyph from "./ActionGlyph";
 import TraitList from "./TraitBadge";
 import FormattedRulesText from "./FormattedRulesText";
+import CreatureStatblockCard from "./CreatureStatblockCard";
 import conditionsData from "../data/conditions.json";
 import traitsData from "../data/traits.json";
 import archetypesData from "../data/archetypes.json";
 import { fuzzyScoreText } from "../utils/fuzzySearch";
+import { loadAllBestiaryCreatures } from "../utils/bestiaryLoader";
 
-const CATEGORIES = [
+const BASE_CATEGORIES = [
   "All",
   "Spells",
   "Feats",
@@ -25,7 +27,8 @@ const CATEGORIES = [
  * ---------------------------------------------------------------------------
  * Instant Ctrl+K / ⌘+K search modal across the entire FF2E + PF2E rules
  * compendium (Spells, Feats, Archetypes & Dedications, Equipment, Conditions,
- * Traits, Classes & Subclasses, Ancestries & Heritages, and Backgrounds).
+ * Traits, Classes & Subclasses, Ancestries & Heritages, Backgrounds — plus
+ * the full FF2E & PF2E Bestiary ONLY when in DM Mode).
  * ---------------------------------------------------------------------------
  */
 export default function GlobalQuickSearch({
@@ -38,18 +41,36 @@ export default function GlobalQuickSearch({
   ancestries = [],
   backgrounds = [],
   archetypes = null,
-  equipment = {}
+  equipment = {},
+  includeBestiary = false
 }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const [selectedItem, setSelectedItem] = useState(null);
+  const [bestiaryCreatures, setBestiaryCreatures] = useState([]);
   const inputRef = useRef(null);
+
+  const visibleCategories = useMemo(
+    () => (includeBestiary ? [...BASE_CATEGORIES, "Bestiary"] : BASE_CATEGORIES),
+    [includeBestiary]
+  );
 
   useEffect(() => {
     if (isOpen) {
       setTimeout(() => inputRef.current?.focus(), 40);
     }
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!includeBestiary || !isOpen || bestiaryCreatures.length > 0) return;
+    let active = true;
+    loadAllBestiaryCreatures().then((list) => {
+      if (active) setBestiaryCreatures(list);
+    });
+    return () => {
+      active = false;
+    };
+  }, [includeBestiary, isOpen, bestiaryCreatures.length]);
 
   const effectiveArchetypes = Array.isArray(archetypes) ? archetypes : archetypesData;
 
@@ -259,8 +280,32 @@ export default function GlobalQuickSearch({
         });
       }
     }
+    if (includeBestiary && Array.isArray(bestiaryCreatures)) {
+      for (const c of bestiaryCreatures) {
+        rows.push({
+          id: `best-${c.id}`,
+          category: "Bestiary",
+          name: c.name,
+          subtitle: `Creature ${c.level} • ${c.system} • AC ${c.ac} • HP ${c.hp}`,
+          traits: [c.size, ...(c.traits || [])].filter(Boolean),
+          description: c.description || "",
+          creature: c
+        });
+      }
+    }
     return rows;
-  }, [spells, generalFeats, skillFeats, effectiveArchetypes, classes, ancestries, backgrounds, equipment]);
+  }, [
+    spells,
+    generalFeats,
+    skillFeats,
+    effectiveArchetypes,
+    classes,
+    ancestries,
+    backgrounds,
+    equipment,
+    includeBestiary,
+    bestiaryCreatures
+  ]);
 
   const results = useMemo(() => {
     const q = query.trim();
@@ -330,7 +375,7 @@ export default function GlobalQuickSearch({
 
         {/* Category Filter Pills */}
         <div className="flex shrink-0 flex-wrap gap-1.5 border-b border-slate-800 bg-slate-950/60 px-5 py-2.5">
-          {CATEGORIES.map((cat) => (
+          {visibleCategories.map((cat) => (
             <button
               key={cat}
               type="button"
@@ -393,26 +438,30 @@ export default function GlobalQuickSearch({
 
           <div className="overflow-y-auto p-5 md:col-span-7">
             {selectedItem ? (
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
-                  <h4 className="text-lg font-extrabold text-white">
-                    {selectedItem.name}
-                  </h4>
-                  {selectedItem.actionCost &&
-                    selectedItem.actionCost !== "passive" && (
-                      <ActionGlyph cost={selectedItem.actionCost} />
-                    )}
-                  <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-300">
-                    {selectedItem.subtitle}
-                  </span>
+              selectedItem.creature ? (
+                <CreatureStatblockCard creature={selectedItem.creature} />
+              ) : (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
+                    <h4 className="text-lg font-extrabold text-white">
+                      {selectedItem.name}
+                    </h4>
+                    {selectedItem.actionCost &&
+                      selectedItem.actionCost !== "passive" && (
+                        <ActionGlyph cost={selectedItem.actionCost} />
+                      )}
+                    <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-300">
+                      {selectedItem.subtitle}
+                    </span>
+                  </div>
+                  {selectedItem.traits?.length > 0 && (
+                    <TraitList traits={selectedItem.traits} size="xs" />
+                  )}
+                  <FormattedRulesText
+                    text={selectedItem.description || "No detailed rules text available."}
+                  />
                 </div>
-                {selectedItem.traits?.length > 0 && (
-                  <TraitList traits={selectedItem.traits} size="xs" />
-                )}
-                <FormattedRulesText
-                  text={selectedItem.description || "No detailed rules text available."}
-                />
-              </div>
+              )
             ) : (
               <div className="flex h-full items-center justify-center text-center text-xs text-slate-500">
                 Select any result on the left to read its full rules and traits.

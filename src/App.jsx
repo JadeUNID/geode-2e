@@ -75,6 +75,7 @@ import FeatsTab from "./components/FeatsTab";
 import NotesTab from "./components/NotesTab";
 import WikiTab from "./components/WikiTab";
 import DMModeScreen from "./components/DMModeScreen";
+import BestiaryPage from "./components/BestiaryPage";
 import CloudSyncModal from "./components/CloudSyncModal";
 import ToolsModal from "./components/ToolsModal";
 import {
@@ -1943,7 +1944,8 @@ export default function App() {
                 spellbook: [],
                 bonusSpellsByRank: {},
                 knownFocusSpells: [],
-                currentFocusPoints: undefined
+                currentFocusPoints: undefined,
+                activeSummons: {}
               }
             : {})
         };
@@ -2324,6 +2326,7 @@ export default function App() {
           backgrounds={backgroundsData}
           archetypes={archetypesData}
           equipment={equipmentData}
+          includeBestiary={true}
         />
         <ToolsModal
           isOpen={showToolsModal}
@@ -2334,6 +2337,10 @@ export default function App() {
         />
       </>
     );
+  }
+
+  if (screen === "bestiary") {
+    return <BestiaryPage onBack={() => setScreen("start")} />;
   }
 
   if (screen === "start") {
@@ -2359,6 +2366,7 @@ export default function App() {
           onDeleteCharacter={handleDeleteCharacter}
           onOpenQuickSearch={() => setShowQuickSearch(true)}
           onOpenDMMode={() => setScreen("dm")}
+          onOpenBestiary={() => setScreen("bestiary")}
           onOpenCloudSync={() =>
             setCloudSyncModal({ isOpen: true, tab: "account" })
           }
@@ -2758,6 +2766,8 @@ export default function App() {
             shieldList={CATALOG_SHIELDS}
             activeClass={activeClass}
             activeSubclass={activeSubclass}
+            activeHeritage={activeHeritage}
+            grantedAbilities={grantedAbilities}
             gearEffects={gearEffects}
           />
         )}
@@ -2821,6 +2831,10 @@ export default function App() {
             subclass={activeSubclass}
             grantedAbilities={activeGrantedAbilities}
             maxHP={maxHP}
+            primarySpellSlots={primarySpellSlots}
+            itemGrantedSpells={gearEffects.itemSpells}
+            innateSpells={featInnateSpells}
+            spellsCatalog={ALL_SPELLS_COMBINED}
           />
         )}
 

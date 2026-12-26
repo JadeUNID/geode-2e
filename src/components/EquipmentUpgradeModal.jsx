@@ -3,6 +3,7 @@ import runesData from "../data/runes.json";
 import TraitList from "./TraitBadge";
 import { formatGilAmount } from "../utils/equipmentFilters";
 import { fuzzyFilterAndSort } from "../utils/fuzzySearch";
+import { parseDamageTypeChoiceInfo } from "../engine/defensesEngine";
 
 /**
  * EquipmentUpgradeModal.jsx
@@ -32,6 +33,7 @@ export default function EquipmentUpgradeModal({
   const [visibleLimit, setVisibleLimit] = useState(60);
   const [pendingPotencyId, setPendingPotencyId] = useState(null);
   const [pendingSecondaryId, setPendingSecondaryId] = useState(null);
+  const [pendingDamageChoice, setPendingDamageChoice] = useState(null); // { entry, mode, choiceInfo, picked }
   const [upgradeFlash, setUpgradeFlash] = useState({}); // { [id]: "given" | "bought" }
 
   const triggerFlash = (key, mode) => {
@@ -142,18 +144,40 @@ export default function EquipmentUpgradeModal({
     setVisibleLimit(60);
   };
 
-  const handleSelectPickerItem = (entry, mode = "give") => {
+  const handleSelectPickerItem = (entry, mode = "give", chosenDamageType = null) => {
     const price = Number(entry?.priceGil) || 0;
     if (mode === "buy" && gil + 1e-6 < price) return;
+
+    // If this rune/spellheart requires picking a damage/energy type (e.g., Energy-Resistant), prompt first!
+    if (!chosenDamageType && (subPicker === "property" || subPicker === "spellheart")) {
+      const choiceInfo = parseDamageTypeChoiceInfo(entry);
+      if (choiceInfo) {
+        setPendingDamageChoice({
+          entry,
+          mode,
+          choiceInfo,
+          picked: choiceInfo.options[0] || ""
+        });
+        return;
+      }
+    }
 
     let applied = false;
     if (subPicker === "property") {
       if (!propertyRuneIds.includes(entry.id) && propertyRuneIds.length < 3) {
-        updateConfig({ propertyRuneIds: [...propertyRuneIds, entry.id] });
+        const nextChoices = { ...(config.propertyRuneChoices || {}) };
+        if (chosenDamageType) nextChoices[entry.id] = chosenDamageType;
+        updateConfig({
+          propertyRuneIds: [...propertyRuneIds, entry.id],
+          propertyRuneChoices: nextChoices
+        });
         applied = true;
       }
     } else if (subPicker === "spellheart") {
-      updateConfig({ spellheartId: entry.id });
+      updateConfig({
+        spellheartId: entry.id,
+        ...(chosenDamageType ? { spellheartChoice: chosenDamageType } : { spellheartChoice: null })
+      });
       applied = true;
     } else if (subPicker === "materia") {
       if (materiaIds.length < 6) {
@@ -210,8 +234,11 @@ export default function EquipmentUpgradeModal({
   };
 
   const removePropertyRune = (id) => {
+    const nextChoices = { ...(config.propertyRuneChoices || {}) };
+    delete nextChoices[id];
     updateConfig({
-      propertyRuneIds: propertyRuneIds.filter((x) => x !== id)
+      propertyRuneIds: propertyRuneIds.filter((x) => x !== id),
+      propertyRuneChoices: nextChoices
     });
   };
 
@@ -711,6 +738,11 @@ export default function EquipmentUpgradeModal({
                                 <span className="text-sm font-bold text-white">
                                   {rune.name}
                                 </span>
+                                {config?.propertyRuneChoices?.[rune.id] && (
+                                  <span className="rounded border border-emerald-500/45 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-200">
+                                    {config.propertyRuneChoices[rune.id]}
+                                  </span>
+                                )}
                                 {rune.extraDamage && (
                                   <span className="rounded border border-rose-500/40 bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-200">
                                     {rune.extraDamage}
@@ -897,6 +929,81 @@ export default function EquipmentUpgradeModal({
           </div>
         )}
       </div>
+
+      {/* Damage / Energy Type Picker Modal (e.g., Energy-Resistant Rune) */}
+      {pendingDamageChoice && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 p-4"
+          onClick={() => setPendingDamageChoice(null)}
+        >
+          <div
+            className="w-full max-w-md space-y-4 rounded-2xl border border-amber-500/50 bg-slate-900 p-5 text-slate-100 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div>
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">
+                {pendingDamageChoice.choiceInfo.label}
+              </div>
+              <h4 className="mt-0.5 text-lg font-extrabold text-white">
+                {pendingDamageChoice.entry.name}
+              </h4>
+              <p className="mt-1 text-xs text-slate-300">
+                Select the damage type this rune protects against
+                {pendingDamageChoice.choiceInfo.amount
+                  ? ` (Resistance ${pendingDamageChoice.choiceInfo.amount})`
+                  : ""}
+                . It will link directly to your Resistances on the Defense tab.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              {pendingDamageChoice.choiceInfo.options.map((opt) => {
+                const selected = pendingDamageChoice.picked === opt;
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() =>
+                      setPendingDamageChoice((prev) =>
+                        prev ? { ...prev, picked: opt } : prev
+                      )
+                    }
+                    className={`rounded-xl border px-3 py-2.5 text-xs font-extrabold transition ${
+                      selected
+                        ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
+                        : "border-slate-700 bg-slate-950 text-slate-300 hover:border-amber-400/60"
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-slate-800 pt-3">
+              <button
+                type="button"
+                onClick={() => setPendingDamageChoice(null)}
+                className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!pendingDamageChoice.picked}
+                onClick={() => {
+                  const { entry, mode, picked } = pendingDamageChoice;
+                  setPendingDamageChoice(null);
+                  handleSelectPickerItem(entry, mode, picked);
+                }}
+                className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-emerald-400 disabled:opacity-40"
+              >
+                Confirm ({pendingDamageChoice.picked})
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

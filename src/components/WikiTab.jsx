@@ -1,9 +1,11 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import TraitList from "./TraitBadge";
 import FormattedRulesText from "./FormattedRulesText";
+import CreatureStatblockCard from "./CreatureStatblockCard";
 import traitsData from "../data/traits.json";
 import conditionsData from "../data/conditions.json";
 import { fuzzyFilterAndSort } from "../utils/fuzzySearch";
+import { loadAllBestiaryCreatures } from "../utils/bestiaryLoader";
 
 export default function WikiTab({
   ancestries = [],
@@ -21,6 +23,23 @@ export default function WikiTab({
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedId, setExpandedId] = useState(null);
   const [visibleLimit, setVisibleLimit] = useState(80);
+  const [bestiaryCreatures, setBestiaryCreatures] = useState([]);
+  const [bestiaryLoading, setBestiaryLoading] = useState(false);
+
+  useEffect(() => {
+    if (categoryFilter !== "Bestiary" || bestiaryCreatures.length > 0) return;
+    let active = true;
+    setBestiaryLoading(true);
+    loadAllBestiaryCreatures().then((list) => {
+      if (active) {
+        setBestiaryCreatures(list);
+        setBestiaryLoading(false);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [categoryFilter, bestiaryCreatures.length]);
 
   const entries = useMemo(() => {
     const items = [];
@@ -227,6 +246,21 @@ export default function WikiTab({
       });
     }
 
+    if (bestiaryCreatures.length > 0) {
+      for (const c of bestiaryCreatures) {
+        items.push({
+          id: `best-${c.id}`,
+          title: c.name,
+          rankLabel: `Creature ${c.level}`,
+          category: "Bestiary",
+          system: c.system || "PF2E",
+          traits: [c.size, ...(c.traits || [])].filter(Boolean),
+          body: `${c.source || ""} ${c.family || ""} ${c.description || ""}`,
+          creature: c
+        });
+      }
+    }
+
     return items;
   }, [
     ancestries,
@@ -237,18 +271,22 @@ export default function WikiTab({
     equipment,
     spells,
     generalFeats,
-    skillFeats
+    skillFeats,
+    bestiaryCreatures
   ]);
 
   const categories = useMemo(() => {
     const set = new Set(["All"]);
     for (const it of entries) set.add(it.category);
+    set.add("Bestiary");
     return Array.from(set);
   }, [entries]);
 
   const filtered = useMemo(() => {
     const base = entries.filter((it) => {
       if (systemFilter !== "ALL" && it.system !== systemFilter) return false;
+      // Keep Bestiary creatures out of "All" unless Bestiary tab is explicitly selected so players don't stumble into spoilers
+      if (categoryFilter === "All" && it.category === "Bestiary") return false;
       if (categoryFilter !== "All" && it.category !== categoryFilter) return false;
       return true;
     });
@@ -270,7 +308,7 @@ export default function WikiTab({
             Compendium Wiki ({filtered.length.toLocaleString()} entries)
           </h2>
           <p className="text-xs text-slate-400">
-            Searchable full reference across FF2E & PF2E ancestries, classes, archetypes, spells, equipment, traits, and conditions.
+            Searchable full reference across FF2E & PF2E ancestries, classes, archetypes, spells, equipment, traits, conditions, and bestiary.
           </p>
         </div>
 
@@ -324,6 +362,8 @@ export default function WikiTab({
             className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
               categoryFilter === cat
                 ? "bg-sky-500 text-slate-950"
+                : cat === "Bestiary"
+                ? "border border-rose-500/40 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25"
                 : "bg-slate-800 text-slate-300"
             }`}
           >
@@ -331,6 +371,13 @@ export default function WikiTab({
           </button>
         ))}
       </div>
+
+      {categoryFilter === "Bestiary" && (
+        <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs text-rose-200">
+          <strong>Player Spoiler Notice:</strong> The Bestiary includes full monster stats, weaknesses, and special abilities from FF2E and PF2E.
+          {bestiaryLoading ? " Loading PF2E & FF2E creatures..." : ""}
+        </div>
+      )}
 
       {/* Entries */}
       <div className="space-y-2">
@@ -375,10 +422,16 @@ export default function WikiTab({
 
               {isOpen && (
                 <div className="mt-3 space-y-2 border-t border-slate-800 pt-2.5 text-xs text-slate-300">
-                  {(item.traits || []).length > 0 && (
-                    <TraitList traits={item.traits} size="xs" />
+                  {item.creature ? (
+                    <CreatureStatblockCard creature={item.creature} />
+                  ) : (
+                    <>
+                      {(item.traits || []).length > 0 && (
+                        <TraitList traits={item.traits} size="xs" />
+                      )}
+                      <FormattedRulesText text={item.body} compact />
+                    </>
                   )}
-                  <FormattedRulesText text={item.body} compact />
                 </div>
               )}
             </div>

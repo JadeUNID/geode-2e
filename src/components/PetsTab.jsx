@@ -6,6 +6,9 @@ import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
 import companionsData from "../data/companions.json";
 import { hasPetFeat, formatSigned } from "../engine/featEffectsEngine";
 import { fuzzyFilterAndSort } from "../utils/fuzzySearch";
+import SummonSpellsSection, {
+  collectCharacterSummonSpells
+} from "./SummonSpellsSection";
 
 const PET_ABILITIES = [
   {
@@ -137,7 +140,11 @@ export default function PetsTab({
   activeClass = null,
   subclass = null,
   grantedAbilities = [],
-  maxHP = null
+  maxHP = null,
+  primarySpellSlots = [],
+  itemGrantedSpells = [],
+  innateSpells = { fixedSpells: [], choiceSlots: [] },
+  spellsCatalog = []
 }) {
   const [showPetHpMath, setShowPetHpMath] = useState(false);
   const [showCompanionFeatPicker, setShowCompanionFeatPicker] = useState(false);
@@ -542,7 +549,35 @@ export default function PetsTab({
     }));
   }, [classCompanionDef, buildCompanionFeats, level]);
 
-  if (!classCompanionDef && !hasPet && extraFeatCompanions.length === 0) {
+  // Summon spells (Summon Animal, Summon Fiend, Summon Giant, Animate Dead, etc.)
+  const summonSpells = useMemo(
+    () =>
+      collectCharacterSummonSpells({
+        character,
+        activeClass,
+        subclass,
+        primarySpellSlots,
+        itemGrantedSpells,
+        innateSpells,
+        spellsCatalog
+      }),
+    [
+      character,
+      activeClass,
+      subclass,
+      primarySpellSlots,
+      itemGrantedSpells,
+      innateSpells,
+      spellsCatalog
+    ]
+  );
+
+  if (
+    !classCompanionDef &&
+    !hasPet &&
+    extraFeatCompanions.length === 0 &&
+    summonSpells.length === 0
+  ) {
     return (
       <section className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/90 p-5">
         <h2 className="text-base font-bold text-white">Pets &amp; Companions</h2>
@@ -550,13 +585,15 @@ export default function PetsTab({
           <p>
             Reaper Avatars, Beastmaster Beasts, Arcanist Carbuncles/Egis/Faeries,
             Engineer Constructs, Machinist Autoturrets, Animal Companions, Familiars,
-            and Loyal Pets are customized and tracked here.
+            Loyal Pets, and <strong>Summon Spells</strong> (such as Summon Animal,
+            Summon Giant, Summon Fiend, etc.) are customized and tracked here.
           </p>
           <p className="text-amber-300/90">
             Tip: Choose a companion class (such as <strong>Reaper</strong>,{" "}
             <strong>Beastmaster</strong>, or <strong>Arcanist</strong> with a Summoner /
-            Academician / Nymian Thesis) or select the <strong>Pet</strong> General Feat
-            to unlock your companion sheet here!
+            Academician / Nymian Thesis), select the <strong>Pet</strong> General Feat,
+            or prepare/learn a <strong>Summon</strong> spell on the Spells tab to unlock
+            your companion or summoned creature sheet here!
           </p>
         </div>
       </section>
@@ -569,7 +606,7 @@ export default function PetsTab({
         <div>
           <h2 className="text-base font-bold text-white">Pets &amp; Companions</h2>
           <p className="text-xs text-slate-400">
-            Active Level {level} • Customize your Avatar, Beast, Construct, or Loyal Pet
+            Active Level {level} • Customize your Avatar, Beast, Construct, Loyal Pet, or Summoned Minions
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -577,8 +614,25 @@ export default function PetsTab({
             <BuffBadge label={classCompanionDef.title} type="feat" />
           )}
           {hasPet && <BuffBadge label="General Feat: Pet" type="feat" />}
+          {summonSpells.length > 0 && (
+            <BuffBadge
+              label={`Summon Spells (${summonSpells.length})`}
+              type="item"
+            />
+          )}
         </div>
       </div>
+
+      {/* ===================================================================== */}
+      {/* SUMMON SPELLS (CAST -> PICK CREATURE BY RANK -> STATBLOCK + SUSTAIN)  */}
+      {/* ===================================================================== */}
+      {summonSpells.length > 0 && (
+        <SummonSpellsSection
+          character={character}
+          onUpdateCharacter={onUpdateCharacter}
+          summonSpells={summonSpells}
+        />
+      )}
 
       {/* ===================================================================== */}
       {/* CLASS COMPANION / AVATAR / BEAST WORKSPACE                            */}

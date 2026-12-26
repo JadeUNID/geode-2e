@@ -2478,6 +2478,7 @@ export function getAncestralParagonFeats(character = {}) {
 
 const BONUS_FEAT_SUBCHOICE_KEYS = new Set([
   "bonusClassFeat",
+  "exploredSubclassFeat",
   "bonusGeneralFeat",
   "bonusDedicationFeat",
   "bonusSkillFeat1",
@@ -2488,6 +2489,7 @@ const BONUS_FEAT_SUBCHOICE_KEYS = new Set([
 /**
  * Returns ALL bonus feats selected via Heritage or Feat indented sub-choices
  * (e.g. Hume -> 1st-level General Feat, Natural Ambition -> 1st-level Class Feat,
+ * Order Explorer / Style Explorer -> 1st-level alternate subclass feat,
  * General Training -> 1st-level General Feat, Multitalented -> 2nd-level Dedication,
  * Ancestral Paragon -> 1st-level Ancestry Feat, Tool Training -> 2 Skill Feats).
  */
@@ -2513,7 +2515,7 @@ export function getSubChoiceBonusFeats(character = {}) {
         slotKey: `subfeat__${parentKey}__${subKey}`,
         slotLevel: slotLvl,
         pickerMode:
-          subKey === "bonusClassFeat"
+          subKey === "bonusClassFeat" || subKey === "exploredSubclassFeat"
             ? "class-feat"
             : subKey === "bonusGeneralFeat"
             ? "general-feat"

@@ -15,6 +15,10 @@ import {
   formatSigned
 } from "../engine/featEffectsEngine";
 import {
+  computeCharacterDefenses,
+  COMMON_DAMAGE_TYPES
+} from "../engine/defensesEngine";
+import {
   RARITY_OPTIONS,
   getItemRarity,
   isMagicItem,
@@ -255,6 +259,8 @@ export default function DefenseTab({
   shieldList = [],
   activeClass = null,
   activeSubclass = null,
+  activeHeritage = null,
+  grantedAbilities = [],
   gearEffects = null
 }) {
   const [hpDeltaInput, setHpDeltaInput] = useState(1);
@@ -278,6 +284,16 @@ export default function DefenseTab({
   const [showRunesModal, setShowRunesModal] = useState(false);
   const [inspectingSaveKey, setInspectingSaveKey] = useState(null);
   const [inspectingSaveUpgrade, setInspectingSaveUpgrade] = useState(null);
+  const [inspectingDefense, setInspectingDefense] = useState(null); // { kind, entry }
+  const [showCustomDefenseModal, setShowCustomDefenseModal] = useState(false);
+  const [customDefenseForm, setCustomDefenseForm] = useState({
+    kind: "resistances", // "resistances" | "immunities" | "weaknesses"
+    type: "Fire",
+    customType: "",
+    value: "5",
+    source: "",
+    note: ""
+  });
   const [showHpBreakdown, setShowHpBreakdown] = useState(false);
   const [showAcBreakdown, setShowAcBreakdown] = useState(false);
 
@@ -288,6 +304,72 @@ export default function DefenseTab({
   const conditions = Array.isArray(character.conditions) ? character.conditions : [];
 
   const diehardInfo = useMemo(() => getDiehardInfo(character), [character]);
+  const characterDefenses = useMemo(
+    () =>
+      computeCharacterDefenses(
+        character,
+        activeClass,
+        activeSubclass,
+        activeHeritage,
+        grantedAbilities
+      ),
+    [character, activeClass, activeSubclass, activeHeritage, grantedAbilities]
+  );
+
+  const handleAddCustomDefense = () => {
+    const chosenType = (
+      customDefenseForm.type === "__custom__"
+        ? customDefenseForm.customType
+        : customDefenseForm.type
+    ).trim();
+    if (!chosenType) return;
+    const bucketKey = customDefenseForm.kind;
+    const entry = {
+      id: `cdef-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      type: chosenType,
+      ...(bucketKey !== "immunities"
+        ? { value: Math.max(1, Number(customDefenseForm.value) || 1) }
+        : {}),
+      source: customDefenseForm.source.trim() || "Custom",
+      note: customDefenseForm.note.trim() || ""
+    };
+    onUpdateCharacter((prev) => {
+      const prevDef = prev.customDefenses || {};
+      const prevList = Array.isArray(prevDef[bucketKey]) ? prevDef[bucketKey] : [];
+      return {
+        ...prev,
+        customDefenses: {
+          ...prevDef,
+          [bucketKey]: [...prevList, entry]
+        }
+      };
+    });
+    setCustomDefenseForm({
+      kind: bucketKey,
+      type: "Fire",
+      customType: "",
+      value: "5",
+      source: "",
+      note: ""
+    });
+    setShowCustomDefenseModal(false);
+  };
+
+  const handleRemoveCustomDefense = (bucketKey, customId) => {
+    if (!customId) return;
+    onUpdateCharacter((prev) => {
+      const prevDef = prev.customDefenses || {};
+      const prevList = Array.isArray(prevDef[bucketKey]) ? prevDef[bucketKey] : [];
+      return {
+        ...prev,
+        customDefenses: {
+          ...prevDef,
+          [bucketKey]: prevList.filter((item) => item.id !== customId)
+        }
+      };
+    });
+    setInspectingDefense(null);
+  };
   const hasShieldBlock = useMemo(() => hasShieldBlockFeat(character), [character]);
   const armorProfs = useMemo(
     () => computeArmorProficiencies(character, activeClass),
@@ -1324,6 +1406,365 @@ export default function DefenseTab({
           })}
         </div>
       </div>
+
+      {/* Resistances, Immunities & Weaknesses */}
+      <div className="rounded-xl border border-slate-800 bg-slate-950/90 p-3.5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Resistances, Immunities &amp; Weaknesses
+            </span>
+            <p className="text-[10px] text-slate-500">
+              Auto-linked from armor runes, spellhearts, invested items, feats &amp; features. Click any badge for its source.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowCustomDefenseModal(true)}
+            className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-500/25"
+          >
+            + Add Custom
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          {/* Resistances */}
+          <div className="rounded-lg border border-slate-800/90 bg-slate-900/50 p-2.5">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+              Resistances ({characterDefenses.resistances.length})
+            </div>
+            {characterDefenses.resistances.length === 0 ? (
+              <div className="mt-1.5 text-[11px] text-slate-500">None</div>
+            ) : (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {characterDefenses.resistances.map((entry) => (
+                  <button
+                    key={entry.type}
+                    type="button"
+                    onClick={() =>
+                      setInspectingDefense({ kind: "resistances", entry })
+                    }
+                    title={`Click to view source of ${entry.type} Resistance ${entry.value}`}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/45 bg-emerald-500/15 px-2 py-1 text-[11px] font-bold text-emerald-200 transition hover:border-emerald-400 hover:bg-emerald-500/25"
+                  >
+                    <span>{entry.type}</span>
+                    <span className="rounded bg-emerald-500/25 px-1 font-mono text-[10px] font-extrabold text-emerald-100">
+                      {entry.value}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Immunities */}
+          <div className="rounded-lg border border-slate-800/90 bg-slate-900/50 p-2.5">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-300">
+              Immunities ({characterDefenses.immunities.length})
+            </div>
+            {characterDefenses.immunities.length === 0 ? (
+              <div className="mt-1.5 text-[11px] text-slate-500">None</div>
+            ) : (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {characterDefenses.immunities.map((entry) => (
+                  <button
+                    key={entry.type}
+                    type="button"
+                    onClick={() =>
+                      setInspectingDefense({ kind: "immunities", entry })
+                    }
+                    title={`Click to view source of ${entry.type} Immunity`}
+                    className="inline-flex items-center gap-1 rounded-md border border-sky-500/45 bg-sky-500/15 px-2 py-1 text-[11px] font-bold text-sky-200 transition hover:border-sky-400 hover:bg-sky-500/25"
+                  >
+                    <span>{entry.type}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Weaknesses */}
+          <div className="rounded-lg border border-slate-800/90 bg-slate-900/50 p-2.5">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-rose-300">
+              Weaknesses ({characterDefenses.weaknesses.length})
+            </div>
+            {characterDefenses.weaknesses.length === 0 ? (
+              <div className="mt-1.5 text-[11px] text-slate-500">None</div>
+            ) : (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {characterDefenses.weaknesses.map((entry) => (
+                  <button
+                    key={entry.type}
+                    type="button"
+                    onClick={() =>
+                      setInspectingDefense({ kind: "weaknesses", entry })
+                    }
+                    title={`Click to view source of ${entry.type} Weakness ${entry.value}`}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-rose-500/45 bg-rose-500/15 px-2 py-1 text-[11px] font-bold text-rose-200 transition hover:border-rose-400 hover:bg-rose-500/25"
+                  >
+                    <span>{entry.type}</span>
+                    <span className="rounded bg-rose-500/25 px-1 font-mono text-[10px] font-extrabold text-rose-100">
+                      {entry.value}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Resistance / Immunity / Weakness Source Detail Modal */}
+      {inspectingDefense && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          onClick={() => setInspectingDefense(null)}
+        >
+          <div
+            className="flex max-h-[82vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 text-slate-100 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-800 bg-slate-950 px-5 py-4">
+              <div>
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+                  {inspectingDefense.kind === "resistances"
+                    ? "Active Resistance"
+                    : inspectingDefense.kind === "immunities"
+                    ? "Active Immunity"
+                    : "Active Weakness"}
+                </div>
+                <h3 className="mt-0.5 text-lg font-extrabold text-white">
+                  {inspectingDefense.entry.type}
+                  {inspectingDefense.entry.value
+                    ? ` ${inspectingDefense.entry.value}`
+                    : ""}
+                </h3>
+                {inspectingDefense.kind !== "immunities" &&
+                  (inspectingDefense.entry.sources || []).length > 1 && (
+                    <p className="mt-0.5 text-[11px] text-slate-400">
+                      Multiple sources found — highest value applies (non-stacking).
+                    </p>
+                  )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectingDefense(null)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-bold text-slate-200 hover:border-amber-400"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="flex-1 space-y-3 overflow-y-auto p-5">
+              {(inspectingDefense.entry.sources || []).map((src, sIdx) => (
+                <div
+                  key={`${src.sourceName}-${sIdx}`}
+                  className="space-y-2 rounded-xl border border-slate-800 bg-slate-950 p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-extrabold text-white">
+                        {src.sourceName}
+                      </span>
+                      <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                        {src.sourceCategory}
+                      </span>
+                      {src.value && (
+                        <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-200">
+                          Value {src.value}
+                        </span>
+                      )}
+                    </div>
+                    {src.customId && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleRemoveCustomDefense(
+                            inspectingDefense.kind,
+                            src.customId
+                          )
+                        }
+                        className="rounded border border-rose-500/40 bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-200 hover:bg-rose-500/25"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  {src.description && (
+                    <FormattedRulesText text={src.description} compact />
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Custom Resistance / Immunity / Weakness Modal */}
+      {showCustomDefenseModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          onClick={() => setShowCustomDefenseModal(false)}
+        >
+          <div
+            className="w-full max-w-md space-y-4 rounded-2xl border border-emerald-500/40 bg-slate-900 p-5 text-slate-100 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 className="text-base font-extrabold text-white">
+                Add Custom Defense
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowCustomDefenseModal(false)}
+                className="rounded-lg border border-slate-700 px-2.5 py-1 text-xs font-bold text-slate-300 hover:text-white"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="mb-1 block font-bold uppercase text-slate-400">
+                  Category
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: "resistances", label: "Resistance" },
+                    { id: "immunities", label: "Immunity" },
+                    { id: "weaknesses", label: "Weakness" }
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() =>
+                        setCustomDefenseForm((p) => ({ ...p, kind: opt.id }))
+                      }
+                      className={`rounded-lg border py-2 font-bold transition ${
+                        customDefenseForm.kind === opt.id
+                          ? "border-amber-400 bg-amber-500/20 text-amber-100"
+                          : "border-slate-700 bg-slate-950 text-slate-300"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="mb-1 block font-bold uppercase text-slate-400">
+                    Damage / Effect Type
+                  </label>
+                  <select
+                    value={customDefenseForm.type}
+                    onChange={(e) =>
+                      setCustomDefenseForm((p) => ({ ...p, type: e.target.value }))
+                    }
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+                  >
+                    {COMMON_DAMAGE_TYPES.map((dt) => (
+                      <option key={dt} value={dt}>
+                        {dt}
+                      </option>
+                    ))}
+                    <option value="__custom__">Other (Custom)...</option>
+                  </select>
+                </div>
+
+                {customDefenseForm.kind !== "immunities" && (
+                  <div>
+                    <label className="mb-1 block font-bold uppercase text-slate-400">
+                      Value
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={50}
+                      value={customDefenseForm.value}
+                      onChange={(e) =>
+                        setCustomDefenseForm((p) => ({
+                          ...p,
+                          value: e.target.value
+                        }))
+                      }
+                      className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white focus:border-amber-400 focus:outline-none"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {customDefenseForm.type === "__custom__" && (
+                <div>
+                  <label className="mb-1 block font-bold uppercase text-slate-400">
+                    Custom Type Name
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g., Disease, Critical Hits, Silver..."
+                    value={customDefenseForm.customType}
+                    onChange={(e) =>
+                      setCustomDefenseForm((p) => ({
+                        ...p,
+                        customType: e.target.value
+                      }))
+                    }
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="mb-1 block font-bold uppercase text-slate-400">
+                  Source (Optional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g., Boon, Homebrew Ring, Potion..."
+                  value={customDefenseForm.source}
+                  onChange={(e) =>
+                    setCustomDefenseForm((p) => ({ ...p, source: e.target.value }))
+                  }
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block font-bold uppercase text-slate-400">
+                  Notes (Optional)
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="Optional details or conditions..."
+                  value={customDefenseForm.note}
+                  onChange={(e) =>
+                    setCustomDefenseForm((p) => ({ ...p, note: e.target.value }))
+                  }
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-slate-800 pt-3">
+              <button
+                type="button"
+                onClick={() => setShowCustomDefenseModal(false)}
+                className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleAddCustomDefense}
+                className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-emerald-400"
+              >
+                Save Defense
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Armor Class Breakdown Modal */}
       <StatBreakdownModal

@@ -271,6 +271,20 @@ export function checkFeatPrerequisites(
 
   const activeSubId = String(subclass?.id || "").trim().toLowerCase();
   const activeSubName = String(subclass?.name || "").trim().toLowerCase();
+  const exploredSubs = [];
+  for (const subMap of Object.values(character?.featSubChoices || {})) {
+    const ex = subMap?.exploredSubclass;
+    if (ex && typeof ex === "object") {
+      exploredSubs.push({
+        id: String(ex.id || "").trim().toLowerCase(),
+        name: String(ex.name || "").trim().toLowerCase()
+      });
+    }
+  }
+  const allOwnedSubs = [
+    ...(activeSubId || activeSubName ? [{ id: activeSubId, name: activeSubName }] : []),
+    ...exploredSubs
+  ];
 
   const explicitSubclassList = [
     ...(Array.isArray(feat?.subclasses) ? feat.subclasses : []),
@@ -282,11 +296,13 @@ export function checkFeatPrerequisites(
     .filter(Boolean);
 
   if (explicitSubclassList.length > 0) {
-    const matchesExplicitSub = explicitSubclassList.some(
-      (reqSub) =>
-        (activeSubId && reqSub === activeSubId) ||
-        (activeSubName && reqSub === activeSubName) ||
-        (activeSubName && activeSubName.includes(reqSub))
+    const matchesExplicitSub = explicitSubclassList.some((reqSub) =>
+      allOwnedSubs.some(
+        (owned) =>
+          (owned.id && reqSub === owned.id) ||
+          (owned.name && reqSub === owned.name) ||
+          (owned.name && owned.name.includes(reqSub))
+      )
     );
     if (!matchesExplicitSub) {
       reasons.push("Requires a specific subclass");

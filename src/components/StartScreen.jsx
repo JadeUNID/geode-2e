@@ -39,6 +39,7 @@ export default function StartScreen({
   onDeleteCharacter,
   onOpenQuickSearch,
   onOpenDMMode,
+  onOpenBestiary,
   onOpenCloudSync,
   authUser = null,
   updateState = null,
@@ -48,6 +49,7 @@ export default function StartScreen({
   const [showLoadList, setShowLoadList] = useState(false);
   const [pendingDelete, setPendingDelete] = useState(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [showBestiaryWarning, setShowBestiaryWarning] = useState(false);
 
   const latestChar = savedCharacters[0] || null;
   const resolveLabel = (list, id, fallback) =>
@@ -200,6 +202,30 @@ export default function StartScreen({
             </button>
           )}
         </div>
+
+        {/* Bestiary Row (opens Player Spoiler Warning before launching) */}
+        {onOpenBestiary && (
+          <button
+            type="button"
+            onClick={() => setShowBestiaryWarning(true)}
+            className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-rose-500/40 bg-rose-950/15 px-4 py-3.5 text-left shadow-lg transition hover:border-rose-400 hover:bg-rose-950/30"
+          >
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-sm font-extrabold text-rose-200 group-hover:text-white">
+                <span>Bestiary</span>
+                <span className="rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-300">
+                  FF2E + PF2E
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-400">
+                Browse 2,500+ creatures &amp; statblocks (FF2E Core Bestiary &amp; PF2E Monster Core)
+              </div>
+            </div>
+            <span className="shrink-0 rounded-lg border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 text-xs font-extrabold text-rose-200">
+              Open →
+            </span>
+          </button>
+        )}
 
         {/* Expandable Saved Characters Drawer */}
         {showLoadList && (
@@ -376,6 +402,55 @@ export default function StartScreen({
           )}
         </div>
       </div>
+
+      {/* Player Spoiler Warning Modal before entering Bestiary */}
+      {showBestiaryWarning && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
+          onClick={() => setShowBestiaryWarning(false)}
+        >
+          <div
+            className="w-full max-w-md space-y-4 rounded-2xl border border-rose-500/50 bg-slate-900 p-5 text-slate-100 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-1">
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-rose-400">
+                ⚠ Player Spoiler Warning
+              </div>
+              <h3 className="text-lg font-extrabold text-white">
+                Enter the Bestiary?
+              </h3>
+            </div>
+            <p className="text-xs leading-relaxed text-slate-300">
+              The Bestiary contains full creature statblocks—including{" "}
+              <strong className="text-white">
+                AC, HP, resistances, weaknesses, and special abilities
+              </strong>{" "}
+              from both FF2E and PF2E. If you are a player in a campaign, browsing
+              monsters here may spoil encounters your Game Master has planned.
+            </p>
+            <div className="flex flex-wrap justify-end gap-2 border-t border-slate-800 pt-3">
+              <button
+                type="button"
+                onClick={() => setShowBestiaryWarning(false)}
+                className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700"
+              >
+                Go Back
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowBestiaryWarning(false);
+                  onOpenBestiary?.();
+                }}
+                className="rounded-lg bg-rose-500 px-4 py-2 text-xs font-extrabold text-white hover:bg-rose-400"
+              >
+                Continue to Bestiary
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

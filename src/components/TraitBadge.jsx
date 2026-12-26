@@ -1,5 +1,35 @@
 import React, { useState } from "react";
 import traitsData from "../data/traits.json";
+import classesData from "../data/classes.json";
+
+const CLASS_TRAIT_SET = new Set([
+  ...(classesData || []).map((c) => String(c.name || "").trim().toLowerCase()),
+  "alchemist",
+  "animist",
+  "barbarian",
+  "bard",
+  "champion",
+  "cleric",
+  "druid",
+  "exemplar",
+  "fighter",
+  "gunslinger",
+  "inventor",
+  "investigator",
+  "kineticist",
+  "magus",
+  "monk",
+  "oracle",
+  "psychic",
+  "ranger",
+  "rogue",
+  "sorcerer",
+  "summoner",
+  "swashbuckler",
+  "thaumaturge",
+  "witch",
+  "wizard"
+]);
 
 const TRAIT_MAP = new Map();
 for (const t of traitsData || []) {
@@ -95,6 +125,7 @@ export default function TraitList({
   className = ""
 }) {
   const [activeTrait, setActiveTrait] = useState(null);
+  const [classesExpanded, setClassesExpanded] = useState(false);
 
   if (!Array.isArray(traits) || traits.length === 0) return null;
 
@@ -103,48 +134,86 @@ export default function TraitList({
       ? "px-1.5 py-0.5 text-[10px]"
       : "px-2 py-0.5 text-[11px]";
 
+  const cleanTraits = traits
+    .map((t) => String(t || "").trim())
+    .filter(Boolean);
+
+  const classTraits = [];
+  const otherTraits = [];
+  for (const label of cleanTraits) {
+    if (CLASS_TRAIT_SET.has(label.toLowerCase())) {
+      classTraits.push(label);
+    } else {
+      otherTraits.push(label);
+    }
+  }
+  const shouldGroupClasses = classTraits.length >= 2;
+  const visibleTraits = shouldGroupClasses ? otherTraits : cleanTraits;
+
+  const renderTraitPill = (label, key) => {
+    const info = lookupTrait(label);
+    const isFF2ETrait =
+      label.toUpperCase() === "FF2E" || info?.system === "FF2E";
+    const isRare = label.toLowerCase() === "rare";
+    const isUncommon = label.toLowerCase() === "uncommon";
+
+    let styleClass =
+      "border-sky-500/40 bg-sky-500/15 text-sky-200 hover:border-sky-400 hover:bg-sky-500/25";
+    if (isRare) {
+      styleClass =
+        "border-indigo-500/50 bg-indigo-500/20 text-indigo-200 hover:border-indigo-400";
+    } else if (isUncommon) {
+      styleClass =
+        "border-orange-500/50 bg-orange-500/20 text-orange-200 hover:border-orange-400";
+    } else if (isFF2ETrait) {
+      styleClass =
+        "border-fuchsia-500/50 bg-fuchsia-500/20 text-fuchsia-200 hover:border-fuchsia-400 hover:bg-fuchsia-500/30";
+    }
+
+    return (
+      <button
+        key={key}
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          setActiveTrait({ label, info });
+        }}
+        title={info ? `${label}: Click for trait rules` : label}
+        className={`rounded border font-bold transition ${sizeClass} ${styleClass} ${
+          info ? "cursor-pointer" : "cursor-default"
+        }`}
+      >
+        {label}
+      </button>
+    );
+  };
+
   return (
     <>
-      <div className={`flex flex-wrap gap-1.5 ${className}`}>
-        {traits.map((trait, idx) => {
-          const label = String(trait || "").trim();
-          if (!label) return null;
-          const info = lookupTrait(label);
-          const isFF2ETrait =
-            label.toUpperCase() === "FF2E" || info?.system === "FF2E";
-          const isRare = label.toLowerCase() === "rare";
-          const isUncommon = label.toLowerCase() === "uncommon";
+      <div className={`flex flex-wrap items-center gap-1.5 ${className}`}>
+        {visibleTraits.map((label, idx) => renderTraitPill(label, `${label}-${idx}`))}
 
-          let styleClass =
-            "border-sky-500/40 bg-sky-500/15 text-sky-200 hover:border-sky-400 hover:bg-sky-500/25";
-          if (isRare) {
-            styleClass =
-              "border-indigo-500/50 bg-indigo-500/20 text-indigo-200 hover:border-indigo-400";
-          } else if (isUncommon) {
-            styleClass =
-              "border-orange-500/50 bg-orange-500/20 text-orange-200 hover:border-orange-400";
-          } else if (isFF2ETrait) {
-            styleClass =
-              "border-fuchsia-500/50 bg-fuchsia-500/20 text-fuchsia-200 hover:border-fuchsia-400 hover:bg-fuchsia-500/30";
-          }
-
-          return (
+        {shouldGroupClasses && (
+          <>
             <button
-              key={`${label}-${idx}`}
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                setActiveTrait({ label, info });
+                setClassesExpanded((v) => !v);
               }}
-              title={info ? `${label}: Click for trait rules` : label}
-              className={`rounded border font-bold transition ${sizeClass} ${styleClass} ${
-                info ? "cursor-pointer" : "cursor-default"
-              }`}
+              title={`Class traits: ${classTraits.join(", ")} (click to ${
+                classesExpanded ? "collapse" : "expand"
+              })`}
+              className={`rounded border border-fuchsia-500/60 bg-fuchsia-500/20 font-extrabold text-fuchsia-100 transition hover:border-fuchsia-400 hover:bg-fuchsia-500/30 ${sizeClass}`}
             >
-              {label}
+              Classes ({classTraits.length}) {classesExpanded ? "▾" : "▸"}
             </button>
-          );
-        })}
+            {classesExpanded &&
+              classTraits.map((label, idx) =>
+                renderTraitPill(label, `cls-${label}-${idx}`)
+              )}
+          </>
+        )}
       </div>
 
       {activeTrait && (
