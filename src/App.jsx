@@ -1939,6 +1939,7 @@ export default function App() {
                 preparedSpells: {},
                 expendedSpellSlots: {},
                 expendedPoolSlots: {},
+                signatureSpells: {},
                 spellbook: [],
                 bonusSpellsByRank: {},
                 knownFocusSpells: [],

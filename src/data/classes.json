@@ -673,7 +673,7 @@
       "traditions": [
         "Arcanima"
       ],
-      "castingType": "spontaneous",
+      "castingType": "prepared",
       "slotsByLevel": {
         "1": {
           "1": 2,

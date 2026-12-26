@@ -2748,8 +2748,61 @@ function parseSaveRankUpgradesFromText(text = "", saveKey = "") {
 }
 
 /**
- * Computes Fortitude, Reflex, and Will saving throw proficiency ranks for a
- * character at their active level across ALL 38 FF2E classes:
+ * Detects saving-throw degree-of-success upgrade clauses for a given save
+ * ("fortitude" | "reflex" | "will"), e.g.:
+ *  - Resolve / Juggernaut / Evasion / Twinned Resolve: Success -> Critical Success
+ *  - Greater Resolve / Improved Evasion / Unshakable Juggernaut: Crit Fail -> Failure & Failure -> Half Damage
+ */
+function parseSaveDegreeUpgradesFromText(text, saveKey) {
+  const result = {
+    hasSuccessToCrit: false,
+    hasCritFailToFail: false,
+    hasFailHalfDamage: false
+  };
+  if (!text) return result;
+  const sentences = String(text)
+    .replace(/\s+/g, " ")
+    .split(/(?<=[.!?])\s+/);
+
+  const actor = "(?:you|you\\s+or\\s+your\\s+avatar)";
+  const savePhrase = `(?:a|an|the)?\\s*${saveKey}\\s+sav(?:e|ing\\s+throw)`;
+  const s2cRe = new RegExp(
+    `(?:when|if)\\s+${actor}\\s+rolls?\\s+a\\s+success\\s+(?:on|at)\\s+${savePhrase}[^.]{0,65}critical\\s+success\\s+instead`,
+    "i"
+  );
+  const cf2fRe = new RegExp(
+    `(?:when|if)\\s+${actor}\\s+rolls?\\s+a\\s+critical\\s+failure\\s+(?:on|at)\\s+${savePhrase}[^.]{0,65}failure\\s+instead`,
+    "i"
+  );
+  const fHalfRe = new RegExp(
+    `(?:when|if)\\s+${actor}\\s+(?:rolls?\\s+a\\s+failure\\s+(?:on|at)|fails?)\\s+${savePhrase}[^.]{0,110}\\bhal(?:f|ve)\\b`,
+    "i"
+  );
+
+  let conditionNote = "";
+  for (const raw of sentences) {
+    const lower = raw.toLowerCase();
+    if (!lower.includes(saveKey)) continue;
+    if (s2cRe.test(lower)) {
+      result.hasSuccessToCrit = true;
+      const condM = lower.match(
+        new RegExp(`${savePhrase}\\s+against\\s+(?:a|an)?\\s*([a-z0-9\\s-]{2,28}?)\\s*(?:effect|spell|trap|hazard)?(?:,|\\s+you)`, "i")
+      );
+      if (condM && condM[1] && !/damaging|deals damage/i.test(condM[1])) {
+        conditionNote = condM[1].trim();
+      }
+    }
+    if (cf2fRe.test(lower)) result.hasCritFailToFail = true;
+    if (fHalfRe.test(lower)) result.hasFailHalfDamage = true;
+  }
+  if (conditionNote) result.conditionNote = conditionNote;
+  return result;
+}
+
+/**
+ * Computes Fortitude, Reflex, and Will saving throw proficiency ranks AND
+ * degree-of-success upgrades (e.g. Resolve, Twinned Resolve, Juggernaut,
+ * Evasion, Path to Perfection) across ALL 38 FF2E classes:
  *  - Initial class proficiencies
  *  - All level-gated `grantedFeatures` (e.g., Reflex Expertise at Lv 5,
  *    Magical Fortitude at Lv 9, Resolve at Lv 11, Juggernaut, Evasion, etc.)
@@ -2787,6 +2840,22 @@ export function computeSavingThrowProficiencies(
       if (r > baseRank) baseRank = r;
     }
 
+    const saveUpgrades = [];
+    const seenUpgradeKeys = new Set();
+    const pushUpgrade = (entry) => {
+      if (
+        !entry.hasSuccessToCrit &&
+        !entry.hasCritFailToFail &&
+        !entry.hasFailHalfDamage
+      ) {
+        return;
+      }
+      const key = `${String(entry.name || "").trim().toLowerCase()}|${entry.level || 1}`;
+      if (seenUpgradeKeys.has(key)) return;
+      seenUpgradeKeys.add(key);
+      saveUpgrades.push(entry);
+    };
+
     // Scan class grantedFeatures (and legacy classFeatures fallback) up to active level
     const featureLists = [
       ...(Array.isArray(classObj?.grantedFeatures) ? classObj.grantedFeatures : []),
@@ -2802,14 +2871,20 @@ export function computeSavingThrowProficiencies(
       if (featNameLower === "celebrant’s truth" || featNameLower === "celebrant's truth") {
         continue;
       }
-      const parsed = parseSaveRankUpgradesFromText(
-        `${feat.name || ""}. ${feat.description || ""}`,
-        saveKey
-      );
+      const fullText = `${feat.name || ""}. ${feat.description || ""}`;
+      const parsed = parseSaveRankUpgradesFromText(fullText, saveKey);
       if (parsed > baseRank) {
         baseRank = parsed;
         source = `${feat.name} (Lv ${featLvl})`;
       }
+      const deg = parseSaveDegreeUpgradesFromText(feat.description || "", saveKey);
+      pushUpgrade({
+        name: feat.name || "Class Feature",
+        level: featLvl,
+        source: `${classObj?.name || "Class"} Feature (Lv ${featLvl})`,
+        description: feat.description || "",
+        ...deg
+      });
     }
 
     // Scan subclass structured abilities up to active level
@@ -2826,6 +2901,14 @@ export function computeSavingThrowProficiencies(
           baseRank = parsed;
           source = `${ab.name} (Lv ${abLvl})`;
         }
+        const deg = parseSaveDegreeUpgradesFromText(ab.description || "", saveKey);
+        pushUpgrade({
+          name: ab.name || subObj.name || "Subclass Ability",
+          level: abLvl,
+          source: `${subObj.name || "Subclass"} (Lv ${abLvl})`,
+          description: ab.description || "",
+          ...deg
+        });
       }
     }
 
@@ -2841,33 +2924,83 @@ export function computeSavingThrowProficiencies(
           baseRank = parsed;
           source = `${subObj.name} (Lv ${lineLvl})`;
         }
+        const deg = parseSaveDegreeUpgradesFromText(line, saveKey);
+        pushUpgrade({
+          name: `${subObj.name} (Lv ${lineLvl})`,
+          level: lineLvl,
+          source: `${subObj.name} (Lv ${lineLvl})`,
+          description: line.trim(),
+          ...deg
+        });
       }
     }
 
-    // Monk Path to Perfection (Lv 7 -> Master, Lv 11 -> Master, Lv 15 -> Legendary if already Master)
+    // Monk Path to Perfection (Lv 7 -> Master + S->CS, Lv 11 -> Master + S->CS, Lv 15 -> Legendary + CF->F & Fail->Half)
+    const isMonkClass = String(classObj?.id || "").toLowerCase() === "monk";
     const chosenPerfectionSaves = [];
-    if (level >= 7 && character?.perfectionSave) {
-      chosenPerfectionSaves.push({ lvl: 7, key: String(character.perfectionSave).trim().toLowerCase() });
-    }
-    if (level >= 11 && character?.secondPerfectionSave) {
-      chosenPerfectionSaves.push({ lvl: 11, key: String(character.secondPerfectionSave).trim().toLowerCase() });
-    }
-    if (level >= 15 && character?.thirdPerfectionSave) {
-      chosenPerfectionSaves.push({ lvl: 15, key: String(character.thirdPerfectionSave).trim().toLowerCase() });
-    }
-    if (Array.isArray(character?.pathToPerfectionSaves)) {
-      for (const rawS of character.pathToPerfectionSaves) {
-        if (rawS) chosenPerfectionSaves.push({ lvl: level, key: String(rawS).trim().toLowerCase() });
+    if (isMonkClass) {
+      if (level >= 7 && character?.perfectionSave) {
+        chosenPerfectionSaves.push({ lvl: 7, key: String(character.perfectionSave).trim().toLowerCase() });
+      }
+      if (level >= 11 && character?.secondPerfectionSave) {
+        chosenPerfectionSaves.push({ lvl: 11, key: String(character.secondPerfectionSave).trim().toLowerCase() });
+      }
+      if (level >= 15 && character?.thirdPerfectionSave) {
+        chosenPerfectionSaves.push({ lvl: 15, key: String(character.thirdPerfectionSave).trim().toLowerCase() });
+      }
+      if (Array.isArray(character?.pathToPerfectionSaves)) {
+        for (const rawS of character.pathToPerfectionSaves) {
+          if (rawS) chosenPerfectionSaves.push({ lvl: level, key: String(rawS).trim().toLowerCase() });
+        }
       }
     }
     const perfMatches = chosenPerfectionSaves.filter((p) => p.key === saveKey);
     if (perfMatches.length > 0) {
-      const targetPerfRank =
-        level >= 15 && (perfMatches.length >= 2 || baseRank >= 3) ? 4 : 3;
+      const isThird = level >= 15 && (perfMatches.length >= 2 || baseRank >= 3);
+      const targetPerfRank = isThird ? 4 : 3;
       if (targetPerfRank > baseRank) {
         baseRank = targetPerfRank;
-        source = targetPerfRank === 4 ? "Third Path to Perfection (Lv 15)" : "Path to Perfection";
+        source = isThird ? "Third Path to Perfection (Lv 15)" : "Path to Perfection";
       }
+      const savePretty = saveKey.charAt(0).toUpperCase() + saveKey.slice(1);
+      if (isThird) {
+        pushUpgrade({
+          name: "Third Path to Perfection",
+          level: 15,
+          source: "Monk Feature (Lv 15)",
+          description: `Your proficiency rank for ${savePretty} saves increases to legendary. When you roll a success on a ${savePretty} save, you get a critical success instead. When you roll a critical failure on a ${savePretty} save, you get a failure instead. When you fail a ${savePretty} save against a damaging effect, you take half damage.`,
+          hasSuccessToCrit: true,
+          hasCritFailToFail: true,
+          hasFailHalfDamage: true
+        });
+      } else {
+        const matchLvl = perfMatches[0]?.lvl || 7;
+        pushUpgrade({
+          name: matchLvl === 11 ? "Second Path to Perfection" : "Path to Perfection",
+          level: matchLvl,
+          source: `Monk Feature (Lv ${matchLvl})`,
+          description: `Your proficiency rank for ${savePretty} saves increases to master. When you roll a success on a ${savePretty} save, you get a critical success instead.`,
+          hasSuccessToCrit: true,
+          hasCritFailToFail: false,
+          hasFailHalfDamage: false
+        });
+      }
+    }
+
+    // Scan selected feats (up to active level) for explicit permanent save degree upgrades
+    for (const [slotKey, val] of Object.entries(character?.selectedFeats || {})) {
+      if (!val || typeof val !== "object" || !val.description) continue;
+      const m = String(slotKey).match(/(\d+)$/);
+      const slotLvl = m ? Number(m[1]) : Number(val.level) || 1;
+      if (slotLvl > level) continue;
+      const deg = parseSaveDegreeUpgradesFromText(val.description, saveKey);
+      pushUpgrade({
+        name: val.name || "Feat",
+        level: slotLvl,
+        source: `Selected Feat (Lv ${slotLvl})`,
+        description: val.description,
+        ...deg
+      });
     }
 
     // Canny Acumen general feat
@@ -2878,12 +3011,20 @@ export function computeSavingThrowProficiencies(
       source = cannyInfo.source || "Canny Acumen";
     }
 
+    const hasSuccessToCrit = saveUpgrades.some((u) => u.hasSuccessToCrit);
+    const hasCritFailToFail = saveUpgrades.some((u) => u.hasCritFailToFail);
+    const hasFailHalfDamage = saveUpgrades.some((u) => u.hasFailHalfDamage);
+
     return {
       rankNum: bestRank,
       rankCode: RANK_NUM_TO_CODE[bestRank] || "U",
       rankLabel: RANK_NUM_TO_LABEL[bestRank] || "Untrained",
       source,
-      cannyUpgraded
+      cannyUpgraded,
+      saveUpgrades,
+      hasSuccessToCrit,
+      hasCritFailToFail,
+      hasFailHalfDamage
     };
   };
 

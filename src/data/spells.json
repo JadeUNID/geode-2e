@@ -8148,7 +8148,7 @@
       "Green"
     ],
     "system": "FF2E",
-    "description": "Traditions Arcanima\nTrigger You Recall Knowledge on a creature or hazard\nYou tap into boundless sources of knowledge which feed you information about your target. Your Recall Knowledge check is treated as though you had used the relevant specific Lore skill for the purposes of determining the DC of the check.\nHeightened (5th) The Recall Knowledge check DC does not increase if the target is uncommon, rare, or unique.\n\nArcanima Spellcasting\nYou maintain a spellbook consisting of different arcane sigils and sacred geometries that you can use to invoke magic. You can cast arcanima spells using the Cast a Spell activity. Spells with the concentrate trait involve some manner of magic words or incantation to be spoken aloud. Spells with the manipulate trait require hand or body gestures to complete.\n\nEach day, you can cast up to two 1st-rank spells. You must know spells to cast them, and you learn them via the spellbook class feature. The number of spells you can cast each day is called your spell slots.\n\nAs you increase in level as an arcanist, your number of spells per day increases, as does the highest level of spells you can cast, as shown on Table 1: Arcanist Spells per Day\n\nSome of your spells require you to attempt a spell attack roll to see how effective they are, or have your enemies roll against your spell DC (typically by attempting a saving throw). Since your key attribute is typically Intelligence, your spell attack rolls and spell DCs use your Intelligence modifier (although your arcane thesis may change your spellcasting attribute modifier). Details on calculating these statistics appear in Spell Attack Rolls.\n\nArcane Thesis\nArcanima is a wide and varied field, specialized in the summoning of different aetheric constructs. Depending on how you picked up the study of arcanima, you likely learned a wildly different way to summon than other arcanists.\n\nAcademician Thesis\nYou’ve learned arcanima magic through intense study and formalized training, which has culminated with you successfully summoning and controlling your first carbuncle. Your key attribute score is Intelligence, and you gain the Carbuncle Geometry arcanist feat."
+    "description": "Traditions Arcanima\nTrigger You Recall Knowledge on a creature or hazard\nYou tap into boundless sources of knowledge which feed you information about your target. Your Recall Knowledge check is treated as though you had used the relevant specific Lore skill for the purposes of determining the DC of the check.\nHeightened (5th) The Recall Knowledge check DC does not increase if the target is uncommon, rare, or unique."
   },
   {
     "id": "focus-astrologian-diurnal-benefic",
@@ -8266,7 +8266,7 @@
   },
   {
     "id": "focus-astrologian-combus",
-    "name": "Combus",
+    "name": "Combust",
     "rank": 1,
     "isFocus": true,
     "classId": "astrologian",
@@ -8335,7 +8335,7 @@
   },
   {
     "id": "focus-astrologian-earthly-sta",
-    "name": "Earthly Sta",
+    "name": "Earthly Star",
     "rank": 4,
     "isFocus": true,
     "classId": "astrologian",
@@ -8545,7 +8545,7 @@
   },
   {
     "id": "focus-bard-sfortzand",
-    "name": "Sfortzand",
+    "name": "Sfortzando",
     "rank": 2,
     "isFocus": true,
     "classId": "bard",
@@ -8648,7 +8648,7 @@
       "Concentrate"
     ],
     "system": "FF2E",
-    "description": "Requirements You have painting tools in your hands, and you correctly identified a spell being cast since the beginning of your last turn.\nYour art is magic in motion. You may Cast the required spell.\n\nKey Ability Intelligence\nTrained Skill Crafting\nRote Spell (7th) peat pelt\nRote Spell (11th) painted cottage\nRote Spell (13th) chroma leech\n\nBlue Spellcasting\nYou record the spells you’ve learned from monsters, in order to manifest those powers later. You can cast blue spells using the Cast a Spell activity.\n\nAt 1st level, you can prepare one 1st-rank spell and five cantrips each morning from the spells in your codex (see below). Prepared spells remain available to you until you cast them or until you prepare your spells again. The number of spells you can prepare is called your spell slots.\n\nAs you increase in level as a blue mage, your number of spell slots and the highest rank of spells you can cast from spell slots increase, shown in Table 1: Blue Mage Spells per Day. Because you split your focus between physical training and monster abilities, you have no more than two spell slots of your highest rank and, if you can cast 2nd-rank spells or higher, two spell slots of 1 rank lower than your highest spell rank.\n\nSome of your spells require you to attempt a spell attack roll to see how effective they are, or have your enemies roll against your spell DC (typically by attempting a saving throw). Your spell attack rolls and spell DCs use your Intelligence modifier. Details on calculating these statistics appear in Spell Attack Roll.\n\nHeightening Spells\nWhen you get spell slots of 2nd rank and higher, you can fill those slots with stronger versions of lower-rank spells. This increases the spell's rank, heightening it to match the spell slot. Many spells have specific improvements when they're heightened to certain ranks.\n\nCantrips\nA cantrip is a special type of spell that doesn't use spell slots. You can cast a cantrip at will, any number of times per day. A cantrip is always automatically heightened to half your level rounded up—this is usually equal to the highest rank of spell you can cast as a blue mage. For example, as a 1st-level blue mage, your cantrips are 1st-rank spells, and as a 5th-level blue mage, your cantrips are 3rd-rank spells.\n\nCreature Codex\nEvery blue spell has a written version, usually recorded in a creature codex. You start with a codex worth 100 gil or less, which you receive for free and must study to prepare your spells each day. The creature codex contains your choice of eight blue cantrips and four 1st-rank blue spells. You choose these from the common spells on the blue spell list or from other blue spells you gain access to. Your codex's form and name are up to you. It might be anything from a weathered and beaten book to a collection of grisly talismans to a small casting station for the creation of blue bullets.\n\nEach time you gain a level, you add one more blue spell to your codex, of any rank of spell you can cast. You can also use the Monster Lore skill to add other spells that you find in your adventures (see Monster Lore). Though you lose some lower spell slots as you increase in level, you keep the spells in your codex and can prepare them in your higher-rank slots as normal.\n\nMonster Lore\nYour knowledge of monsters and their abilities is second to none. You become trained in Monster Lore, a special lore skill that can be used to Reca"
+    "description": "Requirements You have painting tools in your hands, and you correctly identified a spell being cast since the beginning of your last turn.\nYour art is magic in motion. You may Cast the required spell.\n\nKey Ability Intelligence\nTrained Skill Crafting\nRote Spell (7th) peat pelt\nRote Spell (11th) painted cottage\nRote Spell (13th) chroma leech"
   },
   {
     "id": "focus-blue-mage-monstrous-feature",
@@ -8717,7 +8717,7 @@
   },
   {
     "id": "focus-celebrant-clerics-bol",
-    "name": "Cleric’s Bol",
+    "name": "Cleric’s Bolt",
     "rank": 1,
     "isFocus": true,
     "classId": "celebrant",
@@ -8784,7 +8784,7 @@
   },
   {
     "id": "focus-celebrant-dragon-pi",
-    "name": "Dragon Pi",
+    "name": "Dragon Pit",
     "rank": 1,
     "isFocus": true,
     "classId": "celebrant",
@@ -9007,7 +9007,7 @@
   },
   {
     "id": "focus-celebrant-temple-torren",
-    "name": "Temple Torren",
+    "name": "Temple Torrent",
     "rank": 1,
     "isFocus": true,
     "classId": "celebrant",
@@ -9098,7 +9098,7 @@
   },
   {
     "id": "focus-celebrant-clerics-blas",
-    "name": "Cleric’s Blas",
+    "name": "Cleric’s Blast",
     "rank": 3,
     "isFocus": true,
     "classId": "celebrant",
@@ -9206,7 +9206,7 @@
   },
   {
     "id": "focus-celebrant-knights-arm",
-    "name": "Knight’s Arm",
+    "name": "Knight’s Armor",
     "rank": 3,
     "isFocus": true,
     "classId": "celebrant",
@@ -9228,7 +9228,7 @@
   },
   {
     "id": "focus-celebrant-knights-burs",
-    "name": "Knight’s Burs",
+    "name": "Knight’s Burst",
     "rank": 3,
     "isFocus": true,
     "classId": "celebrant",
@@ -9500,7 +9500,7 @@
   },
   {
     "id": "focus-conjurer-shooting-sta",
-    "name": "Shooting Sta",
+    "name": "Shooting Star",
     "rank": 1,
     "isFocus": true,
     "classId": "conjurer",
@@ -9518,7 +9518,7 @@
       "Time"
     ],
     "system": "FF2E",
-    "description": "Traditions Conjury\nRequirements You’re wielding a ranged weapon or a thrown weapon\nYou let loose a projectile that flies true and leaves the blazing trail of a meteor behind it. Make a ranged Strike, ignoring the target's concealment and reducing the target's cover by one degree for this Strike only (greater to standard, standard to lesser, and lesser to none). If the Strike hits, the meteor trail hangs in the air. This gives the benefits of concealment negation and cover reduction to any attacks made against the creature (by anyone) until the start of your next turn.\n\nGeomancer Order\nYou have a unique connection to the land or the planet, and that connection allows you access to the powers of nature. You are trained in the Nature skill. You also gain the Steadying Stone feat. You gain the elemental wrath focus spell."
+    "description": "Traditions Conjury\nRequirements You’re wielding a ranged weapon or a thrown weapon\nYou let loose a projectile that flies true and leaves the blazing trail of a meteor behind it. Make a ranged Strike, ignoring the target's concealment and reducing the target's cover by one degree for this Strike only (greater to standard, standard to lesser, and lesser to none). If the Strike hits, the meteor trail hangs in the air. This gives the benefits of concealment negation and cover reduction to any attacks made against the creature (by anyone) until the start of your next turn."
   },
   {
     "id": "focus-conjurer-elemental-wrath",
@@ -9540,7 +9540,7 @@
       "Conjurer"
     ],
     "system": "FF2E",
-    "description": "Traditions Conjury\nRange 30 feet\nTarget 1 creature\nDuration Sustained up to one minute\nYou call upon the elements to undermine your foe. When you Cast this Spell, choose air, earth, fire, or water. Each time the target takes damage from a spell or effect with the chosen trait, it takes an additional 2 damage of one damage type dealt by the spell or effect. If you chose fire or water, the target also takes this additional damage when taking lightning or ice damage, respectively, from effects or spells without the chosen trait.\nHeightened (+2) Increase the additional damage by 1.\n\nWhite Mage Order\nYou have a strong connection to the powers of life and light, and use your conjury as a way to push back the darkness. You are trained in Medicine. You also gain the Holy Castigation feat. You gain the glare order spell."
+    "description": "Traditions Conjury\nRange 30 feet\nTarget 1 creature\nDuration Sustained up to one minute\nYou call upon the elements to undermine your foe. When you Cast this Spell, choose air, earth, fire, or water. Each time the target takes damage from a spell or effect with the chosen trait, it takes an additional 2 damage of one damage type dealt by the spell or effect. If you chose fire or water, the target also takes this additional damage when taking lightning or ice damage, respectively, from effects or spells without the chosen trait.\nHeightened (+2) Increase the additional damage by 1."
   },
   {
     "id": "focus-conjurer-glare",
@@ -9565,7 +9565,7 @@
       "White"
     ],
     "system": "FF2E",
-    "description": "Traditions Conjury\nArea 15-foot cone\nDefense Fortitude\nYou raise your hand and create a blinding flash of light. Each enemy in the area must attempt a Fortitude save.\n\nCritical Success The creature is unaffected.\nSuccess The creature is dazzled for 1 round.\nFailure The creature is blinded for 1 round and dazzled for 1 minute. The creature can spend an Interact action rubbing its eyes to end the blinded condition.\nCritical Failure The creature is blinded for 1 round and dazzled for 1 hour.\nHeightened (3rd) The area increases to a 30-foot cone.\n\nConjury Spellcasting\nThe power of the lifestream flows through you. You can cast conjury spells using the Cast a Spell activity. Spells with the concentrate trait involve some manner of magic words or incantation to be spoken aloud. Spells with the manipulate trait require hand or body gestures to complete.\n\nEach day, you can cast up to two 1st-rank spells. You must know spells to cast them, and you learn them via the elemental teachings class feature. The number of spells you can cast each day is called your spell slots.\n\nAs you increase in level as a conjurer, your number of spells per day increases, as does the highest rank of spells you can cast, as shown on Table 3: Conjurer Spells per Day\n\nSome of your spells require you to attempt a spell attack roll to see how effective they are, or have your enemies roll against your spell DC (typically by attempting a saving throw). Since your key attribute is Wisdom, your spell attack rolls and spell DCs use your Wisdom modifier. Details on calculating these statistics appear in Spell Attack Rolls.\n\nElemental Teachings\nThe collection of spells you can cast is called your elemental teachings. At 1st level, you learn two 1st-rank conjury spells of your choice and five conjury cantrips of your choice. You choose these from the common spells from the conjury list or from other conjury spells to which you have access. You can cast any spell in your elemental teachings by using a spell slot of an appropriate spell rank.\n\nYou add to these elemental teachings as you increase in level. Each time you get a spell slot (see Table 3), you add a spell to your elemental teachings of the same rank. At 2nd level, you select another 1st-rank spell; at 3rd level, you select two 2nd-rank spells, and so on. When you add spells, you might add a higher rank version of a spell you already have, so you can cast a heightened version of that spell.\n\nThough you gain them at the same rate, your spell slots and the spells in your elemental teachings are separate. If a feat or other ability adds a spell to your elemental teachings, it wouldn't give you another spell slot, and vice versa.\n\nSwapping Spells in Your Elemental Teachings\nAs you gain new spells, you might want to replace some of the spells you previously learned. Each time you gain a level and learn new spells, you can swap out one of your old spells for a different spell of the same rank. This spell can be a cantrip. You can also swap out spells by retraining during downtime.\n\nHealing Font\nThrough the Elementals’ blessing, you gain additional spells that channel the life force called holy energy. When you recover your spell slots each day, you can cast additional cure spells.\n\nYou gain additional four spell slots each day at your highest rank of conjurer spell slots. You can cast only cure spells in these slo"
+    "description": "Traditions Conjury\nArea 15-foot cone\nDefense Fortitude\nYou raise your hand and create a blinding flash of light. Each enemy in the area must attempt a Fortitude save.\n\nCritical Success The creature is unaffected.\nSuccess The creature is dazzled for 1 round.\nFailure The creature is blinded for 1 round and dazzled for 1 minute. The creature can spend an Interact action rubbing its eyes to end the blinded condition.\nCritical Failure The creature is blinded for 1 round and dazzled for 1 hour.\nHeightened (3rd) The area increases to a 30-foot cone."
   },
   {
     "id": "focus-conjurer-afflatus-solace",
@@ -9591,7 +9591,7 @@
   },
   {
     "id": "focus-conjurer-stormwind-fligh",
-    "name": "Stormwind Fligh",
+    "name": "Stormwind Flight",
     "rank": 4,
     "isFocus": true,
     "classId": "conjurer",
@@ -9611,7 +9611,7 @@
       "Manipulate"
     ],
     "system": "FF2E",
-    "description": "Traditions Conjury\nDuration one minute\nPowerful winds carry you smoothly through the air, giving you a fly Speed equal to your Speed. When this spell's duration would end, if you're still flying, you float to the ground, as choco feather.\nHeightened (6th) When you fly using stormwind flight, you don't count flying against the wind as difficult terrain.\n\n10TH LEVEL"
+    "description": "Traditions Conjury\nDuration one minute\nPowerful winds carry you smoothly through the air, giving you a fly Speed equal to your Speed. When this spell's duration would end, if you're still flying, you float to the ground, as choco feather.\nHeightened (6th) When you fly using stormwind flight, you don't count flying against the wind as difficult terrain."
   },
   {
     "id": "focus-conjurer-afflatus-misery",
@@ -9655,11 +9655,11 @@
       "Necromancy"
     ],
     "system": "FF2E",
-    "description": "Traditions Conjury\nRange 60 feet\nTarget Up to six willing allies\nYou tap into the power of the Blood Lily to heal your allies in their greatest need. Each willing ally within reach of the spell restores 3d8+24 hit points. Once you cast this spell, the focus point spent to cast it becomes a Lily Point. Lily Points cannot be spent, but are converted back into Focus points when you net Refocus.\nHeightened (+2) Increase the damage healed by 1d8+8.\n\nEffortless Concentration  ◇         Feat 16\nArcanist\nConjurer\nSage\nThaumaturge\n\nTrigger Your turn begins\nYou maintain a spell with hardly a thought. You immediately gain the effects of the Sustain action, allowing you to extend the duration of one of your active class spells."
+    "description": "Traditions Conjury\nRange 60 feet\nTarget Up to six willing allies\nYou tap into the power of the Blood Lily to heal your allies in their greatest need. Each willing ally within reach of the spell restores 3d8+24 hit points. Once you cast this spell, the focus point spent to cast it becomes a Lily Point. Lily Points cannot be spent, but are converted back into Focus points when you net Refocus.\nHeightened (+2) Increase the damage healed by 1d8+8."
   },
   {
     "id": "focus-dragoon-breath-lase",
-    "name": "Breath Lase",
+    "name": "Breath Laser",
     "rank": 1,
     "isFocus": true,
     "classId": "dragoon",
@@ -9734,7 +9734,7 @@
   },
   {
     "id": "focus-dragoon-dragon-shif",
-    "name": "Dragon Shif",
+    "name": "Dragon Shift",
     "rank": 1,
     "isFocus": true,
     "classId": "dragoon",
@@ -9808,7 +9808,7 @@
   },
   {
     "id": "focus-dragoon-energy-spi",
-    "name": "Energy Spi",
+    "name": "Energy Spit",
     "rank": 1,
     "isFocus": true,
     "classId": "dragoon",
@@ -9882,7 +9882,7 @@
   },
   {
     "id": "focus-dragoon-majestic-deterren",
-    "name": "Majestic Deterren",
+    "name": "Majestic Deterrent",
     "rank": 1,
     "isFocus": true,
     "classId": "dragoon",
@@ -10610,7 +10610,7 @@
   },
   {
     "id": "focus-dragoon-amethyst-bol",
-    "name": "Amethyst Bol",
+    "name": "Amethyst Bolt",
     "rank": 5,
     "isFocus": true,
     "classId": "dragoon",
@@ -10636,7 +10636,7 @@
   },
   {
     "id": "focus-dragoon-breath-blas",
-    "name": "Breath Blas",
+    "name": "Breath Blast",
     "rank": 5,
     "isFocus": true,
     "classId": "dragoon",
@@ -10963,7 +10963,7 @@
   },
   {
     "id": "focus-dragoon-sapphire-mis",
-    "name": "Sapphire Mis",
+    "name": "Sapphire Mist",
     "rank": 5,
     "isFocus": true,
     "classId": "dragoon",
@@ -11040,7 +11040,7 @@
   },
   {
     "id": "focus-dragoon-tyrants-roa",
-    "name": "Tyrant’s Roa",
+    "name": "Tyrant’s Roar",
     "rank": 5,
     "isFocus": true,
     "classId": "dragoon",
@@ -11067,7 +11067,7 @@
   },
   {
     "id": "focus-dragoon-weaponize-secre",
-    "name": "Weaponize Secre",
+    "name": "Weaponize Secret",
     "rank": 5,
     "isFocus": true,
     "classId": "dragoon",
@@ -11359,7 +11359,7 @@
   },
   {
     "id": "focus-healer-projection-of-arm",
-    "name": "Projection of Arm",
+    "name": "Projection of Armor",
     "rank": 1,
     "isFocus": true,
     "classId": "healer",
@@ -11381,7 +11381,7 @@
   },
   {
     "id": "focus-healer-elemental-barrie",
-    "name": "Elemental Barrie",
+    "name": "Elemental Barrier",
     "rank": 4,
     "isFocus": true,
     "classId": "healer",
@@ -11448,7 +11448,7 @@
   },
   {
     "id": "focus-healer-shuffle-repea",
-    "name": "Shuffle Repea",
+    "name": "Shuffle Repeat",
     "rank": 4,
     "isFocus": true,
     "classId": "healer",
@@ -11471,7 +11471,7 @@
   },
   {
     "id": "focus-healer-summon-sta",
-    "name": "Summon Sta",
+    "name": "Summon Star",
     "rank": 4,
     "isFocus": true,
     "classId": "healer",
@@ -11719,7 +11719,7 @@
   },
   {
     "id": "focus-illusionist-phantasmal-chee",
-    "name": "Phantasmal Chee",
+    "name": "Phantasmal Cheer",
     "rank": 1,
     "isFocus": true,
     "classId": "illusionist",
@@ -11898,7 +11898,7 @@
   },
   {
     "id": "focus-illusionist-phantasmal-showe",
-    "name": "Phantasmal Showe",
+    "name": "Phantasmal Shower",
     "rank": 4,
     "isFocus": true,
     "classId": "illusionist",
@@ -12123,7 +12123,7 @@
   },
   {
     "id": "focus-jammer-warp-deprotec",
-    "name": "Warp Deprotec",
+    "name": "Warp Deprotect",
     "rank": 1,
     "isFocus": true,
     "classId": "jammer",
@@ -12399,7 +12399,7 @@
   },
   {
     "id": "focus-jammer-warp-reflec",
-    "name": "Warp Reflec",
+    "name": "Warp Reflect",
     "rank": 4,
     "isFocus": true,
     "classId": "jammer",
@@ -12763,7 +12763,7 @@
       "White"
     ],
     "system": "FF2E",
-    "description": "Traditions Thaumaturgy\nRange 60 feet; Targets one creature\nYou fire a ray of freezing light from your weapon. You must be wielding a sword or spear to cast rage of halone. Make a spell attack roll. The ray deals 1d6 ice damage. If the target has one of your Disfavored Elements as a trait, the ray deals an additional 1d6 damage of its opposing element. If the target has both of your Disfavored Elements as traits, the ray deals an additional 1d6 damage of both opposing elements.\n\nCritical Success The ray deals double damage.\nSuccess The ray deals full damage.\nHeightened (+1) The damage increases by 1d6 per applicable damage type.\n\n6TH LEVEL"
+    "description": "Traditions Thaumaturgy\nRange 60 feet; Targets one creature\nYou fire a ray of freezing light from your weapon. You must be wielding a sword or spear to cast rage of halone. Make a spell attack roll. The ray deals 1d6 ice damage. If the target has one of your Disfavored Elements as a trait, the ray deals an additional 1d6 damage of its opposing element. If the target has both of your Disfavored Elements as traits, the ray deals an additional 1d6 damage of both opposing elements.\n\nCritical Success The ray deals double damage.\nSuccess The ray deals full damage.\nHeightened (+1) The damage increases by 1d6 per applicable damage type."
   },
   {
     "id": "focus-knight-flood-of-shadow",
@@ -12791,7 +12791,7 @@
   },
   {
     "id": "focus-knight-render-judgmen",
-    "name": "Render Judgmen",
+    "name": "Render Judgment",
     "rank": 5,
     "isFocus": true,
     "classId": "knight",
@@ -12855,7 +12855,7 @@
   },
   {
     "id": "focus-monk-raging-fis",
-    "name": "Raging Fis",
+    "name": "Raging Fist",
     "rank": 1,
     "isFocus": true,
     "classId": "monk",
@@ -12946,7 +12946,7 @@
   },
   {
     "id": "focus-reaper-arcane-cres",
-    "name": "Arcane Cres",
+    "name": "Arcane Crest",
     "rank": 1,
     "isFocus": true,
     "classId": "reaper",
@@ -13177,7 +13177,7 @@
   },
   {
     "id": "focus-reaper-fear-the-reape",
-    "name": "Fear the Reape",
+    "name": "Fear the Reaper",
     "rank": 4,
     "isFocus": true,
     "classId": "reaper",
@@ -13200,7 +13200,7 @@
   },
   {
     "id": "focus-reaper-strappad",
-    "name": "Strappad",
+    "name": "Strappado",
     "rank": 5,
     "isFocus": true,
     "classId": "reaper",
@@ -13242,7 +13242,7 @@
       "White"
     ],
     "system": "FF2E",
-    "description": "Traditions Conjury\nRange 60 feet; Area 20-foot radius on the ground\nDefense Reflex\nHundreds of spectral white arms erupt from the ground in the area, clawing at creatures within and attempting to bury them alive. The arms deal 6d6 holy damage. Each creature in the area must attempt a Reflex save.\n\nCritical Success The creature is unaffected.\nSuccess The creature takes half damage.\nFailure The creature takes full damage and a –10-foot circumstance penalty to its Speeds for 1 round.\nCritical Failure The creature takes double damage and is immobilized for 1 round or until it Escapes.\nHeightened (+1) The damage increases by 2d6.\n\n12TH LEVEL"
+    "description": "Traditions Conjury\nRange 60 feet; Area 20-foot radius on the ground\nDefense Reflex\nHundreds of spectral white arms erupt from the ground in the area, clawing at creatures within and attempting to bury them alive. The arms deal 6d6 holy damage. Each creature in the area must attempt a Reflex save.\n\nCritical Success The creature is unaffected.\nSuccess The creature takes half damage.\nFailure The creature takes full damage and a –10-foot circumstance penalty to its Speeds for 1 round.\nCritical Failure The creature takes double damage and is immobilized for 1 round or until it Escapes.\nHeightened (+1) The damage increases by 2d6."
   },
   {
     "id": "focus-reaper-heliophobia",
@@ -13269,7 +13269,7 @@
   },
   {
     "id": "focus-reaper-plentiful-harves",
-    "name": "Plentiful Harves",
+    "name": "Plentiful Harvest",
     "rank": 6,
     "isFocus": true,
     "classId": "reaper",
@@ -13338,7 +13338,7 @@
   },
   {
     "id": "focus-reaper-communi",
-    "name": "Communi",
+    "name": "Communio",
     "rank": 9,
     "isFocus": true,
     "classId": "reaper",
@@ -13483,7 +13483,7 @@
   },
   {
     "id": "focus-red-mage-jol",
-    "name": "Jol",
+    "name": "Jolt",
     "rank": 1,
     "isFocus": true,
     "classId": "red-mage",
@@ -13774,7 +13774,7 @@
   },
   {
     "id": "focus-red-mage-verae",
-    "name": "Verae",
+    "name": "Veraero",
     "rank": 1,
     "isFocus": true,
     "classId": "red-mage",
@@ -13874,7 +13874,7 @@
   },
   {
     "id": "focus-red-mage-verthunde",
-    "name": "Verthunde",
+    "name": "Verthunder",
     "rank": 1,
     "isFocus": true,
     "classId": "red-mage",
@@ -13899,7 +13899,7 @@
   },
   {
     "id": "focus-red-mage-verwate",
-    "name": "Verwate",
+    "name": "Verwater",
     "rank": 1,
     "isFocus": true,
     "classId": "red-mage",
@@ -13924,7 +13924,7 @@
   },
   {
     "id": "focus-red-mage-dimensional-assaul",
-    "name": "Dimensional Assaul",
+    "name": "Dimensional Assault",
     "rank": 2,
     "isFocus": true,
     "classId": "red-mage",
@@ -13992,7 +13992,7 @@
   },
   {
     "id": "focus-red-mage-shooting-sta",
-    "name": "Shooting Sta",
+    "name": "Shooting Star",
     "rank": 2,
     "isFocus": true,
     "classId": "red-mage",
@@ -14104,7 +14104,7 @@
   },
   {
     "id": "focus-red-mage-spark-arm",
-    "name": "Spark Arm",
+    "name": "Spark Armor",
     "rank": 5,
     "isFocus": true,
     "classId": "red-mage",
@@ -14144,7 +14144,7 @@
       "Rune Fencer"
     ],
     "system": "FF2E",
-    "description": "Traditions Arcanima\nYour runes flash with power before releasing restorative energy.\n\nYou regain 1d6 hit points, plus an amount equal to your Charisma modifier.\n\nWhen you Cast this Spell, choose any number of harbored runes. For each rune selected, you recover an additional 1d6 points of damage.\n\nIf you select one rune, increase the size of the die recovered to 1d8.\n\nIf you select two runes, increase the die recovered to 1d10.\n\nIf you select at least three runes, increase the die recovered to 1d12, and add your level to the hit points recovered.\n\nAfter you recover these hit points, you Dismiss all runes selected.\nHeightened (+1) increases the initial healing by 1d6\n\n2ND LEVEL"
+    "description": "Traditions Arcanima\nYour runes flash with power before releasing restorative energy.\n\nYou regain 1d6 hit points, plus an amount equal to your Charisma modifier.\n\nWhen you Cast this Spell, choose any number of harbored runes. For each rune selected, you recover an additional 1d6 points of damage.\n\nIf you select one rune, increase the size of the die recovered to 1d8.\n\nIf you select two runes, increase the die recovered to 1d10.\n\nIf you select at least three runes, increase the die recovered to 1d12, and add your level to the hit points recovered.\n\nAfter you recover these hit points, you Dismiss all runes selected.\nHeightened (+1) increases the initial healing by 1d6"
   },
   {
     "id": "focus-rune-fencer-spellblade-sleep",
@@ -14218,7 +14218,7 @@
   },
   {
     "id": "focus-rune-fencer-spellblade-bi",
-    "name": "Spellblade Bi",
+    "name": "Spellblade Bio",
     "rank": 3,
     "isFocus": true,
     "classId": "rune-fencer",
@@ -14428,11 +14428,11 @@
       "Unaspected"
     ],
     "system": "FF2E",
-    "description": "Range As weapon; Targets 1 creature, unattended object, or force construct\nDefense AC and basic Fortitude (see text)\nWhite-hot flames of pure magical destruction alight around you.\n\nIf you spend one action to cast this spell, you can harbor any number of Nullus runes, even if you don't have that rune prepared.\n\nIf you spend two actions to Cast this Spell, you harbor these runes, then make a spell attack against a creature within your weapon’s reach. On a hit, the target takes 18d6 points of unaspected damage with a basic Fortitude save. If you critically hit, the target gets a result one degree of success worse than the outcome of its Fortitude save. A creature reduced to 0 HP is reduced to ash; its gear remains.\n\nIf you hit an object, it's destroyed with no save unless it's an artifact or similarly powerful. A single casting can destroy no more than a 10-foot cube of matter. This automatically destroys any non-elemental construct, such as a wall of energy.\nHeightened (+1) The damage increases by 2d6.\n\n20TH LEVEL"
+    "description": "Range As weapon; Targets 1 creature, unattended object, or force construct\nDefense AC and basic Fortitude (see text)\nWhite-hot flames of pure magical destruction alight around you.\n\nIf you spend one action to cast this spell, you can harbor any number of Nullus runes, even if you don't have that rune prepared.\n\nIf you spend two actions to Cast this Spell, you harbor these runes, then make a spell attack against a creature within your weapon’s reach. On a hit, the target takes 18d6 points of unaspected damage with a basic Fortitude save. If you critically hit, the target gets a result one degree of success worse than the outcome of its Fortitude save. A creature reduced to 0 HP is reduced to ash; its gear remains.\n\nIf you hit an object, it's destroyed with no save unless it's an artifact or similarly powerful. A single casting can destroy no more than a 10-foot cube of matter. This automatically destroys any non-elemental construct, such as a wall of energy.\nHeightened (+1) The damage increases by 2d6."
   },
   {
     "id": "focus-rune-fencer-spellblade-ae",
-    "name": "Spellblade Ae",
+    "name": "Spellblade Aero",
     "rank": 1,
     "isFocus": true,
     "classId": "rune-fencer",
@@ -14550,7 +14550,7 @@
   },
   {
     "id": "focus-sage-augmen",
-    "name": "Augmen",
+    "name": "Augment",
     "rank": 1,
     "isFocus": true,
     "classId": "sage",
@@ -14620,7 +14620,7 @@
   },
   {
     "id": "focus-sage-elemental-blas",
-    "name": "Elemental Blas",
+    "name": "Elemental Blast",
     "rank": 5,
     "isFocus": true,
     "classId": "sage",
@@ -14778,7 +14778,7 @@
   },
   {
     "id": "focus-sage-thunderburs",
-    "name": "Thunderburs",
+    "name": "Thunderburst",
     "rank": 3,
     "isFocus": true,
     "classId": "sage",
@@ -14826,7 +14826,7 @@
   },
   {
     "id": "focus-samurai-iai-re",
-    "name": "Iai: Re",
+    "name": "Iai: Retort",
     "rank": 1,
     "isFocus": true,
     "classId": "samurai",
@@ -14998,7 +14998,7 @@
   },
   {
     "id": "focus-samurai-iai-sparkle",
-    "name": "Iai: Sparkle",
+    "name": "Iai: Sparkler",
     "rank": 1,
     "isFocus": true,
     "classId": "samurai",
@@ -15021,7 +15021,7 @@
   },
   {
     "id": "focus-samurai-shooting-sta",
-    "name": "Shooting Sta",
+    "name": "Shooting Star",
     "rank": 1,
     "isFocus": true,
     "classId": "samurai",
@@ -15146,11 +15146,11 @@
       "White"
     ],
     "system": "FF2E",
-    "description": "Range melee; Targets one willing creature\nRequirements Your melee weapon is stowed.\nYou cut the poison out from a body. Make a melee Strike with the required weapon. Your target may choose to ignore any number of bonuses to their AC against this attack. If you spend two actions to cast this spell, you also grant the target a +2 status bonus to Fortitude saves against poison and ongoing damage.\nCritical Success Your Strike deals 1 damage. The target makes a new flat check against any persistent acid or poison damage affecting them, and attempts a new saving throw against any poison affecting them, with a +2 bonus to this saving throw. Poison can't progress to a worse stage due to this saving throw. This strike counts as a particularly appropriate type of help against persistent acid, fire, negative, and poison damage. The bonus to Fortitude saves lasts 1 day.\nSuccess Your Strike deals minimum damage. The target attempts a new saving throw against any poison affecting them, with a +1 bonus to this saving throw. Poison can't progress to a worse stage due to this saving throw. The bonus to Fortitude saves lasts for 1 hour.\nFailure Your Strike deals half damage. The target attempts a new saving throw against any poison affecting them. The bonus to Fortitude saves lasts for 1 minute.\nCritical Failure Your Strike deals normal damage. The bonus to Fortitude saves lasts for 1 round.\n\nSpecial If Garamonde is one of your styles, you can spend 3 actions, gaining the effect of the 2-action version but dealing no damage to your target regardless of the degree of success.\n\n4TH LEVEL"
+    "description": "Range melee; Targets one willing creature\nRequirements Your melee weapon is stowed.\nYou cut the poison out from a body. Make a melee Strike with the required weapon. Your target may choose to ignore any number of bonuses to their AC against this attack. If you spend two actions to cast this spell, you also grant the target a +2 status bonus to Fortitude saves against poison and ongoing damage.\nCritical Success Your Strike deals 1 damage. The target makes a new flat check against any persistent acid or poison damage affecting them, and attempts a new saving throw against any poison affecting them, with a +2 bonus to this saving throw. Poison can't progress to a worse stage due to this saving throw. This strike counts as a particularly appropriate type of help against persistent acid, fire, negative, and poison damage. The bonus to Fortitude saves lasts 1 day.\nSuccess Your Strike deals minimum damage. The target attempts a new saving throw against any poison affecting them, with a +1 bonus to this saving throw. Poison can't progress to a worse stage due to this saving throw. The bonus to Fortitude saves lasts for 1 hour.\nFailure Your Strike deals half damage. The target attempts a new saving throw against any poison affecting them. The bonus to Fortitude saves lasts for 1 minute.\nCritical Failure Your Strike deals normal damage. The bonus to Fortitude saves lasts for 1 round.\n\nSpecial If Garamonde is one of your styles, you can spend 3 actions, gaining the effect of the 2-action version but dealing no damage to your target regardless of the degree of success."
   },
   {
     "id": "focus-samurai-iai-draw-ou",
-    "name": "Iai: Draw Ou",
+    "name": "Iai: Draw Out",
     "rank": 2,
     "isFocus": true,
     "classId": "samurai",
@@ -15259,7 +15259,7 @@
       "Thief"
     ],
     "system": "FF2E",
-    "description": "Traditions Thaumaturgy\nRange 30 feet; Targets 1 creature\nDefense Basic Reflex\nYou take a moment to focus your ki, and manifest a striking bolt of lightning above your foe. The target takes 2d12 lightning damage.\nHeightened (+1) The lightning bolt deals an additional +1d12 lightning damage.\n\n6TH LEVEL"
+    "description": "Traditions Thaumaturgy\nRange 30 feet; Targets 1 creature\nDefense Basic Reflex\nYou take a moment to focus your ki, and manifest a striking bolt of lightning above your foe. The target takes 2d12 lightning damage.\nHeightened (+1) The lightning bolt deals an additional +1d12 lightning damage."
   },
   {
     "id": "focus-thief-katon",
@@ -15483,7 +15483,7 @@
   },
   {
     "id": "focus-warmage-wicked-hun",
-    "name": "Wicked Hun",
+    "name": "Wicked Hunt",
     "rank": 1,
     "isFocus": true,
     "classId": "warmage",
@@ -15535,7 +15535,7 @@
   },
   {
     "id": "focus-warmage-blood-covenan",
-    "name": "Blood Covenan",
+    "name": "Blood Covenant",
     "rank": 2,
     "isFocus": true,
     "classId": "warmage",
@@ -15581,7 +15581,7 @@
   },
   {
     "id": "focus-warmage-invoke-ange",
-    "name": "Invoke Ange",
+    "name": "Invoke Anger",
     "rank": 2,
     "isFocus": true,
     "classId": "warmage",
@@ -15650,11 +15650,11 @@
       "Warmage"
     ],
     "system": "FF2E",
-    "description": "Tradition Thaumaturgy\nRange 30 feet; Targets 1 creature\nDefense Will; Duration 1 minute\nYou darken the target's vision, forcing it to focus on you.\n\nCritical Success The target is unaffected.\nSuccess All of your allies other than you are Concealed to the target for 1 round.\nFailure As success, but all creatures other than you are Concealed, and the effect lasts for 1 minute.\nCritical Failure As Failure, but the target is unable to determine friend from foe. The target treats no creature as an ally, and It uses its reactions and free actions against everyone, regardless of whether they were previously its allies, as determined by the GM. It otherwise acts as rationally as it normally does and likely prefers to attack creatures that are actively attacking or hindering it over those leaving it alone.\nHeightened (6th) You can target up to 5 creatures.\n\n6TH LEVEL"
+    "description": "Tradition Thaumaturgy\nRange 30 feet; Targets 1 creature\nDefense Will; Duration 1 minute\nYou darken the target's vision, forcing it to focus on you.\n\nCritical Success The target is unaffected.\nSuccess All of your allies other than you are Concealed to the target for 1 round.\nFailure As success, but all creatures other than you are Concealed, and the effect lasts for 1 minute.\nCritical Failure As Failure, but the target is unable to determine friend from foe. The target treats no creature as an ally, and It uses its reactions and free actions against everyone, regardless of whether they were previously its allies, as determined by the GM. It otherwise acts as rationally as it normally does and likely prefers to attack creatures that are actively attacking or hindering it over those leaving it alone.\nHeightened (6th) You can target up to 5 creatures."
   },
   {
     "id": "focus-warmage-focused-repaymen",
-    "name": "Focused Repaymen",
+    "name": "Focused Repayment",
     "rank": 3,
     "isFocus": true,
     "classId": "warmage",
@@ -15703,7 +15703,7 @@
   },
   {
     "id": "focus-warmage-shroud-of-nigh",
-    "name": "Shroud of Nigh",
+    "name": "Shroud of Night",
     "rank": 4,
     "isFocus": true,
     "classId": "warmage",
@@ -15771,7 +15771,7 @@
       "Warmage"
     ],
     "system": "FF2E",
-    "description": "Tradition Thaumaturgy\nArea 10-foot emanation; Targets allies in the area\nDuration sustained up to 1 minute\nYour darkside protects your allies; a cold, but comforting darkness surrounding them. While in the area of this spell, allies gain greater darkvision, and gain a +1 status bonus to AC and all saves.\n\nThe bonus increases to +2 against attacks and effects created by creatures with the holy, shadow, or undead traits.\n\nWhen a creature hits an ally with a melee attack, that creature must succeed a Will save or be blinded for 1 minute. It's then temporarily immune for 1 minute.\n\nThe first time you Sustain the Spell each round, the radius of Nightfall grows by 10 feet.\n\n18TH LEVEL"
+    "description": "Tradition Thaumaturgy\nArea 10-foot emanation; Targets allies in the area\nDuration sustained up to 1 minute\nYour darkside protects your allies; a cold, but comforting darkness surrounding them. While in the area of this spell, allies gain greater darkvision, and gain a +1 status bonus to AC and all saves.\n\nThe bonus increases to +2 against attacks and effects created by creatures with the holy, shadow, or undead traits.\n\nWhen a creature hits an ally with a melee attack, that creature must succeed a Will save or be blinded for 1 minute. It's then temporarily immune for 1 minute.\n\nThe first time you Sustain the Spell each round, the radius of Nightfall grows by 10 feet."
   },
   {
     "id": "focus-seed-summon-gf",

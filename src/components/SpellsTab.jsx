@@ -87,6 +87,8 @@ export default function SpellsTab({
   const [focusSysFilter, setFocusSysFilter] = useState("FF2E"); // "FF2E" | "PF2E" | "BOTH"
   const [focusSearch, setFocusSearch] = useState("");
   const [focusShowAllClasses, setFocusShowAllClasses] = useState(false);
+  const [markAsSignatureOnPick, setMarkAsSignatureOnPick] = useState(false);
+  const [showSignatureRulesInfo, setShowSignatureRulesInfo] = useState(false);
 
   const combinedSpellsCatalog = useMemo(() => {
     const ff2e = (spellsCatalog || []).map((s) => ({ ...s, system: s.system || "FF2E" }));
@@ -102,12 +104,15 @@ export default function SpellsTab({
   const preparedSpells = character.preparedSpells || {};
   const expendedSlots = character.expendedSpellSlots || {};
   const expendedPoolSlots = character.expendedPoolSlots || {};
+  const signatureSpells = character.signatureSpells || {};
   const bonusSpellsByRank = character.bonusSpellsByRank || {};
 
   const rawCastingType = String(activeClass?.spellcasting?.castingType || "").toLowerCase();
   const isSpontaneous = rawCastingType === "spontaneous";
   const isPrepared = rawCastingType === "prepared";
   const isThaumaturge = String(activeClass?.id || "").toLowerCase() === "thaumaturge";
+  const isConjurer = String(activeClass?.id || "").toLowerCase() === "conjurer";
+  const hasSignatureSpells = isSpontaneous && level >= 3;
 
   const spellByNormName = useMemo(() => {
     const norm = (s) =>
@@ -122,6 +127,35 @@ export default function SpellsTab({
     }
     return map;
   }, [combinedSpellsCatalog]);
+
+  const hasHealingFont = useMemo(() => {
+    if (isConjurer) return true;
+    const feats = [
+      ...(Array.isArray(activeClass?.grantedFeatures) ? activeClass.grantedFeatures : []),
+      ...(Array.isArray(activeClass?.classFeatures) ? activeClass.classFeatures : [])
+    ];
+    return feats.some(
+      (f) =>
+        (Number(f?.level) || 1) <= level &&
+        /healing\s+font/i.test(String(f?.name || ""))
+    );
+  }, [isConjurer, activeClass, level]);
+
+  const hasChanneledEsuna = useMemo(() => {
+    return Object.values(character?.selectedFeats || {}).some(
+      (f) => f && /channeled\s+esuna/i.test(String(f.name || ""))
+    );
+  }, [character?.selectedFeats]);
+
+  const healingFontCureSpell = useMemo(() => {
+    return (
+      combinedSpellsCatalog.find((s) => s.id === "cure-i") ||
+      spellByNormName.get("cure i") ||
+      spellByNormName.get("cure") ||
+      spellByNormName.get("heal") ||
+      null
+    );
+  }, [combinedSpellsCatalog, spellByNormName]);
 
   const fieldOfStudyCantrips = useMemo(() => {
     if (!isThaumaturge || !Array.isArray(activeSubclass?.empoweredCantrips)) {
@@ -243,6 +277,15 @@ export default function SpellsTab({
     setTargetSlotRank(slotRank);
     setDetailSpell(null);
     setPickerLimit(80);
+    setMarkAsSignatureOnPick(
+      Boolean(
+        hasSignatureSpells &&
+          typeof slotRank === "number" &&
+          slotRank >= 1 &&
+          signatureSpells[slotRank] === slotKey
+      )
+    );
+    setShowSignatureRulesInfo(false);
 
     // Default the spell picker to the main class's system (FF2E or PF2E) and primary school of magic
     const mainClassSys = String(activeClass?.system || "FF2E").toUpperCase();
@@ -281,6 +324,7 @@ export default function SpellsTab({
     if (existingSpell) {
       setTargetSlotKey(slotKey);
       setTargetSlotRank(slotRank);
+      setShowSignatureRulesInfo(false);
       setDetailSpell({
         spell: existingSpell,
         castRank: slotRank === 0 ? heightenedRank : slotRank,
@@ -303,24 +347,57 @@ export default function SpellsTab({
     });
   };
 
-  const commitSpellToSlot = (spell, slotKey) => {
+  const toggleSignatureSpell = (rank, slotKey) => {
+    const rk = Number(rank);
+    if (!rk || !slotKey) return;
+    onUpdateCharacter((prev) => {
+      const prevSig = { ...(prev.signatureSpells || {}) };
+      if (prevSig[rk] === slotKey) {
+        delete prevSig[rk];
+      } else {
+        prevSig[rk] = slotKey;
+      }
+      return {
+        ...prev,
+        signatureSpells: prevSig
+      };
+    });
+  };
+
+  const commitSpellToSlot = (spell, slotKey, forceSignature = null) => {
     if (!slotKey) return;
-    onUpdateCharacter((prev) => ({
-      ...prev,
-      preparedSpells: {
-        ...(prev.preparedSpells || {}),
-        [slotKey]: {
-          ...spell,
-          rank: getSpellRank(spell),
-          actionCost: getSpellAction(spell)
+    const shouldMarkSig =
+      forceSignature !== null ? forceSignature : markAsSignatureOnPick;
+    const rankMatch = String(slotKey).match(/^rank-(\d+)-/);
+    const parsedRank = rankMatch ? Number(rankMatch[1]) : null;
+    onUpdateCharacter((prev) => {
+      const nextSig = { ...(prev.signatureSpells || {}) };
+      if (hasSignatureSpells && parsedRank && parsedRank >= 1) {
+        if (shouldMarkSig) {
+          nextSig[parsedRank] = slotKey;
+        } else if (nextSig[parsedRank] === slotKey) {
+          delete nextSig[parsedRank];
         }
       }
-    }));
+      return {
+        ...prev,
+        preparedSpells: {
+          ...(prev.preparedSpells || {}),
+          [slotKey]: {
+            ...spell,
+            rank: getSpellRank(spell),
+            actionCost: getSpellAction(spell)
+          }
+        },
+        signatureSpells: nextSig
+      };
+    });
     setUnknownSpellPrompt(null);
     setDetailSpell(null);
     setPickerOpen(false);
     setTargetSlotKey(null);
     setTargetSlotRank(null);
+    setMarkAsSignatureOnPick(false);
   };
 
   const clearSlot = (slotKey) => {
@@ -330,10 +407,15 @@ export default function SpellsTab({
       delete nextPrepared[slotKey];
       const nextExpended = { ...(prev.expendedSpellSlots || {}) };
       delete nextExpended[slotKey];
+      const nextSig = { ...(prev.signatureSpells || {}) };
+      for (const [rk, sk] of Object.entries(nextSig)) {
+        if (sk === slotKey) delete nextSig[rk];
+      }
       return {
         ...prev,
         preparedSpells: nextPrepared,
-        expendedSpellSlots: nextExpended
+        expendedSpellSlots: nextExpended,
+        signatureSpells: nextSig
       };
     });
     setDetailSpell(null);
@@ -341,14 +423,18 @@ export default function SpellsTab({
     setTargetSlotRank(null);
   };
 
-  const handleConfirmSpellSelection = (spell) => {
+  const handleConfirmSpellSelection = (spell, forceSignature = null) => {
     const inBook = spellbookIds.includes(spell.id);
     const isInnateChoice = String(targetSlotKey || "").startsWith("innate-choice-");
     if (!inBook && activeClass?.id !== "sorcerer" && !isInnateChoice) {
-      setUnknownSpellPrompt({ spell, slotKey: targetSlotKey });
+      setUnknownSpellPrompt({
+        spell,
+        slotKey: targetSlotKey,
+        forceSignature
+      });
       return;
     }
-    commitSpellToSlot(spell, targetSlotKey);
+    commitSpellToSlot(spell, targetSlotKey, forceSignature);
   };
 
   const toggleCastSlot = (slotInstanceKey) => {
@@ -607,6 +693,49 @@ export default function SpellsTab({
     }
     return groups;
   }, [baseSlotsByRank, bonusSpellsByRank]);
+
+  // Highest class spell rank (used for Conjurer Healing Font: 4 highest-rank Cure slots)
+  const highestClassSpellRank = useMemo(() => {
+    let highest = 0;
+    for (let rk = 1; rk <= 10; rk += 1) {
+      if ((baseSlotsByRank[rk] || 0) > 0) highest = rk;
+    }
+    return highest;
+  }, [baseSlotsByRank]);
+
+  // Projected Signature Spells by target rank:
+  // Each Signature Spell learned at rank L can also be cast at every OTHER unlocked rank R >= its base rank
+  // without counting against rank R's known spells.
+  const projectedSignatureSpellsByRank = useMemo(() => {
+    const map = {};
+    if (!hasSignatureSpells) return map;
+    const unlockedRanks = rankedSpellGroups.map((g) => g.rank);
+    const seenPerRank = {};
+    for (const [learnedRankRaw, sigSlotKey] of Object.entries(signatureSpells || {})) {
+      const learnedRank = Number(learnedRankRaw);
+      if (!learnedRank || !sigSlotKey) continue;
+      const sigSpell = preparedSpells[sigSlotKey];
+      if (!sigSpell) continue;
+      const minRank = Math.max(1, getSpellRank(sigSpell));
+      for (const targetRk of unlockedRanks) {
+        if (targetRk === learnedRank) continue;
+        if (targetRk < minRank) continue;
+        if (!map[targetRk]) {
+          map[targetRk] = [];
+          seenPerRank[targetRk] = new Set();
+        }
+        const dedupKey = String(sigSpell.id || sigSpell.name || sigSlotKey);
+        if (seenPerRank[targetRk].has(dedupKey)) continue;
+        seenPerRank[targetRk].add(dedupKey);
+        map[targetRk].push({
+          learnedRank,
+          sigSlotKey,
+          spell: sigSpell
+        });
+      }
+    }
+    return map;
+  }, [hasSignatureSpells, rankedSpellGroups, signatureSpells, preparedSpells]);
 
   const totalBonusCount = ALL_BONUS_RANKS.reduce(
     (sum, rk) => sum + (Number(bonusSpellsByRank[rk]) || 0),
@@ -1259,12 +1388,153 @@ export default function SpellsTab({
             </div>
           )}
 
+          {/* Conjurer Healing Font (+4 Highest-Rank Cure Spell Slots) */}
+          {hasHealingFont && highestClassSpellRank > 0 && (() => {
+            const fontTotal = 4;
+            const fontSpent = Math.min(
+              fontTotal,
+              Math.max(0, Number(expendedPoolSlots.healingFont) || 0)
+            );
+            const fontRemaining = Math.max(0, fontTotal - fontSpent);
+            const fontEffect = healingFontCureSpell
+              ? computeSpellHeightenedEffect(
+                  healingFontCureSpell,
+                  highestClassSpellRank,
+                  { castingMod }
+                )
+              : null;
+            return (
+              <div className="space-y-2 rounded-xl border border-emerald-500/40 bg-slate-950 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-emerald-300">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span>
+                      Healing Font (Rank {highestClassSpellRank} • {fontTotal} Cure Slots)
+                    </span>
+                    <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold normal-case tracking-normal text-emerald-200">
+                      Highest Rank
+                    </span>
+                  </div>
+
+                  <div
+                    className="flex items-center gap-2 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 normal-case tracking-normal"
+                    title="Healing Font Pool — 4 additional Cure slots at your highest Conjurer spell rank. Restores on Long Rest."
+                  >
+                    <div className="flex items-center gap-1.5">
+                      {Array.from({ length: fontTotal }).map((_, orbIdx) => {
+                        const isAvailable = orbIdx < fontRemaining;
+                        return (
+                          <button
+                            key={orbIdx}
+                            type="button"
+                            aria-label={`Healing Font Slot ${orbIdx + 1}`}
+                            onClick={() => {
+                              const nextRemaining =
+                                isAvailable && orbIdx + 1 === fontRemaining
+                                  ? orbIdx
+                                  : orbIdx + 1;
+                              setRankPoolExpended(
+                                "healingFont",
+                                fontTotal - nextRemaining,
+                                fontTotal
+                              );
+                            }}
+                            title={
+                              isAvailable
+                                ? `Healing Font Slot ${orbIdx + 1} available (click to spend)`
+                                : `Healing Font Slot ${orbIdx + 1} spent (click to restore)`
+                            }
+                            className={`h-4 w-4 rounded-full border transition ${
+                              isAvailable
+                                ? "border-emerald-300 bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.5)]"
+                                : "border-slate-600 bg-slate-900 hover:border-emerald-400"
+                            }`}
+                          />
+                        );
+                      })}
+                    </div>
+                    <span
+                      className={`font-mono text-[11px] font-bold ${
+                        fontRemaining > 0 ? "text-emerald-200" : "text-slate-400"
+                      }`}
+                    >
+                      {fontRemaining}/{fontTotal} Remaining
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-1.5 text-xs">
+                  <button
+                    type="button"
+                    disabled={fontRemaining <= 0}
+                    onClick={() => castFromRankPool("healingFont", fontTotal)}
+                    title={
+                      fontRemaining <= 0
+                        ? "No Healing Font slots remaining"
+                        : `Cast Rank ${highestClassSpellRank} Cure (${fontRemaining} left)`
+                    }
+                    className={`rounded border px-2.5 py-1.5 font-semibold transition ${
+                      fontRemaining > 0
+                        ? "border-emerald-500/50 bg-emerald-500/20 text-emerald-100 hover:bg-emerald-500/30"
+                        : "cursor-not-allowed border-slate-700 bg-slate-800 text-slate-500"
+                    }`}
+                  >
+                    {fontRemaining <= 0 ? "0 Left" : "Cast"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (healingFontCureSpell) {
+                        setDetailSpell({
+                          spell: healingFontCureSpell,
+                          castRank: highestClassSpellRank,
+                          canAssignToSlot: false,
+                          fromFilledSlot: false
+                        });
+                      }
+                    }}
+                    className="flex flex-1 items-center justify-between gap-2 px-2 py-1 text-left"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-white">
+                        {healingFontCureSpell?.name || "Cure I"}
+                      </span>
+                      {fontEffect?.activeTierName && (
+                        <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                          {fontEffect.activeTierName}
+                        </span>
+                      )}
+                      {fontEffect?.effectLabel && (
+                        <span
+                          className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-200"
+                          title={`Calculated at Rank ${highestClassSpellRank}`}
+                        >
+                          {fontEffect.effectLabel}
+                        </span>
+                      )}
+                    </div>
+                    {healingFontCureSpell?.actionCost && (
+                      <ActionGlyph cost={healingFontCureSpell.actionCost} />
+                    )}
+                  </button>
+                </div>
+
+                {hasChanneledEsuna && (
+                  <p className="text-[11px] text-emerald-200/80">
+                    <strong>Channeled Esuna:</strong> You can sacrifice a Healing Font slot to cast <em>Cursna</em>, <em>Cleanse</em>, <em>Paralyna</em>, or <em>Basuna</em> instead.
+                  </p>
+                )}
+              </div>
+            );
+          })()}
+
           {rankedSpellGroups.map((group) => {
             const spentInPool = Math.min(
               group.totalSlots,
               Math.max(0, Number(expendedPoolSlots[group.rank]) || 0)
             );
             const remainingInPool = Math.max(0, group.totalSlots - spentInPool);
+            const projectedSigSpells =
+              projectedSignatureSpellsByRank[group.rank] || [];
             const showFieldOfStudySlot =
               isThaumaturge && group.baseSlots > 0 && group.rank >= 1 && group.rank <= 9;
             const fosEntry = showFieldOfStudySlot
@@ -1304,13 +1574,14 @@ export default function SpellsTab({
                       className="flex items-center gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1 normal-case tracking-normal"
                       title="Spontaneous Spell Slot Pool — click Cast on any known spell of this rank or click an orb to spend/restore slots."
                     >
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1.5">
                         {Array.from({ length: group.totalSlots }).map((_, orbIdx) => {
                           const isAvailable = orbIdx < remainingInPool;
                           return (
                             <button
                               key={orbIdx}
                               type="button"
+                              aria-label={`Rank ${group.rank} Slot ${orbIdx + 1}`}
                               onClick={() => {
                                 const nextRemaining =
                                   isAvailable && orbIdx + 1 === remainingInPool
@@ -1327,14 +1598,12 @@ export default function SpellsTab({
                                   ? `Slot ${orbIdx + 1} available (click to spend)`
                                   : `Slot ${orbIdx + 1} spent (click to restore)`
                               }
-                              className={`flex h-4 w-4 items-center justify-center rounded-full border text-[9px] font-extrabold transition ${
+                              className={`h-4 w-4 rounded-full border transition ${
                                 isAvailable
-                                  ? "border-amber-300 bg-amber-500 text-slate-950 shadow-[0_0_8px_rgba(245,158,11,0.45)]"
-                                  : "border-slate-600 bg-slate-900 text-slate-600 hover:border-amber-400"
+                                  ? "border-amber-300 bg-amber-400 shadow-[0_0_8px_rgba(245,158,11,0.5)]"
+                                  : "border-slate-600 bg-slate-900 hover:border-amber-400"
                               }`}
-                            >
-                              ●
-                            </button>
+                            />
                           );
                         })}
                       </div>
@@ -1353,6 +1622,12 @@ export default function SpellsTab({
                   const slotKey = `rank-${group.rank}-${idx}`;
                   const chosen = preparedSpells[slotKey];
                   const isExpended = !!expendedSlots[slotKey];
+                  const isSigSlot =
+                    hasSignatureSpells && signatureSpells[group.rank] === slotKey;
+                  const heightenDelta =
+                    chosen && group.rank > Math.max(1, getSpellRank(chosen))
+                      ? group.rank - Math.max(1, getSpellRank(chosen))
+                      : 0;
                   const slotEffect = chosen
                     ? computeSpellHeightenedEffect(chosen, group.rank, {
                         castingMod
@@ -1361,7 +1636,11 @@ export default function SpellsTab({
                   return (
                     <div
                       key={slotKey}
-                      className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/70 p-1.5 text-xs"
+                      className={`flex items-center gap-2 rounded-lg border p-1.5 text-xs ${
+                        isSigSlot
+                          ? "border-amber-500/45 bg-amber-500/5"
+                          : "border-slate-800 bg-slate-900/70"
+                      }`}
                     >
                       {isSpontaneous ? (
                         <button
@@ -1414,7 +1693,16 @@ export default function SpellsTab({
                             }
                           >
                             {chosen ? chosen.name : "Not Selected"}
+                            {heightenDelta > 0 ? ` (H+${heightenDelta})` : ""}
                           </span>
+                          {isSigSlot && (
+                            <span
+                              className="rounded border border-amber-400/50 bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-200"
+                              title={`Rank ${group.rank} Signature Spell — freely castable at any unlocked spell rank ≥ Rank ${Math.max(1, getSpellRank(chosen))}`}
+                            >
+                              ★ Signature
+                            </span>
+                          )}
                           {slotEffect?.activeTierName && (
                             <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
                               {slotEffect.activeTierName}
@@ -1443,9 +1731,118 @@ export default function SpellsTab({
                           <ActionGlyph cost={chosen.actionCost} />
                         )}
                       </button>
+
+                      {hasSignatureSpells && chosen && (
+                        <button
+                          type="button"
+                          onClick={() => toggleSignatureSpell(group.rank, slotKey)}
+                          title={
+                            isSigSlot
+                              ? `Remove ${chosen.name} as Rank ${group.rank} Signature Spell`
+                              : `Set ${chosen.name} as your Rank ${group.rank} Signature Spell (1 per rank)`
+                          }
+                          className={`shrink-0 rounded border px-2 py-1 text-xs font-bold transition ${
+                            isSigSlot
+                              ? "border-amber-400/70 bg-amber-500/25 text-amber-200 hover:bg-amber-500/35"
+                              : "border-slate-700 bg-slate-900 text-slate-400 hover:border-amber-400/60 hover:text-amber-200"
+                          }`}
+                        >
+                          {isSigSlot ? "★" : "☆"}
+                        </button>
+                      )}
                     </div>
                   );
                 })}
+
+                {/* Projected Signature Spells from Other Ranks (does not count against this rank's spells known) */}
+                {projectedSigSpells.length > 0 && (
+                  <div className="mt-3 space-y-1.5 border-t border-amber-500/25 pt-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+                        Signature Spells ★
+                      </span>
+                      <span className="text-[10px] text-slate-400">
+                        Cast using Rank {group.rank} pool (doesn&apos;t use a spell known)
+                      </span>
+                    </div>
+                    {projectedSigSpells.map(({ learnedRank, sigSlotKey, spell: sigSp }) => {
+                      const sigEffect = computeSpellHeightenedEffect(
+                        sigSp,
+                        group.rank,
+                        { castingMod }
+                      );
+                      return (
+                        <div
+                          key={`sig-${group.rank}-${sigSlotKey}`}
+                          className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-1.5 text-xs"
+                        >
+                          <button
+                            type="button"
+                            disabled={remainingInPool <= 0}
+                            onClick={() =>
+                              castFromRankPool(group.rank, group.totalSlots)
+                            }
+                            title={
+                              remainingInPool <= 0
+                                ? `No Rank ${group.rank} spell slots remaining`
+                                : `Cast Signature Spell ${sigSp.name} using 1 Rank ${group.rank} slot (${remainingInPool} left)`
+                            }
+                            className={`rounded border px-2.5 py-1.5 font-semibold transition ${
+                              remainingInPool > 0
+                                ? "border-amber-500/50 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30"
+                                : "cursor-not-allowed border-slate-700 bg-slate-800 text-slate-500"
+                            }`}
+                          >
+                            {remainingInPool <= 0 ? "0 Left" : "Cast"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDetailSpell({
+                                spell: sigSp,
+                                castRank: group.rank,
+                                canAssignToSlot: false,
+                                fromFilledSlot: false
+                              })
+                            }
+                            className="flex flex-1 items-center justify-between gap-2 px-2 py-1 text-left"
+                          >
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-bold text-white">
+                                {sigSp.name}
+                              </span>
+                              <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-200">
+                                ★ From Rank {learnedRank}
+                              </span>
+                              {sigEffect?.activeTierName && (
+                                <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                                  {sigEffect.activeTierName}
+                                </span>
+                              )}
+                              {sigEffect?.effectLabel && (
+                                <span
+                                  className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                                    sigEffect.effectKind === "healing"
+                                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
+                                      : sigEffect.effectKind === "temp-hp"
+                                      ? "border-sky-500/40 bg-sky-500/15 text-sky-200"
+                                      : "border-rose-500/40 bg-rose-500/15 text-rose-200"
+                                  }`}
+                                  title={`Signature Spell calculated at Rank ${group.rank}`}
+                                >
+                                  {sigEffect.effectLabel}
+                                </span>
+                              )}
+                            </div>
+                            {sigSp.actionCost && (
+                              <ActionGlyph cost={sigSp.actionCost} />
+                            )}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
 
                 {/* Thaumaturge Field of Study Dedicated Bonus Spell Slot */}
                 {showFieldOfStudySlot && (
@@ -1936,6 +2333,40 @@ export default function SpellsTab({
                   Showing {Math.min(pickerLimit, filteredSpells.length)} of {filteredSpells.length}
                 </span>
               </div>
+
+              {hasSignatureSpells &&
+                typeof targetSlotRank === "number" &&
+                targetSlotRank >= 1 &&
+                String(targetSlotKey || "").startsWith("rank-") && (
+                  <div className="space-y-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-amber-200">
+                        <input
+                          type="checkbox"
+                          checked={markAsSignatureOnPick}
+                          onChange={(e) =>
+                            setMarkAsSignatureOnPick(e.target.checked)
+                          }
+                        />
+                        <span>
+                          ★ Make picked spell my Rank {targetSlotRank} Signature Spell
+                        </span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowSignatureRulesInfo((v) => !v)}
+                        className="rounded border border-amber-500/40 bg-slate-950/60 px-2 py-0.5 text-[10px] font-bold text-amber-300 hover:bg-amber-500/20"
+                      >
+                        {showSignatureRulesInfo ? "Hide Rules" : "? How Signature Spells Work"}
+                      </button>
+                    </div>
+                    {showSignatureRulesInfo && (
+                      <p className="border-t border-amber-500/20 pt-2 text-[11px] leading-relaxed text-amber-100/90">
+                        <strong>Signature Spells (Lv 3+):</strong> For each spell rank you have access to, choose one spell of that rank to be a signature spell. You don&apos;t need to learn heightened versions of signature spells separately; instead, you can heighten these spells freely. If you&apos;ve learned a signature spell at a higher rank than its minimum, you can also cast all its lower-rank versions without learning those separately. Swapping out a signature spell lets you pick a replacement of the same rank, or you can retrain to switch which spell of that rank is your signature spell.
+                      </p>
+                    )}
+                  </div>
+                )}
             </div>
 
             <div className="flex-1 space-y-2 overflow-y-auto p-5">
@@ -2276,6 +2707,54 @@ export default function SpellsTab({
               }
             />
 
+            {hasSignatureSpells &&
+              targetSlotKey &&
+              typeof targetSlotRank === "number" &&
+              targetSlotRank >= 1 &&
+              String(targetSlotKey).startsWith("rank-") &&
+              detailSpell.canAssignToSlot && (() => {
+                const isCurrentlySig = detailSpell.fromFilledSlot
+                  ? signatureSpells[targetSlotRank] === targetSlotKey
+                  : markAsSignatureOnPick;
+                return (
+                  <div className="space-y-2 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (detailSpell.fromFilledSlot) {
+                            toggleSignatureSpell(targetSlotRank, targetSlotKey);
+                          } else {
+                            setMarkAsSignatureOnPick((v) => !v);
+                          }
+                        }}
+                        className={`rounded-lg border px-3 py-1.5 text-xs font-extrabold transition ${
+                          isCurrentlySig
+                            ? "border-amber-400 bg-amber-500/25 text-amber-100 hover:bg-amber-500/35"
+                            : "border-amber-500/40 bg-slate-950/70 text-amber-200 hover:bg-amber-500/20"
+                        }`}
+                      >
+                        {isCurrentlySig
+                          ? `★ Rank ${targetSlotRank} Signature Spell (Active)`
+                          : `☆ Make Rank ${targetSlotRank} Signature Spell`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowSignatureRulesInfo((v) => !v)}
+                        className="rounded border border-amber-500/40 bg-slate-950/60 px-2 py-1 text-[10px] font-bold text-amber-300 hover:bg-amber-500/20"
+                      >
+                        {showSignatureRulesInfo ? "Hide Rules" : "? Signature Rules"}
+                      </button>
+                    </div>
+                    {showSignatureRulesInfo && (
+                      <p className="border-t border-amber-500/20 pt-2 text-[11px] leading-relaxed text-amber-100/90">
+                        <strong>Signature Spells (Lv 3+):</strong> For each spell rank you have access to, choose one spell of that rank to be a signature spell. You don&apos;t need to learn heightened versions of signature spells separately; instead, you can heighten these spells freely. If you&apos;ve learned a signature spell at a higher rank than its minimum, you can also cast all its lower-rank versions without learning those separately. Swapping out a signature spell lets you pick a replacement of the same rank, or you can retrain to switch which spell of that rank is your signature spell.
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
+
             <div className="flex flex-wrap justify-end gap-2 border-t border-slate-800 pt-3">
               {detailSpell.fromFilledSlot && targetSlotKey && (
                 <>
@@ -2341,7 +2820,8 @@ export default function SpellsTab({
                   toggleSpellbook(unknownSpellPrompt.spell.id);
                   commitSpellToSlot(
                     unknownSpellPrompt.spell,
-                    unknownSpellPrompt.slotKey
+                    unknownSpellPrompt.slotKey,
+                    unknownSpellPrompt.forceSignature ?? null
                   );
                 }}
                 className="rounded border border-sky-500/40 bg-sky-500/20 px-3 py-1.5 text-xs font-semibold text-sky-200"
@@ -2353,7 +2833,8 @@ export default function SpellsTab({
                 onClick={() =>
                   commitSpellToSlot(
                     unknownSpellPrompt.spell,
-                    unknownSpellPrompt.slotKey
+                    unknownSpellPrompt.slotKey,
+                    unknownSpellPrompt.forceSignature ?? null
                   )
                 }
                 className="rounded bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950"

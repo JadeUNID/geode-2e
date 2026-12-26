@@ -28,10 +28,21 @@ import TraitList, { TraitDefinitionModal, lookupTrait } from "./TraitBadge";
  */
 
 const MILESTONE_LINE_REGEX =
-  /^(?:(At\s+\d+(?:st|nd|rd|th)\s+level|Level\s+\d+|Heightened\s*\([^)]+\)|(?:Trained|Expert|Master|Legendary)(?:\s*\([^)]+\))?|Upgrade\s*\([^)]+\))\b[:,]?)(.*)$/i;
+  /^(?:(At\s+\d+(?:st|nd|rd|th)\s+level|Level\s+\d+|Heightened\s*\([^)]+\)|(?:Trained|Expert|Master|Legendary)(?:\s*\([^)]+\))?|Upgrade\s*\([^)]+\))\b[:,]?)([\s\S]*)$/i;
 
 const DEGREE_LINE_REGEX =
-  /^(Critical Success|Success|Failure|Critical Failure)\b\s*[:\-–]?\s*(.*)$/i;
+  /^(Critical Success|Success|Failure|Critical Failure)\b\s*[:\-–]?\s*([\s\S]*)$/i;
+
+const INLINE_DEGREE_PHRASE_REGEX =
+  /\b(?:(?:on\s+a|rolls?\s+a|gets?\s+a|as\s+a|becomes?\s+a|instead\s+of\s+a|upgrade[ds]?\s+(?:a\s+|the\s+)?|downgrade[ds]?\s+(?:a\s+|the\s+)?)\s+(critical\s+success|critical\s+failure|success|failure)\b|(critical\s+success|critical\s+failure)\b)/gi;
+
+function getDegreeColorClass(label) {
+  const lower = String(label || "").toLowerCase();
+  if (lower.includes("critical success")) return "text-emerald-300";
+  if (lower.includes("critical failure")) return "text-rose-400";
+  if (lower.includes("success")) return "text-sky-300";
+  return "text-amber-300";
+}
 
 // ---------------------------------------------------------------------------
 // Condition Lookup & Regex (all 43 PF2E/FF2E conditions + legacy Flat-Footed)
@@ -520,6 +531,25 @@ export function renderTextWithClickableTerms(
     });
   }
 
+  // Also color-code inline degree-of-success phrases (e.g., "on a critical failure", "roll a success", "get a critical success")
+  const overlapsExisting = (s, e) => tokens.some((t) => s < t.end && e > t.start);
+  INLINE_DEGREE_PHRASE_REGEX.lastIndex = 0;
+  while ((match = INLINE_DEGREE_PHRASE_REGEX.exec(text)) !== null) {
+    const degText = match[1] || match[2];
+    if (!degText) continue;
+    const degOffset = match[0].toLowerCase().lastIndexOf(degText.toLowerCase());
+    if (degOffset < 0) continue;
+    const start = match.index + degOffset;
+    const end = start + degText.length;
+    if (overlapsExisting(start, end)) continue;
+    tokens.push({
+      kind: "degree",
+      start,
+      end,
+      text: text.slice(start, end)
+    });
+  }
+
   if (tokens.length === 0) return text;
   tokens.sort((a, b) => a.start - b.start);
 
@@ -530,6 +560,19 @@ export function renderTextWithClickableTerms(
     if (tok.start < lastIndex) continue;
     if (tok.start > lastIndex) {
       parts.push(text.slice(lastIndex, tok.start));
+    }
+
+    if (tok.kind === "degree") {
+      parts.push(
+        <strong
+          key={`deg-${tok.start}-${tok.text}`}
+          className={`font-bold ${getDegreeColorClass(tok.text)}`}
+        >
+          {tok.text}
+        </strong>
+      );
+      lastIndex = tok.end;
+      continue;
     }
 
     if (tok.kind === "feat") {
@@ -753,7 +796,16 @@ export function ConditionDefinitionModal({
  * (e.g., ["Masterful Hunter Upgrade", "17th"]) into structured upgrade headers.
  */
 function parseStructuredBlocks(rawText) {
-  const rawParas = String(rawText || "")
+  // Ensure single-newline-delimited Degrees of Success, Heightened tiers, poison Stages,
+  // and spell/item statblock metadata lines each start their own structured block.
+  const normalizedText = String(rawText || "")
+    .replace(/\r\n/g, "\n")
+    .replace(
+      /\n(?=(?:Critical\s+Success|Success|Failure|Critical\s+Failure|Heightened\s*\([^)]+\)|Stage\s+\d+|At\s+\d+(?:st|nd|rd|th)\s+level|Traditions?|Area|Range|Targets?|Defense|Saving\s+Throw|Duration|Requirements|Trigger|Frequency|Maximum\s+Duration|Onset)\b)/gi,
+      "\n\n"
+    );
+
+  const rawParas = normalizedText
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .filter(Boolean);
@@ -887,7 +939,7 @@ function parseStructuredBlocks(rawText) {
 
     // Pattern: Leading bold statblock / subclass metadata label (Requirements, Trigger, Frequency, Special, Formulas, Style Skill, Deeds, Gunner's Reload, etc.)
     const labelMatch = cur.match(
-      /^(Requirements|Prerequisites|Trigger|Frequency|Tradition|Traditions|Range|Area|Targets|Duration|Defense|Saving Throw|Cost|Blood Price|Special|Formulas|Style Skill|Deeds|Gunner['’]s Reload|Paradigm Weapons|Field Benefit|Field Vials|Instinct Ability|Specialization Ability|Raging Resistance|Anathema|Acts of Leadership|Granted Spell|Level 1 Feat|Darkness spell)\s*:?\s+(.+)$/s
+      /^(Requirements|Prerequisites|Trigger|Frequency|Tradition|Traditions|Range|Area|Target|Targets|Duration|Maximum Duration|Onset|Defense|Saving Throw|Stage\s+\d+|Cost|Blood Price|Special|Formulas|Style Skill|Deeds|Gunner['’]s Reload|Paradigm Weapons|Field Benefit|Field Vials|Instinct Ability|Specialization Ability|Raging Resistance|Anathema|Acts of Leadership|Granted Spell|Level 1 Feat|Darkness spell)\s*:?\s+(.+)$/s
     );
     if (labelMatch) {
       blocks.push({
@@ -1066,10 +1118,44 @@ export default function FormattedRulesText({
           }
 
           if (blk.type === "milestone") {
+            const hMatch = String(blk.heading || "").match(
+              /^Heightened\s*\(([^)]+)\)$/i
+            );
+            let heightenPill = null;
+            if (hMatch) {
+              const inner = hMatch[1].trim();
+              if (/^\+\d+$/.test(inner)) {
+                heightenPill = `${inner} Ranks`;
+              } else if (/^\d+(?:st|nd|rd|th)$/i.test(inner)) {
+                heightenPill = `${inner} Level Spell`;
+              } else {
+                heightenPill = inner;
+              }
+            }
             return (
-              <div key={idx} className="pt-1.5 space-y-0.5">
-                <div className="text-sm font-extrabold tracking-wide text-amber-300">
-                  {blk.heading}
+              <div
+                key={idx}
+                className={
+                  hMatch
+                    ? "mt-3 space-y-1 border-t border-slate-800/80 pt-2.5 first:mt-0 first:border-t-0 first:pt-0"
+                    : "space-y-0.5 pt-1.5"
+                }
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={
+                      hMatch
+                        ? "text-sm font-extrabold tracking-tight text-white"
+                        : "text-sm font-extrabold tracking-wide text-amber-300"
+                    }
+                  >
+                    {blk.heading}
+                  </span>
+                  {heightenPill && (
+                    <span className="rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-amber-300">
+                      {heightenPill}
+                    </span>
+                  )}
                 </div>
                 {blk.body && (
                   <p
@@ -1118,13 +1204,7 @@ export default function FormattedRulesText({
           }
 
           if (blk.type === "degree") {
-            const color = /critical success/i.test(blk.label)
-              ? "text-emerald-300"
-              : /success/i.test(blk.label)
-              ? "text-sky-300"
-              : /critical failure/i.test(blk.label)
-              ? "text-rose-400"
-              : "text-amber-300";
+            const color = getDegreeColorClass(blk.label);
             return (
               <p
                 key={idx}

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import ActionGlyph from "./ActionGlyph";
 import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
 import TraitList from "./TraitBadge";
+import FormattedRulesText from "./FormattedRulesText";
 import EquipmentUpgradeModal from "./EquipmentUpgradeModal";
 import conditionsData from "../data/conditions.json";
 import runesData from "../data/runes.json";
@@ -276,6 +277,7 @@ export default function DefenseTab({
   const [shieldSearch, setShieldSearch] = useState("");
   const [showRunesModal, setShowRunesModal] = useState(false);
   const [inspectingSaveKey, setInspectingSaveKey] = useState(null);
+  const [inspectingSaveUpgrade, setInspectingSaveUpgrade] = useState(null);
   const [showHpBreakdown, setShowHpBreakdown] = useState(false);
   const [showAcBreakdown, setShowAcBreakdown] = useState(false);
 
@@ -716,7 +718,11 @@ export default function DefenseTab({
       profBonus,
       itemInfo,
       condPenalty,
-      total
+      total,
+      saveUpgrades = [],
+      hasSuccessToCrit = false,
+      hasCritFailToFail = false,
+      hasFailHalfDamage = false
     }) => {
       const attrMod = mods?.[attr] ?? 0;
       const rankFlat = rankNum * 2;
@@ -782,7 +788,11 @@ export default function DefenseTab({
         itemBonusSource: itemInfo?.source || null,
         condPenalty,
         total,
-        breakdown
+        breakdown,
+        saveUpgrades,
+        hasSuccessToCrit,
+        hasCritFailToFail,
+        hasFailHalfDamage
       };
     };
 
@@ -796,7 +806,11 @@ export default function DefenseTab({
         profBonus: fortProfBonus,
         itemInfo: fortItemInfo,
         condPenalty: condPenalties.fortPenalty,
-        total: fortTotal
+        total: fortTotal,
+        saveUpgrades: fortInfo.saveUpgrades || [],
+        hasSuccessToCrit: Boolean(fortInfo.hasSuccessToCrit),
+        hasCritFailToFail: Boolean(fortInfo.hasCritFailToFail),
+        hasFailHalfDamage: Boolean(fortInfo.hasFailHalfDamage)
       }),
       buildSave({
         key: "reflex",
@@ -807,7 +821,11 @@ export default function DefenseTab({
         profBonus: refProfBonus,
         itemInfo: refItemInfo,
         condPenalty: condPenalties.refPenalty,
-        total: refTotal
+        total: refTotal,
+        saveUpgrades: refInfo.saveUpgrades || [],
+        hasSuccessToCrit: Boolean(refInfo.hasSuccessToCrit),
+        hasCritFailToFail: Boolean(refInfo.hasCritFailToFail),
+        hasFailHalfDamage: Boolean(refInfo.hasFailHalfDamage)
       }),
       buildSave({
         key: "will",
@@ -818,7 +836,11 @@ export default function DefenseTab({
         profBonus: willProfBonus,
         itemInfo: willItemInfo,
         condPenalty: condPenalties.willPenalty,
-        total: willTotal
+        total: willTotal,
+        saveUpgrades: willInfo.saveUpgrades || [],
+        hasSuccessToCrit: Boolean(willInfo.hasSuccessToCrit),
+        hasCritFailToFail: Boolean(willInfo.hasCritFailToFail),
+        hasFailHalfDamage: Boolean(willInfo.hasFailHalfDamage)
       })
     ];
   }, [
@@ -829,15 +851,15 @@ export default function DefenseTab({
     willItemInfo,
     condPenalties,
     fortRankNum,
-    fortInfo.cannyUpgraded,
+    fortInfo,
     fortProfBonus,
     fortTotal,
     refRankNum,
-    refInfo.cannyUpgraded,
+    refInfo,
     refProfBonus,
     refTotal,
     willRankNum,
-    willInfo.cannyUpgraded,
+    willInfo,
     willProfBonus,
     willTotal
   ]);
@@ -1114,67 +1136,127 @@ export default function DefenseTab({
 
       {/* Saving Throws */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {savesData.map((save) => (
-          <button
-            key={save.key}
-            type="button"
-            onClick={() => setInspectingSaveKey(save.key)}
-            title={`Click to view ${save.label} math breakdown`}
-            className={`group flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition ${
-              save.cannyUpgraded
-                ? "border-emerald-500/50 bg-emerald-500/5 hover:border-emerald-400"
-                : "border-slate-800 bg-slate-950 hover:border-amber-400/70 hover:bg-slate-900"
-            }`}
-          >
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold uppercase text-slate-400 group-hover:text-slate-200">
-                  {save.label}
-                </span>
-                <span className="text-[9px] font-bold uppercase text-amber-400/80 opacity-0 transition group-hover:opacity-100">
-                  Math
-                </span>
-              </div>
-              <div className="mt-1.5 flex items-center gap-1">
-                {RANK_CIRCLES.map((circle) => {
-                  const active = save.rankNum >= circle.rank;
-                  return (
-                    <span
-                      key={circle.code}
-                      className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[10px] font-extrabold ${
-                        active
-                          ? "bg-orange-500 text-white"
-                          : "border border-slate-700 bg-slate-900 text-slate-500"
-                      }`}
-                    >
-                      {circle.code}
-                    </span>
-                  );
-                })}
-              </div>
-              <div className="mt-1 text-[11px] text-slate-500">
-                {save.attr} {save.attrMod >= 0 ? `+${save.attrMod}` : save.attrMod} •{" "}
-                {RANK_LABELS[save.rankNum] || "Untrained"}
-              </div>
-              {save.cannyUpgraded && (
-                <div className="mt-1.5">
-                  <BuffBadge
-                    label={`Canny Acumen (${RANK_LABELS[save.rankNum]})`}
-                    type="feat"
-                  />
-                </div>
-              )}
-            </div>
-
+        {savesData.map((save) => {
+          const s2cSources = (save.saveUpgrades || []).filter((u) => u.hasSuccessToCrit);
+          const allS2cConditional =
+            s2cSources.length > 0 && s2cSources.every((u) => Boolean(u.conditionNote));
+          const condSuffix =
+            allS2cConditional && s2cSources[0]?.conditionNote
+              ? ` (vs ${s2cSources[0].conditionNote})`
+              : "";
+          return (
             <div
-              className={`font-mono text-2xl font-extrabold ${
-                save.cannyUpgraded ? "text-emerald-300" : "text-amber-300"
+              key={save.key}
+              role="button"
+              tabIndex={0}
+              onClick={() => setInspectingSaveKey(save.key)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setInspectingSaveKey(save.key);
+                }
+              }}
+              title={`Click to view ${save.label} math breakdown`}
+              className={`group flex cursor-pointer items-center justify-between gap-2.5 rounded-xl border px-4 py-3 text-left transition ${
+                save.cannyUpgraded
+                  ? "border-emerald-500/50 bg-emerald-500/5 hover:border-emerald-400"
+                  : "border-slate-800 bg-slate-950 hover:border-amber-400/70 hover:bg-slate-900"
               }`}
             >
-              {save.total >= 0 ? `+${save.total}` : save.total}
+              <div className="min-w-0 shrink-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold uppercase text-slate-400 group-hover:text-slate-200">
+                    {save.label}
+                  </span>
+                  <span className="text-[9px] font-bold uppercase text-amber-400/80 opacity-0 transition group-hover:opacity-100">
+                    Math
+                  </span>
+                </div>
+                <div className="mt-1.5 flex items-center gap-1">
+                  {RANK_CIRCLES.map((circle) => {
+                    const active = save.rankNum >= circle.rank;
+                    return (
+                      <span
+                        key={circle.code}
+                        className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[10px] font-extrabold ${
+                          active
+                            ? "bg-orange-500 text-white"
+                            : "border border-slate-700 bg-slate-900 text-slate-500"
+                        }`}
+                      >
+                        {circle.code}
+                      </span>
+                    );
+                  })}
+                </div>
+                <div className="mt-1 text-[11px] text-slate-500">
+                  {save.attr} {save.attrMod >= 0 ? `+${save.attrMod}` : save.attrMod} •{" "}
+                  {RANK_LABELS[save.rankNum] || "Untrained"}
+                </div>
+                {save.cannyUpgraded && (
+                  <div className="mt-1.5">
+                    <BuffBadge
+                      label={`Canny Acumen (${RANK_LABELS[save.rankNum]})`}
+                      type="feat"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Center Save Degree-of-Success Upgrade Badges (Resolve, Juggernaut, Evasion, Twinned Resolve, etc.) */}
+              {(save.saveUpgrades || []).length > 0 && (
+                <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1">
+                  {save.hasSuccessToCrit && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setInspectingSaveUpgrade({
+                          saveLabel: save.label,
+                          upgrades: save.saveUpgrades
+                        });
+                      }}
+                      title="Click to see which ability grants this saving throw upgrade"
+                      className="inline-flex max-w-full items-center gap-1 rounded-md border border-emerald-500/45 bg-emerald-500/15 px-2 py-1 text-center text-[10px] font-extrabold leading-tight text-emerald-200 transition hover:border-emerald-400 hover:bg-emerald-500/25"
+                    >
+                      <span>Success → Crit{condSuffix}</span>
+                    </button>
+                  )}
+                  {(save.hasCritFailToFail || save.hasFailHalfDamage) && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setInspectingSaveUpgrade({
+                          saveLabel: save.label,
+                          upgrades: save.saveUpgrades
+                        });
+                      }}
+                      title="Click to see which ability grants this saving throw upgrade"
+                      className="inline-flex max-w-full items-center gap-1 rounded-md border border-sky-500/45 bg-sky-500/15 px-2 py-0.5 text-center text-[10px] font-bold leading-tight text-sky-200 transition hover:border-sky-400 hover:bg-sky-500/25"
+                    >
+                      <span>
+                        {save.hasCritFailToFail && save.hasFailHalfDamage
+                          ? "Crit Fail → Fail • ½ Dmg"
+                          : save.hasCritFailToFail
+                          ? "Crit Fail → Fail"
+                          : "Fail → ½ Dmg"}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <div
+                className={`shrink-0 font-mono text-2xl font-extrabold ${
+                  save.cannyUpgraded ? "text-emerald-300" : "text-amber-300"
+                }`}
+              >
+                {save.total >= 0 ? `+${save.total}` : save.total}
+              </div>
             </div>
-          </button>
-        ))}
+          );
+        })}
       </div>
 
       {/* Armor Proficiencies (Unarmored, Light, Medium, Heavy) */}
@@ -1321,6 +1403,20 @@ export default function DefenseTab({
               ))}
             </div>
 
+            {(inspectingSave.saveUpgrades || []).length > 0 && (
+              <div className="space-y-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/5 p-3">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">
+                  Degree-of-Success Upgrades
+                </div>
+                {inspectingSave.saveUpgrades.map((up, uIdx) => (
+                  <div key={`${up.name}-${uIdx}`} className="text-xs text-slate-200">
+                    <span className="font-bold text-white">{up.name}</span>{" "}
+                    <span className="text-[10px] text-emerald-300">({up.source})</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
             <div className="flex items-center justify-between rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2.5">
               <span className="text-xs font-bold uppercase tracking-wider text-amber-200">
                 Final {inspectingSave.label} Modifier
@@ -1330,6 +1426,79 @@ export default function DefenseTab({
                   ? `+${inspectingSave.total}`
                   : inspectingSave.total}
               </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Saving Throw Degree Upgrade Source Modal */}
+      {inspectingSaveUpgrade && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          onClick={() => setInspectingSaveUpgrade(null)}
+        >
+          <div
+            className="flex max-h-[82vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-emerald-500/45 bg-slate-900 text-slate-100 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-800 bg-slate-950 px-5 py-4">
+              <div>
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+                  Saving Throw Degree Upgrade
+                </div>
+                <h3 className="mt-0.5 text-lg font-extrabold text-white">
+                  {inspectingSaveUpgrade.saveLabel} Save Upgrades
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectingSaveUpgrade(null)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-bold text-slate-200 hover:border-emerald-400"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="flex-1 space-y-3 overflow-y-auto p-5">
+              {(inspectingSaveUpgrade.upgrades || []).map((up, idx) => (
+                <div
+                  key={`${up.name}-${idx}`}
+                  className="space-y-2 rounded-xl border border-slate-800 bg-slate-950 p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-extrabold text-white">
+                        {up.name}
+                      </span>
+                      <span className="rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                        Lv {up.level}
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-semibold text-emerald-300">
+                      {up.source}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {up.hasSuccessToCrit && (
+                      <span className="rounded border border-emerald-500/45 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
+                        Success → Critical Success
+                        {up.conditionNote ? ` (vs ${up.conditionNote})` : ""}
+                      </span>
+                    )}
+                    {up.hasCritFailToFail && (
+                      <span className="rounded border border-sky-500/45 bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-200">
+                        Critical Failure → Failure
+                      </span>
+                    )}
+                    {up.hasFailHalfDamage && (
+                      <span className="rounded border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-200">
+                        Failure → Half Damage
+                      </span>
+                    )}
+                  </div>
+                  <FormattedRulesText text={up.description} compact />
+                </div>
+              ))}
             </div>
           </div>
         </div>
