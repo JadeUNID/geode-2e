@@ -191,8 +191,6 @@ export default function TraitList({
   return (
     <>
       <div className={`flex flex-wrap items-center gap-1.5 ${className}`}>
-        {visibleTraits.map((label, idx) => renderTraitPill(label, `${label}-${idx}`))}
-
         {shouldGroupClasses && (
           <>
             <button
@@ -214,6 +212,8 @@ export default function TraitList({
               )}
           </>
         )}
+
+        {visibleTraits.map((label, idx) => renderTraitPill(label, `${label}-${idx}`))}
       </div>
 
       {activeTrait && (

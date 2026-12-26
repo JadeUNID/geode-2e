@@ -2767,7 +2767,7 @@ export default function App() {
             activeClass={activeClass}
             activeSubclass={activeSubclass}
             activeHeritage={activeHeritage}
-            grantedAbilities={grantedAbilities}
+            grantedAbilities={activeGrantedAbilities}
             gearEffects={gearEffects}
           />
         )}

@@ -380,9 +380,10 @@ export function checkFeatPrerequisites(
     const matchesMentionedSub = mentionedSubclasses.some((sc) => {
       const scName = normalizeFeatText(sc?.name);
       const scId = normalizeFeatText(sc?.id);
-      return (
-        (activeSubName && scName === normalizeFeatText(activeSubName)) ||
-        (activeSubId && scId === normalizeFeatText(activeSubId))
+      return allOwnedSubs.some(
+        (owned) =>
+          (owned.name && scName && scName === normalizeFeatText(owned.name)) ||
+          (owned.id && scId && scId === normalizeFeatText(owned.id))
       );
     });
     if (!matchesMentionedSub) {
