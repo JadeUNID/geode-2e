@@ -241,6 +241,7 @@ export default function SummonSpellsSection({
   const [pickerSystem, setPickerSystem] = useState("BOTH"); // "BOTH" | "FF2E" | "PF2E"
   const [includeUncommon, setIncludeUncommon] = useState(false);
   const [pickerLimit, setPickerLimit] = useState(50);
+  const [expandedPreviewId, setExpandedPreviewId] = useState(null);
 
   const activeSummons = character?.activeSummons || {};
   const hasAnyCast = Object.keys(activeSummons).length > 0;
@@ -545,7 +546,10 @@ export default function SummonSpellsSection({
       {pickerForKey && activePickerGroup && activePickerState && (
         <div
           className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 p-4"
-          onClick={() => setPickerForKey(null)}
+          onClick={() => {
+            setPickerForKey(null);
+            setExpandedPreviewId(null);
+          }}
         >
           <div
             className="flex h-[84vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-amber-500/45 bg-slate-900 text-slate-100 shadow-2xl"
@@ -561,7 +565,7 @@ export default function SummonSpellsSection({
                 </h3>
                 <p className="text-[11px] text-slate-400">
                   Filtered to {activePickerGroup.rules.label} (Creature Level ≤{" "}
-                  {activePickerState.maxCreatureLevel})
+                  {activePickerState.maxCreatureLevel}) • Click any row to preview its full statblock
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -579,7 +583,10 @@ export default function SummonSpellsSection({
                 </select>
                 <button
                   type="button"
-                  onClick={() => setPickerForKey(null)}
+                  onClick={() => {
+                    setPickerForKey(null);
+                    setExpandedPreviewId(null);
+                  }}
                   className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-200 hover:border-amber-400"
                 >
                   Close
@@ -616,46 +623,80 @@ export default function SummonSpellsSection({
             </div>
 
             <div className="flex-1 space-y-2 overflow-y-auto p-5">
-              {pickerResults.slice(0, pickerLimit).map((c) => (
-                <div
-                  key={c.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5 transition hover:border-amber-400/60"
-                >
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold text-white">{c.name}</span>
-                      <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-200">
-                        Creature {c.level}
-                      </span>
-                      <span
-                        className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold ${
-                          c.system === "FF2E"
-                            ? "bg-fuchsia-500/20 text-fuchsia-200"
-                            : "bg-sky-500/20 text-sky-300"
-                        }`}
-                      >
-                        {c.system}
-                      </span>
-                      {c.rarity && c.rarity !== "Common" && (
-                        <span className="rounded bg-orange-500/20 px-1.5 py-0.5 text-[9px] font-bold text-orange-200">
-                          {c.rarity}
-                        </span>
-                      )}
-                    </div>
-                    <div className="truncate text-[11px] text-slate-400">
-                      AC {c.ac} • HP {c.hp} • {c.size} • Speed {c.speed || "25 ft"}
-                      {c.traits?.length > 0 ? ` • ${c.traits.join(", ")}` : ""}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectSummonedCreature(pickerForKey, c)}
-                    className="shrink-0 rounded-lg bg-emerald-500 px-3.5 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-emerald-400"
+              {pickerResults.slice(0, pickerLimit).map((c) => {
+                const isPreviewOpen = expandedPreviewId === c.id;
+                return (
+                  <div
+                    key={c.id}
+                    className={`rounded-xl border transition ${
+                      isPreviewOpen
+                        ? "border-amber-400/80 bg-slate-950 shadow-lg"
+                        : "border-slate-800 bg-slate-950 hover:border-amber-400/60"
+                    }`}
                   >
-                    Summon
-                  </button>
-                </div>
-              ))}
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() =>
+                        setExpandedPreviewId((cur) => (cur === c.id ? null : c.id))
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setExpandedPreviewId((cur) => (cur === c.id ? null : c.id));
+                        }
+                      }}
+                      className="flex cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-bold text-white">{c.name}</span>
+                          <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-200">
+                            Creature {c.level}
+                          </span>
+                          <span
+                            className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold ${
+                              c.system === "FF2E"
+                                ? "bg-fuchsia-500/20 text-fuchsia-200"
+                                : "bg-sky-500/20 text-sky-300"
+                            }`}
+                          >
+                            {c.system}
+                          </span>
+                          {c.rarity && c.rarity !== "Common" && (
+                            <span className="rounded bg-orange-500/20 px-1.5 py-0.5 text-[9px] font-bold text-orange-200">
+                              {c.rarity}
+                            </span>
+                          )}
+                          <span className="text-[10px] font-semibold text-amber-300/80">
+                            {isPreviewOpen ? "Hide Statblock ▴" : "View Statblock ▾"}
+                          </span>
+                        </div>
+                        <div className="truncate text-[11px] text-slate-400">
+                          AC {c.ac} • HP {c.hp} • {c.size} • Speed {c.speed || "25 ft"}
+                          {c.traits?.length > 0 ? ` • ${c.traits.join(", ")}` : ""}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setExpandedPreviewId(null);
+                          handleSelectSummonedCreature(pickerForKey, c);
+                        }}
+                        className="shrink-0 rounded-lg bg-emerald-500 px-3.5 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-emerald-400"
+                      >
+                        Summon
+                      </button>
+                    </div>
+                    {isPreviewOpen && (
+                      <div className="border-t border-slate-800/80 p-3">
+                        <CreatureStatblockCard creature={c} isSummonedMinion={true} />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
 
               {pickerResults.length > pickerLimit && (
                 <button

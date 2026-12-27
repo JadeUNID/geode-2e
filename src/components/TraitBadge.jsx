@@ -47,7 +47,7 @@ function slugifyTrait(str) {
 }
 
 export function lookupTrait(rawTrait) {
-  const clean = String(rawTrait || "").trim();
+  const clean = String(rawTrait || "").replace(/[’‘]/g, "'").trim();
   if (!clean) return null;
   const low = clean.toLowerCase();
   const slug = slugifyTrait(clean);

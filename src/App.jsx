@@ -40,6 +40,7 @@ import {
   computeFocusPoolStats
 } from "./engine/grantedAbilitiesEngine";
 import { computeGearEffects } from "./engine/gearEffectsEngine";
+import { computeCharacterDefenses } from "./engine/defensesEngine";
 import {
   buildPrimarySpellSlots,
   getEligibleTraditions,
@@ -523,6 +524,7 @@ function buildAttributeBreakdown(
 export default function App() {
   const [activeTab, setActiveTab] = useState("build");
   const [screen, setScreen] = useState("start");
+  const [bestiaryReturnScreen, setBestiaryReturnScreen] = useState("start");
   const [saveNotice, setSaveNotice] = useState("");
   const [inspectingAttr, setInspectingAttr] = useState(null);
   const [inspectingHeaderStat, setInspectingHeaderStat] = useState(null); // "speed" | "maxhp" | null
@@ -2054,6 +2056,46 @@ export default function App() {
         ? maxHP
         : Number(character.currentHP);
 
+    const charDefenses = computeCharacterDefenses(
+      effectiveCharacter,
+      activeClass,
+      activeSubclass,
+      activeHeritage,
+      activeGrantedAbilities
+    );
+    const compactDefenses = {
+      resistances: (charDefenses.resistances || []).map((r) => ({
+        type: r.type,
+        value: r.value,
+        sources: (r.sources || []).map((s) => s.sourceName).filter(Boolean)
+      })),
+      immunities: (charDefenses.immunities || []).map((im) => ({
+        type: im.type,
+        sources: (im.sources || []).map((s) => s.sourceName).filter(Boolean)
+      })),
+      weaknesses: (charDefenses.weaknesses || []).map((w) => ({
+        type: w.type,
+        value: w.value,
+        sources: (w.sources || []).map((s) => s.sourceName).filter(Boolean)
+      }))
+    };
+
+    const activeSummonsSummary = Object.values(character.activeSummons || {})
+      .filter((s) => s && s.creature)
+      .map((s) => ({
+        spellName: s.spellName || "Summon",
+        castRank: Number(s.castRank) || 1,
+        creatureName: s.creature.name || "Summoned Creature",
+        creatureLevel: s.creature.level ?? 0,
+        ac: s.creature.ac ?? 10,
+        currentHp:
+          s.currentHp !== null && s.currentHp !== undefined
+            ? Number(s.currentHp)
+            : Number(s.creature.hp) || 10,
+        maxHp: Number(s.creature.hp) || 10,
+        tempHp: Number(s.tempHp) || 0
+      }));
+
     return {
       level: lvl,
       ancestryName: activeAncestry?.name || "No Ancestry",
@@ -2078,6 +2120,8 @@ export default function App() {
       focusPoints: Number(character.focusPoints) || 0,
       maxFocusPoints: focusPoolStats.maxFocusPoints || 0,
       conditions: Array.isArray(character.conditions) ? character.conditions : [],
+      defenses: compactDefenses,
+      activeSummons: activeSummonsSummary,
       gil: Number(character.gil) || 0,
       skillMods
     };
@@ -2089,8 +2133,10 @@ export default function App() {
     gearEffects,
     maxHP,
     activeAncestry,
+    activeHeritage,
     activeClass,
     activeSubclass,
+    activeGrantedAbilities,
     quickDefenseStats,
     perceptionStats,
     initiativeStats,
@@ -2313,6 +2359,10 @@ export default function App() {
           onGoBuilder={() => setScreen("builder")}
           onOpenQuickSearch={() => setShowQuickSearch(true)}
           onOpenTools={() => setShowToolsModal(true)}
+          onOpenBestiary={() => {
+            setBestiaryReturnScreen("dm");
+            setScreen("bestiary");
+          }}
           showToast={showToast}
         />
         <GlobalQuickSearch
@@ -2340,7 +2390,11 @@ export default function App() {
   }
 
   if (screen === "bestiary") {
-    return <BestiaryPage onBack={() => setScreen("start")} />;
+    return (
+      <BestiaryPage
+        onBack={() => setScreen(bestiaryReturnScreen || "start")}
+      />
+    );
   }
 
   if (screen === "start") {
@@ -2366,7 +2420,10 @@ export default function App() {
           onDeleteCharacter={handleDeleteCharacter}
           onOpenQuickSearch={() => setShowQuickSearch(true)}
           onOpenDMMode={() => setScreen("dm")}
-          onOpenBestiary={() => setScreen("bestiary")}
+          onOpenBestiary={() => {
+            setBestiaryReturnScreen("start");
+            setScreen("bestiary");
+          }}
           onOpenCloudSync={() =>
             setCloudSyncModal({ isOpen: true, tab: "account" })
           }

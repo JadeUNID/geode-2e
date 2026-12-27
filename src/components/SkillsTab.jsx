@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
+import equipmentData from "../data/equipment.json";
 import {
   computePerceptionStats,
   computeSkillRankMap,
@@ -58,7 +59,7 @@ function getProfBonus(rank, level) {
 }
 
 export default function SkillsTab({
-  character,
+  character = {},
   mods = {},
   activeClass = null,
   ancestry = null,
@@ -83,7 +84,105 @@ export default function SkillsTab({
     [character]
   );
 
-  const hasPercBuff = perceptionStats.activeBadges.length > 0;
+  const hasPercBuff = (perceptionStats?.activeBadges || []).length > 0;
+
+  // Armor Check Penalty when equipped armor's STR requirement isn't met (applies to STR & DEX skills)
+  const armorCheckInfo = useMemo(() => {
+    const eqId = character?.equippedArmorId;
+    if (!eqId || eqId === "unarmored") return { penalty: 0, armorName: "", reqStr: 0 };
+    const arm = (equipmentData?.armor || []).find((a) => a.id === eqId);
+    if (!arm) return { penalty: 0, armorName: "", reqStr: 0 };
+    const checkPen = Math.abs(Number(arm.checkPenalty) || 0);
+    const reqStr = Number(arm.strength) || 0;
+    const strMod = Number(mods?.STR) || 0;
+    if (checkPen > 0 && strMod < reqStr) {
+      return { penalty: checkPen, armorName: arm.name || "Equipped Armor", reqStr };
+    }
+    return { penalty: 0, armorName: arm.name || "", reqStr };
+  }, [character?.equippedArmorId, mods?.STR]);
+
+  // Active Condition status penalties per attribute (non-stacking highest status penalty per PF2E rules)
+  const skillConditionPenalties = useMemo(() => {
+    let globalStatus = 0;
+    let globalSource = "";
+    let strStatus = 0;
+    let strSource = "";
+    let dexStatus = 0;
+    let dexSource = "";
+    let mentalStatus = 0;
+    let mentalSource = "";
+
+    for (const c of Array.isArray(character?.conditions) ? character.conditions : []) {
+      const id = String(c?.id || "").toLowerCase();
+      const val = Math.max(1, Number(c?.value) || 1);
+      const label = `${c.name || id} ${val}`;
+      if (id === "frightened" || id === "sickened") {
+        if (val > globalStatus) {
+          globalStatus = val;
+          globalSource = label;
+        }
+      } else if (id === "enfeebled") {
+        if (val > strStatus) {
+          strStatus = val;
+          strSource = label;
+        }
+      } else if (id === "clumsy") {
+        if (val > dexStatus) {
+          dexStatus = val;
+          dexSource = label;
+        }
+      } else if (id === "encumbered") {
+        if (1 > dexStatus) {
+          dexStatus = 1;
+          dexSource = "Encumbered (Clumsy 1)";
+        }
+      } else if (id === "stupefied") {
+        if (val > mentalStatus) {
+          mentalStatus = val;
+          mentalSource = label;
+        }
+      }
+    }
+
+    const forAttr = (attr) => {
+      let pen = globalStatus;
+      let src = globalSource;
+      if (attr === "STR" && strStatus > pen) {
+        pen = strStatus;
+        src = strSource;
+      } else if (attr === "DEX" && dexStatus > pen) {
+        pen = dexStatus;
+        src = dexSource;
+      } else if (["INT", "WIS", "CHA"].includes(attr) && mentalStatus > pen) {
+        pen = mentalStatus;
+        src = mentalSource;
+      }
+      return { penalty: pen, source: src };
+    };
+    return { forAttr };
+  }, [character?.conditions]);
+
+  // Skills covered by the Assurance skill feat (shows "Assurance: 10 + prof" reminder next to skill without replacing modifier)
+  const assuranceSkillsSet = useMemo(() => {
+    const set = new Set();
+    const selFeats = character?.selectedFeats || {};
+    const subChoices = character?.featSubChoices || {};
+    for (const [slotKey, feat] of Object.entries(selFeats)) {
+      if (!feat || typeof feat !== "object") continue;
+      const m = String(slotKey).match(/lvl-(\d+)/i) || String(slotKey).match(/(\d+)$/);
+      const slotLvl = m ? Number(m[1]) : Number(feat.level) || 1;
+      if (slotLvl > level) continue;
+      const nm = String(feat.name || "").trim().toLowerCase();
+      if (nm === "assurance" || String(feat.id || "").toLowerCase() === "assurance") {
+        const sub = subChoices?.[slotKey];
+        const chosen =
+          (typeof sub?.chosenSkill === "string" ? sub.chosenSkill : sub?.chosenSkill?.name) ||
+          sub?.skill;
+        if (chosen) set.add(String(chosen).trim().toLowerCase());
+      }
+    }
+    return set;
+  }, [character?.selectedFeats, character?.featSubChoices, level]);
 
   const automaticTrainedSet = useMemo(() => {
     const set = new Set();
@@ -313,7 +412,19 @@ export default function SkillsTab({
             : getProfBonus(rank, level);
           const gearBonusObj = gearEffects?.skillItemBonuses?.[row.name] || null;
           const itemBonus = Number(gearBonusObj?.bonus) || 0;
-          const totalMod = attrMod + profBonus + itemBonus;
+
+          const skillCond = skillConditionPenalties.forAttr(row.attr);
+          const appliesArmorCheck =
+            armorCheckInfo.penalty > 0 &&
+            (row.attr === "STR" || row.attr === "DEX");
+          const armorCheckPen = appliesArmorCheck ? armorCheckInfo.penalty : 0;
+
+          const totalMod =
+            attrMod + profBonus + itemBonus - skillCond.penalty - armorCheckPen;
+
+          const hasAssurance = assuranceSkillsSet.has(row.name.toLowerCase());
+          const assuranceValue = 10 + getProfBonus(rank, level);
+          const hasPenalty = skillCond.penalty > 0 || armorCheckPen > 0;
 
           const openSkillBreakdown = () => {
             const steps = [
@@ -354,6 +465,36 @@ export default function SkillsTab({
               });
             }
 
+            if (armorCheckPen > 0) {
+              steps.push({
+                source: `Armor Check Penalty (${armorCheckInfo.armorName})`,
+                note: `STR ${formatSigned(Number(mods?.STR) || 0)} is below armor requirement (+${armorCheckInfo.reqStr}); applies to STR/DEX skill checks`,
+                bonusType: "Penalty",
+                delta: -armorCheckPen,
+                displayChange: `-${armorCheckPen}`
+              });
+            }
+
+            if (skillCond.penalty > 0) {
+              steps.push({
+                source: `Condition (${skillCond.source})`,
+                note: `Active status penalty to ${row.attr} skill checks`,
+                bonusType: "Penalty",
+                delta: -skillCond.penalty,
+                displayChange: `-${skillCond.penalty}`
+              });
+            }
+
+            if (hasAssurance) {
+              steps.push({
+                source: "Assurance Feat (Optional Auto-Result)",
+                note: `You may forgo rolling and take ${assuranceValue} (10 + ${getProfBonus(rank, level)} proficiency; ignores ability mod, bonuses, and penalties)`,
+                bonusType: "Feat",
+                delta: 0,
+                displayChange: `Take ${assuranceValue}`
+              });
+            }
+
             let running = 0;
             const breakdown = steps.map((s) => {
               running += s.delta;
@@ -375,19 +516,23 @@ export default function SkillsTab({
               onClick={openSkillBreakdown}
               title={`Click to view ${row.name} math breakdown`}
               className={`group flex w-full flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-left transition ${
-                usingUntrainedImprov || itemBonus > 0
+                hasPenalty
+                  ? "bg-rose-500/5 hover:bg-rose-500/10"
+                  : usingUntrainedImprov || itemBonus > 0
                   ? "bg-emerald-500/5 hover:bg-emerald-500/10"
                   : "hover:bg-slate-900/70"
               }`}
             >
               {/* Skill Name + Total Modifier */}
               <div className="min-w-[180px]">
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-sm font-bold text-white">
                     {row.name}{" "}
                     <span
                       className={`font-mono ${
-                        usingUntrainedImprov || itemBonus > 0
+                        hasPenalty
+                          ? "text-rose-300"
+                          : usingUntrainedImprov || itemBonus > 0
                           ? "text-emerald-300"
                           : "text-amber-300"
                       }`}
@@ -395,6 +540,14 @@ export default function SkillsTab({
                       {formatSigned(totalMod)}
                     </span>
                   </span>
+                  {hasAssurance && (
+                    <span
+                      title={`Assurance (${row.name}): You can forgo rolling and automatically get ${assuranceValue} (10 + proficiency bonus only).`}
+                      className="rounded border border-cyan-500/45 bg-cyan-500/15 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-cyan-200"
+                    >
+                      Assurance: {assuranceValue}
+                    </span>
+                  )}
                   {row.system === "FF2E" && (
                     <span className="rounded border border-fuchsia-500/50 bg-fuchsia-500/20 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-fuchsia-200">
                       FF2E
@@ -417,6 +570,16 @@ export default function SkillsTab({
                       label={`+${itemBonus} Item (${gearBonusObj.source})`}
                       type="item"
                     />
+                  )}
+                  {armorCheckPen > 0 && (
+                    <span className="rounded border border-rose-500/40 bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-200">
+                      -{armorCheckPen} Armor Check
+                    </span>
+                  )}
+                  {skillCond.penalty > 0 && (
+                    <span className="rounded border border-rose-500/40 bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-200">
+                      -{skillCond.penalty} ({skillCond.source})
+                    </span>
                   )}
                 </div>
               </div>

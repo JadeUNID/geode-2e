@@ -177,9 +177,9 @@ function resolveWeaponRank(weapon) {
 }
 
 export default function OffenseTab({
-  character,
-  onUpdateCharacter,
-  mods,
+  character = {},
+  onUpdateCharacter = () => {},
+  mods = {},
   catalogWeapons = [],
   activeClass = null,
   perceptionStats: perceptionStatsProp = null,
@@ -203,11 +203,11 @@ export default function OffenseTab({
   const [activeTraitModal, setActiveTraitModal] = useState(null);
   const [inspectingStat, setInspectingStat] = useState(null); // "perception" | "initiative" | null
 
-  const level = Number(character.level) || 1;
-  const gil = Number(character.gil) || 0;
+  const level = Number(character?.level) || 1;
+  const gil = Number(character?.gil) || 0;
   const condPenalties = useMemo(
-    () => computeConditionPenalties(character.conditions || []),
-    [character.conditions]
+    () => computeConditionPenalties(character?.conditions || []),
+    [character?.conditions]
   );
 
   const activeWeapons = useMemo(() => {
@@ -775,13 +775,20 @@ export default function OffenseTab({
               ? propRuneObjs.map((r) => r.extraDamage).filter(Boolean)
               : [];
 
-          const isFinesseOrRanged =
-            (wep.traits || []).some((t) =>
-              String(t).toLowerCase().includes("finesse")
-            ) || String(wep.range || "").toLowerCase().includes("ft");
+          const wepTraitsLower = (wep.traits || []).map((t) =>
+            String(t || "").trim().toLowerCase()
+          );
+          const isRangedWeapon =
+            String(wep.range || "").toLowerCase().includes("ft") ||
+            String(wep.type || "").toLowerCase() === "ranged" ||
+            wepTraitsLower.some((t) => t.startsWith("range"));
+          const isFinesse = wepTraitsLower.some((t) => t.includes("finesse"));
+          const isPropulsive = wepTraitsLower.some((t) => t.includes("propulsive"));
+          const isThrown = wepTraitsLower.some((t) => t.startsWith("thrown"));
 
+          const isFinesseOrRanged = isFinesse || isRangedWeapon;
           const useDex =
-            isFinesseOrRanged && (mods.DEX ?? 0) > (mods.STR ?? 0);
+            isRangedWeapon || (isFinesse && (mods.DEX ?? 0) > (mods.STR ?? 0));
           const abilityKey = useDex ? "DEX" : "STR";
           const abilityMod = mods[abilityKey] ?? 0;
 
@@ -801,8 +808,43 @@ export default function OffenseTab({
             itemAttackBonus -
             condPenalties.attackPenalty;
 
+          // Damage attribute contribution:
+          // - Melee & Thrown weapons add full STR
+          // - Propulsive ranged weapons add floor(STR / 2) if STR >= 0, or full negative STR if STR < 0
+          // - Standard non-propulsive ranged weapons add 0 STR
+          const strMod = Number(mods.STR) || 0;
+          let dmgAttrMod = 0;
+          let dmgAttrNote = "";
+          if (!isRangedWeapon || isThrown) {
+            dmgAttrMod = strMod;
+            dmgAttrNote = `STR ${formatSigned(strMod)}`;
+          } else if (isPropulsive) {
+            dmgAttrMod = strMod >= 0 ? Math.floor(strMod / 2) : strMod;
+            dmgAttrNote = `Propulsive ${formatSigned(dmgAttrMod)}`;
+          }
+
+          // Weapon Specialization (+2/+3/+4) & Greater Weapon Specialization (+4/+6/+8) from active class features
+          const activeClassFeatures = (activeClass?.grantedFeatures || []).filter(
+            (gf) => (Number(gf?.level) || 1) <= level
+          );
+          const hasGreaterWepSpec = activeClassFeatures.some((gf) =>
+            /greater\s+weapon\s+specialization/i.test(String(gf?.name || ""))
+          );
+          const hasWepSpec =
+            hasGreaterWepSpec ||
+            activeClassFeatures.some((gf) =>
+              /\bweapon\s+specialization\b/i.test(String(gf?.name || ""))
+            );
+          let wepSpecBonus = 0;
+          if (profRankNum >= 2 && hasWepSpec) {
+            const baseSpec = profRankNum >= 4 ? 4 : profRankNum === 3 ? 3 : 2;
+            wepSpecBonus = hasGreaterWepSpec ? baseSpec * 2 : baseSpec;
+          }
+
           const flatDamage =
-            Math.max(0, abilityMod + (legacyMateria.damageBonus || 0)) -
+            dmgAttrMod +
+            wepSpecBonus +
+            (legacyMateria.damageBonus || 0) -
             condPenalties.damagePenalty;
 
           const openAttackBreakdown = () => {
@@ -1063,20 +1105,38 @@ export default function OffenseTab({
                     Math
                   </span>
                 </button>
-                <div>
-                  <span className="text-xs text-slate-400">Damage: </span>
-                  <span className="font-mono text-base font-bold text-white">
-                    {effectiveDamageDice}
-                    {flatDamage !== 0
-                      ? flatDamage > 0
-                        ? `+${flatDamage}`
-                        : flatDamage
-                      : ""}{" "}
-                    {wep.damageType || "P"}
-                    {extraPropDamageLabels.length > 0
-                      ? ` ${extraPropDamageLabels.join(" ")}`
-                      : ""}
-                  </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div>
+                    <span className="text-xs text-slate-400">Damage: </span>
+                    <span className="font-mono text-base font-bold text-white">
+                      {effectiveDamageDice}
+                      {flatDamage !== 0
+                        ? flatDamage > 0
+                          ? `+${flatDamage}`
+                          : flatDamage
+                        : ""}{" "}
+                      {wep.damageType || "P"}
+                      {extraPropDamageLabels.length > 0
+                        ? ` ${extraPropDamageLabels.join(" ")}`
+                        : ""}
+                    </span>
+                  </div>
+                  {wepSpecBonus > 0 && (
+                    <span
+                      title={`${hasGreaterWepSpec ? "Greater " : ""}Weapon Specialization (${RANK_NUM_TO_LABEL[profRankNum]}): +${wepSpecBonus} damage`}
+                      className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-200"
+                    >
+                      +{wepSpecBonus} {hasGreaterWepSpec ? "Greater Wep. Spec" : "Wep. Spec"}
+                    </span>
+                  )}
+                  {isPropulsive && dmgAttrMod !== 0 && (
+                    <span
+                      title="Propulsive trait adds half your STR modifier (or full negative STR) to ranged Strike damage"
+                      className="rounded border border-sky-500/40 bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-200"
+                    >
+                      {dmgAttrNote}
+                    </span>
+                  )}
                 </div>
                 {wep.range && (
                   <div className="text-xs text-slate-400">Range: {wep.range}</div>

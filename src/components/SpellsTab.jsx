@@ -265,12 +265,27 @@ export default function SpellsTab({
     return Array.from(merged);
   }, [eligibleTraditions, spellProfs.trainedTraditionNames]);
 
+  // Active condition status penalties to Spell Attack & Spell DC (Stupefied, Frightened, Sickened; non-stacking highest status penalty per PF2E rules)
+  const spellCondInfo = useMemo(() => {
+    let maxPenalty = 0;
+    const sources = [];
+    for (const c of Array.isArray(character?.conditions) ? character.conditions : []) {
+      const id = String(c?.id || "").toLowerCase();
+      const val = Math.max(1, Number(c?.value) || 1);
+      if (id === "stupefied" || id === "frightened" || id === "sickened") {
+        if (val > maxPenalty) maxPenalty = val;
+        sources.push(`${c.name || id} ${val}`);
+      }
+    }
+    return { penalty: maxPenalty, sources };
+  }, [character?.conditions]);
+
   const spellAttackProf = spellProfs.spellAttack.profBonus;
   const spellDcProf = spellProfs.spellDC.profBonus;
   // Innate spells always grant at least Trained proficiency (or use your highest spellcasting proficiency if higher)
   const spellProf = Math.max(2 + level, spellDcProf);
-  const spellDC = 10 + castingMod + spellDcProf;
-  const spellAttack = castingMod + spellAttackProf;
+  const spellDC = 10 + castingMod + spellDcProf - spellCondInfo.penalty;
+  const spellAttack = castingMod + spellAttackProf - spellCondInfo.penalty;
 
   const openPickerForSlot = (slotKey, slotRank, preferredTradition = null) => {
     setTargetSlotKey(slotKey);
@@ -835,6 +850,14 @@ export default function SpellsTab({
             <span className="font-mono text-lg font-extrabold text-white">
               DC {spellDC} (Attack {spellAttack >= 0 ? `+${spellAttack}` : spellAttack})
             </span>
+            {spellCondInfo.penalty > 0 && (
+              <span
+                title={`Active condition penalty: -${spellCondInfo.penalty} to Spell Attack & DC (${spellCondInfo.sources.join(", ")})`}
+                className="rounded border border-rose-500/45 bg-rose-500/15 px-2 py-0.5 font-mono text-[10px] font-extrabold text-rose-200"
+              >
+                -{spellCondInfo.penalty} Cond ({spellCondInfo.sources[0]})
+              </span>
+            )}
             <span
               className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/80 px-2 py-0.5"
               title={`Primary Spellcasting Proficiency: ${spellProfs.spellDC.rankLabel} (${spellProfs.spellDC.source})`}

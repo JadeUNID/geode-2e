@@ -208,9 +208,9 @@ function hasFleetFeat(character = {}) {
 }
 
 export default function AboutTab({
-  character,
-  onUpdateCharacter,
-  mods,
+  character = {},
+  onUpdateCharacter = () => {},
+  mods = {},
   partialBoosts = {},
   ancestry,
   heritage,
@@ -228,8 +228,8 @@ export default function AboutTab({
     rare: true
   });
 
-  const selectedLanguages = normalizeSelectedLanguages(character.languages);
-  const heroPoints = character.heroPoints ?? 1;
+  const selectedLanguages = normalizeSelectedLanguages(character?.languages);
+  const heroPoints = character?.heroPoints ?? 1;
 
   const intMod = mods?.INT ?? 0;
   const maxLanguages = 1 + Math.max(0, intMod);

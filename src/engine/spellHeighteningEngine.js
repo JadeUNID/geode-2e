@@ -557,7 +557,18 @@ export function getBackgroundCustomChoices(background = null) {
   }
 
   const desc = String(background.description || "").replace(/\s+/g, " ");
-  const hasFixedLore = Boolean(String(background.loreSkill || "").trim());
+  const rawFixedLore = String(background.loreSkill || "").trim();
+  const isPlaceholderLore =
+    !rawFixedLore ||
+    /^(?:lore|a lore|custom lore|specific lore|terrain lore|settlement lore|deity lore|chosen lore|any lore|variable lore|one lore)$/i.test(
+      rawFixedLore
+    );
+  const descAsksForVariableLore =
+    /lore\s+skill\s+(?:related\s+to|associated\s+with|of\s+your\s+choice|for\s+(?:a|the)\s+specific|appropriate\s+to|of\s+a\s+specific)/i.test(
+      desc
+    ) ||
+    /\b(?:choose|select)\s+(?:a|one)\s+(?:[a-z]+\s+)?lore\b/i.test(desc);
+  const hasFixedLore = Boolean(rawFixedLore) && !isPlaceholderLore && !descAsksForVariableLore;
   const hasFixedSkills =
     Array.isArray(background.trainedSkills) && background.trainedSkills.length > 0;
 
@@ -567,7 +578,7 @@ export function getBackgroundCustomChoices(background = null) {
   const loreSuggestions = [];
   const seenSug = new Set();
 
-  if (!hasFixedLore && /\blore\b/i.test(desc)) {
+  if (!hasFixedLore && (/\blore\b/i.test(desc) || isPlaceholderLore && rawFixedLore)) {
     needsCustomLore = true;
 
     // Extract Lore prompt sentence (e.g. "a Lore skill related to the terrain you worked in (such as Desert Lore or Plains Lore)")

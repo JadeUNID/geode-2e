@@ -393,7 +393,7 @@
     "name": "Avatar",
     "system": "FF2E",
     "source": "FF2E (Reaper Key Terms)",
-    "description": "A creature with this trait is an Avatar. Any action or spell with this trait can be performed by an Avatar only. An item with this trait can only be used or worn by an Avatar, and an Avatar cannot use items that don’t have this trait. An Avatar can have up to two items Invested."
+    "description": "A creature with this trait is an Avatar. Any action or spell with this trait can be performed by an Avatar only. An item with this trait can only be used or worn by an Avatar, and an Avatar cannot use items that don't have this trait. An Avatar can have up to two items Invested."
   },
   {
     "id": "awakened-animal",
@@ -551,7 +551,7 @@
     "name": "Blood Price",
     "system": "FF2E",
     "source": "FF2E (Warmage Key Terms)",
-    "description": "Certain Warmage abilities list a Blood Price in the description. In order to use that ability, you must sacrifice hit points equal to the Blood Price listed. Blood prices are either a flat cost, such as a price equal to half your level, or might be a dice roll. If you roll a Blood Price, you can choose whether to pay that price when you know the result. However, if you don’t pay the Blood Price for an ability, its actions are lost with no effect. A Blood Price is paid before the result of the action is determined. Thus, if the Price paid would reduce you to 0 hit points or below, your turn ends as you fall unconscious, unless another effect would allow you to remain fighting.\n\nThe hit points sacrificed cannot be reduced by resistances or immunities except by abilities specifically affecting a Blood Price."
+    "description": "Certain Warmage abilities list a Blood Price in the description. In order to use that ability, you must sacrifice hit points equal to the Blood Price listed. Blood prices are either a flat cost, such as a price equal to half your level, or might be a dice roll. If you roll a Blood Price, you can choose whether to pay that price when you know the result. However, if you don't pay the Blood Price for an ability, its actions are lost with no effect. A Blood Price is paid before the result of the action is determined. Thus, if the Price paid would reduce you to 0 hit points or below, your turn ends as you fall unconscious, unless another effect would allow you to remain fighting.\n\nThe hit points sacrificed cannot be reduced by resistances or immunities except by abilities specifically affecting a Blood Price."
   },
   {
     "id": "blue",
@@ -750,7 +750,7 @@
     "name": "Chained",
     "system": "FF2E",
     "source": "FF2E (Reaper Key Terms)",
-    "description": "Certain actions have the chained or unchained traits, which require making a chained or unchained Strike in that ability’s description.\n\nAbilities with the chained trait typically allow you to make multiple chained Strikes. All chained Strikes share the same multiple attack penalty as the first chained Strike of that action. Each chained Strike counts against your multiple attack penalty, but your penalty only increases after all chained Strikes of that action are resolved.\n\nAbilities with the unchained trait are typically reactions, and involve making a single Strike. Unchained Strikes ignore your current multiple attack penalty, and your multiple attack penalty doesn’t increase after the Strike."
+    "description": "Certain actions have the chained or unchained traits, which require making a chained or unchained Strike in that ability's description.\n\nAbilities with the chained trait typically allow you to make multiple chained Strikes. All chained Strikes share the same multiple attack penalty as the first chained Strike of that action. Each chained Strike counts against your multiple attack penalty, but your penalty only increases after all chained Strikes of that action are resolved.\n\nAbilities with the unchained trait are typically reactions, and involve making a single Strike. Unchained Strikes ignore your current multiple attack penalty, and your multiple attack penalty doesn't increase after the Strike."
   },
   {
     "id": "champion",
@@ -1096,7 +1096,7 @@
     "name": "Dance",
     "system": "FF2E",
     "source": "FF2E (Dancer Key Terms)",
-    "description": "Dances are special magical abilities that rely on a dancer's Performance skill. Because dances require a full range of motion, you cannot use an action with the dance trait while suffering from any armor's check penalty, or while encumbered. The dance trait also gives the action the manipulate trait.\n\nDances are magical, and although they aren’t spells, some things that affect spells also affect dances. Abilities that restrict you from casting spells (such as being polymorphed into a battle form) or protect against spells (such as a spell that protects against other spells or a creature's bonus to saves against spells) also apply to dances.\n\nLike Spells, dances can be Sustained for a duration listed in that action's description. This use of the Sustain action has the manipulate trait, rather than the concentrate trait. If you use a dance you already had active, any previous use of that dance immediately ends.\n\nAlso like spells, some dances get stronger as your proficiency in Performance advances. If a dance lists a proficiency in its description, you gain the listed benefit as long as you meet the listed proficiency in Performance. Unless otherwise specified, these effects are cumulative.\n\nIf you spend two or more actions to perform a Dance without the Acclaim trait, you immediately gain flow."
+    "description": "Dances are special magical abilities that rely on a dancer's Performance skill. Because dances require a full range of motion, you cannot use an action with the dance trait while suffering from any armor's check penalty, or while encumbered. The dance trait also gives the action the manipulate trait.\n\nDances are magical, and although they aren't spells, some things that affect spells also affect dances. Abilities that restrict you from casting spells (such as being polymorphed into a battle form) or protect against spells (such as a spell that protects against other spells or a creature's bonus to saves against spells) also apply to dances.\n\nLike Spells, dances can be Sustained for a duration listed in that action's description. This use of the Sustain action has the manipulate trait, rather than the concentrate trait. If you use a dance you already had active, any previous use of that dance immediately ends.\n\nAlso like spells, some dances get stronger as your proficiency in Performance advances. If a dance lists a proficiency in its description, you gain the listed benefit as long as you meet the listed proficiency in Performance. Unless otherwise specified, these effects are cumulative.\n\nIf you spend two or more actions to perform a Dance without the Acclaim trait, you immediately gain flow."
   },
   {
     "id": "dancer",
@@ -1115,7 +1115,7 @@
     "name": "Darkside",
     "system": "FF2E",
     "source": "FF2E (Warmage Key Terms)",
-    "description": "Darkside is a special status for Warmages that succumb to their inner darkness. Actions with the Darkside trait must be taken while under the effects of Darkside.\n\nIf an effect requires you to make a Darkside Strike, you must use a weapon or unarmed attack to make a Strike. When you do, your Strike gains the Fusion Shadow trait if your Strike was against a creature within your melee reach. If your Strike was against a creature outside of your melee reach, it deals Shadow damage rather than that Strike’s normal damage."
+    "description": "Darkside is a special status for Warmages that succumb to their inner darkness. Actions with the Darkside trait must be taken while under the effects of Darkside.\n\nIf an effect requires you to make a Darkside Strike, you must use a weapon or unarmed attack to make a Strike. When you do, your Strike gains the Fusion Shadow trait if your Strike was against a creature within your melee reach. If your Strike was against a creature outside of your melee reach, it deals Shadow damage rather than that Strike's normal damage."
   },
   {
     "id": "darvakka",
@@ -1423,14 +1423,14 @@
     "name": "Enshroud",
     "system": "FF2E",
     "source": "FF2E (Reaper Key Terms)",
-    "description": "At 11th level, you gain the enshroud Avatar spell. While that spell is active, you and your Avatar become one being, rather than remaining separate. This is called being Enshrouded. While Enshrouded, your Hunter’s Shroud is active, but your Avatar is unable to act, and thus cannot contribute to tandem actions. However, you are still able to cast Avatar spells with the tandem trait, as your Avatar lends its essence to you."
+    "description": "At 11th level, you gain the enshroud Avatar spell. While that spell is active, you and your Avatar become one being, rather than remaining separate. This is called being Enshrouded. While Enshrouded, your Hunter's Shroud is active, but your Avatar is unable to act, and thus cannot contribute to tandem actions. However, you are still able to cast Avatar spells with the tandem trait, as your Avatar lends its essence to you."
   },
   {
     "id": "enshrouded",
     "name": "Enshrouded",
     "system": "FF2E",
     "source": "FF2E (Reaper Key Terms)",
-    "description": "At 11th level, you gain the enshroud Avatar spell. While that spell is active, you and your Avatar become one being, rather than remaining separate. This is called being Enshrouded. While Enshrouded, your Hunter’s Shroud is active, but your Avatar is unable to act, and thus cannot contribute to tandem actions. However, you are still able to cast Avatar spells with the tandem trait, as your Avatar lends its essence to you."
+    "description": "At 11th level, you gain the enshroud Avatar spell. While that spell is active, you and your Avatar become one being, rather than remaining separate. This is called being Enshrouded. While Enshrouded, your Hunter's Shroud is active, but your Avatar is unable to act, and thus cannot contribute to tandem actions. However, you are still able to cast Avatar spells with the tandem trait, as your Avatar lends its essence to you."
   },
   {
     "id": "entrench",
@@ -1655,7 +1655,7 @@
     "name": "Flourishing",
     "system": "FF2E",
     "source": "FF2E (Dancer Key Terms)",
-    "description": "Certain dancer feats and features list a Flourishing effect in that ability’s description, granting that action additional or alternate effects when that action is used as a flourish. To use that ability as a flourish, you must use the Dancer’s Flourish action.\n\nSome Flourishing entries are also listed alongside a proficiency requirement, such as Flourishing Expert, Flourishing Master, or Flourishing Legend. To gain the effects of that entry, you must have expert, master, or legendary proficiency in Performance. Unless otherwise specified, you gain all benefits of the action’s Flourishing effect that you meet the minimum proficiency for. For instance, if you have master proficiency in Performance, you gain both the Flourishing Expert and Flourishing Master effects for that action."
+    "description": "Certain dancer feats and features list a Flourishing effect in that ability's description, granting that action additional or alternate effects when that action is used as a flourish. To use that ability as a flourish, you must use the Dancer's Flourish action.\n\nSome Flourishing entries are also listed alongside a proficiency requirement, such as Flourishing Expert, Flourishing Master, or Flourishing Legend. To gain the effects of that entry, you must have expert, master, or legendary proficiency in Performance. Unless otherwise specified, you gain all benefits of the action's Flourishing effect that you meet the minimum proficiency for. For instance, if you have master proficiency in Performance, you gain both the Flourishing Expert and Flourishing Master effects for that action."
   },
   {
     "id": "focus",
@@ -1753,7 +1753,7 @@
     "name": "Fusion",
     "system": "FF2E",
     "source": "FF2E (Elementalist Key Terms)",
-    "description": "The fusion trait blends the power of two or more elements. These effects have two or more elements in its list of traits. When determining a creature’s resistance or immunity to damage from an effect with the fusion trait, use the weakest of the target’s resistances, weaknesses, and immunities to all listed damage types.\n\nFor instance, if a creature were immune to fire damage but had no resistance or immunity to water damage, it would take full damage from an effect with the fire, fusion, and water traits. Resistance or immunity to all types of damage applies as normal."
+    "description": "The fusion trait blends the power of two or more elements. These effects have two or more elements in its list of traits. When determining a creature's resistance or immunity to damage from an effect with the fusion trait, use the weakest of the target's resistances, weaknesses, and immunities to all listed damage types.\n\nFor instance, if a creature were immune to fire damage but had no resistance or immunity to water damage, it would take full damage from an effect with the fire, fusion, and water traits. Resistance or immunity to all types of damage applies as normal."
   },
   {
     "id": "gfolian",
@@ -2054,7 +2054,7 @@
     "name": "Hunter's Shroud",
     "system": "FF2E",
     "source": "FF2E (Reaper Key Terms)",
-    "description": "Many reaper class features list the Hunter’s Shroud in their descriptions. While your Avatar isn’t Called, your Hunter’s Shroud is active, unless an effect prevents your Avatar from acting.\n\nCertain actions and class features list additional or alternate effects while your Hunter’s Shroud is active. These are listed in that effect’s description."
+    "description": "Many reaper class features list the Hunter's Shroud in their descriptions. While your Avatar isn't Called, your Hunter's Shroud is active, unless an effect prevents your Avatar from acting.\n\nCertain actions and class features list additional or alternate effects while your Hunter's Shroud is active. These are listed in that effect's description."
   },
   {
     "id": "hyur",
@@ -2751,7 +2751,7 @@
     "id": "mystic",
     "name": "Mystic",
     "system": "FF2E",
-    "description": "Weapons and attacks with the mystic trait rely on magical power to attack, rather than brute strength. Typically, when wielding a mystic weapon, you must use your Intelligence modifier on attack rolls using the weapon, rather than any other ability modifier. If you have access to spellcasting from a magical tradition, you may instead use the ability modifier that you use to determine your spell DC or spell attack rolls.\n\nAs a rune fencer, you use your Charisma modifier for these attacks.\n\nAdditionally, you may add half the modifier you use to determine your attack roll to the weapon’s damage, but cannot add any other ability modifier to the damage roll, even if another effect would normally allow you to. Finally, the weapon counts as having the Magical tag for overcoming resistance."
+    "description": "Weapons and attacks with the mystic trait rely on magical power to attack, rather than brute strength. Typically, when wielding a mystic weapon, you must use your Intelligence modifier on attack rolls using the weapon, rather than any other ability modifier. If you have access to spellcasting from a magical tradition, you may instead use the ability modifier that you use to determine your spell DC or spell attack rolls.\n\nAs a rune fencer, you use your Charisma modifier for these attacks.\n\nAdditionally, you may add half the modifier you use to determine your attack roll to the weapon's damage, but cannot add any other ability modifier to the damage roll, even if another effect would normally allow you to. Finally, the weapon counts as having the Magical tag for overcoming resistance."
   },
   {
     "id": "mythic",
@@ -3661,7 +3661,7 @@
     "name": "Spellblade",
     "system": "FF2E",
     "source": "FF2E (Rune Fencer Key Terms)",
-    "description": "The Spellblade trait applies to spells, granting that spell a martial component. A spell with the spellblade trait also has the Manipulate trait; you must use a weapon or unarmed attack as part of Casting the Spell, channeling the power of the spell through that attack.\n\nThe attack remains a spell attack, but adds all bonuses or penalties to your weapon’s attack rolls to the attack. The range of the spell is equal to the weapon’s reach, and you add your weapon’s damage to the damage of the spell.\n\nIf your weapon has the Mystic trait, you can add your full spellcasting ability modifier to your weapon’s damage, rather than half."
+    "description": "The Spellblade trait applies to spells, granting that spell a martial component. A spell with the spellblade trait also has the Manipulate trait; you must use a weapon or unarmed attack as part of Casting the Spell, channeling the power of the spell through that attack.\n\nThe attack remains a spell attack, but adds all bonuses or penalties to your weapon's attack rolls to the attack. The range of the spell is equal to the weapon's reach, and you add your weapon's damage to the damage of the spell.\n\nIf your weapon has the Mystic trait, you can add your full spellcasting ability modifier to your weapon's damage, rather than half."
   },
   {
     "id": "spellgun",
@@ -4124,7 +4124,7 @@
     "name": "Unchained",
     "system": "FF2E",
     "source": "FF2E (Reaper Key Terms)",
-    "description": "Certain actions have the chained or unchained traits, which require making a chained or unchained Strike in that ability’s description.\n\nAbilities with the chained trait typically allow you to make multiple chained Strikes. All chained Strikes share the same multiple attack penalty as the first chained Strike of that action. Each chained Strike counts against your multiple attack penalty, but your penalty only increases after all chained Strikes of that action are resolved.\n\nAbilities with the unchained trait are typically reactions, and involve making a single Strike. Unchained Strikes ignore your current multiple attack penalty, and your multiple attack penalty doesn’t increase after the Strike."
+    "description": "Certain actions have the chained or unchained traits, which require making a chained or unchained Strike in that ability's description.\n\nAbilities with the chained trait typically allow you to make multiple chained Strikes. All chained Strikes share the same multiple attack penalty as the first chained Strike of that action. Each chained Strike counts against your multiple attack penalty, but your penalty only increases after all chained Strikes of that action are resolved.\n\nAbilities with the unchained trait are typically reactions, and involve making a single Strike. Unchained Strikes ignore your current multiple attack penalty, and your multiple attack penalty doesn't increase after the Strike."
   },
   {
     "id": "uncommon",
@@ -4444,5 +4444,47 @@
     "name": "Zone",
     "system": "PF2E",
     "description": "These actions apply an additional effect to your quantum field. You may apply the effects of a zone only to a quantum field that doesn't have a zone effect."
+  },
+  {
+    "id": "juggle",
+    "name": "Juggle",
+    "system": "FF2E",
+    "description": "Abilities with the juggle trait used against a launched creature send it further upward into the air on a successful hit as if subject to a successful Shove (or critically successful Shove on a critical hit), causing it to remain at that height until the start of its next turn (Attacker class feature)."
+  },
+  {
+    "id": "phantasmal",
+    "name": "Phantasmal",
+    "system": "FF2E",
+    "description": "Effects with the phantasmal trait are quasi-real magical illusions created by an Illusionist, imbued with your current phantasmal element and subject to disbelief rules on subsequent saves."
+  },
+  {
+    "id": "enochian",
+    "name": "Enochian",
+    "system": "FF2E",
+    "description": "Abilities with the enochian trait channel the Thaumaturge's Enochian state of Void-fueled spellcasting focus, requiring or modifying an active Enochian stance."
+  },
+  {
+    "id": "modifications",
+    "name": "Modifications",
+    "system": "FF2E",
+    "description": "An Engineer feature or feat with the modifications trait installs or alters initial, breakthrough, or revolutionary modifications on your Opus (which can be reconfigured during 1 day of downtime with a Crafting check)."
+  },
+  {
+    "id": "non-elemental",
+    "name": "Non-elemental",
+    "system": "FF2E",
+    "description": "An FF2E spell or effect with the non-elemental trait deals raw unaspected magical damage rather than aligned elemental energy."
+  },
+  {
+    "id": "cure",
+    "name": "Cure",
+    "system": "FF2E",
+    "description": "An FF2E White Magic / Conjury healing effect tied to restorative Cure magic; abilities that boost or modify Cure spells interact with effects bearing this trait."
+  },
+  {
+    "id": "unmend",
+    "name": "Unmend",
+    "system": "FF2E",
+    "description": "An FF2E Conjury / Elementalist effect aligned with the opposing restorative-unraveling force of Unmend."
   }
 ]

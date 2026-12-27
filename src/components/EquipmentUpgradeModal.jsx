@@ -750,6 +750,27 @@ export default function EquipmentUpgradeModal({
                                 )}
                               </button>
                               <div className="flex items-center gap-2">
+                                {!isWeapon && parseDamageTypeChoiceInfo(rune) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const cInfo = parseDamageTypeChoiceInfo(rune);
+                                      if (!cInfo) return;
+                                      setPendingDamageChoice({
+                                        entry: rune,
+                                        mode: "reassign",
+                                        choiceInfo: cInfo,
+                                        picked:
+                                          config?.propertyRuneChoices?.[rune.id] ||
+                                          cInfo.options[0] ||
+                                          ""
+                                      });
+                                    }}
+                                    className="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25"
+                                  >
+                                    Change Type
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -994,6 +1015,11 @@ export default function EquipmentUpgradeModal({
                 onClick={() => {
                   const { entry, mode, picked } = pendingDamageChoice;
                   setPendingDamageChoice(null);
+                  if (mode === "reassign") {
+                    const nextChoices = { ...(config.propertyRuneChoices || {}), [entry.id]: picked };
+                    updateConfig({ propertyRuneChoices: nextChoices });
+                    return;
+                  }
                   handleSelectPickerItem(entry, mode, picked);
                 }}
                 className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-emerald-400 disabled:opacity-40"

@@ -87,20 +87,20 @@ export function parseDamageTypeChoiceInfo(entry) {
   const desc = String(entry.description || "");
   const cleanDesc = desc.replace(/\s+/g, " ");
 
-  // Explicit Energy-Resistant / Greater Energy-Resistant runes
-  if (/energy[-\s]?resistant/i.test(name)) {
-    const amtMatch = cleanDesc.match(/resistance\s+(\d+)/i);
+  // Explicit Energy-Resistant & Energy-Absorbing (Standard / Greater) armor property runes
+  if (/energy[-\s]?(?:resistant|absorbing)/i.test(name)) {
+    const amtMatch = cleanDesc.match(/(?:resistance\s+(\d+)|(\d+)\s+resistance)/i);
     return {
       label: "Choose Energy Resistance Type",
       options: ["Acid", "Cold", "Electricity", "Fire"],
-      amount: amtMatch ? Number(amtMatch[1]) : 5
+      amount: amtMatch ? Number(amtMatch[1] || amtMatch[2]) : 5
     };
   }
 
-  // Detect explicit "resistance N to A, B, C, or D" combined with "choose(s) the damage type / energy type"
+  // Detect explicit "resistance N to A, B, C, or D" OR "N resistance to A, B, C, or D" combined with choose/crafter
   const choiceListMatch = cleanDesc.match(
     new RegExp(
-      `resistance\\s+(\\d+)\\s+to\\s+((?:(?:${KNOWN_TYPES_PATTERN})(?:,\\s*|\\s+or\\s+)){1,6}(?:${KNOWN_TYPES_PATTERN}))`,
+      `(?:resistance\\s+(\\d+)|(\\d+)\\s+resistance)\\s+to\\s+((?:(?:${KNOWN_TYPES_PATTERN})(?:,\\s*|\\s+or\\s+)){1,6}(?:${KNOWN_TYPES_PATTERN}))`,
       "i"
     )
   );
@@ -108,7 +108,7 @@ export function parseDamageTypeChoiceInfo(entry) {
     choiceListMatch &&
     /\b(?:choose|chooses|chosen|select|pick|crafter\s+chooses)\b/i.test(cleanDesc)
   ) {
-    const rawList = choiceListMatch[2];
+    const rawList = choiceListMatch[3];
     const opts = rawList
       .split(/,\s*|\s+or\s+/i)
       .map((t) => normalizeDefenseType(t))
@@ -118,7 +118,7 @@ export function parseDamageTypeChoiceInfo(entry) {
       return {
         label: "Choose Damage Type",
         options: uniqueOpts,
-        amount: Number(choiceListMatch[1]) || 5
+        amount: Number(choiceListMatch[1] || choiceListMatch[2]) || 5
       };
     }
   }
@@ -228,13 +228,13 @@ function parseDefensesFromText({
       continue;
     }
 
-    // 1. Choice-based resistance (e.g., Energy-Resistant rune with chosenDamageType)
+    // 1. Choice-based resistance (e.g., Energy-Resistant / Energy-Absorbing rune with chosenDamageType)
     if (chosenDamageType) {
       const amtChoice = sent.match(
-        /resistance\s+(\d+|equal\s+to\s+half\s+your\s+level|equal\s+to\s+your\s+level)\s+to\s+/i
+        /(?:resistance\s+(\d+|equal\s+to\s+half\s+your\s+level|equal\s+to\s+your\s+level)|(\d+)\s+resistance)\s+to\s+/i
       );
       if (amtChoice) {
-        const val = resolveAmount(amtChoice[1], level);
+        const val = resolveAmount(amtChoice[1] || amtChoice[2], level);
         if (val > 0) {
           found.resistances.push({
             type: normalizeDefenseType(chosenDamageType),

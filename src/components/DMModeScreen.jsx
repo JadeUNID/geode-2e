@@ -26,6 +26,7 @@ export default function DMModeScreen({
   onGoBuilder,
   onOpenQuickSearch,
   onOpenTools,
+  onOpenBestiary,
   showToast
 }) {
   const [activeCampaign, setActiveCampaign] = useState(null); // { code, name }
@@ -300,6 +301,15 @@ export default function DMModeScreen({
                   </kbd>
                 </button>
               )}
+              {onOpenBestiary && (
+                <button
+                  type="button"
+                  onClick={onOpenBestiary}
+                  className="rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
+                >
+                  📖 Bestiary
+                </button>
+              )}
               {onOpenTools && (
                 <button
                   type="button"
@@ -523,6 +533,16 @@ export default function DMModeScreen({
                 <kbd className="hidden rounded bg-slate-950/70 px-1.5 py-0.5 font-mono text-[10px] text-sky-300 sm:inline">
                   Ctrl+K
                 </kbd>
+              </button>
+            )}
+
+            {onOpenBestiary && (
+              <button
+                type="button"
+                onClick={onOpenBestiary}
+                className="rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
+              >
+                📖 Bestiary
               </button>
             )}
 
@@ -991,6 +1011,67 @@ export default function DMModeScreen({
                       )}
                     </div>
 
+                    {/* Synced Resistances / Immunities / Weaknesses */}
+                    {(() => {
+                      const def = s.defenses || {};
+                      const res = Array.isArray(def.resistances) ? def.resistances : [];
+                      const imm = Array.isArray(def.immunities) ? def.immunities : [];
+                      const weak = Array.isArray(def.weaknesses) ? def.weaknesses : [];
+                      if (res.length === 0 && imm.length === 0 && weak.length === 0) return null;
+                      return (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            Defenses:
+                          </span>
+                          {res.map((r) => (
+                            <span
+                              key={`res-${r.type}`}
+                              title={r.sources?.length ? `From: ${r.sources.join(", ")}` : undefined}
+                              className="rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-200"
+                            >
+                              Resist {r.type} {r.value}
+                            </span>
+                          ))}
+                          {imm.map((im) => (
+                            <span
+                              key={`imm-${im.type}`}
+                              title={im.sources?.length ? `From: ${im.sources.join(", ")}` : undefined}
+                              className="rounded-md border border-cyan-500/40 bg-cyan-500/15 px-2 py-0.5 text-[11px] font-bold text-cyan-200"
+                            >
+                              Immune {im.type}
+                            </span>
+                          ))}
+                          {weak.map((w) => (
+                            <span
+                              key={`weak-${w.type}`}
+                              title={w.sources?.length ? `From: ${w.sources.join(", ")}` : undefined}
+                              className="rounded-md border border-rose-500/40 bg-rose-500/15 px-2 py-0.5 text-[11px] font-bold text-rose-200"
+                            >
+                              Weak {w.type} {w.value}
+                            </span>
+                          ))}
+                        </div>
+                      );
+                    })()}
+
+                    {/* Synced Active Summons */}
+                    {Array.isArray(s.activeSummons) && s.activeSummons.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                          Summons:
+                        </span>
+                        {s.activeSummons.map((sum, sIdx) => (
+                          <span
+                            key={`${sum.creatureName}-${sIdx}`}
+                            className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-200"
+                          >
+                            {sum.creatureName} (R{sum.castRank} • AC {sum.ac} • HP {sum.currentHp}/{sum.maxHp}
+                            {sum.tempHp > 0 ? ` +${sum.tempHp}` : ""})
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
                     {/* Private DM Notes per Player (Strictly DM-Only!) */}
                     <div className="rounded-xl border border-purple-500/30 bg-slate-950/60 p-2.5">
                       <button
@@ -1440,6 +1521,78 @@ export default function DMModeScreen({
                       </div>
                     </div>
                   </div>
+
+                  {(() => {
+                    const def = inspectMember.summary?.defenses || {};
+                    const res = Array.isArray(def.resistances) ? def.resistances : [];
+                    const imm = Array.isArray(def.immunities) ? def.immunities : [];
+                    const weak = Array.isArray(def.weaknesses) ? def.weaknesses : [];
+                    const summons = Array.isArray(inspectMember.summary?.activeSummons)
+                      ? inspectMember.summary.activeSummons
+                      : [];
+                    if (
+                      res.length === 0 &&
+                      imm.length === 0 &&
+                      weak.length === 0 &&
+                      summons.length === 0
+                    ) {
+                      return null;
+                    }
+                    return (
+                      <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950 p-3">
+                        {(res.length > 0 || imm.length > 0 || weak.length > 0) && (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                              Defenses:
+                            </span>
+                            {res.map((r) => (
+                              <span
+                                key={`ins-res-${r.type}`}
+                                title={r.sources?.length ? `From: ${r.sources.join(", ")}` : undefined}
+                                className="rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-200"
+                              >
+                                Resist {r.type} {r.value}
+                              </span>
+                            ))}
+                            {imm.map((im) => (
+                              <span
+                                key={`ins-imm-${im.type}`}
+                                title={im.sources?.length ? `From: ${im.sources.join(", ")}` : undefined}
+                                className="rounded-md border border-cyan-500/40 bg-cyan-500/15 px-2 py-0.5 text-[11px] font-bold text-cyan-200"
+                              >
+                                Immune {im.type}
+                              </span>
+                            ))}
+                            {weak.map((w) => (
+                              <span
+                                key={`ins-weak-${w.type}`}
+                                title={w.sources?.length ? `From: ${w.sources.join(", ")}` : undefined}
+                                className="rounded-md border border-rose-500/40 bg-rose-500/15 px-2 py-0.5 text-[11px] font-bold text-rose-200"
+                              >
+                                Weak {w.type} {w.value}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {summons.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+                              Active Summons:
+                            </span>
+                            {summons.map((sum, sIdx) => (
+                              <span
+                                key={`ins-sum-${sum.creatureName}-${sIdx}`}
+                                className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-200"
+                              >
+                                {sum.creatureName} ({sum.spellName} R{sum.castRank} • AC {sum.ac} • HP {sum.currentHp}/{sum.maxHp}
+                                {sum.tempHp > 0 ? ` +${sum.tempHp}` : ""})
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {Object.entries(inspectMember.summary?.skillMods || {}).map(

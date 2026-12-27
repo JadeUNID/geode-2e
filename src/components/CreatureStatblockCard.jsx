@@ -73,6 +73,7 @@ function AdjustedSegmentList({ segments, mode }) {
 export default function CreatureStatblockCard({
   creature,
   isSummonedMinion = false,
+  initialAdjustment = "normal",
   castRank = null,
   liveHp = null,
   liveTempHp = 0,
@@ -82,16 +83,21 @@ export default function CreatureStatblockCard({
   compact = false
 }) {
   const [hpInput, setHpInput] = useState("5");
-  const [adjustment, setAdjustment] = useState("normal"); // "elite" | "normal" | "weak"
+  const [adjustment, setAdjustment] = useState(
+    isSummonedMinion ? "normal" : initialAdjustment || "normal"
+  ); // "elite" | "normal" | "weak"
 
-  // Reset adjustment to Normal whenever switching to a different creature
+  // Reset adjustment whenever switching to a different creature or summon mode
   useEffect(() => {
-    setAdjustment("normal");
-  }, [creature?.id]);
+    setAdjustment(isSummonedMinion ? "normal" : initialAdjustment || "normal");
+  }, [creature?.id, isSummonedMinion, initialAdjustment]);
 
   if (!creature) return null;
 
-  const adj = computeAdjustedCreatureStats(creature, adjustment);
+  const adj = computeAdjustedCreatureStats(
+    creature,
+    isSummonedMinion ? "normal" : adjustment
+  );
   const mode = adj.mode;
 
   const maxHp = Math.max(1, Number(adj.hp.adjusted) || 1);
@@ -163,7 +169,7 @@ export default function CreatureStatblockCard({
         </div>
       )}
 
-      {/* Creature Header + Elite | Normal | Weak Toggle */}
+      {/* Creature Header + Elite | Normal | Weak Toggle (hidden on Summoned Minions) */}
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-800 pb-2.5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -208,34 +214,36 @@ export default function CreatureStatblockCard({
           </div>
         </div>
 
-        {/* Clickable Elite | Normal | Weak Toggle */}
-        <div
-          className="inline-flex items-center rounded-lg border border-slate-700 bg-slate-900/90 p-0.5 text-[11px] font-bold"
-          role="group"
-          aria-label="Creature Adjustment"
-        >
-          {[
-            { id: "elite", label: "Elite", activeClass: "bg-emerald-500/25 text-emerald-300 border-emerald-500/50" },
-            { id: "normal", label: "Normal", activeClass: "bg-slate-700/80 text-white border-slate-500/60" },
-            { id: "weak", label: "Weak", activeClass: "bg-rose-500/25 text-rose-300 border-rose-500/50" }
-          ].map((opt) => {
-            const active = mode === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setAdjustment(opt.id)}
-                className={`rounded-md border px-2.5 py-1 transition ${
-                  active
-                    ? opt.activeClass
-                    : "border-transparent text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                {opt.label}
-              </button>
-            );
-          })}
-        </div>
+        {/* Clickable Elite | Normal | Weak Toggle (Bestiary / DM Mode only; Summon spells always summon Normal creatures) */}
+        {!isSummonedMinion && (
+          <div
+            className="inline-flex items-center rounded-lg border border-slate-700 bg-slate-900/90 p-0.5 text-[11px] font-bold"
+            role="group"
+            aria-label="Creature Adjustment"
+          >
+            {[
+              { id: "elite", label: "Elite", activeClass: "bg-emerald-500/25 text-emerald-300 border-emerald-500/50" },
+              { id: "normal", label: "Normal", activeClass: "bg-slate-700/80 text-white border-slate-500/60" },
+              { id: "weak", label: "Weak", activeClass: "bg-rose-500/25 text-rose-300 border-rose-500/50" }
+            ].map((opt) => {
+              const active = mode === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setAdjustment(opt.id)}
+                  className={`rounded-md border px-2.5 py-1 transition ${
+                    active
+                      ? opt.activeClass
+                      : "border-transparent text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Creature Traits */}

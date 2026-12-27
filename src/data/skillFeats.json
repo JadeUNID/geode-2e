@@ -608,7 +608,7 @@
     "category": "skill",
     "system": "FF2E",
     "source": "FF2E",
-    "description": "You’re comfortable operating vehicles at a faster speed than most. When you take the Drive action, it doesn’t gain the Reckless trait when you take two actions to drive. Additionally, you can change direction up to 90 degrees once during the vehicle’s movement."
+    "description": "You're comfortable operating vehicles at a faster speed than most. When you take the Drive action, it doesn't gain the Reckless trait when you take two actions to drive. Additionally, you can change direction up to 90 degrees once during the vehicle's movement."
   },
   {
     "id": "glean-contents",
@@ -1629,7 +1629,7 @@
     "category": "skill",
     "system": "FF2E",
     "source": "FF2E",
-    "description": "You have exceptional skill with piloting a specific type of vehicle. You gain a +1 circumstance bonus when operating a certain type of vehicle. If you are a Master in Vehicles, this bonus increases to a +2. Select one of the following specialties and apply the bonus when making Vehicles checks (or Lore checks, at your GM’s discretion) of that type. If it’s unclear whether the specialty applies, the GM decides.\n\nSpecialty\n\nExamples\n\nDriver\n\nWagons, carts, cars, motorcycles\n\nPilot\n\nAirships, planes, rockets, gliders\n\nSailor\n\nShips, boats, submarines\n\nJockey\n\nChariots, chocobos, wyverns"
+    "description": "You have exceptional skill with piloting a specific type of vehicle. You gain a +1 circumstance bonus when operating a certain type of vehicle. If you are a Master in Vehicles, this bonus increases to a +2. Select one of the following specialties and apply the bonus when making Vehicles checks (or Lore checks, at your GM's discretion) of that type. If it's unclear whether the specialty applies, the GM decides.\n\nSpecialty\n\nExamples\n\nDriver\n\nWagons, carts, cars, motorcycles\n\nPilot\n\nAirships, planes, rockets, gliders\n\nSailor\n\nShips, boats, submarines\n\nJockey\n\nChariots, chocobos, wyverns"
   },
   {
     "id": "vicious-critique",
@@ -1949,7 +1949,7 @@
     "category": "skill",
     "system": "FF2E",
     "source": "FF2E",
-    "description": "Requirements You are piloting a vehicle\n\nYou are particularly good at avoiding harm to your vehicle while you’re piloting it. A vehicle you are piloting gains a +2 circumstance bonus to AC until the start of your next turn as long as you continue to meet the prerequisites."
+    "description": "Requirements You are piloting a vehicle\n\nYou are particularly good at avoiding harm to your vehicle while you're piloting it. A vehicle you are piloting gains a +2 circumstance bonus to AC until the start of your next turn as long as you continue to meet the prerequisites."
   },
   {
     "id": "discreet-inquiry",
@@ -2022,7 +2022,7 @@
     "category": "skill",
     "system": "FF2E",
     "source": "FF2E",
-    "description": "Compare to FF2e Original\n\nYou can mix the aetherial energies of poisons together to change their aspects. You can use a dose of a common elemental poison as a crafting ingredient when creating a poison without an elemental trait, in addition to any other crafting costs. Doing so changes all damage the poison deals to poison damage of the element matching the elemental poison, including initial damage and any persistent or splash damage, but doesn’t change any other statistics or effects of the resulting poison. This consumes 1 dose of elemental poison per batch created.\n\nIf your proficiency rank in Crafting is at least master and the poison would normally inflict a condition that matches an elemental condition, you can change it to another elemental condition of the same tier by spending a dose of elemental poison that would inflict that condition. This otherwise functions as above, including changing the poison’s damage type. For example, stunned 1 or 2 is treated as a minor lightning condition, so a poison that inflicts stunned 1 could be crafted with a dose of earth venom to knock the victim prone instead as their legs give out under them while also changing the poison’s damage to earth; a poison that inflicts stunned 3 or higher (a moderate lightning condition) could be mixed with ahriman tears, inflicting the confused condition and changing the poison’s damage to mental damage."
+    "description": "Compare to FF2e Original\n\nYou can mix the aetherial energies of poisons together to change their aspects. You can use a dose of a common elemental poison as a crafting ingredient when creating a poison without an elemental trait, in addition to any other crafting costs. Doing so changes all damage the poison deals to poison damage of the element matching the elemental poison, including initial damage and any persistent or splash damage, but doesn't change any other statistics or effects of the resulting poison. This consumes 1 dose of elemental poison per batch created.\n\nIf your proficiency rank in Crafting is at least master and the poison would normally inflict a condition that matches an elemental condition, you can change it to another elemental condition of the same tier by spending a dose of elemental poison that would inflict that condition. This otherwise functions as above, including changing the poison's damage type. For example, stunned 1 or 2 is treated as a minor lightning condition, so a poison that inflicts stunned 1 could be crafted with a dose of earth venom to knock the victim prone instead as their legs give out under them while also changing the poison's damage to earth; a poison that inflicts stunned 3 or higher (a moderate lightning condition) could be mixed with ahriman tears, inflicting the confused condition and changing the poison's damage to mental damage."
   },
   {
     "id": "encouraging-words",
@@ -2098,7 +2098,7 @@
     "category": "skill",
     "system": "FF2E",
     "source": "FF2E",
-    "description": "Compare to FF2e Original\n\nYou’ve learned some handy tricks for fighting with cooking tools. When wielding a culinarian weapon, you gain additional effects as per the weapon's Expert entry. See the culinarian upgrades page for more details. Only one such effect can be active at a time unless both wielded culinarian weapons have the twin trait. Whenever you draw a culinarian weapon and at the beginning of your turn, you choose which culinarian weapon has its additional effects active."
+    "description": "Compare to FF2e Original\n\nYou've learned some handy tricks for fighting with cooking tools. When wielding a culinarian weapon, you gain additional effects as per the weapon's Expert entry. See the culinarian upgrades page for more details. Only one such effect can be active at a time unless both wielded culinarian weapons have the twin trait. Whenever you draw a culinarian weapon and at the beginning of your turn, you choose which culinarian weapon has its additional effects active."
   },
   {
     "id": "eye-of-the-arclords",
@@ -2373,7 +2373,7 @@
     "category": "skill",
     "system": "FF2E",
     "source": "FF2E",
-    "description": "Requirements You are piloting a vehicle\n\nYour knowledge of vehicles extends to how to keep them running effectively. You may use your Vehicles skill instead of Crafting on Repair checks for vehicles. If you’re in an appropriate place to optimize repairs, such as a garage, drydock, or aerodrome, you might have access to better tools, allowing you to gain a +2 circumstance bonus to your check to Repair using Vehicles, subject to the DM’s determination."
+    "description": "Requirements You are piloting a vehicle\n\nYour knowledge of vehicles extends to how to keep them running effectively. You may use your Vehicles skill instead of Crafting on Repair checks for vehicles. If you're in an appropriate place to optimize repairs, such as a garage, drydock, or aerodrome, you might have access to better tools, allowing you to gain a +2 circumstance bonus to your check to Repair using Vehicles, subject to the DM's determination."
   },
   {
     "id": "mortal-healing",
@@ -3110,7 +3110,7 @@
     "category": "skill",
     "system": "FF2E",
     "source": "FF2E",
-    "description": "Compare to FF2e Original\n\nYou can turn common elemental poisons into particulate or gaseous form. When you create a common elemental poison, you can create it as an inhaled poison rather than contact, ingested, or injury poison. An inhaled poison created this way functions in all other ways as if it were an injury poison, except that its DC is reduced by 2. If you’re a master in Crafting, the DC is instead reduced by 1, and if you’re legendary, the DC isn’t reduced."
+    "description": "Compare to FF2e Original\n\nYou can turn common elemental poisons into particulate or gaseous form. When you create a common elemental poison, you can create it as an inhaled poison rather than contact, ingested, or injury poison. An inhaled poison created this way functions in all other ways as if it were an injury poison, except that its DC is reduced by 2. If you're a master in Crafting, the DC is instead reduced by 1, and if you're legendary, the DC isn't reduced."
   },
   {
     "id": "fanes-escape",
@@ -3182,7 +3182,7 @@
     "category": "skill",
     "system": "FF2E",
     "source": "FF2E",
-    "description": "Compare to FF2e Original\n\nYou’ve learned to safely lift with your legs as well as your back. When a smaller player character rides you, you don't need to spend an action keeping them balanced.  (They still need to spend an action keeping themselves balanced, as normal.) This effect only applies if the other PC is at least two sizes smaller than you, such as a Tiny creature if you're Medium. If you're a master in Athletics, this also applies to creatures one size smaller than you."
+    "description": "Compare to FF2e Original\n\nYou've learned to safely lift with your legs as well as your back. When a smaller player character rides you, you don't need to spend an action keeping them balanced.  (They still need to spend an action keeping themselves balanced, as normal.) This effect only applies if the other PC is at least two sizes smaller than you, such as a Tiny creature if you're Medium. If you're a master in Athletics, this also applies to creatures one size smaller than you."
   },
   {
     "id": "thats-not-natural",
@@ -4367,7 +4367,7 @@
     "category": "skill",
     "system": "FF2E",
     "source": "FF2E",
-    "description": "Compare to FF2e Original\n\nYou’re the biggest person on the totem pole, regardless of your actual size. Creatures of a size equal to your own can ride you, and you don't need to spend an action during your turn keeping them balanced when they do. (They still need to spend an action keeping themselves balanced, as normal.)"
+    "description": "Compare to FF2e Original\n\nYou're the biggest person on the totem pole, regardless of your actual size. Creatures of a size equal to your own can ride you, and you don't need to spend an action during your turn keeping them balanced when they do. (They still need to spend an action keeping themselves balanced, as normal.)"
   },
   {
     "id": "legendary-linguist",
@@ -4565,7 +4565,7 @@
     "repeatable": false,
     "source": "Pathfinder #147: Tomorrow Must Burn",
     "system": "PF2E",
-    "description": "You reveal that you played a minor but recurring role in another humanoid's life-or at least convince them that's the case. Attempt a Deception check against the target's Will DC. On a success, the revelation makes them Frightened 2, and on a critical success they are Frightened 3. In addition, you gain information about the subject as though you had attempted to Recall Knowledge about them using an appropriate skill and received the same result on your roll. You can't use this ability against the same humanoid again until 1 day has passed and you've also successfully disguised yourself as a different person.\n\nSpecial: At the GM’s discretion, this feat can be used against non-humanoids if they have regular contact with humanoids or you are able to disguise yourself as a member of the target’s ancestry or type of creature."
+    "description": "You reveal that you played a minor but recurring role in another humanoid's life-or at least convince them that's the case. Attempt a Deception check against the target's Will DC. On a success, the revelation makes them Frightened 2, and on a critical success they are Frightened 3. In addition, you gain information about the subject as though you had attempted to Recall Knowledge about them using an appropriate skill and received the same result on your roll. You can't use this ability against the same humanoid again until 1 day has passed and you've also successfully disguised yourself as a different person.\n\nSpecial: At the GM's discretion, this feat can be used against non-humanoids if they have regular contact with humanoids or you are able to disguise yourself as a member of the target's ancestry or type of creature."
   },
   {
     "id": "scare-to-death",

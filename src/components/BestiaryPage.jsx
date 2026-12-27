@@ -349,7 +349,7 @@ export default function BestiaryPage({ onBack }) {
 
           <div className="lg:col-span-7">
             {selectedCreature ? (
-              <div className="sticky top-4">
+              <div className="lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:pr-1">
                 <CreatureStatblockCard creature={selectedCreature} />
               </div>
             ) : (

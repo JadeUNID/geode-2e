@@ -106,6 +106,33 @@ export function getClassChoiceSlotsForLevel(activeClass, level = 1, character = 
     });
   }
 
+  // 2b. Illusionist Level 1: Image (Aurora, Companion, Element, Familiar, Shield, Weapon)
+  if (
+    lvl === 1 &&
+    Array.isArray(activeClass.illusionistImages) &&
+    activeClass.illusionistImages.length > 0
+  ) {
+    slots.push({
+      key: "class-choice-illusionist-image",
+      featureMatchName: "image",
+      label: "Image",
+      level: 1,
+      pickerMode: "class-feature-choice",
+      options: activeClass.illusionistImages.map((img) => ({
+        id: img.id || normalizeKey(img.name),
+        name: img.name,
+        level: 1,
+        actionCost: "passive",
+        traits: [activeClass.name, "Image"],
+        summary: img.summary || "",
+        description: img.description || "",
+        abilities: img.abilities || [],
+        initialFeat: img.initialFeat || "",
+        initialMirageSpell: img.initialMirageSpell || ""
+      }))
+    });
+  }
+
   // 3. Monk: Path to Perfection (Lv 7, 11, 15) — upgrades Fortitude, Reflex, or Will
   if (clsId === "monk" && (lvl === 7 || lvl === 11 || lvl === 15)) {
     const saveField =
@@ -685,6 +712,69 @@ export function getGrantedAbilitiesForCharacter({
     }
   }
 
+  // 5b. Illusionist Image Auto-Grants (Initial Benefit, Initial Feat, Initial Mirage Spell)
+  const chosenIllImage = character?.selectedFeats?.["class-choice-illusionist-image"];
+  if (activeClass?.id === "illusionist" && chosenIllImage && typeof chosenIllImage === "object") {
+    const imgDef =
+      (activeClass.illusionistImages || []).find(
+        (im) => im.id === chosenIllImage.id || normalizeKey(im.name) === normalizeKey(chosenIllImage.name)
+      ) || chosenIllImage;
+
+    const benefitAb = (imgDef.abilities || []).find((a) => /initial benefit/i.test(a.name || ""));
+    if (benefitAb) {
+      pushUnique({
+        id: `illusionist-image-benefit-${imgDef.id || normalizeKey(imgDef.name)}`,
+        name: `${imgDef.name} Image Benefit`,
+        level: 1,
+        source: "Class",
+        sourceName: `Illusionist (${imgDef.name} Image)`,
+        kind: "passive",
+        actionCost: "passive",
+        traits: ["Illusionist", "Image"],
+        description: benefitAb.description || imgDef.description || ""
+      });
+    }
+
+    if (imgDef.initialFeat) {
+      const matchedFeat = lookupFeatByName(
+        imgDef.initialFeat,
+        skillFeats,
+        generalFeats,
+        activeClass.feats || []
+      );
+      const actCost =
+        matchedFeat?.actionCost || detectActionCostFromText(matchedFeat?.description || "");
+      pushUnique({
+        id: `illusionist-image-feat-${normalizeKey(imgDef.initialFeat)}`,
+        name: matchedFeat?.name || imgDef.initialFeat,
+        level: 1,
+        source: "Class",
+        sourceName: `Illusionist (${imgDef.name} Image)`,
+        kind: "feat",
+        featCategory: "CLASS FEAT",
+        actionCost: actCost || "passive",
+        traits: matchedFeat?.traits || ["Illusionist", "Phantasmal"],
+        description:
+          matchedFeat?.description ||
+          `Granted automatically at Level 1 by your ${imgDef.name} Image.`
+      });
+    }
+
+    if (imgDef.initialMirageSpell) {
+      pushUnique({
+        id: `illusionist-image-mirage-${normalizeKey(imgDef.initialMirageSpell)}`,
+        name: imgDef.initialMirageSpell,
+        level: 1,
+        source: "Class",
+        sourceName: `Illusionist (${imgDef.name} Image)`,
+        kind: "spell",
+        actionCost: "1",
+        traits: ["Illusionist", "Focus", "Phantasmal"],
+        description: `Initial Mirage Focus Spell granted at Level 1 by your ${imgDef.name} Image. Added to your Focus Spells on the Spells tab.`
+      });
+    }
+  }
+
   // 6. Re-appear multi-level scaling abilities & selected feats at their higher milestone levels
   // (e.g., "At 7th level, ...", "At 11th level, ...", "and at 19th level, ...")
   const selectedFeatEntries = Object.entries(character?.selectedFeats || {})
@@ -877,10 +967,23 @@ export function computeFocusPoolStats(
     ? character.knownFocusSpells
     : [];
 
+  const chosenIllImageForFocus =
+    classId === "illusionist"
+      ? character?.selectedFeats?.["class-choice-illusionist-image"] || null
+      : null;
+  const illusionistImageDef = chosenIllImageForFocus
+    ? (activeClass?.illusionistImages || []).find(
+        (im) =>
+          im.id === chosenIllImageForFocus.id ||
+          normalizeKey(im.name) === normalizeKey(chosenIllImageForFocus.name)
+      ) || chosenIllImageForFocus
+    : null;
+
   const hasFocusSystem =
     classHasBaseFocus ||
     subclassGrantsFocus ||
     featureGrantsFocus ||
+    Boolean(illusionistImageDef?.initialMirageSpell) ||
     focusGrantingFeats.length > 0 ||
     knownFocusIds.length > 0;
 
@@ -901,9 +1004,13 @@ export function computeFocusPoolStats(
     ? allFocusSpells.filter((s) => s.classId === classId)
     : [];
 
-  // Auto-detect focus spells explicitly granted by active subclass, granted features, or selected feats
+  // Auto-detect focus spells explicitly granted by active subclass, Illusionist Image, granted features, or selected feats
   const grantCorpus = [
     activeSubclass?.description || "",
+    illusionistImageDef?.initialMirageSpell
+      ? `gain the ${illusionistImageDef.initialMirageSpell} focus spell`
+      : "",
+    illusionistImageDef?.description || "",
     ...activeGrantedFeatures.map((gf) => `${gf.name || ""} ${gf.description || ""}`),
     ...focusGrantingFeats.map((f) => `${f.name || ""} ${f.description || ""}`)
   ]
@@ -915,11 +1022,13 @@ export function computeFocusPoolStats(
   if (!isManifestationCaster) {
     const candidatePool = classFocusSpells.length > 0 ? classFocusSpells : allFocusSpells;
     for (const fsp of candidatePool) {
-      const nm = String(fsp.name || "").trim().toLowerCase();
+      const fullNm = String(fsp.name || "").trim().toLowerCase();
+      // Strip disambiguation suffix like " - conjurer" or " - samurai" when matching against rules text
+      const nm = fullNm.replace(/\s+-\s+[a-z\s]+$/i, "").trim() || fullNm;
       if (!nm || nm.length < 4 || autoSeen.has(fsp.id)) continue;
       const escaped = nm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/['’]/g, "['’]");
       const grantPattern = new RegExp(
-        `(?:gain|learn|cast|and)\\s+(?:the\\s+)?${escaped}\\b|${escaped}\\s+(?:[a-z]+\\s+)?(?:focus|devotion|ki|darkness|dragoon|runic|avatar|warp|revelation|epiphany|vessel|contract|symphonic)\\s+spell`,
+        `(?:gain|learn|cast|and|order\\s+spell|initial\\s+mirage\\s+spell|mirage\\s+spell)\\s+(?:the\\s+)?${escaped}\\b|${escaped}\\s+(?:[a-z]+\\s+)?(?:focus|devotion|ki|darkness|dragoon|runic|avatar|warp|revelation|epiphany|vessel|contract|symphonic|mirage)\\s+spell`,
         "i"
       );
       const isSeeDSummonGF = classId === "seed" && nm === "summon gf";
