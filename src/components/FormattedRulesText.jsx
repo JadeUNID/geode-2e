@@ -222,7 +222,7 @@ const FF2E_INLINE_TERMS = (() => {
     "lightning"
   ]);
   for (const t of traitsData || []) {
-    if (t.system !== "FF2E") continue;
+    if (t.system !== "FF2E" && t.system !== "SF2E") continue;
     const name = String(t.name || "").trim();
     if (!name || name.length < 3) continue;
     if (skipGeneric.has(name.toLowerCase())) continue;
@@ -622,6 +622,12 @@ export function renderTextWithClickableTerms(
     } else {
       const traitInfo = lookupTrait(matchedText);
       if (traitInfo) {
+        const traitLinkColor =
+          traitInfo.system === "SF2E"
+            ? "text-purple-300 decoration-purple-400/80 hover:text-purple-200"
+            : traitInfo.system === "FF2E"
+            ? "text-sky-300 decoration-sky-400/80 hover:text-sky-200"
+            : "text-red-300 decoration-red-400/80 hover:text-red-200";
         parts.push(
           <button
             key={`trait-${tok.start}-${matchedText}`}
@@ -630,8 +636,8 @@ export function renderTextWithClickableTerms(
               e.stopPropagation();
               onClickTrait(matchedText, traitInfo);
             }}
-            title={`Click to view ${traitInfo.name} trait rules`}
-            className="inline cursor-pointer font-semibold text-fuchsia-300 underline decoration-fuchsia-400/80 decoration-dotted underline-offset-2 transition hover:text-fuchsia-200"
+            title={`Click to view ${traitInfo.name} (${traitInfo.system || "PF2E"}) trait rules`}
+            className={`inline cursor-pointer font-semibold underline decoration-dotted underline-offset-2 transition ${traitLinkColor}`}
           >
             {matchedText}
           </button>
@@ -677,7 +683,7 @@ export function FeatDefinitionModal({
                 Level {featInfo.level ?? 1}
               </span>
               {featInfo.system === "FF2E" && (
-                <span className="rounded border border-fuchsia-500/50 bg-fuchsia-500/20 px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-fuchsia-200">
+                <span className="rounded border border-sky-500/50 bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-sky-200">
                   FF2E
                 </span>
               )}

@@ -1056,6 +1056,12 @@
     "description": "A cooking implement that also functions as a weapon. Grants additional combat benefits when paired with Specialty Crafting (Cooking) and the Expert/Master/Legendary Chef skill feats."
   },
   {
+    "id": "cure",
+    "name": "Cure",
+    "system": "FF2E",
+    "description": "An FF2E White Magic / Conjury healing effect tied to restorative Cure magic; abilities that boost or modify Cure spells interact with effects bearing this trait."
+  },
+  {
     "id": "curse",
     "name": "Curse",
     "system": "PF2E",
@@ -1419,6 +1425,12 @@
     "description": "This indicates abilities, feats, or spells from the Enhancer class in Final Fantasy 2E."
   },
   {
+    "id": "enochian",
+    "name": "Enochian",
+    "system": "FF2E",
+    "description": "Abilities with the enochian trait channel the Thaumaturge's Enochian state of Void-fueled spellcasting focus, requiring or modifying an active Enochian stance."
+  },
+  {
     "id": "enshroud",
     "name": "Enshroud",
     "system": "FF2E",
@@ -1752,8 +1764,7 @@
     "id": "fusion",
     "name": "Fusion",
     "system": "FF2E",
-    "source": "FF2E (Elementalist Key Terms)",
-    "description": "The fusion trait blends the power of two or more elements. These effects have two or more elements in its list of traits. When determining a creature's resistance or immunity to damage from an effect with the fusion trait, use the weakest of the target's resistances, weaknesses, and immunities to all listed damage types.\n\nFor instance, if a creature were immune to fire damage but had no resistance or immunity to water damage, it would take full damage from an effect with the fire, fusion, and water traits. Resistance or immunity to all types of damage applies as normal."
+    "description": "Actions with the fusion trait bend and combine elemental forces together. The fusion trait is followed by one element type. All damage dealt by the action uses the weaker of the target's resistances, weaknesses, and immunities between the action's normal damage and the damage type listed in the fusion trait. For instance, if an effect dealt fire damage normally, but had the fusion lightning trait, a creature normally immune to fire but susceptible to lightning damage would take full damage from the effect."
   },
   {
     "id": "gfolian",
@@ -1874,6 +1885,12 @@
     "name": "Grapple",
     "system": "PF2E",
     "description": "You can use this weapon to Grapple with the Athletics skill even if you don't have a free hand. This uses the weapon's reach (if different from your own) and adds the weapon's item bonus to attack rolls as an item bonus to the Athletics check. If you critically fail a check to Grapple using the weapon, you can drop the weapon to take the effects of a failure instead of a critical failure."
+  },
+  {
+    "id": "gravity",
+    "name": "Gravity",
+    "system": "PF2E",
+    "description": "Many planes have unusual gravity.\n\nNormal: Bodies of great mass are the centers of gravity, and objects fall toward those centers with a measured amount of force relative to the size of the body.\n\nHigh Gravity: As in normal gravity, bodies of great mass act as centers of gravity, but the force relative to the size of the body is greater than in the Universe. The Bulk of all creatures and objects is doubled, meaning creatures acclimated to normal gravity can carry only half as much. Creatures used to normal gravity move at half Speed and can jump only half as high and far. Physical ranged attacks are impossible beyond the third range increment (instead of the sixth). Creatures that fall in high gravity take bludgeoning damage equal to the distance they fell.\n\nLow Gravity: As in normal gravity, bodies of great mass act as centers of gravity, but the force relative to the size of the body is less than in the Universe. The Bulk of all creatures and objects is halved, meaning creatures acclimated to normal gravity can carry twice as much and jump twice as high and far. Physical ranged attacks are possible up to the twelfth range increment (instead of the sixth). Creatures that fall in low gravity take no damage for the first 10 feet of a fall, and then take bludgeoning damage equal to a quarter of the remaining distance it fell.\n\nMicrogravity: There's little to no gravity on this plane. Creatures float in space unless they can push off a surface or use some force to propel themselves throughout the plane.\n\nStrange Gravity: All bodies of mass are centers of gravity with roughly the same force. A creature can stand on any solid objects that's as large as or larger than themself.\n\nSubjective Gravity: All bodies of mass can be centers of gravity with the same force, but only if a non-mindless creature wills it. Unattended items, objects, and mindless creatures treat the plane as having microgravity. Creatures on a plane with subjective gravity can move normally along a solid surface by imagining \"down\" near their feet. Designating this downward direction is a free action that has the concentration trait. If suspended in midair, a creature can replicate flight by choosing a \"down\" direction and falling in that direction, moving up to their Speed or fly Speed. This pseudo-flight uses the Fly action."
   },
   {
     "id": "green",
@@ -2256,6 +2273,12 @@
     "description": "The weapon is suited for mounted combat with a harness or similar means. When mounted, if you moved at least 10 feet on the action before your attack, add a circumstance bonus to damage for that attack equal to the number of damage dice for the weapon. In addition, while mounted, you can wield the weapon in one hand, changing the damage die to the listed value."
   },
   {
+    "id": "juggle",
+    "name": "Juggle",
+    "system": "FF2E",
+    "description": "Abilities with the juggle trait used against a launched creature send it further upward into the air on a successful hit as if subject to a successful Shove (or critically successful Shove on a critical hit), causing it to remain at that height until the start of its next turn (Attacker class feature)."
+  },
+  {
     "id": "junction",
     "name": "Junction",
     "system": "FF2E",
@@ -2633,6 +2656,12 @@
     "description": "A feat with this trait alters the construction of your innovation. If you have the reconfigure class feature, you can retrain such a feat more easily."
   },
   {
+    "id": "modifications",
+    "name": "Modifications",
+    "system": "FF2E",
+    "description": "An Engineer feature or feat with the modifications trait installs or alters initial, breakthrough, or revolutionary modifications on your Opus (which can be reconfigured during 1 day of downtime with a Crafting check)."
+  },
+  {
     "id": "modular",
     "name": "Modular",
     "system": "PF2E",
@@ -2812,6 +2841,12 @@
     "name": "Noisy",
     "system": "PF2E",
     "description": "This armor is loud and likely to alert others to your presence when you're using the Avoid Notice exploration activity. The armor's check penalty applies to Stealth checks even if you meet the required Strength score."
+  },
+  {
+    "id": "non-elemental",
+    "name": "Non-elemental",
+    "system": "FF2E",
+    "description": "An FF2E spell or effect with the non-elemental trait deals raw unaspected magical damage rather than aligned elemental energy."
   },
   {
     "id": "none",
@@ -3022,6 +3057,12 @@
     "name": "Persona: Wildcard",
     "system": "PF2E",
     "description": "The public perceives you as a source of whimsy, outlandish ideas, and comedy in the group, but that reputation is a double-edged sword, as some also consider you a liability or unreliable."
+  },
+  {
+    "id": "phantasmal",
+    "name": "Phantasmal",
+    "system": "FF2E",
+    "description": "Effects with the phantasmal trait are quasi-real magical illusions created by an Illusionist, imbued with your current phantasmal element and subject to disbelief rules on subsequent saves."
   },
   {
     "id": "phantom",
@@ -4060,6 +4101,12 @@
     "description": "A hazard or item with this trait is constructed to hinder interlopers."
   },
   {
+    "id": "traversal",
+    "name": "Traversal",
+    "system": "SF2E",
+    "description": "These abilities can easily be adapted for other forms of movement. An action with this trait includes one or more Stride actions but can be easily adapted to other modes of movement. You can substitute a Burrow, Climb, Fly, or Swim action in place of any Stride actions if you have the corresponding movement type. (Any adjustments to the Stride, such as gaining a bonus or penalty to your Speed, still apply to the substituted movement type.)"
+  },
+  {
     "id": "trip",
     "name": "Trip",
     "system": "PF2E",
@@ -4155,6 +4202,12 @@
     "name": "Unique",
     "system": "PF2E",
     "description": "A rules element with this trait is one-of-a-kind. The DC of Recall Knowledge checks related to creatures with this trait is increased by 10."
+  },
+  {
+    "id": "unmend",
+    "name": "Unmend",
+    "system": "FF2E",
+    "description": "An FF2E Conjury / Elementalist effect aligned with the opposing restorative-unraveling force of Unmend."
   },
   {
     "id": "unstable",
@@ -4338,6 +4391,12 @@
     "description": "Small people native to the Netherworld. Immigrated to Golarion after Earthfall."
   },
   {
+    "id": "weapon-art",
+    "name": "Weapon Art",
+    "system": "FF2E",
+    "description": "Sword Saints channel their skills through their weapon arts. You can use an art only if your basic style is active and its requisite weapons are in your hands, unless otherwise specified. If an action has the weapon art trait, that action also has the Concentrate trait unless another ability changes this. If a weapon art allows you to choose an element, that art gains that element's trait. If you use an action with the weapon art trait, savage aim materia attached to your weapons is suppressed until the start of your next turn."
+  },
+  {
     "id": "weaponized",
     "name": "Weaponized",
     "system": "PF2E",
@@ -4444,47 +4503,5 @@
     "name": "Zone",
     "system": "PF2E",
     "description": "These actions apply an additional effect to your quantum field. You may apply the effects of a zone only to a quantum field that doesn't have a zone effect."
-  },
-  {
-    "id": "juggle",
-    "name": "Juggle",
-    "system": "FF2E",
-    "description": "Abilities with the juggle trait used against a launched creature send it further upward into the air on a successful hit as if subject to a successful Shove (or critically successful Shove on a critical hit), causing it to remain at that height until the start of its next turn (Attacker class feature)."
-  },
-  {
-    "id": "phantasmal",
-    "name": "Phantasmal",
-    "system": "FF2E",
-    "description": "Effects with the phantasmal trait are quasi-real magical illusions created by an Illusionist, imbued with your current phantasmal element and subject to disbelief rules on subsequent saves."
-  },
-  {
-    "id": "enochian",
-    "name": "Enochian",
-    "system": "FF2E",
-    "description": "Abilities with the enochian trait channel the Thaumaturge's Enochian state of Void-fueled spellcasting focus, requiring or modifying an active Enochian stance."
-  },
-  {
-    "id": "modifications",
-    "name": "Modifications",
-    "system": "FF2E",
-    "description": "An Engineer feature or feat with the modifications trait installs or alters initial, breakthrough, or revolutionary modifications on your Opus (which can be reconfigured during 1 day of downtime with a Crafting check)."
-  },
-  {
-    "id": "non-elemental",
-    "name": "Non-elemental",
-    "system": "FF2E",
-    "description": "An FF2E spell or effect with the non-elemental trait deals raw unaspected magical damage rather than aligned elemental energy."
-  },
-  {
-    "id": "cure",
-    "name": "Cure",
-    "system": "FF2E",
-    "description": "An FF2E White Magic / Conjury healing effect tied to restorative Cure magic; abilities that boost or modify Cure spells interact with effects bearing this trait."
-  },
-  {
-    "id": "unmend",
-    "name": "Unmend",
-    "system": "FF2E",
-    "description": "An FF2E Conjury / Elementalist effect aligned with the opposing restorative-unraveling force of Unmend."
   }
 ]

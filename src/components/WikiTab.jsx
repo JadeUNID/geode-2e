@@ -312,12 +312,13 @@ export default function WikiTab({
           </p>
         </div>
 
-        {/* System Filter: ALL / FF2E / PF2E */}
+        {/* System Filter: ALL / FF2E / PF2E / SF2E */}
         <div className="flex gap-1.5 rounded-lg border border-slate-800 bg-slate-950 p-1">
           {[
             { id: "ALL", label: "All Systems" },
             { id: "FF2E", label: "FF2E" },
-            { id: "PF2E", label: "PF2E" }
+            { id: "PF2E", label: "PF2E" },
+            { id: "SF2E", label: "SF2E" }
           ].map((sys) => (
             <button
               key={sys.id}
@@ -408,8 +409,10 @@ export default function WikiTab({
                   <span
                     className={`rounded px-2 py-0.5 text-[10px] font-bold ${
                       item.system === "FF2E"
-                        ? "bg-fuchsia-500/20 text-fuchsia-200"
-                        : "bg-sky-500/20 text-sky-300"
+                        ? "bg-sky-500/20 text-sky-200"
+                        : item.system === "SF2E"
+                        ? "bg-purple-500/20 text-purple-200"
+                        : "bg-red-500/20 text-red-200"
                     }`}
                   >
                     {item.system}

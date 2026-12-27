@@ -74,9 +74,22 @@ export function lookupTrait(rawTrait) {
   return null;
 }
 
+function resolveTraitSystem(label, info) {
+  const upper = String(label || "").trim().toUpperCase();
+  if (upper === "SF2E" || info?.system === "SF2E") return "SF2E";
+  if (upper === "FF2E" || info?.system === "FF2E") return "FF2E";
+  return "PF2E";
+}
+
 export function TraitDefinitionModal({ traitLabel, traitInfo, onClose }) {
   if (!traitLabel) return null;
-  const isFF2E = traitInfo?.system === "FF2E" || String(traitLabel).toUpperCase() === "FF2E";
+  const sys = resolveTraitSystem(traitLabel, traitInfo);
+  const sysBadgeClass =
+    sys === "FF2E"
+      ? "border border-sky-500/50 bg-sky-500/20 text-sky-200"
+      : sys === "SF2E"
+      ? "border border-purple-500/50 bg-purple-500/20 text-purple-200"
+      : "border border-red-500/50 bg-red-500/20 text-red-200";
 
   return (
     <div
@@ -93,13 +106,9 @@ export function TraitDefinitionModal({ traitLabel, traitInfo, onClose }) {
               {traitInfo?.name || traitLabel}
             </h3>
             <span
-              className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold uppercase ${
-                isFF2E
-                  ? "border border-fuchsia-500/50 bg-fuchsia-500/20 text-fuchsia-200"
-                  : "border border-sky-500/40 bg-sky-500/15 text-sky-200"
-              }`}
+              className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold uppercase ${sysBadgeClass}`}
             >
-              {isFF2E ? "FF2E Trait" : "PF2E Trait"}
+              {sys} Trait
             </span>
           </div>
           <button
@@ -152,22 +161,25 @@ export default function TraitList({
 
   const renderTraitPill = (label, key) => {
     const info = lookupTrait(label);
-    const isFF2ETrait =
-      label.toUpperCase() === "FF2E" || info?.system === "FF2E";
+    const sys = resolveTraitSystem(label, info);
     const isRare = label.toLowerCase() === "rare";
     const isUncommon = label.toLowerCase() === "uncommon";
 
+    // System color coding: FF2E = Blue, PF2E = Red, SF2E = Purple (Rare/Uncommon keep rarity accents)
     let styleClass =
-      "border-sky-500/40 bg-sky-500/15 text-sky-200 hover:border-sky-400 hover:bg-sky-500/25";
+      "border-red-500/45 bg-red-500/15 text-red-200 hover:border-red-400 hover:bg-red-500/25";
     if (isRare) {
       styleClass =
         "border-indigo-500/50 bg-indigo-500/20 text-indigo-200 hover:border-indigo-400";
     } else if (isUncommon) {
       styleClass =
         "border-orange-500/50 bg-orange-500/20 text-orange-200 hover:border-orange-400";
-    } else if (isFF2ETrait) {
+    } else if (sys === "FF2E") {
       styleClass =
-        "border-fuchsia-500/50 bg-fuchsia-500/20 text-fuchsia-200 hover:border-fuchsia-400 hover:bg-fuchsia-500/30";
+        "border-sky-500/50 bg-sky-500/20 text-sky-200 hover:border-sky-400 hover:bg-sky-500/30";
+    } else if (sys === "SF2E") {
+      styleClass =
+        "border-purple-500/50 bg-purple-500/20 text-purple-200 hover:border-purple-400 hover:bg-purple-500/30";
     }
 
     return (
@@ -178,7 +190,7 @@ export default function TraitList({
           e.stopPropagation();
           setActiveTrait({ label, info });
         }}
-        title={info ? `${label}: Click for trait rules` : label}
+        title={info ? `${label} (${sys}): Click for trait rules` : `${label} (${sys})`}
         className={`rounded border font-bold transition ${sizeClass} ${styleClass} ${
           info ? "cursor-pointer" : "cursor-default"
         }`}
@@ -187,6 +199,19 @@ export default function TraitList({
       </button>
     );
   };
+
+  // Match the collapsible "Classes (N)" pill color to its classes' system (Blue for FF2E, Red for PF2E, Purple for SF2E)
+  const classGroupSys = classTraits.some((lbl) => resolveTraitSystem(lbl, lookupTrait(lbl)) === "FF2E")
+    ? "FF2E"
+    : classTraits.some((lbl) => resolveTraitSystem(lbl, lookupTrait(lbl)) === "SF2E")
+    ? "SF2E"
+    : "PF2E";
+  const classGroupBtnStyle =
+    classGroupSys === "FF2E"
+      ? "border-sky-500/60 bg-sky-500/20 text-sky-100 hover:border-sky-400 hover:bg-sky-500/30"
+      : classGroupSys === "SF2E"
+      ? "border-purple-500/60 bg-purple-500/20 text-purple-100 hover:border-purple-400 hover:bg-purple-500/30"
+      : "border-red-500/60 bg-red-500/20 text-red-100 hover:border-red-400 hover:bg-red-500/30";
 
   return (
     <>
@@ -202,7 +227,7 @@ export default function TraitList({
               title={`Class traits: ${classTraits.join(", ")} (click to ${
                 classesExpanded ? "collapse" : "expand"
               })`}
-              className={`rounded border border-fuchsia-500/60 bg-fuchsia-500/20 font-extrabold text-fuchsia-100 transition hover:border-fuchsia-400 hover:bg-fuchsia-500/30 ${sizeClass}`}
+              className={`rounded border font-extrabold transition ${classGroupBtnStyle} ${sizeClass}`}
             >
               Classes ({classTraits.length}) {classesExpanded ? "▾" : "▸"}
             </button>
