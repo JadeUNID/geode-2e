@@ -599,7 +599,10 @@ export default function PetsTab({
       const saveProfs = computeSavingThrowProficiencies(character, activeClass);
       const percStats = computePerceptionStats(character, mods, activeClass);
 
-      const acRankNum = armorProfs?.categories?.unarmored?.rankNum || 1;
+      const acRankNum =
+        armorProfs?.unarmored?.rankNum ||
+        armorProfs?.categories?.unarmored?.rankNum ||
+        1;
       const atkRankNum = weaponProfs?.categories?.unarmed?.rankNum || 1;
       const fortRankNum = saveProfs?.fortitude?.rankNum || 2;
       const refRankNum = saveProfs?.reflex?.rankNum || 1;

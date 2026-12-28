@@ -734,7 +734,7 @@ export function computeSpeedStats(
 
   // Reaper Fly Speed state scaling (Airborne Hunter Lv 14 & Fly High Lv 18)
   const isReaperCls =
-    String(activeClass?.id || character?.classId || "").toLowerCase() === "reaper";
+    String(character?.classId || "").toLowerCase() === "reaper";
   if (isReaperCls) {
     const rState = getEffectiveReaperState(character);
     const hasFlyHigh = hasActiveFeat(character?.selectedFeats, "fly high");
