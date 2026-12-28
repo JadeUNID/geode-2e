@@ -946,12 +946,403 @@
             "dexCap": 3
           }
         ],
-        "abilities": [
+          "abilities": [
           {
             "level": 1,
             "name": "Phantasmal Form",
             "actionCost": "passive",
             "description": "Your illusory companion can flank, distract, and deliver mental strikes against creatures that fail to disbelieve it."
+          }
+        ]
+      }
+    ]
+  },
+  "viper": {
+    "title": "Hunter's Companion",
+    "subtitle": "Bonded hunting partner (Palico, Palamute, or Beast Companion)",
+    "typeLabel": "Companion Species",
+    "variantLabel": "Companion Build",
+    "types": [
+      {
+        "id": "palico",
+        "name": "Palico (Felyne Companion)",
+        "traits": [
+          "Animal",
+          "Minion",
+          "Companion"
+        ],
+        "size": "Small",
+        "speed": "30 ft",
+        "senses": "Low-Light Vision, Scent (imprecise 30 ft)",
+        "skills": [
+          "Acrobatics",
+          "Stealth",
+          "Survival"
+        ],
+        "suggestedAttacks": "Claw (1d6 slashing, agile, finesse), Boomerang (1d6 slashing, thrown 20 ft)",
+        "variants": [
+          {
+            "id": "scout",
+            "name": "Agile Scout",
+            "str": 2,
+            "dex": 4,
+            "con": 2,
+            "int": -1,
+            "wis": 2,
+            "cha": 1,
+            "acBonus": 1,
+            "dexCap": 4
+          },
+          {
+            "id": "support",
+            "name": "Gadget Support",
+            "str": 2,
+            "dex": 3,
+            "con": 3,
+            "int": 0,
+            "wis": 2,
+            "cha": 1,
+            "acBonus": 2,
+            "dexCap": 3
+          }
+        ],
+        "abilities": [
+          {
+            "level": 1,
+            "name": "Support Benefit — Coordinated Pounce",
+            "actionCost": "1",
+            "description": "Your Palico darts in to distract your quarry, throwing enemies off-balance and helping your Strikes land true until the start of your next turn."
+          },
+          {
+            "level": 6,
+            "name": "Mature Companion",
+            "actionCost": "passive",
+            "description": "Your companion becomes a mature animal companion, gaining increased attribute modifiers, proficiency upgrades, and an independent action if you don't Command it."
+          }
+        ]
+      },
+      {
+        "id": "palamute",
+        "name": "Palamute (Canyne Companion)",
+        "traits": [
+          "Animal",
+          "Minion",
+          "Mount"
+        ],
+        "size": "Medium",
+        "speed": "40 ft",
+        "senses": "Low-Light Vision, Scent (imprecise 30 ft)",
+        "skills": [
+          "Athletics",
+          "Survival"
+        ],
+        "suggestedAttacks": "Jaws (1d8 piercing), Claw (1d6 slashing, agile, finesse)",
+        "variants": [
+          {
+            "id": "striker",
+            "name": "Swift Hound",
+            "str": 3,
+            "dex": 3,
+            "con": 2,
+            "int": -2,
+            "wis": 2,
+            "cha": 0,
+            "acBonus": 2,
+            "dexCap": 3
+          },
+          {
+            "id": "charger",
+            "name": "Armored Mount",
+            "str": 4,
+            "dex": 2,
+            "con": 3,
+            "int": -2,
+            "wis": 1,
+            "cha": 0,
+            "acBonus": 2,
+            "dexCap": 3
+          }
+        ],
+        "abilities": [
+          {
+            "level": 1,
+            "name": "Support Benefit — Pack Pursuit",
+            "actionCost": "1",
+            "description": "Your Palamute snaps at your quarry's heels, imposing a -5-foot status penalty to the target's Speeds (or dealing extra bleed damage on a hit) until the start of your next turn."
+          },
+          {
+            "level": 6,
+            "name": "Mature Companion",
+            "actionCost": "passive",
+            "description": "Your companion becomes a mature animal companion, growing to Large if desired for riding and gaining an independent action if you don't Command it."
+          }
+        ]
+      },
+      {
+        "id": "hunting-beast",
+        "name": "Hunting Beast / Chocobo",
+        "traits": [
+          "Animal",
+          "Minion",
+          "Companion"
+        ],
+        "size": "Medium",
+        "speed": "35 ft",
+        "senses": "Low-Light Vision, Scent (imprecise 30 ft)",
+        "skills": [
+          "Acrobatics",
+          "Athletics",
+          "Survival"
+        ],
+        "suggestedAttacks": "Jaws (1d8 piercing), Claw (1d6 slashing, agile, finesse)",
+        "variants": [
+          {
+            "id": "nimble",
+            "name": "Nimble Hunter",
+            "str": 2,
+            "dex": 4,
+            "con": 2,
+            "int": -3,
+            "wis": 2,
+            "cha": 0,
+            "acBonus": 1,
+            "dexCap": 4
+          },
+          {
+            "id": "savage",
+            "name": "Savage Predator",
+            "str": 4,
+            "dex": 2,
+            "con": 3,
+            "int": -3,
+            "wis": 1,
+            "cha": 0,
+            "acBonus": 2,
+            "dexCap": 3
+          }
+        ],
+        "abilities": [
+          {
+            "level": 1,
+            "name": "Hunter's Synergy",
+            "actionCost": "passive",
+            "description": "Your companion coordinates seamlessly with your Viper hunt, flanking and pursuing marked quarry alongside you."
+          }
+        ]
+      }
+    ]
+  },
+  "dragoon": {
+    "title": "Wyvern Partner",
+    "subtitle": "Sworn draconic partner bonded by your Dragoon Contract or Call Wyvern",
+    "typeLabel": "Wyvern Aspect",
+    "variantLabel": "Wyvern Build",
+    "types": [
+      {
+        "id": "wyvern-partner",
+        "name": "Wyvern Partner",
+        "traits": [
+          "Dragon",
+          "Minion",
+          "Companion"
+        ],
+        "size": "Small (Medium when Mature)",
+        "speed": "25 ft, Fly 30 ft",
+        "senses": "Darkvision, Scent (imprecise 30 ft)",
+        "skills": [
+          "Acrobatics",
+          "Athletics",
+          "Intimidation"
+        ],
+        "languages": "Draconic",
+        "hasElementChoice": true,
+        "suggestedAttacks": "Jaws (1d8 piercing), Claw (1d6 slashing, agile, finesse), Tail (1d8 bludgeoning, reach)",
+        "variants": [
+          {
+            "id": "skyscale",
+            "name": "Skyscale Striker",
+            "str": 3,
+            "dex": 4,
+            "con": 2,
+            "int": 0,
+            "wis": 1,
+            "cha": 1,
+            "acBonus": 1,
+            "dexCap": 4
+          },
+          {
+            "id": "assault",
+            "name": "Armored Wyvern",
+            "str": 4,
+            "dex": 2,
+            "con": 3,
+            "int": 0,
+            "wis": 1,
+            "cha": 1,
+            "acBonus": 2,
+            "dexCap": 3
+          }
+        ],
+        "abilities": [
+          {
+            "level": 1,
+            "name": "Draconic Support — Elemental Breath",
+            "actionCost": "1",
+            "description": "Your Wyvern exhales a gout of elemental energy matching its draconic element, dealing extra elemental damage to enemies you Strike until the start of your next turn."
+          },
+          {
+            "level": 6,
+            "name": "Mature Partner",
+            "actionCost": "passive",
+            "description": "Your Wyvern grows in size and ferocity, increasing its attribute modifiers, Strike dice, and proficiencies, and can take 1 action independently if you don't Command it."
+          },
+          {
+            "level": 10,
+            "name": "Incredible Partner",
+            "actionCost": "passive",
+            "description": "Your Wyvern becomes a nimble or savage draconic companion with enhanced breath and aerial prowess."
+          }
+        ]
+      }
+    ]
+  },
+  "disciple": {
+    "title": "Crafted Companion / Minion",
+    "subtitle": "Artisanal construct forged via Disciple Craft Companion, Craft Minion, or Craft Mount",
+    "typeLabel": "Construct Blueprint",
+    "variantLabel": "Chassis Build",
+    "types": [
+      {
+        "id": "craft-companion",
+        "name": "Craft Companion (Automaton)",
+        "traits": [
+          "Construct",
+          "Minion"
+        ],
+        "size": "Medium",
+        "speed": "25 ft",
+        "senses": "Darkvision",
+        "skills": [
+          "Athletics",
+          "Crafting"
+        ],
+        "suggestedAttacks": "Slam (1d8 bludgeoning), Blade Arm (1d6 slashing, agile, finesse)",
+        "variants": [
+          {
+            "id": "artisan-guardian",
+            "name": "Guardian Chassis",
+            "str": 4,
+            "dex": 2,
+            "con": 3,
+            "int": -2,
+            "wis": 1,
+            "cha": -2,
+            "acBonus": 2,
+            "dexCap": 3
+          },
+          {
+            "id": "clockwork-scout",
+            "name": "Clockwork Scout",
+            "str": 2,
+            "dex": 4,
+            "con": 2,
+            "int": -2,
+            "wis": 1,
+            "cha": -2,
+            "acBonus": 1,
+            "dexCap": 4
+          }
+        ],
+        "abilities": [
+          {
+            "level": 1,
+            "name": "Crafted Construct",
+            "actionCost": "passive",
+            "description": "Your crafted companion is a loyal construct with construct immunities to bleed, death effects, disease, doomed, drained, fatigued, healing, necromancy, nonlethal, paralyzed, poison, sickened, and unconscious; you can Repair it with Crafting."
+          },
+          {
+            "level": 4,
+            "name": "Upgrade Companion",
+            "actionCost": "passive",
+            "description": "Refits your crafted construct with superior plating, actuators, and offensive modifications."
+          }
+        ]
+      },
+      {
+        "id": "craft-minion",
+        "name": "Craft Minion (Clockwork Helper)",
+        "traits": [
+          "Construct",
+          "Minion"
+        ],
+        "size": "Tiny or Small",
+        "speed": "25 ft",
+        "senses": "Darkvision",
+        "skills": [
+          "Acrobatics",
+          "Crafting",
+          "Stealth"
+        ],
+        "suggestedAttacks": "Pinch / Spark (1d4 piercing, agile, finesse)",
+        "variants": [
+          {
+            "id": "assistant",
+            "name": "Workshop Assistant",
+            "str": 0,
+            "dex": 3,
+            "con": 2,
+            "int": 0,
+            "wis": 1,
+            "cha": -1,
+            "acBonus": 1,
+            "dexCap": 4
+          }
+        ],
+        "abilities": [
+          {
+            "level": 1,
+            "name": "Clockwork Aide",
+            "actionCost": "passive",
+            "description": "A nimble crafted minion that assists with workshop tasks, scouting, and utility actions."
+          }
+        ]
+      },
+      {
+        "id": "craft-mount",
+        "name": "Craft Mount (Magitek Strider)",
+        "traits": [
+          "Construct",
+          "Minion",
+          "Mount"
+        ],
+        "size": "Large",
+        "speed": "35 ft",
+        "senses": "Darkvision",
+        "skills": [
+          "Athletics",
+          "Acrobatics"
+        ],
+        "suggestedAttacks": "Trample / Ram (1d8 bludgeoning)",
+        "variants": [
+          {
+            "id": "strider",
+            "name": "Magitek Strider",
+            "str": 4,
+            "dex": 2,
+            "con": 3,
+            "int": -3,
+            "wis": 0,
+            "cha": -2,
+            "acBonus": 2,
+            "dexCap": 3
+          }
+        ],
+        "abilities": [
+          {
+            "level": 2,
+            "name": "Mount Chassis",
+            "actionCost": "passive",
+            "description": "A sturdy mechanical mount engineered to carry its Disciple creator across battlefield terrain."
           }
         ]
       }

@@ -8,6 +8,7 @@ import traitsData from "../data/traits.json";
 import archetypesData from "../data/archetypes.json";
 import { fuzzyScoreText } from "../utils/fuzzySearch";
 import { loadAllBestiaryCreatures } from "../utils/bestiaryLoader";
+import { formatEquipmentStatLines } from "../utils/equipmentFilters";
 
 const BASE_CATEGORIES = [
   "All",
@@ -270,13 +271,14 @@ export default function GlobalQuickSearch({
     for (const sec of Object.values(equipment || {})) {
       if (!Array.isArray(sec)) continue;
       for (const it of sec) {
+        const statBlock = formatEquipmentStatLines(it);
         rows.push({
           id: `eq-${it.pbSubcategory || "item"}-${it.id}`,
           category: "Equipment",
           name: it.name,
-          subtitle: `${it.pbSubcategory || "Equipment"} • Lv ${it.level ?? 0} • ${it.priceGil ?? 0} Gil`,
+          subtitle: `${it.pbSubcategory || it.category || "Equipment"} • Lv ${it.level ?? 0} • ${it.priceGil ?? 0} Gil`,
           traits: it.traits || [],
-          description: it.description || ""
+          description: [statBlock, it.description].filter(Boolean).join("\n\n")
         });
       }
     }

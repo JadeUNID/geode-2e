@@ -48,21 +48,69 @@ export function getEligibleTraditions(character, classObj = null, heritageObj = 
   return Array.from(traditions);
 }
 
+const EXTRA_10TH_SLOT_FEATS = new Set([
+  "arcane efficiency",
+  "high astromancer's might",
+  "double zenith",
+  "celebrant's culmination",
+  "one with the planet",
+  "immaculate gift",
+  "transcended existence",
+  "jinx research",
+  "valedictorian",
+  "supreme magus"
+]);
+
 /**
  * Builds the primary spell slot structure (cantrips + ranks 1..maxRank) for
- * the character's current level. Returns `null` if the character has no
- * primary spellcasting progression.
+ * the character's current level. Automatically applies extra-slot class feats
+ * (e.g., Lv 20 caster capstones granting an extra 10th-rank slot, Ranger's
+ * Mystical Breadth granting an extra 1st-rank slot).
  */
-export function buildPrimarySpellSlots(classObj, level = 1) {
+export function buildPrimarySpellSlots(classObj, level = 1, character = null) {
   const progression = classObj?.spellcasting?.slotsByLevel?.[String(level)];
   if (!progression) return null;
 
-  // progression is an object like { cantrips: 5, 1: 3, 2: 2 }
-  return Object.entries(progression).map(([rankKey, count]) => ({
+  const slots = Object.entries(progression).map(([rankKey, count]) => ({
     rank: rankKey === "cantrips" ? 0 : Number(rankKey),
     label: rankKey === "cantrips" ? "Cantrips" : `Rank ${rankKey}`,
     totalSlots: count
   }));
+
+  if (character?.selectedFeats && typeof character.selectedFeats === "object") {
+    const charLvl = Number(character.level ?? level) || 1;
+    let extra10th = 0;
+    let extra1st = 0;
+
+    for (const [slotKey, feat] of Object.entries(character.selectedFeats)) {
+      if (!feat || typeof feat !== "object") continue;
+      const m = String(slotKey).match(/lvl-(\d+)/i) || String(slotKey).match(/(\d+)$/);
+      const slotLvl = Number(feat.slotLevel ?? (m ? m[1] : feat.level)) || 1;
+      if (slotLvl > charLvl) continue;
+      const nm = String(feat.name || "").trim().toLowerCase();
+      if (EXTRA_10TH_SLOT_FEATS.has(nm)) extra10th += 1;
+      if (nm === "mystical breadth") extra1st += 1;
+    }
+
+    if (extra10th > 0) {
+      const r10 = slots.find((s) => s.rank === 10);
+      if (r10) {
+        r10.totalSlots += extra10th;
+      } else if (charLvl >= 19) {
+        slots.push({ rank: 10, label: "Rank 10", totalSlots: extra10th });
+      }
+    }
+    if (extra1st > 0) {
+      const r1 = slots.find((s) => s.rank === 1);
+      if (r1) {
+        r1.totalSlots += extra1st;
+      } else {
+        slots.push({ rank: 1, label: "Rank 1", totalSlots: extra1st });
+      }
+    }
+  }
+
+  return slots;
 }
 
 /**
@@ -203,6 +251,45 @@ export function extractFeatInnateSpells(
 
   for (const src of sources) {
     const desc = String(src.description || "");
+    const srcNameLow = String(src.name || "").trim().toLowerCase();
+
+    // Explicit Ranger Allies innate Blue summon feats (Natural / Multifarious / Primal Allies)
+    if (
+      srcNameLow === "natural allies" ||
+      srcNameLow === "multifarious allies" ||
+      srcNameLow === "primal allies"
+    ) {
+      const rankByFeat =
+        srcNameLow === "primal allies" ? 8 : srcNameLow === "multifarious allies" ? 5 : 1;
+      const spellNames =
+        srcNameLow === "primal allies"
+          ? ["Summon Animal", "Summon Plant or Fungus", "Summon Fey", "Summon Elemental"]
+          : srcNameLow === "multifarious allies"
+          ? ["Summon Animal", "Summon Plant or Fungus", "Summon Fey"]
+          : ["Summon Animal", "Summon Plant or Fungus"];
+      for (const spName of spellNames) {
+        const spObj = spellMap.get(normSpellName(spName)) || null;
+        const fixKey = `innate-${src.id}-${normSpellName(spName)}`;
+        if (!seenFixed.has(fixKey)) {
+          seenFixed.add(fixKey);
+          fixedSpells.push({
+            key: fixKey,
+            spellId: spObj?.id || normSpellName(spName),
+            name: spObj?.name || spName,
+            spell: spObj,
+            rank: rankByFeat,
+            isCantrip: false,
+            tradition: "Blue",
+            sourceName: src.name,
+            sourceType: src.sourceType,
+            frequency: "once per day",
+            unlimited: false
+          });
+        }
+      }
+      continue;
+    }
+
     if (!/\binnate\b/i.test(desc)) continue;
 
     // 1. Fixed named innate spells/cantrips (e.g. Mist Sensitivity -> Detect Magic, Sun Seeker's Magic -> Aetherial Manipulation & Imperil)

@@ -6,6 +6,7 @@ import traitsData from "../data/traits.json";
 import conditionsData from "../data/conditions.json";
 import { fuzzyFilterAndSort } from "../utils/fuzzySearch";
 import { loadAllBestiaryCreatures } from "../utils/bestiaryLoader";
+import { formatEquipmentStatLines } from "../utils/equipmentFilters";
 
 export default function WikiTab({
   ancestries = [],
@@ -189,10 +190,7 @@ export default function WikiTab({
         category: "Equipment",
         system: eq.system || "FF2E",
         traits: [eq._cat, ...(eq.traits || [])],
-        body: [
-          `Price: ${eq.price || `${eq.priceGil ?? 0} gil`} • Bulk: ${eq.bulk ?? "—"} • Level: ${eq.level ?? 0}`,
-          eq.description
-        ]
+        body: [formatEquipmentStatLines(eq), eq.description]
           .filter(Boolean)
           .join("\n\n")
       });

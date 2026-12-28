@@ -12,6 +12,8 @@
  * ---------------------------------------------------------------------------
  */
 
+import { CLASS_FEAT_AUTO_GRANTS } from "./featEffectsEngine";
+
 function normalizeKey(str) {
   return String(str || "")
     .trim()
@@ -583,7 +585,9 @@ export function getGrantedAbilitiesForCharacter({
     }
   }
 
-  // 4b. Actions explicitly granted by selected feats / dedications (e.g. Berserker Dedication -> Rage)
+  // 4b. Actions & Bonus Feats explicitly granted by selected feats / dedications
+  //     (e.g. Berserker Dedication -> Rage, Safe Elements -> Pacifying Conduit,
+  //      Knight's Refrain -> Shield Block, Red Sword -> Cat Fall, Treatment -> Battle Medicine)
   for (const { slotLevel, feat } of selectedFeatVals) {
     if (Array.isArray(feat.grantedActions)) {
       for (const ga of feat.grantedActions) {
@@ -600,7 +604,65 @@ export function getGrantedAbilitiesForCharacter({
           description: ga.description || `Granted by ${feat.name}.`
         });
       }
+    } else if ((feat.actionCost || "passive") === "passive" && feat.description) {
+      // Auto-detect "You gain the <ActionName> action/reaction/free action/activity" inside passive feats (2.7)
+      const actGrantMatch = String(feat.description).match(
+        /you gain the ([A-Z][A-Za-z0-9' -]{2,40}) (action|reaction|free action|activity)\b/
+      );
+      if (actGrantMatch) {
+        const gActName = actGrantMatch[1].trim();
+        const kindWord = actGrantMatch[2].toLowerCase();
+        const inferredCost =
+          kindWord === "reaction"
+            ? "reaction"
+            : kindWord === "free action"
+            ? "free"
+            : detectActionCostFromText(feat.description) !== "passive"
+            ? detectActionCostFromText(feat.description)
+            : "1";
+        pushUnique({
+          id: `feat-named-act-${normalizeKey(feat.name)}-${normalizeKey(gActName)}`,
+          name: gActName,
+          level: slotLevel,
+          source: "Feat",
+          sourceName: feat.name,
+          kind: "action",
+          actionCost: inferredCost,
+          traits: Array.isArray(feat.traits) ? feat.traits : [activeClass?.name].filter(Boolean),
+          description: feat.description
+        });
+      }
     }
+
+    // 4c. Auto-granted specific feats from class feats (2.1: Shield Block, Incredible Investiture, Battle Medicine, etc.)
+    const fNameLower = String(feat.name || "").trim().toLowerCase();
+    for (const rule of CLASS_FEAT_AUTO_GRANTS) {
+      if (fNameLower === rule.sourceFeat) {
+        const matched = findMatchingFeat(rule.grantsName, skillFeats, generalFeats, activeClass?.feats || []);
+        const gAct =
+          rule.grantsId === "shield-block"
+            ? "reaction"
+            : matched?.actionCost && matched.actionCost !== "passive"
+            ? matched.actionCost
+            : "passive";
+        pushUnique({
+          id: `auto-feat-${normalizeKey(feat.name)}-${rule.grantsId}`,
+          name: matched?.name || rule.grantsName,
+          level: slotLevel,
+          source: "Feat",
+          sourceName: feat.name,
+          kind: "feat",
+          featCategory: rule.category.toUpperCase(),
+          actionCost: gAct,
+          traits: matched?.traits || [rule.category],
+          conditionNote: rule.conditionNote || null,
+          description:
+            (rule.conditionNote ? `Condition: ${rule.conditionNote}\n\n` : "") +
+            (matched?.description || `Automatically granted by ${feat.name}.`)
+        });
+      }
+    }
+
     if (feat.classAdjustments?.summary) {
       pushUnique({
         id: `cls-adj-${normalizeKey(feat.name)}`,
@@ -1005,14 +1067,33 @@ export function computeFocusPoolStats(
     : [];
 
   // Auto-detect focus spells explicitly granted by active subclass, Illusionist Image, granted features, or selected feats
+  // IMPORTANT: Skip Illusionist's generic Lv 1 "Image" overview text so Phantasmal Cheer/Coating/Suture
+  // ONLY appear when the player actually picks that Image in the Build UI!
+  const filteredGrantedFeaturesForFocus = activeGrantedFeatures.filter(
+    (gf) => !(classId === "illusionist" && /^image$/i.test(String(gf.name || "").trim()))
+  );
+
+  // Also collect extra Order spells if Order Explorer / Order Magic was taken
+  const extraOrderSubTexts = [];
+  for (const [parentKey, subMap] of Object.entries(character?.featSubChoices || {})) {
+    if (!subMap || typeof subMap !== "object") continue;
+    const chosenSub = subMap.chosenSubclass;
+    if (chosenSub && chosenSub.description) {
+      // Only grant the explored order's spell if Order Magic was also selected
+      const hasOrderMagic = selectedFeats.some((f) => /order magic/i.test(f.name || ""));
+      if (hasOrderMagic) extraOrderSubTexts.push(chosenSub.description);
+    }
+  }
+
   const grantCorpus = [
     activeSubclass?.description || "",
+    ...extraOrderSubTexts,
     illusionistImageDef?.initialMirageSpell
       ? `gain the ${illusionistImageDef.initialMirageSpell} focus spell`
       : "",
-    illusionistImageDef?.description || "",
-    ...activeGrantedFeatures.map((gf) => `${gf.name || ""} ${gf.description || ""}`),
-    ...focusGrantingFeats.map((f) => `${f.name || ""} ${f.description || ""}`)
+    ...filteredGrantedFeaturesForFocus.map((gf) => `${gf.name || ""} ${gf.description || ""}`),
+    ...focusGrantingFeats.map((f) => `${f.name || ""} ${f.description || ""}`),
+    ...selectedFeats.map((f) => `${f.name || ""} ${f.description || ""}`)
   ]
     .join("\n")
     .toLowerCase();
@@ -1028,11 +1109,14 @@ export function computeFocusPoolStats(
       if (!nm || nm.length < 4 || autoSeen.has(fsp.id)) continue;
       const escaped = nm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/['’]/g, "['’]");
       const grantPattern = new RegExp(
-        `(?:gain|learn|cast|and|order\\s+spell|initial\\s+mirage\\s+spell|mirage\\s+spell)\\s+(?:the\\s+)?${escaped}\\b|${escaped}\\s+(?:[a-z]+\\s+)?(?:focus|devotion|ki|darkness|dragoon|runic|avatar|warp|revelation|epiphany|vessel|contract|symphonic|mirage)\\s+spell`,
+        `(?:gain|learn|cast|and|order\\s+spell|initial\\s+mirage\\s+spell|mirage\\s+spell)\\s+(?:the\\s+)?${escaped}\\b|${escaped}\\s+(?:[a-z]+\\s+)?(?:focus|devotion|ki|darkness|dragoon|runic|avatar|warp|revelation|epiphany|vessel|contract|symphonic|mirage|order)\\s+spell`,
         "i"
       );
       const isSeeDSummonGF = classId === "seed" && nm === "summon gf";
-      if (isSeeDSummonGF || grantPattern.test(grantCorpus)) {
+      const isSelectedExactFeatMatch = selectedFeats.some(
+        (sf) => String(sf.name || "").trim().toLowerCase() === nm && /focus|order|devotion|symphonic|ki|mirage/i.test(sf.description || "")
+      );
+      if (isSeeDSummonGF || isSelectedExactFeatMatch || grantPattern.test(grantCorpus)) {
         autoSeen.add(fsp.id);
         autoFocusSpells.push(fsp);
       }

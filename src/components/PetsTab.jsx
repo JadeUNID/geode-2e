@@ -63,6 +63,117 @@ const PET_ABILITIES = [
   }
 ];
 
+const FAMILIAR_ABILITIES = [
+  {
+    id: "amphibious",
+    kind: "Familiar",
+    name: "Amphibious",
+    summary: "Gains a Swim Speed equal to its Land Speed (or vice versa) and breathes air and water."
+  },
+  {
+    id: "burrower",
+    kind: "Familiar",
+    name: "Burrower",
+    summary: "Gains a Burrow Speed of 5 feet, allowing it to dig Tiny holes."
+  },
+  {
+    id: "climber",
+    kind: "Familiar",
+    name: "Climber",
+    summary: "Gains a Climb Speed of 25 feet."
+  },
+  {
+    id: "darkvision",
+    kind: "Familiar",
+    name: "Darkvision",
+    summary: "Gains darkvision."
+  },
+  {
+    id: "fast-movement",
+    kind: "Familiar",
+    name: "Fast Movement",
+    summary: "Increases one of the familiar's Speeds from 25 feet to 40 feet."
+  },
+  {
+    id: "flier",
+    kind: "Familiar",
+    name: "Flier",
+    summary: "Gains a Fly Speed of 25 feet."
+  },
+  {
+    id: "independent",
+    kind: "Familiar",
+    name: "Independent",
+    summary: "In an encounter, if you don't Command your familiar, it still gains 1 action each round."
+  },
+  {
+    id: "manual-dexterity",
+    kind: "Familiar",
+    name: "Manual Dexterity",
+    summary: "Can use up to two limbs as hands to perform manipulate actions."
+  },
+  {
+    id: "scent",
+    kind: "Familiar",
+    name: "Scent",
+    summary: "Gains scent (imprecise 30 feet)."
+  },
+  {
+    id: "speech",
+    kind: "Familiar",
+    name: "Speech",
+    summary: "Understands and speaks one language you know."
+  },
+  {
+    id: "tough",
+    kind: "Familiar",
+    name: "Tough",
+    summary: "Familiar's Max HP increases by +2 per level (7 × level total)."
+  },
+  {
+    id: "valet",
+    kind: "Familiar",
+    name: "Valet",
+    summary: "When Commanded, can retrieve and hand you up to two Light/negligible items you wear."
+  },
+  {
+    id: "cantrip-connection",
+    kind: "Master",
+    name: "Cantrip Connection",
+    summary: "Prepare an extra cantrip or add an extra cantrip to your repertoire."
+  },
+  {
+    id: "familiar-focus",
+    kind: "Master",
+    name: "Familiar Focus",
+    summary: "Once per day, your familiar uses 2 actions with the concentrate trait to restore 1 Focus Point."
+  },
+  {
+    id: "spell-battery",
+    kind: "Master",
+    name: "Spell Battery",
+    summary: "Gain 1 additional spell slot at least 3 ranks lower than your highest-rank spell slot."
+  },
+  {
+    id: "share-senses",
+    kind: "Master",
+    name: "Share Senses",
+    summary: "Once every 10 minutes, spend 1 action to project your senses into your familiar for 1 minute."
+  },
+  {
+    id: "partner-in-crime",
+    kind: "Master",
+    name: "Partner in Crime",
+    summary: "Your familiar automatically Aids you on Deception or Thievery checks using its reaction."
+  },
+  {
+    id: "extra-reagents",
+    kind: "Master",
+    name: "Extra Reagents",
+    summary: "Your familiar grows extra alchemical/infused reagents in its body (+1 infused reagent per day)."
+  }
+];
+
 const ELEMENT_CHOICES = ["Fire", "Ice", "Lightning", "Earth", "Water", "Wind"];
 
 const COMPANION_KEYWORDS = [
@@ -80,7 +191,11 @@ const COMPANION_KEYWORDS = [
   "machine",
   "eidolon",
   "phantasm",
-  "dragon"
+  "dragon",
+  "wyvern",
+  "palico",
+  "palamute",
+  "minion"
 ];
 
 function isCompanionFeat(feat) {
@@ -159,26 +274,130 @@ export default function PetsTab({
   const level = Number(character?.level) || 1;
   const hasPet = useMemo(() => hasPetFeat(character), [character]);
 
-  // Detect Class Companion definition (Reaper Avatar, Beastmaster Beast, Arcanist Carbuncle/Egi/Faerie, etc.)
+  // Active selected feats at or below current character level
+  const activeSelectedFeatEntries = useMemo(() => {
+    return Object.entries(character?.selectedFeats || {}).filter(([slotKey, f]) => {
+      if (!f || typeof f !== "object") return false;
+      const m = String(slotKey).match(/lvl-(\d+)/i) || String(slotKey).match(/(\d+)$/);
+      const slotLvl = Number(f.slotLevel ?? (m ? m[1] : f.level)) || 1;
+      return slotLvl <= level;
+    });
+  }, [character?.selectedFeats, level]);
+
+  const hasFeatMatching = (rx) =>
+    activeSelectedFeatEntries.some(([, f]) =>
+      rx.test(`${f.name || ""} ${f.id || ""}`)
+    );
+
+  // Detect Class Companion definition with strict gating on enabling subclass / Image / feat
   const classId = String(activeClass?.id || "").toLowerCase();
   const classCompanionDef = useMemo(() => {
+    const subName = String(subclass?.name || "").toLowerCase();
+    const illImage = character?.selectedFeats?.["class-choice-illusionist-image"];
+    const illImageName = String(illImage?.name || illImage?.id || "").trim().toLowerCase();
+
+    // Archetype Call Wyvern unlocks Dragoon Wyvern sheet for any class
+    if (classId !== "dragoon" && hasFeatMatching(/\bcall\s+wyvern\b/i)) {
+      return companionsData.dragoon || null;
+    }
+
     if (!classId || !companionsData[classId]) return null;
-    // For Arcanist, unlock automatically if Academician, Summoner, or Nymian Scholar Thesis is chosen (or any companion feat)
+
+    if (classId === "reaper" || classId === "beastmaster" || classId === "machinist") {
+      return companionsData[classId];
+    }
+
     if (classId === "arcanist") {
-      const subName = String(subclass?.name || "").toLowerCase();
       const hasThesisPet =
         subName.includes("academician") ||
         subName.includes("summoner") ||
         subName.includes("nymian");
-      const hasCompFeat = Object.values(character?.selectedFeats || {}).some(
-        (f) => isCompanionFeat(f)
+      const hasCompFeat = hasFeatMatching(
+        /\b(?:carbuncle|egi|faerie|summon\s+carbuncle|prototype\s+companion|animal\s+companion)\b/i
       );
-      if (!hasThesisPet && !hasCompFeat) return null;
+      return hasThesisPet || hasCompFeat ? companionsData.arcanist : null;
     }
-    return companionsData[classId];
-  }, [classId, subclass, character?.selectedFeats]);
 
-  // Default companion type (auto-matches Arcanist thesis if applicable)
+    if (classId === "illusionist") {
+      // Strictly gate Illusionist's Phantasmal Companion to Companion Image or Phantasmal Companion feat!
+      const isCompanionImage = illImageName === "companion";
+      const hasPhantCompFeat = hasFeatMatching(/\bphantasmal\s+companion\b/i);
+      return isCompanionImage || hasPhantCompFeat ? companionsData.illusionist : null;
+    }
+
+    if (classId === "engineer") {
+      const hasConstructPath =
+        subName.includes("puppeteer") || subName.includes("magitek pilot");
+      const hasConstructFeat = hasFeatMatching(
+        /\b(?:prototype\s+companion|advanced\s+construct)\b/i
+      );
+      return hasConstructPath || hasConstructFeat ? companionsData.engineer : null;
+    }
+
+    if (classId === "ranger") {
+      const hasAnimalCompFeat = hasFeatMatching(
+        /\b(?:animal\s+companion|mature\s+animal\s+companion|incredible\s+companion|specialized\s+animal\s+companion)\b/i
+      );
+      return hasAnimalCompFeat ? companionsData.ranger : null;
+    }
+
+    if (classId === "viper") {
+      const isHandler = subName.includes("handler");
+      const hasViperCompFeat = hasFeatMatching(
+        /\b(?:hunter'?s?\s+companion|mature\s+companion|incredible\s+companion|specialized\s+companion)\b/i
+      );
+      return isHandler || hasViperCompFeat ? companionsData.viper : null;
+    }
+
+    if (classId === "dragoon") {
+      const isSibling = subName.includes("sibling");
+      const hasWyvernFeat = hasFeatMatching(
+        /\b(?:call\s+wyvern|mature\s+partner|incredible\s+partner|specialized\s+partner)\b/i
+      );
+      return isSibling || hasWyvernFeat ? companionsData.dragoon : null;
+    }
+
+    if (classId === "disciple") {
+      const hasCraftCompFeat = hasFeatMatching(
+        /\b(?:craft\s+companion|craft\s+minion|craft\s+mount|upgrade\s+companion|upgrade\s+minion|incredible\s+construct|paragon\s+construct)\b/i
+      );
+      return hasCraftCompFeat ? companionsData.disciple : null;
+    }
+
+    return companionsData[classId];
+  }, [classId, subclass, character?.selectedFeats, activeSelectedFeatEntries]);
+
+  // Detect Familiar unlocking from any Familiar feat or Illusionist's Familiar Image
+  const familiarInfo = useMemo(() => {
+    const illImage = character?.selectedFeats?.["class-choice-illusionist-image"];
+    const illImageName = String(illImage?.name || illImage?.id || "").trim().toLowerCase();
+    const hasIllusionistFamiliarImg =
+      classId === "illusionist" && illImageName === "familiar";
+
+    const familiarFeats = activeSelectedFeatEntries
+      .map(([, f]) => f)
+      .filter((f) =>
+        /\b(?:familiar|alchemical\s+familiar|dragon\s+familiar|elemental\s+familiar|magitek\s+familiar|phantasmal\s+familiar|enhanced\s+familiar|improved\s+familiar|incredible\s+familiar|familiar\s+master)\b/i.test(
+          String(f?.name || "")
+        )
+      );
+
+    const hasFamiliar = hasIllusionistFamiliarImg || familiarFeats.length > 0;
+    const hasIncredible = familiarFeats.some((f) =>
+      /\bincredible\s+familiar\b/i.test(String(f?.name || ""))
+    );
+    const hasEnhanced = familiarFeats.some((f) =>
+      /\benhanced\s+familiar\b/i.test(String(f?.name || ""))
+    );
+    const maxAbilities = hasIncredible ? 6 : hasEnhanced ? 4 : 2;
+    const sourceLabel = hasIllusionistFamiliarImg
+      ? "Illusionist Image: Familiar"
+      : familiarFeats[0]?.name || "Familiar Feat";
+
+    return { hasFamiliar, maxAbilities, sourceLabel };
+  }, [classId, character?.selectedFeats, activeSelectedFeatEntries]);
+
+  // Default companion type (auto-matches Arcanist thesis or Disciple craft feat)
   const defaultCompanionTypeId = useMemo(() => {
     if (!classCompanionDef) return null;
     if (classId === "arcanist") {
@@ -187,8 +406,17 @@ export default function PetsTab({
       if (subName.includes("nymian")) return "faerie";
       return "carbuncle";
     }
+    if (classId === "disciple") {
+      if (hasFeatMatching(/\bcraft\s+mount\b/i) && !hasFeatMatching(/\bcraft\s+companion\b/i)) {
+        return "craft-mount";
+      }
+      if (hasFeatMatching(/\bcraft\s+minion\b/i) && !hasFeatMatching(/\bcraft\s+companion\b/i)) {
+        return "craft-minion";
+      }
+      return "craft-companion";
+    }
     return classCompanionDef.types?.[0]?.id || null;
-  }, [classCompanionDef, classId, subclass]);
+  }, [classCompanionDef, classId, subclass, activeSelectedFeatEntries]);
 
   const classCompanionState = character?.classCompanion || {};
   const activeType = useMemo(() => {
@@ -536,18 +764,69 @@ export default function PetsTab({
     return senses;
   }, [selectedAbilities]);
 
-  // Non-class companions from feats (if not already covered by classCompanionDef)
+  // --- Familiar State (for Familiar feats across any class & Illusionist Familiar Image) ---
+  const familiarProfile = character?.familiarProfile || {
+    name: "Familiar",
+    species: "Spirit Sprite",
+    abilities: [],
+    notes: ""
+  };
+  const selectedFamiliarAbilities = Array.isArray(familiarProfile.abilities)
+    ? familiarProfile.abilities
+    : [];
+  const updateFamiliarProfile = (patch) => {
+    onUpdateCharacter?.((prev) => ({
+      ...prev,
+      familiarProfile: {
+        name: "Familiar",
+        species: "Spirit Sprite",
+        abilities: [],
+        notes: "",
+        ...(prev.familiarProfile || {}),
+        ...patch
+      }
+    }));
+  };
+  const toggleFamiliarAbility = (abilityId) => {
+    const exists = selectedFamiliarAbilities.includes(abilityId);
+    if (exists) {
+      updateFamiliarProfile({
+        abilities: selectedFamiliarAbilities.filter((a) => a !== abilityId)
+      });
+    } else if (selectedFamiliarAbilities.length < familiarInfo.maxAbilities) {
+      updateFamiliarProfile({
+        abilities: [...selectedFamiliarAbilities, abilityId]
+      });
+    }
+  };
+  const familiarMaxHP =
+    (selectedFamiliarAbilities.includes("tough") ? 7 : 5) * level;
+
+  // Non-class companions from feats (excluding feats already handled by classCompanionDef or Familiar sheet)
   const extraFeatCompanions = useMemo(() => {
     if (classCompanionDef) return [];
-    return buildCompanionFeats.map((m, idx) => ({
-      id: m.id || `comp-${idx}`,
-      name: m.name,
-      kind: "Companion / Familiar",
-      hp: 10 + level * 4,
-      ac: 14 + level,
-      summary: m.description || "Granted by active feat or class feature."
-    }));
-  }, [classCompanionDef, buildCompanionFeats, level]);
+    return buildCompanionFeats
+      .filter((m) => {
+        const nm = String(m?.name || "").toLowerCase();
+        if (familiarInfo.hasFamiliar && nm.includes("familiar")) return false;
+        // Don't show generic illusionist Image non-companion choices as pets
+        if (
+          classId === "illusionist" &&
+          ["aurora", "element", "shield", "weapon", "familiar"].includes(nm)
+        ) {
+          return false;
+        }
+        return true;
+      })
+      .map((m, idx) => ({
+        id: m.id || `comp-${idx}`,
+        name: m.name,
+        kind: "Companion",
+        hp: 10 + level * 4,
+        ac: 14 + level,
+        summary: m.description || "Granted by active feat or class feature."
+      }));
+  }, [classCompanionDef, buildCompanionFeats, familiarInfo.hasFamiliar, classId, level]);
 
   // Summon spells (Summon Animal, Summon Fiend, Summon Giant, Animate Dead, etc.)
   const summonSpells = useMemo(
@@ -574,6 +853,7 @@ export default function PetsTab({
 
   if (
     !classCompanionDef &&
+    !familiarInfo.hasFamiliar &&
     !hasPet &&
     extraFeatCompanions.length === 0 &&
     summonSpells.length === 0
@@ -584,16 +864,20 @@ export default function PetsTab({
         <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs leading-relaxed text-slate-300 space-y-2">
           <p>
             Reaper Avatars, Beastmaster Beasts, Arcanist Carbuncles/Egis/Faeries,
-            Engineer Constructs, Machinist Autoturrets, Animal Companions, Familiars,
-            Loyal Pets, and <strong>Summon Spells</strong> (such as Summon Animal,
-            Summon Giant, Summon Fiend, etc.) are customized and tracked here.
+            Viper Hunter&apos;s Companions, Dragoon Wyverns, Disciple Crafted Companions,
+            Engineer Constructs, Machinist Autoturrets, Illusionist Phantasmal Companions,
+            Animal Companions, Familiars, Loyal Pets, and <strong>Summon Spells</strong>{" "}
+            are customized and tracked here.
           </p>
           <p className="text-amber-300/90">
-            Tip: Choose a companion class (such as <strong>Reaper</strong>,{" "}
-            <strong>Beastmaster</strong>, or <strong>Arcanist</strong> with a Summoner /
-            Academician / Nymian Thesis), select the <strong>Pet</strong> General Feat,
-            or prepare/learn a <strong>Summon</strong> spell on the Spells tab to unlock
-            your companion or summoned creature sheet here!
+            Tip: Select an enabling class/subclass or companion feat (such as{" "}
+            <strong>Reaper</strong>, <strong>Beastmaster</strong>,{" "}
+            <strong>Viper (Handler / Hunter&apos;s Companion)</strong>,{" "}
+            <strong>Dragoon (Sibling Contract / Call Wyvern)</strong>,{" "}
+            <strong>Illusionist (Companion or Familiar Image)</strong>,{" "}
+            <strong>Disciple (Craft Companion / Minion)</strong>, a{" "}
+            <strong>Familiar</strong> feat, the <strong>Pet</strong> General Feat, or a{" "}
+            <strong>Summon</strong> spell) to unlock your companion sheet here!
           </p>
         </div>
       </section>
@@ -606,12 +890,18 @@ export default function PetsTab({
         <div>
           <h2 className="text-base font-bold text-white">Pets &amp; Companions</h2>
           <p className="text-xs text-slate-400">
-            Active Level {level} • Customize your Avatar, Beast, Construct, Loyal Pet, or Summoned Minions
+            Active Level {level} • Customize your Avatar, Beast, Wyvern, Construct, Familiar, Loyal Pet, or Summoned Minions
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {classCompanionDef && (
             <BuffBadge label={classCompanionDef.title} type="feat" />
+          )}
+          {familiarInfo.hasFamiliar && (
+            <BuffBadge
+              label={`Familiar (${familiarInfo.maxAbilities} Abilities)`}
+              type="feat"
+            />
           )}
           {hasPet && <BuffBadge label="General Feat: Pet" type="feat" />}
           {summonSpells.length > 0 && (
@@ -1589,7 +1879,174 @@ export default function PetsTab({
         </div>
       )}
 
-      {/* Extra Feat-Granted Companions (for non-companion classes with Familiar/Companion feats) */}
+      {/* Dedicated Familiar Sheet (PF2E / FF2E Familiar Feats & Illusionist Familiar Image) */}
+      {familiarInfo.hasFamiliar && (
+        <div className="space-y-4 rounded-xl border border-violet-500/40 bg-slate-950 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-base font-extrabold text-violet-300">
+                  {familiarProfile.name || "Familiar"}
+                </h3>
+                <span className="rounded border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 text-[10px] font-bold uppercase text-violet-200">
+                  Tiny Minion • Familiar
+                </span>
+                <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
+                  {familiarInfo.sourceLabel}
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-slate-400">
+                Uses your Spellcasting / Class DC &amp; defenses • Command 1 action to give your Familiar 2 actions.
+              </p>
+            </div>
+            <span className="rounded-lg border border-violet-500/40 bg-violet-500/15 px-2.5 py-1 font-mono text-xs font-bold text-violet-200">
+              {selectedFamiliarAbilities.length} / {familiarInfo.maxAbilities} Abilities
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-400">
+                Familiar Name
+              </label>
+              <input
+                type="text"
+                value={familiarProfile.name || ""}
+                onChange={(e) => updateFamiliarProfile({ name: e.target.value })}
+                placeholder="e.g., Carbuncle Wisp, Baby Moogle, Imp..."
+                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white focus:border-violet-400 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-bold uppercase text-slate-400">
+                Species / Form
+              </label>
+              <input
+                type="text"
+                value={familiarProfile.species || ""}
+                onChange={(e) => updateFamiliarProfile({ species: e.target.value })}
+                placeholder="e.g., Owl, Cat, Dragonet, Clockwork Sprite..."
+                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white focus:border-violet-400 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Familiar Core Stats */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
+              <div className="text-[10px] font-bold uppercase text-slate-400">Max HP</div>
+              <div className="mt-1 font-mono text-xl font-extrabold text-emerald-300">
+                {familiarMaxHP} HP
+              </div>
+              <div className="text-[10px] text-slate-400">
+                {selectedFamiliarAbilities.includes("tough") ? "7" : "5"} × Level ({level})
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
+              <div className="text-[10px] font-bold uppercase text-slate-400">
+                AC &amp; Saves
+              </div>
+              <div className="mt-1 text-xs font-extrabold text-white">
+                Equals Yours
+              </div>
+              <div className="text-[10px] text-slate-400">
+                Without item/status/circ.
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
+              <div className="text-[10px] font-bold uppercase text-slate-400">
+                Perc / Acrob / Stealth
+              </div>
+              <div className="mt-1 font-mono text-xl font-extrabold text-amber-300">
+                {formatSigned(level + 3)}
+              </div>
+              <div className="text-[10px] text-slate-400">Level + Spell/Key Mod</div>
+            </div>
+            <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
+              <div className="text-[10px] font-bold uppercase text-slate-400">
+                Other Skills
+              </div>
+              <div className="mt-1 font-mono text-xl font-extrabold text-slate-100">
+                {formatSigned(level)}
+              </div>
+              <div className="text-[10px] text-slate-400">Equal to Level</div>
+            </div>
+          </div>
+
+          {/* Familiar & Master Abilities Picker */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-violet-300">
+                Familiar &amp; Master Abilities ({selectedFamiliarAbilities.length} /{" "}
+                {familiarInfo.maxAbilities})
+              </span>
+              <span className="text-[11px] text-slate-400">
+                Choose daily during preparations
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {FAMILIAR_ABILITIES.map((ab) => {
+                const picked = selectedFamiliarAbilities.includes(ab.id);
+                const disabled =
+                  !picked && selectedFamiliarAbilities.length >= familiarInfo.maxAbilities;
+                return (
+                  <button
+                    key={ab.id}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => toggleFamiliarAbility(ab.id)}
+                    className={`rounded-lg border p-2.5 text-left transition ${
+                      picked
+                        ? "border-violet-400 bg-violet-500/15"
+                        : disabled
+                        ? "cursor-not-allowed border-slate-800 bg-slate-900/40 opacity-45"
+                        : "border-slate-800 bg-slate-900/70 hover:border-slate-600"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-bold text-white">{ab.name}</span>
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                            ab.kind === "Master"
+                              ? "bg-amber-500/20 text-amber-200"
+                              : "bg-sky-500/20 text-sky-200"
+                          }`}
+                        >
+                          {ab.kind}
+                        </span>
+                      </div>
+                      {picked && (
+                        <span className="rounded bg-violet-500/30 px-1.5 py-0.5 text-[10px] font-bold text-violet-200">
+                          Active
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-[11px] leading-snug text-slate-400">
+                      {ab.summary}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[11px] font-bold uppercase text-slate-400">
+              Familiar Notes
+            </label>
+            <textarea
+              rows={2}
+              value={familiarProfile.notes || ""}
+              onChange={(e) => updateFamiliarProfile({ notes: e.target.value })}
+              placeholder="Track stored spells, focus recovery, specific familiar traits, or RP notes..."
+              className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-violet-400 focus:outline-none"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Extra Feat-Granted Companions (for non-companion classes with other Companion feats) */}
       {extraFeatCompanions.length > 0 && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {extraFeatCompanions.map((pet) => (

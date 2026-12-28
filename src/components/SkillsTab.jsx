@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
 import equipmentData from "../data/equipment.json";
+import { getArmorMaterialAdjustments } from "../data/materials";
 import {
   computePerceptionStats,
   computeSkillRankMap,
@@ -87,19 +88,22 @@ export default function SkillsTab({
   const hasPercBuff = (perceptionStats?.activeBadges || []).length > 0;
 
   // Armor Check Penalty when equipped armor's STR requirement isn't met (applies to STR & DEX skills)
+  // Adjusted for Precious Materials such as Dawnsilver (Mithral) and Duskwood (Darkwood)
   const armorCheckInfo = useMemo(() => {
     const eqId = character?.equippedArmorId;
     if (!eqId || eqId === "unarmored") return { penalty: 0, armorName: "", reqStr: 0 };
     const arm = (equipmentData?.armor || []).find((a) => a.id === eqId);
     if (!arm) return { penalty: 0, armorName: "", reqStr: 0 };
-    const checkPen = Math.abs(Number(arm.checkPenalty) || 0);
-    const reqStr = Number(arm.strength) || 0;
+    const matAdj = getArmorMaterialAdjustments(character?.armorUpgrades);
+    const rawCheckPen = Math.abs(Number(arm.checkPenalty) || 0);
+    const checkPen = Math.max(0, rawCheckPen + (matAdj.checkPenaltyDelta || 0));
+    const reqStr = Math.max(0, (Number(arm.strength) || 0) + (matAdj.strengthReqDelta || 0));
     const strMod = Number(mods?.STR) || 0;
     if (checkPen > 0 && strMod < reqStr) {
       return { penalty: checkPen, armorName: arm.name || "Equipped Armor", reqStr };
     }
     return { penalty: 0, armorName: arm.name || "", reqStr };
-  }, [character?.equippedArmorId, mods?.STR]);
+  }, [character?.equippedArmorId, character?.armorUpgrades, mods?.STR]);
 
   // Active Condition status penalties per attribute (non-stacking highest status penalty per PF2E rules)
   const skillConditionPenalties = useMemo(() => {

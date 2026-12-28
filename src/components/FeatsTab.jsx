@@ -1,7 +1,11 @@
 import React, { useMemo, useState } from "react";
 import ActionGlyph from "./ActionGlyph";
 import FormattedRulesText from "./FormattedRulesText";
-import { getAncestralParagonFeats } from "../engine/featEffectsEngine";
+import equipmentData from "../data/equipment.json";
+import {
+  getAncestralParagonFeats,
+  computeFeatEquipmentConflicts
+} from "../engine/featEffectsEngine";
 
 export default function FeatsTab({
   character,
@@ -13,6 +17,16 @@ export default function FeatsTab({
   grantedAbilities = []
 }) {
   const [expandedId, setExpandedId] = useState(null);
+
+  const featConflicts = useMemo(() => {
+    const arm =
+      (equipmentData?.armor || []).find((a) => a.id === character?.equippedArmorId) ||
+      null;
+    const sh =
+      (equipmentData?.shields || []).find((s) => s.id === character?.equippedShieldId) ||
+      null;
+    return computeFeatEquipmentConflicts(character, arm, sh);
+  }, [character]);
 
   const groupedFeats = useMemo(() => {
     const entries = Object.entries(character.selectedFeats || {}).filter(
@@ -146,6 +160,27 @@ export default function FeatsTab({
       <div className="rounded-lg bg-slate-800/80 px-4 py-2 text-center text-sm font-bold text-white">
         Feats
       </div>
+
+      {featConflicts.length > 0 && (
+        <div className="space-y-2 rounded-xl border border-amber-500/45 bg-amber-950/20 p-3.5">
+          <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-300">
+            <span>
+              ⚠ Equipment Conflict{featConflicts.length > 1 ? "s" : ""} Affecting Your Feats
+            </span>
+          </div>
+          <div className="space-y-1.5">
+            {featConflicts.map((cf, idx) => (
+              <div
+                key={`${cf.featName}-${idx}`}
+                className="rounded-lg border border-amber-500/30 bg-slate-950/75 px-3 py-2 text-xs text-slate-200"
+              >
+                <span className="font-extrabold text-amber-200">{cf.featName}:</span>{" "}
+                <span>{cf.reason}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {Object.entries(groupedFeats).map(([groupTitle, list]) => {
         if (list.length === 0) return null;

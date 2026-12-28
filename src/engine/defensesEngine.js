@@ -19,6 +19,11 @@
  */
 
 import runesData from "../data/runes.json";
+import equipmentData from "../data/equipment.json";
+import {
+  computeArmorSpecializationInfo,
+  getArmorMaterialAdjustments
+} from "../data/materials";
 import { itemRequiresInvestiture } from "./gearEffectsEngine.js";
 
 export const COMMON_DAMAGE_TYPES = [
@@ -371,7 +376,8 @@ export function computeCharacterDefenses(
   activeClass = null,
   activeSubclass = null,
   activeHeritage = null,
-  grantedAbilities = []
+  grantedAbilities = [],
+  mods = {}
 ) {
   const level = Number(character?.level) || 1;
   const rawResistances = [];
@@ -384,7 +390,7 @@ export function computeCharacterDefenses(
     rawWeaknesses.push(...parsed.weaknesses);
   };
 
-  // 1. Armor Property Runes (including Energy-Resistant with chosen damage type!)
+  // 1. Armor Property Runes (including Energy-Resistant & Energy-Absorbing with chosen damage type!)
   const armorUp = character?.armorUpgrades || {};
   if (armorUp.upgradeMode !== "materia") {
     const propIds = Array.isArray(armorUp.propertyRuneIds) ? armorUp.propertyRuneIds : [];
@@ -438,6 +444,34 @@ export function computeCharacterDefenses(
     }
   }
 
+  // 2b. Equipped Armor Precious Material resistance (Dragonhide, Siccatite, Grisantian Pelt High-Grade, Adamantine High-Grade)
+  const matAdj = getArmorMaterialAdjustments(armorUp);
+  if (matAdj.resistance) {
+    rawResistances.push({
+      type: matAdj.resistance.type,
+      value: matAdj.resistance.value,
+      sourceName: `${matAdj.material.name} Armor (${matAdj.grade})`,
+      sourceCategory: "Precious Material",
+      description: matAdj.material.armorDescription || ""
+    });
+  }
+
+  // 2c. Armor Specialization resistance (Plate/Leather/Composite/Wood/Cloth/Skeletal when class grants Armor Specialization)
+  const equippedArmorObj =
+    character?.equippedArmorId && character.equippedArmorId !== "unarmored"
+      ? (equipmentData?.armor || []).find((a) => a.id === character.equippedArmorId) || null
+      : null;
+  const armorSpec = computeArmorSpecializationInfo(character, activeClass, equippedArmorObj);
+  if (armorSpec?.resistance) {
+    rawResistances.push({
+      type: armorSpec.resistance.type,
+      value: armorSpec.resistance.value,
+      sourceName: `Armor Specialization (${armorSpec.group} — ${armorSpec.grantedBy})`,
+      sourceCategory: "Armor Specialization",
+      description: armorSpec.effectText
+    });
+  }
+
   // 3. Active Inventory Items (respecting Invested gating!)
   for (const item of Array.isArray(character?.inventory) ? character.inventory : []) {
     if (!item || Number(item.qty ?? 1) <= 0) continue;
@@ -456,30 +490,84 @@ export function computeCharacterDefenses(
     );
   }
 
-  // 4. Active Selected Feats & Sub-Choice Feats
+  // 4. Active Selected Feats & Sub-Choice Feats (including attribute-scaled, condition-immunity, & sub-choice element defenses!)
   const seenFeatKeys = new Set();
-  const scanFeat = (feat, catLabel) => {
+  const halfLvl = Math.max(1, Math.floor(level / 2));
+  const wisMod = Math.max(1, Number(mods?.WIS) || 1);
+  const intMod = Math.max(1, Number(mods?.INT) || 1);
+  const conMod = Math.max(1, Number(mods?.CON) || 1);
+
+  const scanFeat = (feat, catLabel, slotKey = null) => {
     if (!feat || typeof feat !== "object" || !feat.description) return;
     const fk = String(feat.id || feat.name || "").toLowerCase();
     if (seenFeatKeys.has(fk)) return;
     seenFeatKeys.add(fk);
+
+    const subChoiceObj = slotKey ? character?.featSubChoices?.[slotKey] : null;
+    const chosenEl =
+      feat.chosenDamageType ||
+      subChoiceObj?.chosenElement?.name ||
+      subChoiceObj?.chosenOption?.name ||
+      null;
+
     pushParsed(
       parseDefensesFromText({
         text: feat.description,
-        sourceName: feat.name || "Feat",
+        sourceName: chosenEl ? `${feat.name} (${chosenEl})` : feat.name || "Feat",
         sourceCategory: catLabel,
         fullDescription: feat.description,
         level,
-        chosenDamageType: feat.chosenDamageType || null
+        chosenDamageType: chosenEl
       })
     );
+
+    const fLow = String(feat.name || "").trim().toLowerCase();
+    if (fLow === "umbral aegis") {
+      for (const t of ["Earth", "Holy", "Shadow", "Water", "Wind"]) {
+        rawResistances.push({ type: t, value: wisMod, sourceName: "Umbral Aegis", sourceCategory: catLabel, description: feat.description });
+      }
+    } else if (fLow === "astral aegis") {
+      for (const t of ["Fire", "Holy", "Ice", "Lightning", "Shadow"]) {
+        rawResistances.push({ type: t, value: intMod, sourceName: "Astral Aegis", sourceCategory: catLabel, description: feat.description });
+      }
+    } else if (fLow === "blood sacrifice") {
+      rawResistances.push({ type: "Bleed", value: conMod, sourceName: "Blood Sacrifice", sourceCategory: catLabel, description: feat.description });
+    } else if (fLow === "confusion immunity") {
+      rawImmunities.push({ type: "Confused", sourceName: "Confusion Immunity", sourceCategory: catLabel, description: feat.description });
+    } else if (fLow === "eat anything") {
+      rawImmunities.push({ type: "Ingested Poisons", sourceName: "Eat Anything", sourceCategory: catLabel, description: feat.description });
+    } else if (fLow === "earthtouched") {
+      rawImmunities.push({ type: "Difficult Terrain", sourceName: "Earthtouched", sourceCategory: catLabel, description: feat.description });
+    } else if (fLow === "voidtouched") {
+      rawImmunities.push({ type: "Poison", sourceName: "Voidtouched", sourceCategory: catLabel, description: feat.description });
+      rawResistances.push({ type: "Fire", value: halfLvl, sourceName: "Voidtouched", sourceCategory: catLabel, description: feat.description });
+      rawResistances.push({ type: "Cold", value: halfLvl, sourceName: "Voidtouched", sourceCategory: catLabel, description: feat.description });
+    } else if (fLow === "tempera coat" && chosenEl) {
+      rawResistances.push({ type: chosenEl, value: 5, sourceName: `Tempera Coat (${chosenEl})`, sourceCategory: catLabel, description: feat.description });
+    } else if (fLow === "dragon shape" && chosenEl) {
+      rawResistances.push({ type: chosenEl, value: 5, sourceName: `Dragon Shape (${chosenEl})`, sourceCategory: catLabel, description: feat.description });
+    } else if (fLow === "elemental incarnation" && chosenEl) {
+      rawImmunities.push({ type: chosenEl, sourceName: `Elemental Incarnation (${chosenEl})`, sourceCategory: catLabel, description: feat.description });
+    } else if (fLow === "elemental punishment" && chosenEl) {
+      rawResistances.push({ type: chosenEl, value: level, sourceName: `Elemental Punishment (${chosenEl})`, sourceCategory: catLabel, description: feat.description });
+    } else if (fLow === "primordial heart" && chosenEl) {
+      rawResistances.push({ type: chosenEl, value: halfLvl, sourceName: `Primordial Heart (${chosenEl})`, sourceCategory: catLabel, description: feat.description });
+    } else if (fLow === "avatar's protection") {
+      rawResistances.push({ type: chosenEl || "Avatar Element", value: 10, sourceName: "Avatar's Protection", sourceCategory: catLabel, description: feat.description });
+    } else if (fLow === "elem-def-j") {
+      rawResistances.push({ type: chosenEl || "Primary GF Element", value: halfLvl, sourceName: "Elem-Def-J", sourceCategory: catLabel, description: feat.description });
+    } else if (fLow === "valliance") {
+      rawResistances.push({ type: chosenEl || "Opposed Rune Element", value: halfLvl, sourceName: "Valliance", sourceCategory: catLabel, description: feat.description });
+    } else if (fLow === "runic specialization ii") {
+      rawImmunities.push({ type: chosenEl || "Harbored Rune Element", sourceName: "Runic Specialization II", sourceCategory: catLabel, description: feat.description });
+    }
   };
 
   for (const [slotKey, val] of Object.entries(character?.selectedFeats || {})) {
     if (!val || typeof val !== "object") continue;
-    const m = String(slotKey).match(/(\d+)$/);
-    const slotLvl = m ? Number(m[1]) : Number(val.level) || 1;
-    if (slotLvl <= level) scanFeat(val, "Feat");
+    const m = String(slotKey).match(/lvl-(\d+)/i) || String(slotKey).match(/(\d+)$/);
+    const slotLvl = Number(val.slotLevel ?? (m ? m[1] : val.level)) || 1;
+    if (slotLvl <= level) scanFeat(val, "Feat", slotKey);
   }
   for (const [parentKey, subMap] of Object.entries(character?.featSubChoices || {})) {
     if (!subMap || typeof subMap !== "object") continue;

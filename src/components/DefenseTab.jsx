@@ -12,12 +12,18 @@ import {
   computeSavingThrowProficiencies,
   getDiehardInfo,
   hasShieldBlockFeat,
+  computeFeatEquipmentConflicts,
   formatSigned
 } from "../engine/featEffectsEngine";
 import {
   computeCharacterDefenses,
   COMMON_DAMAGE_TYPES
 } from "../engine/defensesEngine";
+import {
+  computeArmorSpecializationInfo,
+  getArmorMaterialAdjustments,
+  checkMaterialCompatibility
+} from "../data/materials";
 import {
   RARITY_OPTIONS,
   getItemRarity,
@@ -311,9 +317,10 @@ export default function DefenseTab({
         activeClass,
         activeSubclass,
         activeHeritage,
-        grantedAbilities
+        grantedAbilities,
+        mods
       ),
-    [character, activeClass, activeSubclass, activeHeritage, grantedAbilities]
+    [character, activeClass, activeSubclass, activeHeritage, grantedAbilities, mods]
   );
 
   const handleAddCustomDefense = () => {
@@ -564,6 +571,26 @@ export default function DefenseTab({
   const armorMateriaObjs = (rawArmorUp.materiaIds || [])
     .map((id) => runesData.materia.find((m) => m.id === id))
     .filter(Boolean);
+
+  const armorSpecInfo = useMemo(
+    () => computeArmorSpecializationInfo(character, activeClass, equippedArmor),
+    [character, activeClass, equippedArmor]
+  );
+  const armorMaterialInfo = useMemo(
+    () => getArmorMaterialAdjustments(rawArmorUp),
+    [rawArmorUp]
+  );
+  const armorMaterialCompat = useMemo(
+    () =>
+      armorMaterialInfo.material
+        ? checkMaterialCompatibility(armorMaterialInfo.material, "armor", equippedArmor)
+        : { compatible: true, warning: "" },
+    [armorMaterialInfo.material, equippedArmor]
+  );
+  const featConflicts = useMemo(
+    () => computeFeatEquipmentConflicts(character, equippedArmor, equippedShield),
+    [character, equippedArmor, equippedShield]
+  );
 
   // Maintain compatibility with breakdown label objects
   const armorRune = {
@@ -2068,19 +2095,72 @@ export default function DefenseTab({
         </div>
       )}
 
+      {/* Feat Equipment Conflict Warnings (e.g., Red Sword with heavy armor/shield, unarmored stances) */}
+      {featConflicts.length > 0 && (
+        <div className="space-y-2 rounded-xl border border-amber-500/45 bg-amber-950/20 p-3.5">
+          <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-300">
+            <span>⚠ Feat Equipment Conflict{featConflicts.length > 1 ? "s" : ""}</span>
+          </div>
+          <div className="space-y-1.5">
+            {featConflicts.map((cf, idx) => (
+              <div
+                key={`${cf.featName}-${idx}`}
+                className="rounded-lg border border-amber-500/30 bg-slate-950/75 px-3 py-2 text-xs text-slate-200"
+              >
+                <span className="font-extrabold text-amber-200">{cf.featName}:</span>{" "}
+                <span>{cf.reason}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Equipped Armor & Shield Cards */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-950 p-4">
-          <div className="flex items-start justify-between gap-2">
-            <div>
+          <div
+            className={
+              armorSpecInfo
+                ? "grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start"
+                : "flex items-start justify-between gap-2"
+            }
+          >
+            <div className="min-w-0">
               <div className="text-[11px] font-bold uppercase text-slate-400">
                 Equipped Armor
               </div>
-              <div className="text-base font-bold text-white">{equippedArmor.name}</div>
-              <div className="text-xs text-slate-400">
-                Category: {equippedArmor.category || "Light"} • Item AC +{itemAcBonus} •
-                Dex Cap {equippedArmor.dexCap ?? 5}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="text-base font-bold text-white">{equippedArmor.name}</div>
+                {armorMaterialInfo.material && (
+                  <span className="rounded border border-cyan-500/45 bg-cyan-500/15 px-2 py-0.5 text-[10px] font-extrabold text-cyan-200">
+                    {armorMaterialInfo.material.name}
+                    {armorMaterialInfo.grade
+                      ? ` (${armorMaterialInfo.grade[0].toUpperCase()}${armorMaterialInfo.grade.slice(1)})`
+                      : ""}
+                    {armorMaterialInfo.choice ? ` • ${armorMaterialInfo.choice}` : ""}
+                  </span>
+                )}
               </div>
+              <div className="text-xs text-slate-400">
+                Category: {equippedArmor.category || "Light"}
+                {equippedArmor.group ? ` (${equippedArmor.group})` : ""} • Item AC +
+                {itemAcBonus} • Dex Cap {equippedArmor.dexCap ?? 5}
+                {armorMaterialInfo.material &&
+                  (armorMaterialInfo.checkPenaltyDelta !== 0 ||
+                    armorMaterialInfo.strengthReqDelta !== 0) && (
+                    <span className="ml-1 text-cyan-300">
+                      • Material: Check {armorMaterialInfo.checkPenaltyDelta}, STR Req{" "}
+                      {armorMaterialInfo.strengthReqDelta}
+                    </span>
+                  )}
+              </div>
+              {armorMaterialInfo.material &&
+                !armorMaterialCompat.compatible &&
+                armorMaterialCompat.warning && (
+                  <div className="mt-1.5 rounded border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[10px] font-semibold text-amber-200">
+                    ⚠ {armorMaterialCompat.warning}
+                  </div>
+                )}
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {armorPotencyObj.id !== "none" && (
                   <span className="rounded border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-200">
@@ -2119,13 +2199,31 @@ export default function DefenseTab({
                   armorResilientObj.id === "none" &&
                   armorPropRuneObjs.length === 0 &&
                   !armorSpellheartObj &&
-                  armorMateriaObjs.length === 0 && (
+                  armorMateriaObjs.length === 0 &&
+                  !armorMaterialInfo.material && (
                     <span className="text-[11px] text-slate-500">
-                      No runes, spellheart, or materia equipped
+                      No material, runes, spellheart, or materia equipped
                     </span>
                   )}
               </div>
             </div>
+
+            {/* Armor Specialization Box (right-hand side of Equipped Armor card when unlocked) */}
+            {armorSpecInfo && (
+              <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/20 p-2.5 space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-1">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+                    Armor Specialization ({armorSpecInfo.group})
+                  </span>
+                  <span className="rounded bg-slate-900/90 px-1.5 py-0.5 text-[9px] font-bold text-slate-300">
+                    {armorSpecInfo.grantedBy}
+                  </span>
+                </div>
+                <p className="text-[11px] leading-snug text-emerald-100/95">
+                  {armorSpecInfo.effectText}
+                </p>
+              </div>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             <button
@@ -2140,7 +2238,7 @@ export default function DefenseTab({
               onClick={() => setShowRunesModal(true)}
               className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
             >
-              Runes / Spellhearts / Materia
+              Materials / Runes / Materia
             </button>
           </div>
         </div>
@@ -2678,12 +2776,13 @@ export default function DefenseTab({
         </div>
       )}
 
-      {/* Full Armor Runes, Spellhearts, & Materia Modal */}
+      {/* Full Armor Materials, Runes, Spellhearts, & Materia Modal */}
       <EquipmentUpgradeModal
         isOpen={showRunesModal}
         onClose={() => setShowRunesModal(false)}
         itemType="armor"
         itemName={equippedArmor.name}
+        itemData={equippedArmor}
         gil={Number(character?.gil) || 0}
         onSpendGil={(cost) =>
           onUpdateCharacter((prev) => ({
@@ -2699,8 +2798,13 @@ export default function DefenseTab({
           potencyId: resolvedArmorPotencyId,
           resilientId: resolvedArmorResilientId,
           propertyRuneIds: rawArmorUp.propertyRuneIds || [],
+          propertyRuneChoices: rawArmorUp.propertyRuneChoices || {},
           spellheartId: rawArmorUp.spellheartId || null,
-          materiaIds: rawArmorUp.materiaIds || []
+          spellheartChoice: rawArmorUp.spellheartChoice || null,
+          materiaIds: rawArmorUp.materiaIds || [],
+          materialId: rawArmorUp.materialId || "none",
+          materialGrade: rawArmorUp.materialGrade || "standard",
+          materialChoice: rawArmorUp.materialChoice || null
         }}
         onChange={(nextCfg) =>
           onUpdateCharacter((prev) => ({

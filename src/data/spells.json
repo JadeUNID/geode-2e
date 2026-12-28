@@ -15748,5 +15748,63 @@
     "rarity": "Uncommon",
     "actionCost": "3",
     "description": "Summon GF\nYou also gain a focus pool containing 1 focus point, and the Summon GF arcanima focus spell:\nSummon GF   \n\tAction\n\tSeeD\n\tSummoning\n\t\n\n\tCompare To FF2E Original\nTargets self\nDuration 1 minute or until dismissed\nRequirements You don't currently have temporary Hit Points from a previous casting of this spell.\n\tYou perform a short ritual to call upon your guardian force, manifesting its power into reality. Choose one of your guardian forces (GF); it becomes your primary GF until the next time you cast this spell. You gain temporary Hit Points equal to the chosen GF's Vigor entry + your Charisma modifier, multiplied by your level. These temporary Hit Points last for 1 minute. While these temporary Hit Points remain, your Strikes deal 1 additional point of damage per weapon die, of the type listed in the chosen GF's Element entry. When these temporary Hit Points are depleted, the spell ends immediately.\n\nAt 8th and 15th levels, increase the number of focus points in your pool by 1, to the normal maximum of 3.\n________________"
+  },
+  {
+    "id": "bard-focus-wardens-ballad",
+    "name": "Warden's Ballad",
+    "system": "FF2E",
+    "isFocus": true,
+    "rank": 5,
+    "level": 5,
+    "actionCost": "2",
+    "traits": [
+      "Uncommon",
+      "Bard",
+      "Focus",
+      "Song"
+    ],
+    "traditions": [
+      "Bardic"
+    ],
+    "description": "Range Up to half your musical aura\n\nTargets You or 1 ally\n\nAttempt a Performance check to counteract an effect applying one of the following conditions to the target: grabbed, immobilized, paralyzed, restrained, slowed, or stunned. If you fail, you can't target the same effect on the target for 1 day. Use the condition's source to determine the counteract DC (for example, the Escape DC for grabbed).\n\nHeightened (9th) You can target up to four creatures."
+  },
+  {
+    "id": "bard-focus-youre-not-alone",
+    "name": "You're Not Alone",
+    "system": "FF2E",
+    "isFocus": true,
+    "rank": 5,
+    "level": 5,
+    "actionCost": "reaction",
+    "traits": [
+      "Uncommon",
+      "Bard",
+      "Focus",
+      "Song"
+    ],
+    "traditions": [
+      "Bardic"
+    ],
+    "description": "Trigger A creature's dying condition would reach the value at which they would die\n\nYour performance grants your ally a brief surge of vitality, reminding them that they're not alone.\n\nThe target's dying condition remains 1 below the value at which it dies. This doesn't help prevent death from effects that kill the target without increasing its dying condition, such as disintegrate and death effects."
+  },
+  {
+    "id": "bard-focus-romeos-ballad",
+    "name": "Romeo's Ballad",
+    "system": "FF2E",
+    "isFocus": true,
+    "rank": 10,
+    "level": 10,
+    "actionCost": "1",
+    "traits": [
+      "Uncommon",
+      "Bard",
+      "Death",
+      "Focus",
+      "Song"
+    ],
+    "traditions": [
+      "Bardic"
+    ],
+    "description": "Range 30 feet\n\nTargets 1 creature\n\nYou perform a ballad so perfect that the target may die of joy or sorrow. Once targeted, the creature becomes temporarily immune for 1 minute. The effect of this song depends on the target's level and current Hit Points.\n\n16th or Lower The target dies instantly.\n\n17th If the target has 50 Hit Points or fewer, it dies instantly; otherwise, it drops to 0 Hit Points and becomes dying 1.\n\n18th or Higher The target takes 50 damage. If this brings it to 0 Hit Points, it dies instantly."
   }
 ]

@@ -10,7 +10,8 @@ import FormattedRulesText, {
 import { fuzzyScoreText } from "../utils/fuzzySearch";
 import {
   computeArmorProficiencies,
-  computeWeaponProficiencies
+  computeWeaponProficiencies,
+  computeSavingThrowProficiencies
 } from "../engine/featEffectsEngine";
 import generalFeatsData from "../data/generalFeats.json";
 import skillFeatsData from "../data/skillFeats.json";
@@ -752,22 +753,105 @@ export function checkFeatPrerequisites(
       continue;
     }
 
-    // 4. Dedication / Esper Bond / Archetype / Known Feat prerequisite check
+    // 3b. Saving throw proficiency checks (e.g., "expert in Fortitude saves")
+    const savePrereqMatch = clauseLower.match(
+      /\b(trained|expert|master|legendary)\s+in\s+(fortitude|reflex|will)\s+saves?\b/i
+    );
+    if (savePrereqMatch) {
+      const reqRank = PROF_WORD_TO_RANK[savePrereqMatch[1].toLowerCase()] || 1;
+      const saveKey = savePrereqMatch[2].toLowerCase();
+      const saveProfs = computeSavingThrowProficiencies(character, resolvedClass);
+      const curRank = Number(saveProfs?.[saveKey]?.rankNum) || 0;
+      if (curRank < reqRank) {
+        reasons.push(`Requires ${clause}`);
+      }
+      continue;
+    }
+
+    // 3c. Weapon proficiency rank checks (e.g., "Your proficiency rank with at least one weapon is legendary.")
+    const wepRankMatch = clauseLower.match(
+      /proficiency rank with at least one weapon is (trained|expert|master|legendary)/i
+    );
+    if (wepRankMatch) {
+      const reqRank = PROF_WORD_TO_RANK[wepRankMatch[1].toLowerCase()] || 1;
+      const bestWepRank = Math.max(
+        weaponProfs?.unarmed?.rankNum || 0,
+        weaponProfs?.simple?.rankNum || 0,
+        weaponProfs?.martial?.rankNum || 0,
+        weaponProfs?.advanced?.rankNum || 0,
+        ...(weaponProfs?.extraCategories || []).map((ec) => ec.rankNum || 0)
+      );
+      if (bestWepRank < reqRank) {
+        reasons.push(`Requires ${wepRankMatch[1]} proficiency with at least one weapon`);
+      }
+      continue;
+    }
+
+    // 3d. Familiar / Companion prerequisites synced against class, subclass, Illusionist Image, and selected feats
+    if (/^(?:a\s+)?familiar$/i.test(clauseLower)) {
+      const illImage = character?.selectedFeats?.["class-choice-illusionist-image"];
+      const hasFamiliar =
+        hasOwnedFeat("familiar") ||
+        hasOwnedFeat("pet") ||
+        hasOwnedFeat("phantasmal familiar") ||
+        (illImage && /familiar/i.test(illImage.name || "")) ||
+        /familiar/i.test(subclass?.name || "");
+      if (!hasFamiliar) {
+        reasons.push("Requires a familiar (e.g., Familiar feat or Familiar subclass/image)");
+      }
+      continue;
+    }
+    if (/(?:construct|carbuncle|egi|animal|palico|palamute|chocobo)\b.*(?:companion|beast)/i.test(clauseLower)) {
+      const hasCompanion =
+        resolvedClassId === "beastmaster" ||
+        resolvedClassId === "reaper" ||
+        /puppeteer|machinist|summoner|handler|companion/i.test(subclass?.name || "") ||
+        hasOwnedFeat("animal companion") ||
+        hasOwnedFeat("construct companion") ||
+        hasOwnedFeat("craft companion") ||
+        hasOwnedFeat("craft minion") ||
+        hasOwnedFeat("carbuncle") ||
+        hasOwnedFeat("phantasmal companion") ||
+        hasOwnedFeat("hunter's companion");
+      if (!hasCompanion) {
+        reasons.push(`Requires ${clause}`);
+      }
+      continue;
+    }
+
+    // 3e. Trait-category feat prerequisites (e.g., "any red mage stance feat")
+    const anyStanceMatch = clauseLower.match(/any\s+([a-z\s]+?)\s+stance\s+feat/i);
+    if (anyStanceMatch) {
+      const hasStance = Object.values(character?.selectedFeats || {}).some(
+        (sf) => sf && (sf.traits || []).some((t) => String(t).toLowerCase() === "stance")
+      );
+      if (!hasStance) {
+        reasons.push(`Requires ${clause}`);
+      }
+      continue;
+    }
+
+    // 4. Dedication / Esper Bond / Archetype / Known Feat / OR-chain Feat prerequisite check
     const cleanClause = clauseLower.replace(/\s*\([^)]*\)/g, "").trim();
+    const orParts = cleanClause
+      .split(/\s+or\s+/i)
+      .map((p) => p.replace(/\s+feat$/i, "").trim())
+      .filter(Boolean);
+
     const isDedicationOrBond =
       clauseLower.includes("dedication") ||
       /\b[a-z]+'s\s+bond\b/.test(clauseLower);
+    const matchesKnownOrOption = (part) =>
+      knownFeatPrereqs.has(part) ||
+      (allOptionNames && allOptionNames.has(part));
     const isKnownFeat =
       knownFeatPrereqs.has(cleanClause) ||
       knownFeatPrereqs.has(clauseLower) ||
       (allOptionNames &&
-        (allOptionNames.has(clauseLower) || allOptionNames.has(cleanClause)));
+        (allOptionNames.has(clauseLower) || allOptionNames.has(cleanClause))) ||
+      (orParts.length >= 2 && orParts.some(matchesKnownOrOption));
 
     if (isDedicationOrBond || isKnownFeat) {
-      const orParts = clauseLower
-        .split(/\s+or\s+/i)
-        .map((p) => p.trim())
-        .filter(Boolean);
       const anyOwned = orParts.some((part) => hasOwnedFeat(part));
       if (!anyOwned) {
         const msg = `Requires ${clause}`;

@@ -4,6 +4,7 @@ import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
 import TraitList, { lookupTrait } from "./TraitBadge";
 import EquipmentUpgradeModal from "./EquipmentUpgradeModal";
 import runesData from "../data/runes.json";
+import { getMaterialById } from "../data/materials";
 import {
   computePerceptionStats,
   computeInitiativeStats,
@@ -770,10 +771,20 @@ export default function OffenseTab({
                   )
               : dieAdjusted;
 
-          const extraPropDamageLabels =
-            upgradeMode === "pf2e"
+          const wepMaterial = getMaterialById(rawUp.materialId);
+          const wepMaterialGrade = rawUp.materialGrade || wepMaterial?.grades?.[0]?.grade || "standard";
+          const wepMaterialChoice = rawUp.materialChoice || null;
+
+          const extraPropDamageLabels = [
+            ...(upgradeMode === "pf2e"
               ? propRuneObjs.map((r) => r.extraDamage).filter(Boolean)
-              : [];
+              : []),
+            ...(wepMaterial?.id === "siccatite"
+              ? [
+                  `+1 ${(wepMaterialChoice || "Fire").toLowerCase()}`
+                ]
+              : [])
+          ];
 
           const wepTraitsLower = (wep.traits || []).map((t) =>
             String(t || "").trim().toLowerCase()
@@ -1029,6 +1040,15 @@ export default function OffenseTab({
                     {trait}
                   </button>
                 ))}
+                {wepMaterial && (
+                  <span className="rounded border border-cyan-500/45 bg-cyan-500/15 px-2 py-0.5 text-[11px] font-bold text-cyan-200">
+                    {wepMaterial.name}
+                    {wepMaterialGrade
+                      ? ` (${wepMaterialGrade[0].toUpperCase()}${wepMaterialGrade.slice(1)})`
+                      : ""}
+                    {wepMaterialChoice ? ` • ${wepMaterialChoice}` : ""}
+                  </span>
+                )}
                 {potencyObj?.id !== "none" && (
                   <span className="rounded border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-200">
                     {potencyObj.name}
@@ -1150,7 +1170,7 @@ export default function OffenseTab({
                   onClick={() => setEditingWeaponUid(wep.uid)}
                   className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
                 >
-                  Runes / Spellhearts / Materia
+                  Materials / Runes / Materia
                 </button>
                 <button
                   type="button"
@@ -1184,7 +1204,7 @@ export default function OffenseTab({
         })}
       </div>
 
-      {/* Full Weapon Runes, Spellhearts, & Materia Modal */}
+      {/* Full Weapon Materials, Runes, Spellhearts, & Materia Modal */}
       {(() => {
         const editingWeapon = activeWeapons.find((w) => w.uid === editingWeaponUid);
         if (!editingWeapon) return null;
@@ -1204,8 +1224,13 @@ export default function OffenseTab({
               ? "striking"
               : "none"),
           propertyRuneIds: rawUp.propertyRuneIds || [],
+          propertyRuneChoices: rawUp.propertyRuneChoices || {},
           spellheartId: rawUp.spellheartId || null,
-          materiaIds: rawUp.materiaIds || []
+          spellheartChoice: rawUp.spellheartChoice || null,
+          materiaIds: rawUp.materiaIds || [],
+          materialId: rawUp.materialId || "none",
+          materialGrade: rawUp.materialGrade || "standard",
+          materialChoice: rawUp.materialChoice || null
         };
         return (
           <EquipmentUpgradeModal
@@ -1213,6 +1238,7 @@ export default function OffenseTab({
             onClose={() => setEditingWeaponUid(null)}
             itemType="weapon"
             itemName={editingWeapon.name}
+            itemData={editingWeapon}
             config={mergedConfig}
             gil={Number(character?.gil) || 0}
             onSpendGil={(cost) =>

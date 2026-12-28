@@ -746,6 +746,152 @@ export function getSubChoicesForFeat(featObj, context = {}) {
     });
   }
 
+  // -------------------------------------------------------------------------
+  // 6f. Bonus Feat Class Feats (3.2: Knightly Education, SeeD Skill Training,
+  //     In Another Fate, Defender's Training, Ultimate Flexibility)
+  // -------------------------------------------------------------------------
+  if (normalizedName === "knightly education") {
+    dynamicChoices.push({
+      key: "bonusGeneralFeat",
+      label: "Select General Feat (Knightly Education)",
+      pickerSubMode: "general-feat",
+      options: (generalFeatsData || []).filter((f) => (Number(f.level) || 1) <= charLevel)
+    });
+  } else if (normalizedName === "seed skill training") {
+    dynamicChoices.push({
+      key: "bonusSkillFeat1",
+      label: "Select Skill Feat (SeeD Skill Training)",
+      pickerSubMode: "feat",
+      options: (skillFeatsData || []).filter((f) => (Number(f.level) || 1) <= charLevel)
+    });
+  } else if (normalizedName === "in another fate") {
+    const primaryAnc = context.ancestry;
+    const adoptedId = getAdoptedAncestryId(context.character);
+    const adoptedAnc = adoptedId
+      ? (context.allAncestries || []).find((a) => a.id === adoptedId) || null
+      : null;
+    const ancPool = [
+      ...(primaryAnc?.feats || []).filter((f) => (Number(f.level) || 1) <= charLevel),
+      ...(adoptedAnc?.feats || []).filter((f) => (Number(f.level) || 1) <= charLevel)
+    ];
+    dynamicChoices.push({
+      key: "bonusAncestryFeat",
+      label: "Select Ancestry Feat (In Another Fate)",
+      pickerSubMode: "feat",
+      options: ancPool
+    });
+  } else if (normalizedName === "defender's training" || normalizedName === "ultimate flexibility") {
+    const maxBonusLvl = Math.min(14, charLevel);
+    const clsPool = (context.activeClass?.feats || []).filter(
+      (f) => (Number(f.level) || 1) <= maxBonusLvl && f.name !== featObj.name
+    );
+    dynamicChoices.push({
+      key: "bonusClassFeat",
+      label: `Select ${context.activeClass?.name || "Class"} Feat (${featObj.name})`,
+      pickerSubMode: "class-feat",
+      options: clsPool
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // 6g. Permanent Element / Damage Type / Option Sub-Choices on Class Feats (3.2 & 2.6)
+  // -------------------------------------------------------------------------
+  const FF2E_ELEMENTS = ["Fire", "Ice", "Lightning", "Earth", "Water", "Wind", "Holy", "Shadow"];
+  const PF2E_ENERGY_5 = ["Acid", "Cold", "Electricity", "Fire", "Poison"];
+  const ELEMENT_CHOICE_FEATS = new Set([
+    "crossover blasts",
+    "elemental fusion",
+    "elemental seal",
+    "high bar",
+    "elemental star",
+    "elemental incarnation",
+    "elemental punishment",
+    "primordial heart",
+    "smiting breath",
+    "second favored element"
+  ]);
+  const makeChoiceOptions = (list, labelPrefix) =>
+    list.map((opt) => ({
+      id: opt.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      name: opt,
+      level: featObj.level ?? 1,
+      actionCost: "passive",
+      traits: [featObj.name],
+      description: `${labelPrefix}: ${opt}.`
+    }));
+
+  if (ELEMENT_CHOICE_FEATS.has(normalizedName)) {
+    dynamicChoices.push({
+      key: "chosenElement",
+      label: `Choose Element (${featObj.name})`,
+      options: makeChoiceOptions(FF2E_ELEMENTS, `${featObj.name} element`)
+    });
+  } else if (normalizedName === "dragon shape") {
+    dynamicChoices.push({
+      key: "chosenElement",
+      label: "Choose Dragon Energy Type",
+      options: makeChoiceOptions(PF2E_ENERGY_5, "Dragon Shape resistance & breath energy")
+    });
+  } else if (normalizedName === "tempera coat") {
+    dynamicChoices.push({
+      key: "chosenElement",
+      label: "Choose Tempera Coat Protection",
+      options: makeChoiceOptions(["Fire", "Ice", "Lightning", "Earth", "Water", "Wind", "Physical", "Mental"], "Tempera Coat resistance 5")
+    });
+  } else if (normalizedName === "favored prey") {
+    dynamicChoices.push({
+      key: "chosenOption",
+      label: "Choose Favored Prey Creature Type",
+      options: makeChoiceOptions(
+        ["Aberration", "Animal", "Beast", "Construct", "Dragon", "Elemental", "Fey", "Fiend", "Giant", "Humanoid", "Monitor", "Ooze", "Plant", "Undead", "Voidsent"],
+        "Favored Prey target trait"
+      )
+    });
+  } else if (normalizedName === "divine circle") {
+    dynamicChoices.push({
+      key: "chosenElement",
+      label: "Choose Element (Holy or Shadow)",
+      options: makeChoiceOptions(["Holy", "Shadow"], "Divine Circle element")
+    });
+  } else if (
+    normalizedName === "ranged combatant" ||
+    normalizedName === "built-in tools" ||
+    normalizedName === "dual–form weapon" ||
+    normalizedName === "dual-form weapon" ||
+    normalizedName === "bifurcated weaponry" ||
+    normalizedName === "full metal field" ||
+    normalizedName === "convertible chassis" ||
+    normalizedName === "phantasmal aurora" ||
+    normalizedName === "heart of chaos"
+  ) {
+    // Parse bullet or inline options when available, otherwise offer clean preset choices
+    const defaultByFeat = {
+      "ranged combatant": ["Thrown (20 ft)", "Ranged Attack (30 ft)"],
+      "built-in tools": ["Artisan's Tools", "Healer's Tools", "Repair Toolkit", "Thieves' Tools", "Alchemist's Tools", "Disguise Kit"],
+      "dual–form weapon": ["Melee Form", "Ranged Form"],
+      "dual-form weapon": ["Melee Form", "Ranged Form"],
+      "bifurcated weaponry": ["Agile", "Backstabber", "Finesse", "Forceful", "Parry", "Reach", "Sweep", "Trip"],
+      "full metal field": ["Fire", "Ice", "Lightning", "Earth", "Water", "Wind", "Physical"],
+      "convertible chassis": ["Agile Frame", "Armored Frame", "Flight Frame", "Aquatic Frame"],
+      "phantasmal aurora": ["Inspire Courage", "Protective Shimmer", "Dazzling Glare"],
+      "heart of chaos": ["Fire", "Ice", "Lightning", "Earth", "Water", "Wind", "Holy", "Shadow"]
+    };
+    dynamicChoices.push({
+      key: "chosenOption",
+      label: `Select Option (${featObj.name})`,
+      options: makeChoiceOptions(defaultByFeat[normalizedName] || ["Option A", "Option B"], featObj.name)
+    });
+  } else if (normalizedName === "fuse stance") {
+    const ownedStances = Object.values(context.character?.selectedFeats || [])
+      .filter((f) => f && (f.traits || []).some((t) => String(t).toLowerCase() === "stance") && f.name !== featObj.name)
+      .map((f) => f.name);
+    const stanceOpts = ownedStances.length > 0 ? Array.from(new Set(ownedStances)) : ["Select your two Monk Stances"];
+    dynamicChoices.push(
+      { key: "fusedStance1", label: "Fused Stance #1", options: makeChoiceOptions(stanceOpts, "Primary fused stance") },
+      { key: "fusedStance2", label: "Fused Stance #2", options: makeChoiceOptions(stanceOpts, "Secondary fused stance") }
+    );
+  }
+
   return dynamicChoices;
 }
 

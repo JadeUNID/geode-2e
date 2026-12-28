@@ -15,6 +15,8 @@
  * ---------------------------------------------------------------------------
  */
 
+import { getArmorMaterialAdjustments, getMaterialById } from "../data/materials";
+
 export const RANK_NUM_TO_CODE = {
   0: "U",
   1: "T",
@@ -83,16 +85,181 @@ export function formatSigned(num) {
 }
 
 /**
- * Checks if the character currently has a given feat active (by id or name).
+ * Class feats that automatically grant a specific General, Skill, or Class feat
+ * when selected (with optional equipment condition notes for live conflict alerts).
+ */
+export const CLASS_FEAT_AUTO_GRANTS = [
+  { sourceFeat: "knight's refrain", grantsName: "Shield Block", grantsId: "shield-block", category: "General Feat" },
+  { sourceFeat: "byregot's brow", grantsName: "Shield Block", grantsId: "shield-block", category: "General Feat" },
+  { sourceFeat: "red shield", grantsName: "Shield Block", grantsId: "shield-block", category: "General Feat" },
+  { sourceFeat: "dragon force", grantsName: "Shield Block", grantsId: "shield-block", category: "General Feat" },
+  { sourceFeat: "ranger's preparedness", grantsName: "Incredible Investiture", grantsId: "incredible-investiture", category: "General Feat" },
+  { sourceFeat: "magically stylish", grantsName: "Incredible Investiture", grantsId: "incredible-investiture", category: "General Feat" },
+  { sourceFeat: "arcanum ace", grantsName: "Magical Shorthand", grantsId: "magical-shorthand", category: "Skill Feat" },
+  { sourceFeat: "gifts unseen", grantsName: "Terrain Stalker", grantsId: "terrain-stalker", category: "Skill Feat" },
+  { sourceFeat: "built to last", grantsName: "Improvised Repair", grantsId: "improvised-repair", category: "General Feat" },
+  { sourceFeat: "mystical breadth", grantsName: "Assault Spellcasting", grantsId: "assault-spellcasting", category: "Class Feat" },
+  {
+    sourceFeat: "red sword",
+    grantsName: "Cat Fall",
+    grantsId: "cat-fall",
+    category: "Skill Feat",
+    conditionNote: "Only active while wearing light or no armor and not using a shield."
+  },
+  { sourceFeat: "treatment", grantsName: "Battle Medicine", grantsId: "battle-medicine", category: "Skill Feat" },
+  { sourceFeat: "accessory-rf", grantsName: "Magical Crafting", grantsId: "magical-crafting", category: "Skill Feat" },
+  { sourceFeat: "brooding", grantsName: "Intimidating Glare", grantsId: "intimidating-glare", category: "Skill Feat" },
+  { sourceFeat: "dark stillness", grantsName: "Breath Control", grantsId: "breath-control", category: "General Feat" },
+  { sourceFeat: "walking dead", grantsName: "Eyes of Darkness", grantsId: "eyes-of-darkness", category: "Class Feat" }
+];
+
+export function getAutoGrantedFeatsFromClassFeats(character = {}) {
+  const charLevel = Number(character?.level) || 1;
+  const results = [];
+  const seen = new Set();
+
+  for (const [slotKey, entry] of Object.entries(character?.selectedFeats || {})) {
+    if (!entry || typeof entry !== "object") continue;
+    const m = String(slotKey).match(/lvl-(\d+)/i) || String(slotKey).match(/(\d+)$/);
+    const slotLvl = Number(entry.slotLevel ?? (m ? m[1] : entry.level)) || 1;
+    if (slotLvl > charLevel) continue;
+    const nm = String(entry.name || "").trim().toLowerCase();
+    for (const rule of CLASS_FEAT_AUTO_GRANTS) {
+      if (nm === rule.sourceFeat) {
+        const key = `${rule.grantsId}-${slotKey}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          results.push({
+            id: rule.grantsId,
+            name: rule.grantsName,
+            category: rule.category,
+            level: slotLvl,
+            grantedBy: entry.name,
+            conditionNote: rule.conditionNote || null
+          });
+        }
+      }
+    }
+  }
+  return results;
+}
+
+export function computeFeatEquipmentConflicts(
+  character = {},
+  equippedArmor = null,
+  equippedShield = null
+) {
+  const conflicts = [];
+  const charLevel = Number(character?.level) || 1;
+  const armorCat = String(equippedArmor?.category || "unarmored").toLowerCase();
+  const isUnarmored = !equippedArmor || equippedArmor.id === "unarmored" || armorCat === "unarmored";
+  const isLightOrUnarmored = isUnarmored || armorCat === "light";
+  const hasShield = Boolean(equippedShield && equippedShield.id && equippedShield.id !== "none");
+
+  for (const [slotKey, entry] of Object.entries(character?.selectedFeats || {})) {
+    if (!entry || typeof entry !== "object") continue;
+    const m = String(slotKey).match(/lvl-(\d+)/i) || String(slotKey).match(/(\d+)$/);
+    const slotLvl = Number(entry.slotLevel ?? (m ? m[1] : entry.level)) || 1;
+    if (slotLvl > charLevel) continue;
+
+    const nm = String(entry.name || "").trim();
+    const nmLow = nm.toLowerCase();
+    const desc = String(entry.description || "");
+
+    if (nmLow === "red sword") {
+      const issues = [];
+      if (!isLightOrUnarmored) {
+        issues.push(`wearing ${equippedArmor?.name || armorCat} (${armorCat} armor)`);
+      }
+      if (hasShield) {
+        issues.push(`using a shield (${equippedShield?.name || "Shield"})`);
+      }
+      if (issues.length > 0) {
+        conflicts.push({
+          id: "conflict-red-sword",
+          featName: "Red Sword",
+          affectedBenefit: "Cat Fall & Red Sword Stance",
+          area: "defense",
+          message: `Red Sword (and its granted Cat Fall feat) requires wearing light or no armor and not using a shield — currently ${issues.join(" and ")}.`
+        });
+      }
+    }
+
+    if (nmLow === "red shield" && !hasShield) {
+      conflicts.push({
+        id: "conflict-red-shield",
+        featName: "Red Shield",
+        affectedBenefit: "Shield Block & Red Shield Stance",
+        area: "defense",
+        message: "Red Shield (and its granted Shield Block reaction) requires a shield equipped — no shield is currently equipped."
+      });
+    }
+
+    if (nmLow === "red speed" && !isUnarmored) {
+      conflicts.push({
+        id: "conflict-red-speed",
+        featName: "Red Speed",
+        affectedBenefit: "+10 ft Unarmored Speed Bonus",
+        area: "defense",
+        severity: "info",
+        message: `Red Speed grants +5 ft while wearing ${equippedArmor?.name || "armor"} instead of the full +10 ft unarmored bonus.`
+      });
+    }
+
+    if (
+      !isUnarmored &&
+      (entry.traits || []).some((t) => String(t).toLowerCase() === "stance") &&
+      /requirements[^.\n]*(?:you are unarmored|unarmored)/i.test(desc)
+    ) {
+      conflicts.push({
+        id: `conflict-unarmored-${entry.id || nmLow}`,
+        featName: nm,
+        affectedBenefit: `${nm} Stance`,
+        area: "defense",
+        message: `${nm} requires being unarmored — currently wearing ${equippedArmor?.name || `${armorCat} armor`}.`
+      });
+    }
+
+    if (
+      !hasShield &&
+      nmLow !== "red shield" &&
+      /requirements[^.\n]*(?:wielding a shield|have a shield equipped)/i.test(desc) &&
+      (entry.traits || []).some((t) => String(t).toLowerCase() === "stance")
+    ) {
+      conflicts.push({
+        id: `conflict-shield-${entry.id || nmLow}`,
+        featName: nm,
+        affectedBenefit: `${nm} Stance`,
+        area: "defense",
+        message: `${nm} requires wielding a shield — no shield is currently equipped.`
+      });
+    }
+  }
+
+  return conflicts;
+}
+
+/**
+ * Checks if the character currently has a given feat active (by id or name),
+ * including feats auto-granted by selected class feats (e.g., Knight's Refrain -> Shield Block).
  */
 export function hasActiveFeat(selectedFeats = {}, targetIdOrName = "") {
   const needle = String(targetIdOrName || "").trim().toLowerCase();
   if (!needle) return false;
   return Object.values(selectedFeats || {}).some((entry) => {
     if (!entry || typeof entry !== "object") return false;
-    const idMatch = String(entry.id || "").trim().toLowerCase() === needle;
-    const nameMatch = String(entry.name || "").trim().toLowerCase() === needle;
-    return idMatch || nameMatch;
+    const idNorm = String(entry.id || "").trim().toLowerCase();
+    const nameNorm = String(entry.name || "").trim().toLowerCase();
+    if (idNorm === needle || nameNorm === needle) return true;
+    for (const rule of CLASS_FEAT_AUTO_GRANTS) {
+      if (
+        nameNorm === rule.sourceFeat &&
+        (rule.grantsId === needle || rule.grantsName.toLowerCase() === needle)
+      ) {
+        return true;
+      }
+    }
+    return false;
   });
 }
 
@@ -223,18 +390,25 @@ function extractAdditionalSpeedsFromText(text = "", sourceLabel = "", landSpeed 
       });
     }
 
-    // 2. "gain/have a fly/swim/climb/burrow Speed equal to [half] your [land] Speed"
+    // 2. "gain/have a fly/swim/climb/burrow Speed [and X Speed] equal to [half|double] your [land] Speed"
     const equalRe =
-      /(?:gain|have)\s+a\s+(swim|fly|climb|burrow)\s+speed\s+equal\s+to\s+(half\s+)?your\s+(?:land\s+)?speed/gi;
+      /(?:gain|have)\s+a\s+(swim|fly|climb|burrow)\s+speed\s+(?:and\s+(swim|fly|climb|burrow)\s+speed\s+)?equal\s+to\s+(half\s+|double\s+)?your\s+(?:land\s+)?speed/gi;
     while ((m = equalRe.exec(sent)) !== null) {
-      const type = m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase();
-      const spd = m[2] ? Math.max(5, Math.floor(landSpeed / 2 / 5) * 5) : landSpeed;
-      results.push({
-        type,
-        speed: spd,
-        mode: "grant",
-        source: sourceLabel
-      });
+      const types = [m[1], m[2]].filter(Boolean);
+      const mult = m[3] ? (m[3].toLowerCase().startsWith("half") ? 0.5 : 2) : 1;
+      const spd =
+        mult === 0.5
+          ? Math.max(5, Math.floor((landSpeed * 0.5) / 5) * 5)
+          : Math.round(landSpeed * mult);
+      for (const rawT of types) {
+        const type = rawT.charAt(0).toUpperCase() + rawT.slice(1).toLowerCase();
+        results.push({
+          type,
+          speed: spd,
+          mode: "grant",
+          source: sourceLabel
+        });
+      }
     }
 
     // 3. "increase your swim Speed to 25 feet" / "your swim Speed increases to 30 feet"
@@ -274,6 +448,34 @@ export function computeSpeedStats(
 
   const hasFleet = hasActiveFeat(character.selectedFeats, "fleet");
   const speedItem = gearEffects?.speedItemBonus || null;
+  const charLevel = Number(character?.level) || 1;
+  const isUnarmored = !character?.equippedArmorId || character.equippedArmorId === "unarmored";
+
+  // Permanent class feat status bonuses to Speed (non-stacking highest status bonus)
+  let bestClassStatusBonus = 0;
+  let bestClassStatusSource = "";
+  const PERMANENT_CLASS_SPEED_FEATS = [
+    { name: "living lightning", bonus: 20 },
+    { name: "on the road", bonus: 10 },
+    { name: "steam knight", bonus: 10 },
+    { name: "bahamut's legs", bonus: 10 },
+    { name: "scout's speed", bonus: 10 },
+    { name: "red speed", bonus: isUnarmored ? 10 : 5 },
+    { name: "armor of disquiet", bonus: 5 }
+  ];
+  for (const [slotKey, feat] of Object.entries(character?.selectedFeats || {})) {
+    if (!feat || typeof feat !== "object") continue;
+    const mLvl = String(slotKey).match(/lvl-(\d+)/i) || String(slotKey).match(/(\d+)$/);
+    const slotLvl = Number(feat.slotLevel ?? (mLvl ? mLvl[1] : feat.level)) || 1;
+    if (slotLvl > charLevel) continue;
+    const fLow = String(feat.name || "").trim().toLowerCase();
+    for (const rule of PERMANENT_CLASS_SPEED_FEATS) {
+      if (fLow === rule.name && rule.bonus > bestClassStatusBonus) {
+        bestClassStatusBonus = rule.bonus;
+        bestClassStatusSource = feat.name;
+      }
+    }
+  }
 
   const steps = [
     {
@@ -301,6 +503,21 @@ export function computeSpeedStats(
       label: "+5 ft (Fleet)",
       type: "feat",
       source: "Fleet"
+    });
+  }
+
+  if (bestClassStatusBonus > 0) {
+    steps.push({
+      source: bestClassStatusSource,
+      note: `Class Feat: +${bestClassStatusBonus}-foot status bonus to Speed`,
+      bonusType: "Status",
+      delta: bestClassStatusBonus,
+      displayChange: `+${bestClassStatusBonus} ft`
+    });
+    activeBadges.push({
+      label: `+${bestClassStatusBonus} ft (${bestClassStatusSource})`,
+      type: "status",
+      source: bestClassStatusSource
     });
   }
 
@@ -350,7 +567,6 @@ export function computeSpeedStats(
   });
 
   // Collect Additional Movement Speeds (Swim, Fly, Climb, Burrow)
-  const charLevel = Number(character?.level) || 1;
   const rawExtras = [];
 
   if (Array.isArray(ancestry?.additionalSpeeds)) {
@@ -387,7 +603,7 @@ export function computeSpeedStats(
   }
   for (const [slotKey, feat] of Object.entries(character?.selectedFeats || {})) {
     if (!feat || typeof feat !== "object" || !feat.description) continue;
-    const mLvl = String(slotKey).match(/(\d+)$/);
+    const mLvl = String(slotKey).match(/lvl-(\d+)/i) || String(slotKey).match(/(\d+)$/);
     const slotLvl = Number(feat.slotLevel ?? (mLvl ? mLvl[1] : feat.level)) || 1;
     if (slotLvl > charLevel) continue;
     rawExtras.push(
@@ -712,6 +928,12 @@ export function computePerceptionStats(
     cannyUpgraded = true;
   }
 
+  // Class feats upgrading Perception proficiency (e.g., Sword Saint Lv 18 Dragonsight -> Legendary)
+  if (hasActiveFeat(character?.selectedFeats, "dragonsight") && bestRank < 4) {
+    bestRank = 4;
+    rankSource = "Dragonsight (Legendary)";
+  }
+
   const profBonus = bestRank > 0 ? bestRank * 2 + level : 0;
 
   // Condition penalties that apply to all checks (Frightened / Sickened)
@@ -824,6 +1046,21 @@ export function computeInitiativeStats(
       type: "circumstance",
       value: 2,
       note: "General Feat: +2 circumstance bonus to initiative rolls"
+    });
+  }
+
+  // Orichalcum armor or active weapon grants +1 circumstance bonus to Initiative
+  const armorMatAdj = getArmorMaterialAdjustments(character?.armorUpgrades);
+  const hasOrichalcumWeapon = (Array.isArray(character?.weapons) ? character.weapons : []).some(
+    (w) => !w.stowed && String(w.materialId || "").toLowerCase() === "orichalcum"
+  );
+  if (armorMatAdj.initiativeBonus > 0 || hasOrichalcumWeapon) {
+    const srcLabel = armorMatAdj.initiativeBonus > 0 ? "Orichalcum Armor" : "Orichalcum Weapon";
+    bonusList.push({
+      source: srcLabel,
+      type: "circumstance",
+      value: 1,
+      note: `${srcLabel}: +1 circumstance bonus to Initiative rolls`
     });
   }
 
@@ -969,9 +1206,19 @@ export function getSkillTrainingSourceMap(
     });
   }
 
-  // 1c. Dedication Granted Skills (e.g. Seiken Saint -> Medicine, Berserker -> Athletics)
-  for (const featObj of Object.values(character?.selectedFeats || {})) {
+  // 1c. Dedication & Class Feat Granted Skills (Seiken Saint -> Medicine, Berserker -> Athletics,
+  //     Healer Bonds, SeeD Treatment / Triad Jack, Disciple Gifts Unseen, etc.)
+  const skillGrantCharLevel = Number(character?.level) || 1;
+  const CORE_SKILL_LOOKUP = new Map(CORE_SKILL_NAMES.map((n) => [n.toLowerCase(), n]));
+  const featSkillGrantRe =
+    /you\s+become\s+(?:trained|expert|master|legendary)\s+in\s+(Acrobatics|Arcana|Athletics|Computers|Crafting|Deception|Diplomacy|Intimidation|Medicine|Nature|Occultism|Performance|Religion|Society|Stealth|Survival|Thievery|Vehicles|[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\s+Lore)\b/gi;
+
+  for (const [slotKey, featObj] of Object.entries(character?.selectedFeats || {})) {
     if (!featObj || typeof featObj !== "object") continue;
+    const mLvl = String(slotKey).match(/lvl-(\d+)/i) || String(slotKey).match(/(\d+)$/);
+    const slotLvl = Number(featObj.slotLevel ?? (mLvl ? mLvl[1] : featObj.level)) || 1;
+    if (slotLvl > skillGrantCharLevel) continue;
+
     const fName = String(featObj.name || "").trim().toLowerCase();
     if (fName === "seiken saint dedication") {
       addSource("Medicine", {
@@ -983,6 +1230,25 @@ export function getSkillTrainingSourceMap(
         category: "class-auto",
         label: "Berserker Dedication"
       });
+    }
+
+    const fDesc = String(featObj.description || "");
+    if (/you\s+become\s+(?:trained|expert|master|legendary)\s+in\s+/i.test(fDesc)) {
+      featSkillGrantRe.lastIndex = 0;
+      let sm;
+      while ((sm = featSkillGrantRe.exec(fDesc)) !== null) {
+        const rawSk = sm[1].trim();
+        const canonicalCore = CORE_SKILL_LOOKUP.get(rawSk.toLowerCase());
+        const targetName = canonicalCore
+          ? canonicalCore
+          : rawSk.toLowerCase().endsWith("lore")
+          ? `Lore: ${rawSk}`
+          : rawSk;
+        addSource(targetName, {
+          category: "feat",
+          label: featObj.name || "Class Feat"
+        });
+      }
     }
   }
 
@@ -1416,6 +1682,63 @@ export function computeArmorProficiencies(character = {}, activeClass = null) {
       categories[nextTier].source = `Armor Proficiency (${featGrantedLabel})`;
       categories[nextTier].upgradedByFeat = true;
       categories[nextTier].featBadge = `Armor Proficiency (${featGrantedLabel})`;
+    }
+  }
+
+  // Apply Class Feats granting/scaling Armor Proficiencies (Disciple Hand/Soul feats, Dragoon Heavy Dragoon)
+  const unarmRank = Math.max(1, categories.unarmored.rankNum);
+  const mediumOrLightRank = Math.max(1, categories.medium.rankNum, categories.light.rankNum);
+
+  if (hasActiveFeat(character?.selectedFeats, "hand of the weaver")) {
+    if (categories.light.rankNum < unarmRank) {
+      categories.light.rankNum = unarmRank;
+      categories.light.source = "Hand of the Weaver";
+      categories.light.upgradedByFeat = true;
+    }
+  }
+  if (hasActiveFeat(character?.selectedFeats, "hand of the leatherworker")) {
+    if (categories.medium.rankNum < unarmRank) {
+      categories.medium.rankNum = unarmRank;
+      categories.medium.source = "Hand of the Leatherworker";
+      categories.medium.upgradedByFeat = true;
+    }
+  }
+  if (hasActiveFeat(character?.selectedFeats, "hand of the armorsmith")) {
+    if (categories.heavy.rankNum < unarmRank) {
+      categories.heavy.rankNum = unarmRank;
+      categories.heavy.source = "Hand of the Armorsmith";
+      categories.heavy.upgradedByFeat = true;
+    }
+  }
+  if (hasActiveFeat(character?.selectedFeats, "soul of the weaver")) {
+    const target = Math.min(4, unarmRank + 1);
+    if (categories.light.rankNum < target) {
+      categories.light.rankNum = target;
+      categories.light.source = "Soul of the Weaver (+1 rank)";
+      categories.light.upgradedByFeat = true;
+    }
+  }
+  if (hasActiveFeat(character?.selectedFeats, "soul of the leatherworker")) {
+    const target = Math.min(4, unarmRank + 1);
+    if (categories.medium.rankNum < target) {
+      categories.medium.rankNum = target;
+      categories.medium.source = "Soul of the Leatherworker (+1 rank)";
+      categories.medium.upgradedByFeat = true;
+    }
+  }
+  if (hasActiveFeat(character?.selectedFeats, "soul of the armorsmith")) {
+    const target = Math.min(4, unarmRank + 1);
+    if (categories.heavy.rankNum < target) {
+      categories.heavy.rankNum = target;
+      categories.heavy.source = "Soul of the Armorsmith (+1 rank)";
+      categories.heavy.upgradedByFeat = true;
+    }
+  }
+  if (hasActiveFeat(character?.selectedFeats, "heavy dragoon")) {
+    if (categories.heavy.rankNum < mediumOrLightRank) {
+      categories.heavy.rankNum = mediumOrLightRank;
+      categories.heavy.source = "Heavy Dragoon";
+      categories.heavy.upgradedByFeat = true;
     }
   }
 
@@ -1889,6 +2212,41 @@ export function computeWeaponProficiencies(character = {}, activeClass = null) {
     }
   }
 
+  // Apply Class Feats granting Weapon Proficiencies (Archer of Baron, Scarlet Sixte, Katana Lore)
+  if (hasActiveFeat(character?.selectedFeats, "archer of baron")) {
+    const bowRank = Math.max(1, categories.simple.rankNum);
+    extraCategories.push({
+      id: "archer-of-baron-bows",
+      label: "Simple & Martial Bows",
+      rankNum: bowRank,
+      source: "Archer of Baron",
+      matcher: (w) =>
+        String(w?.group || "").toLowerCase() === "bow" &&
+        ["simple", "martial"].includes(String(w?.category || "").toLowerCase())
+    });
+  }
+  if (hasActiveFeat(character?.selectedFeats, "scarlet sixte")) {
+    for (const key of ["simple", "martial"]) {
+      if (categories[key].rankNum < 4) {
+        categories[key].rankNum = 4;
+        categories[key].source = "Scarlet Sixte (Legendary)";
+        categories[key].upgradedByFeat = true;
+      }
+    }
+  }
+  if (hasActiveFeat(character?.selectedFeats, "katana lore")) {
+    const bestMeleeRank = Math.max(categories.martial.rankNum, categories.simple.rankNum, 1);
+    extraCategories.push({
+      id: "katana-lore-doman",
+      label: "Doman Weapons (Katana Lore)",
+      rankNum: bestMeleeRank,
+      source: "Katana Lore",
+      matcher: (w) =>
+        (w?.traits || []).some((t) => /doman/i.test(t)) ||
+        /\b(?:katana|nodachi|wakizashi|naginata|tachi)\b/i.test(String(w?.name || ""))
+    });
+  }
+
   for (const cat of Object.values(categories)) {
     cat.rankCode = RANK_NUM_TO_CODE[cat.rankNum];
     cat.rankLabel = RANK_NUM_TO_LABEL[cat.rankNum];
@@ -2220,6 +2578,23 @@ export function computeSpellcastingProficiencies(
         for (const tk of row.trads) {
           applyTraditionRank(tk, 2, fName, true);
         }
+      }
+    }
+
+    // 2b2. Class feats that upgrade Spell Attack/DC or Class DC (Basic Spellblade, Bushi Promotion, Crimson Prefulgence)
+    const fNameLow = fName.toLowerCase();
+    if (fNameLow === "basic spellblade") {
+      applyTraditionRank("arcanima", 1, "Basic Spellblade", true);
+    } else if (fNameLow === "bushi promotion") {
+      if (classDC.rankNum < 2) {
+        classDC.rankNum = 2;
+        classDC.source = "Bushi Promotion (Expert)";
+      }
+      applyTraditionRank("conjury", 2, "Bushi Promotion", true);
+      applyTraditionRank("arcanima", 2, "Bushi Promotion", true);
+    } else if (fNameLow === "crimson prefulgence") {
+      for (const tk of ["arcanima", "conjury", "thaumaturgy"]) {
+        if (traditions[tk]) applyTraditionRank(tk, 4, "Crimson Prefulgence", true);
       }
     }
 

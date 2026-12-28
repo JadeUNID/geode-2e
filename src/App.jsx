@@ -1346,8 +1346,8 @@ export default function App() {
   );
 
   const primarySpellSlots = useMemo(
-    () => buildPrimarySpellSlots(activeClass, effectiveCharacter.level),
-    [activeClass, effectiveCharacter.level]
+    () => buildPrimarySpellSlots(activeClass, effectiveCharacter.level, effectiveCharacter),
+    [activeClass, effectiveCharacter]
   );
 
   const chosenFeatObjects = useMemo(
@@ -2061,7 +2061,8 @@ export default function App() {
       activeClass,
       activeSubclass,
       activeHeritage,
-      activeGrantedAbilities
+      activeGrantedAbilities,
+      abilityMods
     );
     const compactDefenses = {
       resistances: (charDefenses.resistances || []).map((r) => ({

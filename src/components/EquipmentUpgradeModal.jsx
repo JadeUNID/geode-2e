@@ -4,16 +4,25 @@ import TraitList from "./TraitBadge";
 import { formatGilAmount } from "../utils/equipmentFilters";
 import { fuzzyFilterAndSort } from "../utils/fuzzySearch";
 import { parseDamageTypeChoiceInfo } from "../engine/defensesEngine";
+import {
+  PRECIOUS_MATERIALS,
+  computeMaterialPriceGil,
+  checkMaterialCompatibility,
+  getMaterialById,
+  parseItemBulkNumber
+} from "../data/materials";
 
 /**
  * EquipmentUpgradeModal.jsx
  * ---------------------------------------------------------------------------
- * Full Runes, Spellhearts, & FF2E Materia upgrade manager for both Weapons
- * and Armor.
+ * Full Precious Materials, Runes, Spellhearts, & FF2E Materia upgrade manager
+ * for both Weapons and Armor.
  *
  * Lets the player toggle an item between:
  *   1. "pf2e"    -> PF2E Fundamental Runes + Property Runes + Spellheart
  *   2. "materia" -> FF2E Materia Slots (plus optional fundamental potency/striking/resilient)
+ * And craft/upgrade the base item with PF2E Precious Materials (Adamantine,
+ * Cold Iron, Silver, Dawnsilver/Mithral, Duskwood, Orichalcum, Dragonhide, etc.).
  * ---------------------------------------------------------------------------
  */
 export default function EquipmentUpgradeModal({
@@ -21,12 +30,13 @@ export default function EquipmentUpgradeModal({
   onClose,
   itemType = "weapon", // "weapon" | "armor"
   itemName = "Equipment",
+  itemData = null,
   config = {},
   onChange,
   gil = 0,
   onSpendGil
 }) {
-  const [subPicker, setSubPicker] = useState(null); // null | "property" | "spellheart" | "materia"
+  const [subPicker, setSubPicker] = useState(null); // null | "property" | "spellheart" | "materia" | "material"
   const [pickerSearch, setPickerSearch] = useState("");
   const [expandedPickerId, setExpandedPickerId] = useState(null);
   const [expandedActiveId, setExpandedActiveId] = useState(null);
@@ -34,6 +44,8 @@ export default function EquipmentUpgradeModal({
   const [pendingPotencyId, setPendingPotencyId] = useState(null);
   const [pendingSecondaryId, setPendingSecondaryId] = useState(null);
   const [pendingDamageChoice, setPendingDamageChoice] = useState(null); // { entry, mode, choiceInfo, picked }
+  const [materialGradeByMat, setMaterialGradeByMat] = useState({}); // { [matId]: grade }
+  const [materialChoiceByMat, setMaterialChoiceByMat] = useState({}); // { [matId]: energyChoice }
   const [upgradeFlash, setUpgradeFlash] = useState({}); // { [id]: "given" | "bought" }
 
   const triggerFlash = (key, mode) => {
@@ -60,6 +72,19 @@ export default function EquipmentUpgradeModal({
     : [];
   const spellheartId = config.spellheartId || null;
   const materiaIds = Array.isArray(config.materiaIds) ? config.materiaIds : [];
+  const materialId = config.materialId || "none";
+  const materialGrade = config.materialGrade || "standard";
+  const materialChoice = config.materialChoice || null;
+
+  const activeMaterial = getMaterialById(materialId);
+  const activeMaterialGradeObj = activeMaterial
+    ? (activeMaterial.grades || []).find((g) => g.grade === materialGrade) ||
+      activeMaterial.grades?.[0] ||
+      null
+    : null;
+  const activeMaterialCompat = activeMaterial
+    ? checkMaterialCompatibility(activeMaterial, itemType, itemData)
+    : { compatible: true, warning: "" };
 
   const potencyList = isWeapon
     ? isMateriaMode
@@ -102,7 +127,11 @@ export default function EquipmentUpgradeModal({
     .map((id) => materiaCatalog.find((m) => m.id === id))
     .filter(Boolean);
 
-  const maxPropertySlots = activePotency?.propertySlots ?? 0;
+  const extraOrichalcumSlot = materialId === "orichalcum" ? 1 : 0;
+  const maxAllowedPropertyRunes = 3 + extraOrichalcumSlot;
+  const maxPropertySlots =
+    (activePotency?.propertySlots ?? 0) +
+    ((activePotency?.propertySlots ?? 0) > 0 ? extraOrichalcumSlot : 0);
 
   const updateConfig = (patch) => {
     onChange?.({
@@ -115,9 +144,36 @@ export default function EquipmentUpgradeModal({
       propertyRuneIds,
       spellheartId,
       materiaIds,
+      materialId,
+      materialGrade,
+      materialChoice,
       ...patch
     });
   };
+
+  const materialPickerList = useMemo(() => {
+    const mapped = PRECIOUS_MATERIALS.map((mat) => ({
+      ...mat,
+      _compat: checkMaterialCompatibility(mat, itemType, itemData)
+    }));
+    const q = pickerSearch.trim();
+    const filtered = q
+      ? fuzzyFilterAndSort(
+          mapped,
+          q,
+          (m) => m.name || "",
+          (m) =>
+            `${m.category || ""} ${m.armorDescription || ""} ${m.weaponDescription || ""}`
+        )
+      : mapped;
+    // Sort compatible materials first, then incompatible (grayed out, still selectable)
+    return [...filtered].sort((a, b) => {
+      if (a._compat.compatible !== b._compat.compatible) {
+        return a._compat.compatible ? -1 : 1;
+      }
+      return 0;
+    });
+  }, [itemType, itemData, pickerSearch]);
 
   const pickerPool = useMemo(() => {
     let base = [];
@@ -144,6 +200,22 @@ export default function EquipmentUpgradeModal({
     setVisibleLimit(60);
   };
 
+  const handleApplyMaterial = (mat, gradeId, energyChoice, mode = "give") => {
+    if (!mat) return;
+    const price = computeMaterialPriceGil(mat, gradeId, itemType, itemData?.bulk);
+    if (mode === "buy" && gil + 1e-6 < price) return;
+    updateConfig({
+      materialId: mat.id,
+      materialGrade: gradeId,
+      materialChoice: mat.needsEnergyChoice ? energyChoice || mat.energyOptions?.[0] || null : null
+    });
+    if (mode === "buy" && price > 0) {
+      onSpendGil?.(price);
+    }
+    triggerFlash(`mat-${mat.id}`, mode === "buy" ? "bought" : "given");
+    window.setTimeout(() => setSubPicker(null), 450);
+  };
+
   const handleSelectPickerItem = (entry, mode = "give", chosenDamageType = null) => {
     const price = Number(entry?.priceGil) || 0;
     if (mode === "buy" && gil + 1e-6 < price) return;
@@ -164,7 +236,10 @@ export default function EquipmentUpgradeModal({
 
     let applied = false;
     if (subPicker === "property") {
-      if (!propertyRuneIds.includes(entry.id) && propertyRuneIds.length < 3) {
+      if (
+        !propertyRuneIds.includes(entry.id) &&
+        propertyRuneIds.length < maxAllowedPropertyRunes
+      ) {
         const nextChoices = { ...(config.propertyRuneChoices || {}) };
         if (chosenDamageType) nextChoices[entry.id] = chosenDamageType;
         updateConfig({
@@ -332,7 +407,9 @@ export default function EquipmentUpgradeModal({
                   ← Back
                 </button>
                 <span className="text-sm font-extrabold text-amber-300">
-                  {subPicker === "property"
+                  {subPicker === "material"
+                    ? `Select Precious Material (${PRECIOUS_MATERIALS.length})`
+                    : subPicker === "property"
                     ? `Select ${isWeapon ? "Weapon" : "Armor"} Property Rune (${propertyCatalog.length})`
                     : subPicker === "spellheart"
                     ? `Select Spellheart (${spellheartCatalog.length})`
@@ -351,6 +428,213 @@ export default function EquipmentUpgradeModal({
               />
             </div>
 
+            {subPicker === "material" ? (
+              <div className="flex-1 space-y-2.5 overflow-y-auto px-6 py-4">
+                <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-3.5 py-2 text-[11px] text-slate-400">
+                  Precious Material prices follow PF2E Bulk rules (Base + Per-Bulk ×{" "}
+                  <strong className="text-slate-200">
+                    {Math.floor(parseItemBulkNumber(itemData?.bulk)) || 0} whole Bulk
+                  </strong>{" "}
+                  for <strong className="text-white">{itemName}</strong>). Materials outside this
+                  item&apos;s normal material group are dimmed with a notice, but can still be
+                  selected if your GM allows it.
+                </div>
+
+                {materialPickerList.map((mat) => {
+                  const isOpen = expandedPickerId === `mat-${mat.id}`;
+                  const compat = mat._compat;
+                  const grades = mat.grades || [];
+                  const defaultGrade =
+                    (materialId === mat.id ? materialGrade : null) ||
+                    grades[0]?.grade ||
+                    "standard";
+                  const chosenGradeId = materialGradeByMat[mat.id] || defaultGrade;
+                  const chosenGradeObj =
+                    grades.find((g) => g.grade === chosenGradeId) || grades[0];
+                  const chosenEnergy =
+                    materialChoiceByMat[mat.id] ||
+                    (materialId === mat.id ? materialChoice : null) ||
+                    mat.energyOptions?.[0] ||
+                    "";
+                  const price = computeMaterialPriceGil(
+                    mat,
+                    chosenGradeObj?.grade,
+                    itemType,
+                    itemData?.bulk
+                  );
+                  const canAfford = gil + 1e-6 >= price;
+                  const itemLvl = isWeapon
+                    ? chosenGradeObj?.weaponLevel ?? chosenGradeObj?.armorLevel ?? 1
+                    : chosenGradeObj?.armorLevel ?? 1;
+                  const isCurrentSelection =
+                    materialId === mat.id &&
+                    materialGrade === chosenGradeObj?.grade &&
+                    (!mat.needsEnergyChoice || materialChoice === chosenEnergy);
+                  const flashState = upgradeFlash[`mat-${mat.id}`];
+
+                  return (
+                    <div
+                      key={mat.id}
+                      className={`rounded-xl border p-3.5 transition ${
+                        !compat.compatible
+                          ? "border-slate-800/70 bg-slate-950/50 opacity-70 hover:opacity-95"
+                          : isCurrentSelection
+                          ? "border-emerald-500/55 bg-emerald-950/15"
+                          : "border-slate-800 bg-slate-950/90 hover:border-slate-700"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedPickerId(isOpen ? null : `mat-${mat.id}`)
+                          }
+                          className="min-w-0 flex-1 text-left space-y-1"
+                        >
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-300">
+                              Lv {itemLvl}
+                            </span>
+                            <span
+                              className={`text-sm font-bold ${
+                                compat.compatible ? "text-white" : "text-slate-300"
+                              }`}
+                            >
+                              {mat.name}
+                            </span>
+                            <span className="rounded border border-cyan-500/35 bg-cyan-500/10 px-1.5 py-0.5 text-[10px] font-bold uppercase text-cyan-200">
+                              {mat.category}
+                            </span>
+                            <span className="font-mono text-xs text-amber-300/90">
+                              {formatGilAmount(price)} Gil
+                            </span>
+                            <span className="text-[10px] text-slate-500">
+                              {isOpen ? "▲" : "▼"}
+                            </span>
+                          </div>
+
+                          {!compat.compatible && compat.warning && (
+                            <div className="rounded-md border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[11px] font-semibold text-amber-200">
+                              ⚠ {compat.warning}
+                            </div>
+                          )}
+                        </button>
+
+                        <div className="flex shrink-0 flex-wrap items-center gap-2">
+                          {grades.length > 1 && (
+                            <select
+                              value={chosenGradeObj?.grade || ""}
+                              onChange={(e) =>
+                                setMaterialGradeByMat((prev) => ({
+                                  ...prev,
+                                  [mat.id]: e.target.value
+                                }))
+                              }
+                              aria-label={`${mat.name} grade`}
+                              className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-semibold text-white focus:border-amber-400 focus:outline-none"
+                            >
+                              {grades.map((g) => (
+                                <option key={g.grade} value={g.grade}>
+                                  {g.label}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                          {mat.needsEnergyChoice && Array.isArray(mat.energyOptions) && (
+                            <select
+                              value={chosenEnergy}
+                              onChange={(e) =>
+                                setMaterialChoiceByMat((prev) => ({
+                                  ...prev,
+                                  [mat.id]: e.target.value
+                                }))
+                              }
+                              aria-label={`${mat.name} energy type`}
+                              className="rounded-lg border border-emerald-500/45 bg-slate-900 px-2 py-1.5 text-xs font-semibold text-emerald-200 focus:border-emerald-400 focus:outline-none"
+                            >
+                              {mat.energyOptions.map((opt) => (
+                                <option key={opt} value={opt}>
+                                  {mat.id === "siccatite"
+                                    ? opt === "Fire"
+                                      ? "Hot (Fire)"
+                                      : "Cold"
+                                    : opt}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+
+                          {isCurrentSelection && !flashState ? (
+                            <span className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-200">
+                              Equipped
+                            </span>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleApplyMaterial(
+                                    mat,
+                                    chosenGradeObj?.grade,
+                                    chosenEnergy,
+                                    "give"
+                                  )
+                                }
+                                className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+                                  flashState === "given"
+                                    ? "border-emerald-400 bg-emerald-500 text-slate-950"
+                                    : "border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                                }`}
+                              >
+                                {flashState === "given" ? "✓ Applied!" : "Give"}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={!canAfford}
+                                title={
+                                  !canAfford
+                                    ? `Need ${formatGilAmount(price)} Gil (have ${formatGilAmount(gil)} Gil)`
+                                    : `Buy and apply for ${formatGilAmount(price)} Gil`
+                                }
+                                onClick={() =>
+                                  handleApplyMaterial(
+                                    mat,
+                                    chosenGradeObj?.grade,
+                                    chosenEnergy,
+                                    "buy"
+                                  )
+                                }
+                                className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition disabled:opacity-40 ${
+                                  flashState === "bought"
+                                    ? "border-amber-300 bg-amber-400 text-slate-950"
+                                    : "border-amber-500/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"
+                                }`}
+                              >
+                                {flashState === "bought"
+                                  ? "✓ Bought!"
+                                  : `Buy (${formatGilAmount(price)} Gil)`}
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      {isOpen && (
+                        <div className="mt-3 border-t border-slate-800 pt-2.5 text-xs leading-relaxed text-slate-300 whitespace-pre-line">
+                          {isWeapon ? mat.weaponDescription : mat.armorDescription}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
+                {materialPickerList.length === 0 && (
+                  <div className="py-10 text-center text-sm text-slate-500">
+                    No precious materials match your search.
+                  </div>
+                )}
+              </div>
+            ) : (
             <div className="flex-1 space-y-2.5 overflow-y-auto px-6 py-4">
               {pickerPool.slice(0, visibleLimit).map((entry) => {
                 const isOpen = expandedPickerId === entry.id;
@@ -473,9 +757,87 @@ export default function EquipmentUpgradeModal({
                 </div>
               )}
             </div>
+            )}
           </div>
         ) : (
           <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+            {/* Precious Material Section */}
+            <div className="rounded-xl border border-cyan-500/30 bg-slate-950/90 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-sm font-extrabold text-cyan-300">
+                    Precious Material
+                  </h4>
+                  <p className="text-xs text-slate-400">
+                    Craft this {itemType} from PF2E precious materials (Cold Iron, Silver,
+                    Dawnsilver, Adamantine, Duskwood, Orichalcum, Dragonhide, etc.).
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {activeMaterial && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateConfig({
+                          materialId: "none",
+                          materialGrade: "standard",
+                          materialChoice: null
+                        })
+                      }
+                      className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/20"
+                    >
+                      Remove
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => openSubPicker("material")}
+                    className="rounded-lg border border-cyan-500/45 bg-cyan-500/15 px-3.5 py-1.5 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/25"
+                  >
+                    {activeMaterial ? "Change Material" : "+ Choose Material"}
+                  </button>
+                </div>
+              </div>
+
+              {!activeMaterial ? (
+                <div className="rounded-lg border border-dashed border-slate-800 bg-slate-900/50 p-3 text-center text-xs text-slate-500">
+                  Standard Material (no special material bonuses).
+                </div>
+              ) : (
+                <div className="rounded-lg border border-cyan-500/35 bg-cyan-950/15 p-3 space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-extrabold text-white">
+                      {activeMaterial.name}
+                    </span>
+                    {activeMaterialGradeObj && (
+                      <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-200">
+                        {activeMaterialGradeObj.label}
+                      </span>
+                    )}
+                    {materialChoice && (
+                      <span className="rounded border border-emerald-500/45 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-extrabold text-emerald-200">
+                        {activeMaterial.id === "siccatite"
+                          ? materialChoice === "Fire"
+                            ? "Hot (Fire)"
+                            : "Cold"
+                          : materialChoice}
+                      </span>
+                    )}
+                  </div>
+                  {!activeMaterialCompat.compatible && activeMaterialCompat.warning && (
+                    <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200">
+                      ⚠ {activeMaterialCompat.warning}
+                    </div>
+                  )}
+                  <p className="text-xs leading-relaxed text-slate-300">
+                    {isWeapon
+                      ? activeMaterial.weaponDescription
+                      : activeMaterial.armorDescription}
+                  </p>
+                </div>
+              )}
+            </div>
+
             {/* Fundamental Runes (PF2E Mode) OR Foundation Materia (FF2E Mode) */}
             <div
               className={`rounded-xl border p-4 space-y-3 ${
@@ -695,13 +1057,17 @@ export default function EquipmentUpgradeModal({
                       </h4>
                       <p className="text-xs text-slate-400">
                         {maxPropertySlots === 0
-                          ? "Etch a +1, +2, or +3 Potency rune above to unlock standard property rune slots (you can still preview & attach up to 3)."
-                          : `Your ${activePotency.name} supports up to ${maxPropertySlots} property rune${maxPropertySlots === 1 ? "" : "s"}.`}
+                          ? `Etch a +1, +2, or +3 Potency rune above to unlock standard property rune slots (you can still preview & attach up to ${maxAllowedPropertyRunes}).`
+                          : `Your ${activePotency.name}${
+                              extraOrichalcumSlot ? " + Orichalcum (+1 slot)" : ""
+                            } supports up to ${maxPropertySlots} property rune${
+                              maxPropertySlots === 1 ? "" : "s"
+                            }.`}
                       </p>
                     </div>
                     <button
                       type="button"
-                      disabled={activePropertyRunes.length >= 3}
+                      disabled={activePropertyRunes.length >= maxAllowedPropertyRunes}
                       onClick={() => openSubPicker("property")}
                       className="rounded-lg border border-sky-500/40 bg-sky-500/15 px-3.5 py-1.5 text-xs font-bold text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-40"
                     >
