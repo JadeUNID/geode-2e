@@ -638,7 +638,12 @@ export function getGrantedAbilitiesForCharacter({
     const fNameLower = String(feat.name || "").trim().toLowerCase();
     for (const rule of CLASS_FEAT_AUTO_GRANTS) {
       if (fNameLower === rule.sourceFeat) {
-        const matched = findMatchingFeat(rule.grantsName, skillFeats, generalFeats, activeClass?.feats || []);
+        const matched = lookupFeatByName(
+          rule.grantsName,
+          skillFeats,
+          generalFeats,
+          activeClass?.feats || []
+        );
         const gAct =
           rule.grantsId === "shield-block"
             ? "reaction"

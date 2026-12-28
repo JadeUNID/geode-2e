@@ -870,14 +870,8 @@ export default function PetsTab({
             are customized and tracked here.
           </p>
           <p className="text-amber-300/90">
-            Tip: Select an enabling class/subclass or companion feat (such as{" "}
-            <strong>Reaper</strong>, <strong>Beastmaster</strong>,{" "}
-            <strong>Viper (Handler / Hunter&apos;s Companion)</strong>,{" "}
-            <strong>Dragoon (Sibling Contract / Call Wyvern)</strong>,{" "}
-            <strong>Illusionist (Companion or Familiar Image)</strong>,{" "}
-            <strong>Disciple (Craft Companion / Minion)</strong>, a{" "}
-            <strong>Familiar</strong> feat, the <strong>Pet</strong> General Feat, or a{" "}
-            <strong>Summon</strong> spell) to unlock your companion sheet here!
+            Tip: Select an enabling class/subclass or companion feat to unlock your
+            companion sheet here!
           </p>
         </div>
       </section>

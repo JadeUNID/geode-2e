@@ -41,7 +41,7 @@ function getDegreeColorClass(label) {
   if (lower.includes("critical success")) return "text-emerald-300";
   if (lower.includes("critical failure")) return "text-rose-400";
   if (lower.includes("success")) return "text-sky-300";
-  return "text-amber-300";
+  return "text-orange-400";
 }
 
 // ---------------------------------------------------------------------------
@@ -956,17 +956,18 @@ function parseStructuredBlocks(rawText) {
       continue;
     }
 
-    // Pattern: Standalone sub-heading (e.g., "Gear And Your Avatar", "Lost And Altered Actions")
+    // Pattern: Standalone sub-heading (e.g., "Gear And Your Avatar", "Minor Boon", "Minor Boon:", "Lost And Altered Actions")
+    const strippedHeading = cur.replace(/:\s*$/, "").trim();
     if (
-      cur.length >= 4 &&
-      cur.length <= 44 &&
-      !cur.includes("\n") &&
-      !/[.!?;:]$/.test(cur) &&
-      /^[A-Z][A-Za-z0-9'’ -]+$/.test(cur) &&
+      strippedHeading.length >= 4 &&
+      strippedHeading.length <= 44 &&
+      !strippedHeading.includes("\n") &&
+      !/[.!?;]$/.test(strippedHeading) &&
+      /^[A-Z][A-Za-z0-9'’ -]+$/.test(strippedHeading) &&
       next &&
-      next.length > 40
+      next.length > 20
     ) {
-      blocks.push({ type: "subheading", title: cur });
+      blocks.push({ type: "subheading", title: strippedHeading });
       continue;
     }
 

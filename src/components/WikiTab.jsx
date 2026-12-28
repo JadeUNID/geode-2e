@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import ActionGlyph from "./ActionGlyph";
 import TraitList from "./TraitBadge";
 import FormattedRulesText from "./FormattedRulesText";
 import CreatureStatblockCard from "./CreatureStatblockCard";
@@ -19,8 +20,9 @@ export default function WikiTab({
   generalFeats = [],
   skillFeats = []
 }) {
-  const [systemFilter, setSystemFilter] = useState("ALL"); // "ALL" | "FF2E" | "PF2E"
+  const [systemFilter, setSystemFilter] = useState("ALL"); // "ALL" | "FF2E" | "PF2E" | "SF2E"
   const [categoryFilter, setCategoryFilter] = useState("All");
+  const [classFeatClassFilter, setClassFeatClassFilter] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedId, setExpandedId] = useState(null);
   const [visibleLimit, setVisibleLimit] = useState(80);
@@ -41,6 +43,15 @@ export default function WikiTab({
       active = false;
     };
   }, [categoryFilter, bestiaryCreatures.length]);
+
+  const classNamesList = useMemo(
+    () =>
+      classes
+        .filter((c) => Array.isArray(c.feats) && c.feats.length > 0)
+        .map((c) => c.name)
+        .sort((a, b) => a.localeCompare(b)),
+    [classes]
+  );
 
   const entries = useMemo(() => {
     const items = [];
@@ -67,6 +78,24 @@ export default function WikiTab({
           .filter(Boolean)
           .join("\n\n")
       });
+
+      for (const af of a.feats || []) {
+        items.push({
+          id: `ancfeat-${a.id}-${af.id || af.name}`,
+          title: af.name,
+          rankLabel: `Lv ${af.level ?? 1} • ${a.name}`,
+          actionCost: af.actionCost,
+          category: "Ancestry Feats",
+          system: af.system || a.system || "FF2E",
+          traits: Array.isArray(af.traits) && af.traits.length > 0 ? af.traits : [a.name],
+          body: [
+            af.prerequisites ? `Prerequisites: ${af.prerequisites}` : null,
+            af.description || "Ancestry feat."
+          ]
+            .filter(Boolean)
+            .join("\n\n")
+        });
+      }
     }
 
     for (const c of classes) {
@@ -82,6 +111,26 @@ export default function WikiTab({
             c.keyAttributeOptions || []
           ).join(", ")}`
       });
+
+      for (const cf of c.feats || []) {
+        items.push({
+          id: `clsfeat-${c.id}-${cf.id || cf.name}`,
+          title: cf.name,
+          rankLabel: `Lv ${cf.level ?? 1} • ${c.name}`,
+          className: c.name,
+          actionCost: cf.actionCost,
+          category: "Class Feats",
+          system: cf.system || c.system || "FF2E",
+          traits:
+            Array.isArray(cf.traits) && cf.traits.length > 0 ? cf.traits : [c.name],
+          body: [
+            cf.prerequisites ? `Prerequisites: ${cf.prerequisites}` : null,
+            cf.description || "Class feat."
+          ]
+            .filter(Boolean)
+            .join("\n\n")
+        });
+      }
     }
 
     for (const b of backgrounds) {
@@ -111,6 +160,31 @@ export default function WikiTab({
           .filter(Boolean)
           .join("\n\n")
       });
+
+      const allArchFeats = [
+        ...(arch.dedicationFeat ? [arch.dedicationFeat] : []),
+        ...(arch.feats || [])
+      ];
+      for (const arf of allArchFeats) {
+        items.push({
+          id: `archfeat-${arch.id}-${arf.id || arf.name}`,
+          title: arf.name,
+          rankLabel: `Lv ${arf.level ?? 2} • ${arch.name}`,
+          actionCost: arf.actionCost,
+          category: "Archetype Feats",
+          system: arf.system || arch.system || "FF2E",
+          traits:
+            Array.isArray(arf.traits) && arf.traits.length > 0
+              ? arf.traits
+              : ["Archetype", arch.name],
+          body: [
+            arf.prerequisites ? `Prerequisites: ${arf.prerequisites}` : null,
+            arf.description || "Archetype feat."
+          ]
+            .filter(Boolean)
+            .join("\n\n")
+        });
+      }
     }
 
     for (const st of limitBreaks.styles || []) {
@@ -139,6 +213,7 @@ export default function WikiTab({
       items.push({
         id: `gfeat-${gf.id}`,
         title: `${gf.name} (Lv ${gf.level ?? 1})`,
+        actionCost: gf.actionCost,
         category: "General Feats",
         system: gf.system || "PF2E",
         traits: gf.traits || ["General"],
@@ -156,6 +231,7 @@ export default function WikiTab({
       items.push({
         id: `sfeat-${sf.id}`,
         title: `${sf.name} (Lv ${sf.level ?? 1})`,
+        actionCost: sf.actionCost,
         category: "Skill Feats",
         system: sf.system || "PF2E",
         traits: sf.traits || ["General", "Skill"],
@@ -286,6 +362,13 @@ export default function WikiTab({
       // Keep Bestiary creatures out of "All" unless Bestiary tab is explicitly selected so players don't stumble into spoilers
       if (categoryFilter === "All" && it.category === "Bestiary") return false;
       if (categoryFilter !== "All" && it.category !== categoryFilter) return false;
+      if (
+        categoryFilter === "Class Feats" &&
+        classFeatClassFilter !== "ALL" &&
+        it.className !== classFeatClassFilter
+      ) {
+        return false;
+      }
       return true;
     });
     const q = searchQuery.trim();
@@ -294,9 +377,9 @@ export default function WikiTab({
       base,
       q,
       (it) => it.title || "",
-      (it) => `${(it.traits || []).join(" ")} ${it.body || ""}`
+      (it) => `${it.rankLabel || ""} ${(it.traits || []).join(" ")} ${it.body || ""}`
     );
-  }, [entries, systemFilter, categoryFilter, searchQuery]);
+  }, [entries, systemFilter, categoryFilter, classFeatClassFilter, searchQuery]);
 
   return (
     <section className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/90 p-5">
@@ -306,7 +389,7 @@ export default function WikiTab({
             Compendium Wiki ({filtered.length.toLocaleString()} entries)
           </h2>
           <p className="text-xs text-slate-400">
-            Searchable full reference across FF2E & PF2E ancestries, classes, archetypes, spells, equipment, traits, conditions, and bestiary.
+            Searchable full reference across FF2E &amp; PF2E ancestries, classes, class feats, archetypes, spells, equipment, traits, conditions, and bestiary.
           </p>
         </div>
 
@@ -340,7 +423,7 @@ export default function WikiTab({
       {/* Search & Category Pills */}
       <input
         type="text"
-        placeholder="Search by name, trait, condition, or full rule description..."
+        placeholder="Search by name, class, trait, condition, or full rule description..."
         value={searchQuery}
         onChange={(e) => {
           setSearchQuery(e.target.value);
@@ -356,6 +439,7 @@ export default function WikiTab({
             type="button"
             onClick={() => {
               setCategoryFilter(cat);
+              if (cat !== "Class Feats") setClassFeatClassFilter("ALL");
               setVisibleLimit(80);
             }}
             className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
@@ -370,6 +454,29 @@ export default function WikiTab({
           </button>
         ))}
       </div>
+
+      {categoryFilter === "Class Feats" && classNamesList.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs">
+          <span className="font-bold uppercase tracking-wider text-slate-400">
+            Filter by Class:
+          </span>
+          <select
+            value={classFeatClassFilter}
+            onChange={(e) => {
+              setClassFeatClassFilter(e.target.value);
+              setVisibleLimit(80);
+            }}
+            className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white focus:border-sky-400 focus:outline-none"
+          >
+            <option value="ALL">All Classes ({classNamesList.length})</option>
+            {classNamesList.map((cn) => (
+              <option key={cn} value={cn}>
+                {cn}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {categoryFilter === "Bestiary" && (
         <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs text-rose-200">
@@ -396,6 +503,9 @@ export default function WikiTab({
                   <span className="text-sm font-bold text-white">
                     {item.title}
                   </span>
+                  {item.actionCost && item.actionCost !== "passive" && (
+                    <ActionGlyph cost={item.actionCost} />
+                  )}
                   {item.rankLabel && (
                     <span className="rounded border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-200">
                       {item.rankLabel}
