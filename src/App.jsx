@@ -1987,8 +1987,27 @@ export default function App() {
       const nextSubChoices = { ...(prev.featSubChoices || {}) };
       delete nextSubChoices[slot.key];
 
+      const extraPatch = {};
+      if (slot.key === "class-choice-reaper-avatar" && chosen?.id) {
+        const defaultVariants = {
+          voidsent: "marauding",
+          "sin-eater": "unforgiven",
+          wyvern: "offensive"
+        };
+        const prevComp = prev.classCompanion || {};
+        extraPatch.classCompanion = {
+          ...prevComp,
+          typeId: chosen.id,
+          variantId:
+            prevComp.typeId === chosen.id && prevComp.variantId
+              ? prevComp.variantId
+              : defaultVariants[chosen.id] || "marauding"
+        };
+      }
+
       return {
         ...prev,
+        ...extraPatch,
         featSubChoices: nextSubChoices,
         selectedFeats: {
           ...prev.selectedFeats,
@@ -2656,6 +2675,7 @@ export default function App() {
             onUpdateCharacter={setCharacter}
             mods={abilityMods}
             activeClass={activeClass}
+            subclass={activeSubclass}
             catalogWeapons={CATALOG_WEAPONS}
             maxHP={maxHP}
             acTotal={quickDefenseStats.acTotal}
@@ -2837,6 +2857,7 @@ export default function App() {
             mods={abilityMods}
             catalogWeapons={CATALOG_WEAPONS}
             activeClass={activeClass}
+            subclass={activeSubclass}
             perceptionStats={perceptionStats}
             initiativeStats={initiativeStats}
             stealthStats={stealthStats}
@@ -2887,6 +2908,7 @@ export default function App() {
             onUpdateCharacter={setCharacter}
             activeClass={activeClass}
             subclass={activeSubclass}
+            mods={abilityMods}
             grantedAbilities={activeGrantedAbilities}
             maxHP={maxHP}
             primarySpellSlots={primarySpellSlots}
@@ -2914,6 +2936,8 @@ export default function App() {
             equippedItems={CATALOG_SHIELDS[0] ? [CATALOG_SHIELDS[0]] : []}
             grantedAbilities={activeGrantedAbilities}
             itemActions={gearEffects.itemActions}
+            character={effectiveCharacter}
+            onUpdateCharacter={setCharacter}
           />
         )}
 

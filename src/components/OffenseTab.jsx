@@ -3,6 +3,7 @@ import { computeConditionPenalties } from "./DefenseTab";
 import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
 import TraitList, { lookupTrait } from "./TraitBadge";
 import EquipmentUpgradeModal from "./EquipmentUpgradeModal";
+import ReaperCombatBar from "./ReaperCombatBar";
 import runesData from "../data/runes.json";
 import { getMaterialById } from "../data/materials";
 import {
@@ -10,9 +11,17 @@ import {
   computeInitiativeStats,
   computeWeaponProficiencies,
   getWeaponProficiencyForWeapon,
+  getEffectiveReaperState,
+  getReaperAvatarInfo,
+  isFarmerBotanistWeapon,
   RANK_NUM_TO_LABEL,
   formatSigned
 } from "../engine/featEffectsEngine";
+import {
+  getHarpeStrikeProfile,
+  getOwnedFeatNamesLower,
+  stepUpDie
+} from "../engine/reaperSynergies";
 import {
   RARITY_OPTIONS,
   getItemRarity,
@@ -183,6 +192,7 @@ export default function OffenseTab({
   mods = {},
   catalogWeapons = [],
   activeClass = null,
+  subclass = null,
   perceptionStats: perceptionStatsProp = null,
   initiativeStats: initiativeStatsProp = null,
   stealthStats: stealthStatsProp = null
@@ -425,8 +435,37 @@ export default function OffenseTab({
   const hasPercBuff = perceptionStats.activeBadges.length > 0;
   const hasInitBuff = initiativeStats.activeBadges.length > 0;
 
+  const isReaperClass =
+    String(activeClass?.id || character?.classId || "").toLowerCase() === "reaper";
+  const reaperState = isReaperClass ? getEffectiveReaperState(character) : "shrouded";
+  const reaperAvatarInfo = isReaperClass ? getReaperAvatarInfo(character) : null;
+  const ownedFeatNames = useMemo(
+    () => getOwnedFeatNamesLower(character),
+    [character]
+  );
+  const hasToolsOfTheTrade = ownedFeatNames.has("tools of the trade");
+  const hasIdealHost = ownedFeatNames.has("ideal host");
+  const harpeProfile = useMemo(
+    () => (isReaperClass ? getHarpeStrikeProfile(character, mods, activeClass) : null),
+    [isReaperClass, character, mods, activeClass]
+  );
+
   return (
     <section className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/90 p-5">
+      {/* Reaper 3-Way Combat State Bar */}
+      {isReaperClass && (
+        <ReaperCombatBar
+          character={character}
+          activeClass={activeClass}
+          subclass={subclass}
+          onUpdateCharacter={(patch) =>
+            onUpdateCharacter((prev) =>
+              typeof patch === "function" ? patch(prev) : { ...prev, ...patch }
+            )
+          }
+        />
+      )}
+
       {/* Perception, Initiative & Weapon Category Proficiencies */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950 p-4">
         <div className="flex flex-wrap items-stretch gap-3">
@@ -708,6 +747,76 @@ export default function OffenseTab({
         + Add Weapon (Gil: {gil})
       </button>
 
+      {/* Harpe Ranged Unarmed Strike Card (Reaper Lv 1 Harpe Feat) */}
+      {harpeProfile && (
+        <div className="space-y-2.5 rounded-xl border border-violet-500/45 bg-gradient-to-r from-violet-950/35 via-slate-950 to-slate-950 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-base font-bold text-violet-100">
+                {harpeProfile.name}
+              </h3>
+              <span className="rounded bg-violet-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-violet-200">
+                Reaper Unarmed • {harpeProfile.range}
+              </span>
+              <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                {harpeProfile.profCode} ({harpeProfile.attackAttrKey})
+              </span>
+            </div>
+            <span className="text-[11px] font-medium text-violet-300">
+              {harpeProfile.shroudNote}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {harpeProfile.traits.map((trait) => (
+              <button
+                key={trait}
+                type="button"
+                onClick={() =>
+                  setActiveTraitModal({
+                    name: trait,
+                    description: getTraitDescription(trait)
+                  })
+                }
+                className="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-sky-300 underline decoration-sky-500/40 underline-offset-2 transition hover:bg-sky-500/20 hover:text-sky-200"
+              >
+                {trait}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-6 text-sm">
+            <div>
+              <span className="text-xs text-slate-400">Attack: </span>
+              <span className="font-mono text-lg font-extrabold text-amber-300">
+                {formatSigned(harpeProfile.attackBonus)}
+              </span>
+              <span className="ml-2 font-mono text-xs text-slate-400">
+                ({formatSigned(harpeProfile.attackBonus - 5)} /{" "}
+                {formatSigned(harpeProfile.attackBonus - 10)})
+              </span>
+            </div>
+            <div>
+              <span className="text-xs text-slate-400">Damage: </span>
+              <span className="font-mono text-lg font-extrabold text-emerald-300">
+                {harpeProfile.damageDice}
+                {harpeProfile.damageMod > 0
+                  ? `+${harpeProfile.damageMod}`
+                  : harpeProfile.damageMod < 0
+                  ? `${harpeProfile.damageMod}`
+                  : ""}
+              </span>{" "}
+              <span className="text-xs font-semibold text-violet-200">
+                {harpeProfile.damageType}
+              </span>
+            </div>
+            {harpeProfile.critNote && (
+              <span className="rounded border border-rose-500/40 bg-rose-500/15 px-2 py-0.5 text-[11px] font-semibold text-rose-200">
+                {harpeProfile.critNote}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Weapon Cards */}
       <div className="space-y-3">
         {activeWeapons.map((wep, idx) => {
@@ -750,14 +859,49 @@ export default function OffenseTab({
           const legacyMateria =
             WEAPON_MATERIA.find((m) => m.id === wep.materiaId) || WEAPON_MATERIA[0];
 
+          const wepTraitsLower = (wep.traits || []).map((t) =>
+            String(t || "").trim().toLowerCase()
+          );
+          const isRangedWeapon =
+            String(wep.range || "").toLowerCase().includes("ft") ||
+            String(wep.type || "").toLowerCase() === "ranged" ||
+            wepTraitsLower.some((t) => t.startsWith("range"));
+          const isFinesse = wepTraitsLower.some((t) => t.includes("finesse"));
+          const isPropulsive = wepTraitsLower.some((t) => t.includes("propulsive"));
+          const isThrown = wepTraitsLower.some((t) => t.startsWith("thrown"));
+          const hasReachTrait = wepTraitsLower.some((t) => t.includes("reach"));
+
           const baseDamageDie = wep.damageDie || wep.damage || "1d6";
           const twoHandDie = extractTwoHandDie(wep);
           const canUseTwoHands = Boolean(twoHandDie);
           const usingTwoHands = Boolean(canUseTwoHands && wep.twoHands);
 
-          const dieAdjusted = usingTwoHands
+          let dieAdjusted = usingTwoHands
             ? applyDieSizeToDamage(baseDamageDie, twoHandDie)
             : baseDamageDie;
+
+          // Reaper Tools of the Trade (Lv 1): simple melee farmer/botanist weapons step up 1 die size
+          const wepCat = String(wep.category || "simple").toLowerCase();
+          const toolsDieBoost =
+            hasToolsOfTheTrade &&
+            !isRangedWeapon &&
+            wepCat === "simple" &&
+            isFarmerBotanistWeapon(wep);
+          if (toolsDieBoost) {
+            dieAdjusted = stepUpDie(dieAdjusted);
+          }
+
+          // Reaper Ideal Host (Lv 20): while Enshrouded, weapons gain Fusion + Avatar Element + Reach + 1 die size step-up
+          const idealHostActive =
+            isReaperClass && hasIdealHost && reaperState === "enshrouded";
+          if (idealHostActive) {
+            dieAdjusted = stepUpDie(dieAdjusted);
+          }
+          const lemuresSliceActive =
+            isReaperClass &&
+            !isRangedWeapon &&
+            level >= 5 &&
+            reaperState === "shrouded";
 
           // Apply Striking extra dice directly to damage dice expression (e.g., 1d8 -> 2d8 / 3d8 / 4d8)
           const extraDiceCount = Number(strikingObj?.extraDice) || 0;
@@ -786,17 +930,6 @@ export default function OffenseTab({
               : [])
           ];
 
-          const wepTraitsLower = (wep.traits || []).map((t) =>
-            String(t || "").trim().toLowerCase()
-          );
-          const isRangedWeapon =
-            String(wep.range || "").toLowerCase().includes("ft") ||
-            String(wep.type || "").toLowerCase() === "ranged" ||
-            wepTraitsLower.some((t) => t.startsWith("range"));
-          const isFinesse = wepTraitsLower.some((t) => t.includes("finesse"));
-          const isPropulsive = wepTraitsLower.some((t) => t.includes("propulsive"));
-          const isThrown = wepTraitsLower.some((t) => t.startsWith("thrown"));
-
           const isFinesseOrRanged = isFinesse || isRangedWeapon;
           const useDex =
             isRangedWeapon || (isFinesse && (mods.DEX ?? 0) > (mods.STR ?? 0));
@@ -804,7 +937,6 @@ export default function OffenseTab({
           const abilityMod = mods[abilityKey] ?? 0;
 
           // Resolve true weapon proficiency across base categories, class specialties (Gunner ranged, Fighter weapon group, Power weapons, etc.), and Weapon Proficiency feat
-          const wepCat = String(wep.category || "simple").toLowerCase();
           const resolvedWepProf = getWeaponProficiencyForWeapon(wep, weaponProfs);
           const profRankNum = resolvedWepProf.rankNum;
           const profSource = resolvedWepProf.source;
@@ -834,17 +966,17 @@ export default function OffenseTab({
             dmgAttrNote = `Propulsive ${formatSigned(dmgAttrMod)}`;
           }
 
-          // Weapon Specialization (+2/+3/+4) & Greater Weapon Specialization (+4/+6/+8) from active class features
+          // Weapon Specialization (+2/+3/+4) & Greater Weapon / Tandem Specialization (+4/+6/+8) from active class features
           const activeClassFeatures = (activeClass?.grantedFeatures || []).filter(
             (gf) => (Number(gf?.level) || 1) <= level
           );
           const hasGreaterWepSpec = activeClassFeatures.some((gf) =>
-            /greater\s+weapon\s+specialization/i.test(String(gf?.name || ""))
+            /greater\s+(?:weapon|tandem)\s+specialization/i.test(String(gf?.name || ""))
           );
           const hasWepSpec =
             hasGreaterWepSpec ||
             activeClassFeatures.some((gf) =>
-              /\bweapon\s+specialization\b/i.test(String(gf?.name || ""))
+              /\b(?:weapon|tandem\s+weapon)\s+specialization\b/i.test(String(gf?.name || ""))
             );
           let wepSpecBonus = 0;
           if (profRankNum >= 2 && hasWepSpec) {
@@ -947,6 +1079,22 @@ export default function OffenseTab({
                       label={`Weapon Prof. (${RANK_NUM_TO_LABEL[profRankNum]})`}
                       type="feat"
                     />
+                  )}
+                  {toolsDieBoost && (
+                    <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-200">
+                      Tools of the Trade (+1 Die)
+                    </span>
+                  )}
+                  {lemuresSliceActive && (
+                    <span className="rounded border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 text-[11px] font-bold text-violet-200">
+                      Lemure&apos;s Slice: {hasReachTrait ? "+5 ft Reach" : "Gains Reach"}
+                    </span>
+                  )}
+                  {idealHostActive && (
+                    <span className="rounded border border-rose-500/45 bg-rose-500/20 px-2 py-0.5 text-[11px] font-bold text-rose-100">
+                      Ideal Host: Fusion ({reaperAvatarInfo?.element || "Avatar"}) •{" "}
+                      {hasReachTrait ? "+5 ft Reach" : "Reach"} • +1 Die
+                    </span>
                   )}
                   {usingTwoHands && (
                     <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-200">

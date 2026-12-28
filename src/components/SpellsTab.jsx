@@ -9,6 +9,11 @@ import {
 } from "../engine/featEffectsEngine";
 import { computeSpellHeightenedEffect } from "../engine/spellHeighteningEngine";
 import { fuzzyFilterAndSort } from "../utils/fuzzySearch";
+import {
+  getOwnedFeatNamesLower,
+  getSynergiesForAbilityName,
+  getReaperFeatSubChoice
+} from "../engine/reaperSynergies";
 
 const FF2E_TRADITIONS = ["All", "Arcanima", "Conjury", "Thaumaturgy", "Blue", "Bard Song"];
 const PF2E_TRADITIONS = ["All", "Arcane", "Divine", "Occult", "Primal"];
@@ -1162,129 +1167,208 @@ export default function SpellsTab({
               )}
             </>
           ) : (
-            <>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
-                    Focus Spells (Auto-Heightened to Rank {heightenedRank})
-                  </div>
-                  <p className="text-[11px] text-slate-400">
-                    Casting a Focus Spell spends 1 Focus Point. Refocus for 10 minutes to regain 1 Focus Point.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={currentFocusPoints >= maxFocusPoints}
-                    onClick={() => setFocusPointsValue(currentFocusPoints + 1)}
-                    className="rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-40"
-                  >
-                    Refocus (+1 FP)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFocusSearch("");
-                      setFocusPickerOpen(true);
-                    }}
-                    className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
-                  >
-                    + Add Focus Spell
-                  </button>
-                </div>
-              </div>
-
-              {knownFocusSpells.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-slate-800 bg-slate-900/50 p-3 text-center text-xs text-slate-400">
-                  No Focus Spells added yet. Click <strong>+ Add Focus Spell</strong> to add your {activeClass?.name || "class"} focus spells.
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {knownFocusSpells.map((fsp) => {
-                    const isFocusCantrip = (fsp.traits || []).some(
-                      (t) => String(t).toLowerCase() === "cantrip"
-                    );
-                    const fspEffect = computeSpellHeightenedEffect(
-                      fsp,
-                      heightenedRank,
-                      { castingMod }
-                    );
-                    return (
-                      <div
-                        key={fsp.id}
-                        className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/70 p-2 text-xs"
+            (() => {
+              const ownedFeatNames = getOwnedFeatNamesLower(character);
+              const hasTwinnedFocus = ownedFeatNames.has("twinned focus");
+              const isReaperClass =
+                String(activeClass?.id || character?.classId || "").toLowerCase() === "reaper";
+              const smitingSub = getReaperFeatSubChoice(character, "smiting breath");
+              const smitingAreaName = smitingSub?.breathArea?.name || null;
+              const toggleSynergy = (synId) => {
+                onUpdateCharacter?.((prev) => ({
+                  ...prev,
+                  activeSynergies: {
+                    ...(prev.activeSynergies || {}),
+                    [synId]: !(prev.activeSynergies || {})[synId]
+                  }
+                }));
+              };
+              return (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                        {isReaperClass
+                          ? `Avatar Spells / Focus Spells (Auto-Heightened to Rank ${heightenedRank})`
+                          : `Focus Spells (Auto-Heightened to Rank ${heightenedRank})`}
+                      </div>
+                      <p className="text-[11px] text-slate-400">
+                        {hasTwinnedFocus
+                          ? "Casting a Focus Spell spends 1 Focus Point. Twinned Focus: Refocusing completely refills your Focus Pool!"
+                          : "Casting a Focus Spell spends 1 Focus Point. Refocus for 10 minutes to regain 1 Focus Point."}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={currentFocusPoints >= maxFocusPoints}
+                        onClick={() =>
+                          setFocusPointsValue(
+                            hasTwinnedFocus ? maxFocusPoints : currentFocusPoints + 1
+                          )
+                        }
+                        className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition disabled:opacity-40 ${
+                          hasTwinnedFocus
+                            ? "border-violet-400/60 bg-violet-500/20 text-violet-100 hover:bg-violet-500/30"
+                            : "border-sky-500/40 bg-sky-500/15 text-sky-200 hover:bg-sky-500/25"
+                        }`}
                       >
-                        <button
-                          type="button"
-                          disabled={!isFocusCantrip && currentFocusPoints <= 0}
-                          onClick={() => handleCastFocusSpell(fsp)}
-                          className={`rounded-md border px-2.5 py-1.5 font-bold transition ${
-                            isFocusCantrip
-                              ? "border-sky-500/40 bg-sky-500/15 text-sky-200"
-                              : currentFocusPoints > 0
-                              ? "border-amber-500/50 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30"
-                              : "border-slate-700 bg-slate-800 text-slate-500 cursor-not-allowed"
-                          }`}
-                        >
-                          {isFocusCantrip ? "Cantrip" : "Cast (1 FP)"}
-                        </button>
+                        {hasTwinnedFocus
+                          ? "Refocus (Full Refill — Twinned Focus)"
+                          : "Refocus (+1 FP)"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFocusSearch("");
+                          setFocusPickerOpen(true);
+                        }}
+                        className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
+                      >
+                        + Add Focus Spell
+                      </button>
+                    </div>
+                  </div>
 
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setDetailSpell({
-                              spell: fsp,
-                              castRank: heightenedRank,
-                              canAssignToSlot: false,
-                              fromFilledSlot: false
-                            })
-                          }
-                          className="flex flex-1 items-center justify-between gap-2 px-2 py-1 text-left"
-                        >
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-bold text-white">{fsp.name}</span>
-                            <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
-                              Focus {heightenedRank}
-                            </span>
-                            {fspEffect?.effectLabel && (
-                              <span
-                                className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${
-                                  fspEffect.effectKind === "healing"
-                                    ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
-                                    : fspEffect.effectKind === "temp-hp"
+                  {isReaperClass && (
+                    <div className="rounded-lg border border-violet-500/35 bg-violet-950/25 px-3 py-2 text-[11px] text-violet-100">
+                      <span className="font-bold text-violet-300">Avatar Spells Rule:</span>{" "}
+                      Saves use your <strong>Reaper Class DC</strong>{" "}
+                      {spellDC ? `(DC ${spellDC})` : ""}, and spell attack rolls use your{" "}
+                      <strong>Equipped Weapon / Unarmed Attack Roll</strong>
+                      {ownedFeatNames.has("harpe") ? " (or Mystic Harpe if chosen)" : ""}.
+                    </div>
+                  )}
+
+                  {knownFocusSpells.length === 0 ? (
+                    <div className="rounded-lg border border-dashed border-slate-800 bg-slate-900/50 p-3 text-center text-xs text-slate-400">
+                      No Focus Spells added yet. Click <strong>+ Add Focus Spell</strong> to add your {activeClass?.name || "class"} focus spells.
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {knownFocusSpells.map((fsp) => {
+                        const isFocusCantrip = (fsp.traits || []).some(
+                          (t) => String(t).toLowerCase() === "cantrip"
+                        );
+                        const fspEffect = computeSpellHeightenedEffect(
+                          fsp,
+                          heightenedRank,
+                          { castingMod }
+                        );
+                        const fspSynergies = getSynergiesForAbilityName(fsp.name, character);
+                        const isSmiting = String(fsp.name || "").toLowerCase().includes("smiting breath");
+                        return (
+                          <div
+                            key={fsp.id}
+                            className="space-y-1.5 rounded-lg border border-slate-800 bg-slate-900/70 p-2 text-xs"
+                          >
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={!isFocusCantrip && currentFocusPoints <= 0}
+                                onClick={() => handleCastFocusSpell(fsp)}
+                                className={`rounded-md border px-2.5 py-1.5 font-bold transition ${
+                                  isFocusCantrip
                                     ? "border-sky-500/40 bg-sky-500/15 text-sky-200"
-                                    : "border-rose-500/40 bg-rose-500/15 text-rose-200"
+                                    : currentFocusPoints > 0
+                                    ? "border-amber-500/50 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30"
+                                    : "border-slate-700 bg-slate-800 text-slate-500 cursor-not-allowed"
                                 }`}
-                                title={`Calculated at Rank ${heightenedRank}`}
                               >
-                                {fspEffect.effectLabel}
-                              </span>
-                            )}
-                            {fsp._autoGranted && (
-                              <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                                Auto-Granted
-                              </span>
+                                {isFocusCantrip ? "Cantrip" : "Cast (1 FP)"}
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDetailSpell({
+                                    spell: fsp,
+                                    castRank: heightenedRank,
+                                    canAssignToSlot: false,
+                                    fromFilledSlot: false
+                                  })
+                                }
+                                className="flex flex-1 items-center justify-between gap-2 px-2 py-1 text-left"
+                              >
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-bold text-white">{fsp.name}</span>
+                                  <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+                                    Focus {heightenedRank}
+                                  </span>
+                                  {isSmiting && smitingAreaName && (
+                                    <span className="rounded border border-cyan-500/40 bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-bold text-cyan-200">
+                                      Area: {smitingAreaName}
+                                    </span>
+                                  )}
+                                  {fspEffect?.effectLabel && (
+                                    <span
+                                      className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                                        fspEffect.effectKind === "healing"
+                                          ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
+                                          : fspEffect.effectKind === "temp-hp"
+                                          ? "border-sky-500/40 bg-sky-500/15 text-sky-200"
+                                          : "border-rose-500/40 bg-rose-500/15 text-rose-200"
+                                      }`}
+                                      title={`Calculated at Rank ${heightenedRank}`}
+                                    >
+                                      {fspEffect.effectLabel}
+                                    </span>
+                                  )}
+                                  {fsp._autoGranted && (
+                                    <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                                      Auto-Granted
+                                    </span>
+                                  )}
+                                </div>
+                                {fsp.actionCost && <ActionGlyph cost={fsp.actionCost} />}
+                              </button>
+
+                              {!fsp._autoGranted && (
+                                <button
+                                  type="button"
+                                  onClick={() => toggleKnownFocusSpell(fsp.id)}
+                                  title="Remove Focus Spell"
+                                  className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[11px] font-bold text-rose-300 hover:bg-rose-500/20"
+                                >
+                                  ×
+                                </button>
+                              )}
+                            </div>
+
+                            {fspSynergies.length > 0 && (
+                              <div className="flex flex-wrap gap-1.5 border-t border-slate-800/80 pt-1.5">
+                                {fspSynergies.map((syn) => {
+                                  const enabled = Boolean(character?.activeSynergies?.[syn.id]);
+                                  return (
+                                    <label
+                                      key={syn.id}
+                                      title={syn.shortEffect}
+                                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-semibold transition ${
+                                        enabled
+                                          ? "border-violet-400/70 bg-violet-500/25 text-violet-100"
+                                          : "border-slate-700 bg-slate-950/80 text-slate-300 hover:border-violet-500/50"
+                                      }`}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        checked={enabled}
+                                        onChange={() => toggleSynergy(syn.id)}
+                                        className="h-3 w-3 accent-violet-500"
+                                      />
+                                      <span>✦ {syn.label}</span>
+                                    </label>
+                                  );
+                                })}
+                              </div>
                             )}
                           </div>
-                          {fsp.actionCost && <ActionGlyph cost={fsp.actionCost} />}
-                        </button>
-
-                        {!fsp._autoGranted && (
-                          <button
-                            type="button"
-                            onClick={() => toggleKnownFocusSpell(fsp.id)}
-                            title="Remove Focus Spell"
-                            className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[11px] font-bold text-rose-300 hover:bg-rose-500/20"
-                          >
-                            ×
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              );
+            })()
           )}
         </div>
       )}

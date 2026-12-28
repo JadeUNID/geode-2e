@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import conditionsData from "../data/conditions.json";
 import runesData from "../data/runes.json";
 import { computeConditionPenalties } from "./DefenseTab";
+import ReaperCombatBar from "./ReaperCombatBar";
 import {
   computeWeaponProficiencies,
   getWeaponProficiencyForWeapon,
@@ -22,6 +23,7 @@ export default function CombatModeBar({
   onUpdateCharacter,
   mods = {},
   activeClass = null,
+  subclass = null,
   catalogWeapons = [],
   maxHP = 10,
   acTotal = 10,
@@ -524,6 +526,23 @@ export default function CombatModeBar({
           </button>
         </div>
       </div>
+
+      {/* Reaper Combat State Strip (Hunter's Shroud | Avatar Called | Enshrouded Lv 11+) */}
+      {String(activeClass?.id || character?.classId || "").toLowerCase() === "reaper" && (
+        <div className="mt-2.5 border-t border-slate-800/80 pt-2.5">
+          <ReaperCombatBar
+            character={character}
+            activeClass={activeClass}
+            subclass={subclass}
+            onUpdateCharacter={(patch) =>
+              onUpdateCharacter?.((prev) =>
+                typeof patch === "function" ? patch(prev) : { ...prev, ...patch }
+              )
+            }
+            compact
+          />
+        </div>
+      )}
 
       {/* Quick Conditions Strip */}
       <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-slate-800/80 pt-2.5">

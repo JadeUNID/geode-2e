@@ -3,8 +3,26 @@ import ActionGlyph from "./ActionGlyph";
 import TraitList from "./TraitBadge";
 import FormattedRulesText from "./FormattedRulesText";
 import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
+import ReaperCombatBar from "./ReaperCombatBar";
 import companionsData from "../data/companions.json";
-import { hasPetFeat, formatSigned } from "../engine/featEffectsEngine";
+import runesData from "../data/runes.json";
+import skillFeatsData from "../data/skillFeats.json";
+import {
+  hasPetFeat,
+  formatSigned,
+  computeArmorProficiencies,
+  computeWeaponProficiencies,
+  computeSavingThrowProficiencies,
+  computePerceptionStats,
+  getEffectiveReaperState,
+  getReaperAvatarInfo
+} from "../engine/featEffectsEngine";
+import {
+  getOwnedFeatNamesLower,
+  getReaperFeatSubChoice,
+  getHarpeStrikeProfile,
+  stepUpDie
+} from "../engine/reaperSynergies";
 import { fuzzyFilterAndSort } from "../utils/fuzzySearch";
 import SummonSpellsSection, {
   collectCharacterSummonSpells
@@ -254,6 +272,7 @@ export default function PetsTab({
   onUpdateCharacter,
   activeClass = null,
   subclass = null,
+  mods = {},
   grantedAbilities = [],
   maxHP = null,
   primarySpellSlots = [],
@@ -419,15 +438,35 @@ export default function PetsTab({
   }, [classCompanionDef, classId, subclass, activeSelectedFeatEntries]);
 
   const classCompanionState = character?.classCompanion || {};
+  const isReaperSharedHp = classId === "reaper";
+  const reaperOwnedFeats = useMemo(
+    () => (isReaperSharedHp ? getOwnedFeatNamesLower(character) : new Set()),
+    [isReaperSharedHp, character]
+  );
+  const reaperAvatarInfo = useMemo(
+    () => (isReaperSharedHp ? getReaperAvatarInfo(character) : null),
+    [isReaperSharedHp, character]
+  );
+  const reaperState = isReaperSharedHp ? getEffectiveReaperState(character) : "shrouded";
+
   const activeType = useMemo(() => {
     if (!classCompanionDef) return null;
+    const preferredTypeId =
+      classCompanionState.typeId ||
+      (isReaperSharedHp ? reaperAvatarInfo?.typeId : null) ||
+      defaultCompanionTypeId;
     return (
-      classCompanionDef.types.find((t) => t.id === classCompanionState.typeId) ||
-      classCompanionDef.types.find((t) => t.id === defaultCompanionTypeId) ||
+      classCompanionDef.types.find((t) => t.id === preferredTypeId) ||
       classCompanionDef.types[0] ||
       null
     );
-  }, [classCompanionDef, classCompanionState.typeId, defaultCompanionTypeId]);
+  }, [
+    classCompanionDef,
+    classCompanionState.typeId,
+    isReaperSharedHp,
+    reaperAvatarInfo?.typeId,
+    defaultCompanionTypeId
+  ]);
 
   const activeVariant = useMemo(() => {
     if (!activeType || !Array.isArray(activeType.variants)) return null;
@@ -439,47 +478,290 @@ export default function PetsTab({
   }, [activeType, classCompanionState.variantId]);
 
   const updateClassCompanion = (patch) => {
-    onUpdateCharacter?.((prev) => ({
-      ...prev,
-      classCompanion: {
+    onUpdateCharacter?.((prev) => {
+      const nextComp = {
         ...(prev.classCompanion || {}),
         ...patch
+      };
+      // Two-way sync: changing Reaper Avatar Type on PetsTab also updates Lv 1 Build choice
+      if (isReaperSharedHp && patch?.typeId && classCompanionDef?.types) {
+        const matchedType = classCompanionDef.types.find((t) => t.id === patch.typeId);
+        if (matchedType) {
+          return {
+            ...prev,
+            classCompanion: nextComp,
+            selectedFeats: {
+              ...(prev.selectedFeats || {}),
+              "class-choice-reaper-avatar": {
+                id: matchedType.id,
+                name: matchedType.name,
+                level: 1,
+                slotLevel: 1,
+                actionCost: "passive",
+                traits: ["Reaper", ...(matchedType.traits || [])],
+                description:
+                  matchedType.summary ||
+                  `Avatar Type: ${matchedType.name} (${matchedType.tradition || "Reaper"}).`
+              }
+            }
+          };
+        }
       }
-    }));
+      return {
+        ...prev,
+        classCompanion: nextComp
+      };
+    });
   };
 
-  // Class companion stats scaled cleanly to character level
-  const compStats = useMemo(() => {
+  // Effective variant modifiers (applies Lv 17 Bond of Blood +1 Ability Boost for Reaper!)
+  const bondOfBloodStat =
+    isReaperSharedHp && level >= 17
+      ? String(classCompanionState.bondOfBloodBoost || "").toLowerCase()
+      : "";
+  const effectiveVariant = useMemo(() => {
     if (!activeVariant) return null;
+    if (!bondOfBloodStat || !["str", "dex", "con", "int", "wis", "cha"].includes(bondOfBloodStat)) {
+      return activeVariant;
+    }
+    return {
+      ...activeVariant,
+      [bondOfBloodStat]: Number(activeVariant[bondOfBloodStat] ?? 0) + 1
+    };
+  }, [activeVariant, bondOfBloodStat]);
+
+  // Shared Reaper Armor & Weapon Runes/Materia ("Gear And Your Avatar")
+  const reaperSharedGear = useMemo(() => {
+    if (!isReaperSharedHp) {
+      return { armorPotency: 0, resilientBonus: 0, weaponPotency: 0, extraStrikingDice: 0 };
+    }
+    // Equipped armor potency + resilient (or FF2E Battledance / Savage Might)
+    const armUp = character?.armorUpgrades || {};
+    const armMode = armUp.upgradeMode || "pf2e";
+    const armPotList =
+      armMode === "materia"
+        ? runesData.armorMateriaPotency || runesData.armorPotency
+        : runesData.armorPotency;
+    const armResList =
+      armMode === "materia"
+        ? runesData.armorMateriaResilient || runesData.armorResilient
+        : runesData.armorResilient;
+    const armPotObj = armPotList.find((r) => r.id === armUp.potencyId);
+    const armResObj = armResList.find((r) => r.id === armUp.resilientId);
+    let armorPotency = Number(armPotObj?.acBonus || 0);
+    let resilientBonus = Number(armResObj?.saveBonus || 0);
+    // Legacy fallback if armorRuneId is used
+    if (!armorPotency && character?.armorRuneId) {
+      const legacyStr = String(character.armorRuneId).toLowerCase();
+      if (legacyStr.includes("potency-3")) armorPotency = 3;
+      else if (legacyStr.includes("potency-2")) armorPotency = 2;
+      else if (legacyStr.includes("potency-1")) armorPotency = 1;
+      if (legacyStr.includes("major-resilient")) resilientBonus = 3;
+      else if (legacyStr.includes("greater-resilient")) resilientBonus = 2;
+      else if (legacyStr.includes("resilient")) resilientBonus = 1;
+    }
+
+    // Best Weapon Potency & Striking from Handwraps of Mighty Blows or equipped weapons
+    let weaponPotency = 0;
+    let extraStrikingDice = 0;
+    for (const wep of character?.weapons || []) {
+      if (!wep || wep.stowed) continue;
+      const wUp = wep.upgrades || {};
+      const wMode = wUp.upgradeMode || "pf2e";
+      const potList =
+        wMode === "materia"
+          ? runesData.weaponMateriaPotency || runesData.weaponPotency
+          : runesData.weaponPotency;
+      const strkList =
+        wMode === "materia"
+          ? runesData.weaponMateriaStriking || runesData.weaponStriking
+          : runesData.weaponStriking;
+      const pObj = potList.find((r) => r.id === wUp.potencyId);
+      const sObj = strkList.find((r) => r.id === wUp.strikingId);
+      const pVal =
+        Number(pObj?.attackBonus || 0) ||
+        (wep.runeId === "potency-1" || wep.runeId === "potency-1-striking" ? 1 : 0);
+      const sVal =
+        Number(sObj?.extraDice || 0) ||
+        (wep.runeId === "striking-1" || wep.runeId === "potency-1-striking" ? 1 : 0);
+      if (pVal > weaponPotency) weaponPotency = pVal;
+      if (sVal > extraStrikingDice) extraStrikingDice = sVal;
+    }
+    return { armorPotency, resilientBonus, weaponPotency, extraStrikingDice };
+  }, [isReaperSharedHp, character?.armorUpgrades, character?.armorRuneId, character?.weapons]);
+
+  // Class companion stats scaled cleanly to character level (with exact Reaper shared proficiencies!)
+  const compStats = useMemo(() => {
+    if (!effectiveVariant) return null;
+    if (isReaperSharedHp) {
+      const armorProfs = computeArmorProficiencies(character, activeClass);
+      const weaponProfs = computeWeaponProficiencies(character, activeClass);
+      const saveProfs = computeSavingThrowProficiencies(character, activeClass);
+      const percStats = computePerceptionStats(character, mods, activeClass);
+
+      const acRankNum = armorProfs?.categories?.unarmored?.rankNum || 1;
+      const atkRankNum = weaponProfs?.categories?.unarmed?.rankNum || 1;
+      const fortRankNum = saveProfs?.fortitude?.rankNum || 2;
+      const refRankNum = saveProfs?.reflex?.rankNum || 1;
+      const willRankNum = saveProfs?.will?.rankNum || 2;
+
+      const acProf = level + acRankNum * 2;
+      const atkProf = level + atkRankNum * 2;
+      const fortProf = level + fortRankNum * 2;
+      const refProf = level + refRankNum * 2;
+      const willProf = level + willRankNum * 2;
+
+      const cappedDex = Math.min(effectiveVariant.dex ?? 2, effectiveVariant.dexCap ?? 4);
+      const ac =
+        10 +
+        cappedDex +
+        (effectiveVariant.acBonus ?? 1) +
+        acProf +
+        reaperSharedGear.armorPotency;
+      const attack =
+        Math.max(effectiveVariant.str ?? 2, effectiveVariant.dex ?? 2) +
+        atkProf +
+        reaperSharedGear.weaponPotency;
+
+      // Tandem Weapon Specialization (+2 Lv 7, +3 Lv 13) & Greater Tandem Specialization (+4 E / +6 M Lv 15+)
+      let wepSpecBonus = 0;
+      if (atkRankNum >= 2 && level >= 7) {
+        const baseSpec = atkRankNum >= 4 ? 4 : atkRankNum === 3 ? 3 : 2;
+        wepSpecBonus = level >= 15 ? baseSpec * 2 : baseSpec;
+      }
+
+      // Reaper Class DC (STR or WIS key attr; T Lv 1 -> E Lv 9 -> M Lv 17)
+      const keyAttrMod = Math.max(Number(mods?.STR ?? 0), Number(mods?.WIS ?? 0));
+      const classDcRank = level >= 17 ? 3 : level >= 9 ? 2 : 1;
+      const classDC = 10 + keyAttrMod + level + classDcRank * 2;
+
+      return {
+        ac,
+        attack,
+        prof: atkProf,
+        atkRankNum,
+        acRankNum,
+        wepSpecBonus,
+        weaponPotency: reaperSharedGear.weaponPotency,
+        extraStrikingDice: reaperSharedGear.extraStrikingDice,
+        armorPotency: reaperSharedGear.armorPotency,
+        resilientBonus: reaperSharedGear.resilientBonus,
+        maxHp: Number(maxHP) || 10,
+        fort: (effectiveVariant.con ?? 2) + fortProf + reaperSharedGear.resilientBonus,
+        ref: (effectiveVariant.dex ?? 2) + refProf + reaperSharedGear.resilientBonus,
+        will: (effectiveVariant.wis ?? 1) + willProf + reaperSharedGear.resilientBonus,
+        fortSuccessToCrit: Boolean(saveProfs?.fortitude?.successToCrit) || level >= 7,
+        willSuccessToCrit: Boolean(saveProfs?.will?.successToCrit) || level >= 17,
+        perceptionTotal: percStats?.total ?? level + 4 + Number(mods?.WIS ?? 0),
+        perceptionRankLabel: percStats?.rankLabel || "Expert",
+        classDC
+      };
+    }
+
     const prof = level + (level >= 15 ? 6 : level >= 7 ? 4 : 2);
     const acProf = level + (level >= 13 ? 4 : 2);
-    const cappedDex = Math.min(activeVariant.dex ?? 2, activeVariant.dexCap ?? 4);
-    const ac = 10 + cappedDex + (activeVariant.acBonus ?? 1) + acProf;
-    const attack = Math.max(activeVariant.str ?? 2, activeVariant.dex ?? 2) + prof;
-    const maxHp = 6 + (6 + (activeVariant.con ?? 2)) * level;
+    const cappedDex = Math.min(effectiveVariant.dex ?? 2, effectiveVariant.dexCap ?? 4);
+    const ac = 10 + cappedDex + (effectiveVariant.acBonus ?? 1) + acProf;
+    const attack = Math.max(effectiveVariant.str ?? 2, effectiveVariant.dex ?? 2) + prof;
+    const maxHp = 6 + (6 + (effectiveVariant.con ?? 2)) * level;
     return {
       ac,
       attack,
       prof,
+      atkRankNum: level >= 15 ? 3 : level >= 7 ? 2 : 1,
+      acRankNum: level >= 13 ? 2 : 1,
+      wepSpecBonus: 0,
+      weaponPotency: 0,
+      extraStrikingDice: 0,
+      armorPotency: 0,
+      resilientBonus: 0,
       maxHp,
-      fort: (activeVariant.con ?? 2) + prof,
-      ref: (activeVariant.dex ?? 2) + prof,
-      will: (activeVariant.wis ?? 1) + prof
+      fort: (effectiveVariant.con ?? 2) + prof,
+      ref: (effectiveVariant.dex ?? 2) + prof,
+      will: (effectiveVariant.wis ?? 1) + prof,
+      fortSuccessToCrit: false,
+      willSuccessToCrit: false,
+      perceptionTotal: null,
+      perceptionRankLabel: null,
+      classDC: null
     };
-  }, [activeVariant, level]);
+  }, [effectiveVariant, isReaperSharedHp, character, activeClass, mods, level, reaperSharedGear, maxHP]);
 
-  const companionAttacks = useMemo(
-    () =>
-      activeType && activeVariant
-        ? parseCompanionAttacks(
-            activeType.suggestedAttacks,
-            activeType,
-            activeVariant,
-            level
-          )
-        : [],
-    [activeType, activeVariant, level]
-  );
+  const companionAttacks = useMemo(() => {
+    if (!activeType || !effectiveVariant) return [];
+    const baseList = parseCompanionAttacks(
+      activeType.suggestedAttacks,
+      activeType,
+      effectiveVariant,
+      level
+    );
+    if (!isReaperSharedHp) return baseList;
+
+    const adaptSub = getReaperFeatSubChoice(character, "adaptable hunter");
+    const adaptTrait = adaptSub?.chosenTrait?.name || null;
+    const dualHeartSub = getReaperFeatSubChoice(character, "dual heart");
+    const dualEl = dualHeartSub?.chosenElement?.name || null;
+    const hasPrimHeart = reaperOwnedFeats.has("primordial heart");
+    const hasPrimExemplar = reaperOwnedFeats.has("primordial exemplar");
+    const hasDualHeart = reaperOwnedFeats.has("dual heart");
+    const avEl = reaperAvatarInfo?.element || "Shadow";
+    const totalDice = 1 + (compStats?.extraStrikingDice || 0);
+    const specBonus = compStats?.wepSpecBonus || 0;
+
+    const enhanced = baseList.map((atk, idx) => {
+      const dieSize = atk.isAgile ? "d6" : "d8";
+      const totalDmgMod = (effectiveVariant.str ?? 2) + specBonus;
+      const extraTraits = [];
+      if (adaptTrait && idx === 0) extraTraits.push(adaptTrait);
+      if (hasPrimExemplar || (hasPrimHeart && idx === 0)) {
+        extraTraits.push("Fusion", avEl);
+      }
+      if (hasDualHeart && dualEl && (hasPrimExemplar || idx === 0)) {
+        extraTraits.push(`Versatile ${dualEl}`);
+      }
+      return {
+        ...atk,
+        statMod: atk.isAgile
+          ? Math.max(effectiveVariant.str ?? 2, effectiveVariant.dex ?? 2)
+          : effectiveVariant.str ?? 2,
+        diceLabel: `${totalDice}${dieSize}${totalDmgMod >= 0 ? `+${totalDmgMod}` : totalDmgMod} ${atk.damageType}`,
+        traits: Array.from(new Set([...(atk.traits || []), ...extraTraits]))
+      };
+    });
+
+    // Include Harpe ranged unarmed Strike when Reaper owns Harpe (Lv 1)
+    if (reaperOwnedFeats.has("harpe")) {
+      const harpe = getHarpeStrikeProfile(character, mods, activeClass);
+      if (harpe) {
+        enhanced.push({
+          id: "harpe-ranged",
+          name: `${harpe.name} (20 ft Ranged)`,
+          damageType: harpe.damageType,
+          diceLabel: `${harpe.damageDice}${harpe.damageMod > 0 ? `+${harpe.damageMod}` : harpe.damageMod < 0 ? `${harpe.damageMod}` : ""} ${harpe.damageType}`,
+          isAgile: false,
+          traits: harpe.traits,
+          statMod: harpe.isMystic
+            ? Number(mods?.WIS ?? 0)
+            : Number(effectiveVariant.str ?? mods?.STR ?? 0),
+          overrideTotalAtk: harpe.attackBonus
+        });
+      }
+    }
+
+    return enhanced;
+  }, [
+    activeType,
+    effectiveVariant,
+    level,
+    isReaperSharedHp,
+    character,
+    reaperOwnedFeats,
+    reaperAvatarInfo,
+    compStats?.extraStrikingDice,
+    compStats?.wepSpecBonus,
+    mods,
+    activeClass
+  ]);
 
   const selectedAttack = useMemo(() => {
     if (companionAttacks.length === 0) return null;
@@ -489,7 +771,6 @@ export default function PetsTab({
     );
   }, [companionAttacks, classCompanionState.selectedAttackId]);
 
-  const isReaperSharedHp = classId === "reaper";
   const syncedMaxHp =
     isReaperSharedHp && Number.isFinite(Number(maxHP)) && Number(maxHP) > 0
       ? Number(maxHP)
@@ -952,6 +1233,20 @@ export default function PetsTab({
             </div>
           </div>
 
+          {/* Reaper 3-Way Combat State Bar */}
+          {isReaperSharedHp && (
+            <ReaperCombatBar
+              character={character}
+              activeClass={activeClass}
+              subclass={subclass}
+              onUpdateCharacter={(patch) =>
+                onUpdateCharacter?.((prev) =>
+                  typeof patch === "function" ? patch(prev) : { ...prev, ...patch }
+                )
+              }
+            />
+          )}
+
           {/* Companion Identity & Type/Variant Pickers */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
@@ -1031,10 +1326,15 @@ export default function PetsTab({
             ) : (
               <div className="rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2">
                 <div className="text-[10px] font-bold uppercase text-slate-400">
-                  Size &amp; Tradition
+                  Size, Reach &amp; Tradition
                 </div>
                 <div className="mt-0.5 text-xs font-semibold text-sky-300">
-                  {activeType.size} • {activeType.tradition || "None"}
+                  {isReaperSharedHp && reaperOwnedFeats.has("towering avatar")
+                    ? "Huge (15 ft reach)"
+                    : isReaperSharedHp && reaperOwnedFeats.has("hulking avatar")
+                    ? "Large (10 ft reach)"
+                    : activeType.size}{" "}
+                  • {activeType.tradition || "None"}
                 </div>
               </div>
             )}
@@ -1042,15 +1342,27 @@ export default function PetsTab({
 
           {/* Companion Traits */}
           {Array.isArray(activeType.traits) && activeType.traits.length > 0 && (
-            <TraitList
-              traits={[
-                ...activeType.traits,
-                ...(activeType.hasElementChoice
-                  ? [classCompanionState.element || "Fire"]
-                  : [])
-              ]}
-              size="xs"
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <TraitList
+                traits={[
+                  ...activeType.traits,
+                  ...(activeType.hasElementChoice
+                    ? [classCompanionState.element || "Fire"]
+                    : [])
+                ]}
+                size="xs"
+              />
+              {isReaperSharedHp && activeType.hasElementChoice && (
+                <span className="rounded border border-sky-500/35 bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold text-sky-200">
+                  Size:{" "}
+                  {reaperOwnedFeats.has("towering avatar")
+                    ? "Huge (15 ft reach)"
+                    : reaperOwnedFeats.has("hulking avatar")
+                    ? "Large (10 ft reach)"
+                    : `${activeType.size} (5 ft reach)`}
+                </span>
+              )}
+            </div>
           )}
 
           {/* Reaper Shared HP Live Visual Bar & Quick Combat Controls */}
@@ -1196,13 +1508,14 @@ export default function PetsTab({
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
               <div className="text-[10px] font-bold uppercase text-slate-400">
-                AC
+                AC {isReaperSharedHp ? `(${["U", "T", "E", "M", "L"][compStats.acRankNum] || "T"})` : ""}
               </div>
               <div className="mt-0.5 font-mono text-xl font-extrabold text-amber-300">
                 {compStats.ac}
               </div>
               <div className="text-[10px] text-slate-400">
-                Item +{activeVariant.acBonus} (Dex Cap +{activeVariant.dexCap})
+                Item +{effectiveVariant.acBonus} (Dex Cap +{effectiveVariant.dexCap})
+                {compStats.armorPotency > 0 ? ` • Rune +${compStats.armorPotency}` : ""}
               </div>
             </div>
 
@@ -1215,19 +1528,19 @@ export default function PetsTab({
                   {compStats.maxHp}
                 </div>
                 <div className="text-[10px] text-slate-400">
-                  6 + ({6 + activeVariant.con}×Lv)
+                  6 + ({6 + effectiveVariant.con}×Lv)
                 </div>
               </div>
             ) : (
               <div className="rounded-lg border border-rose-500/30 bg-slate-900/70 p-3">
                 <div className="text-[10px] font-bold uppercase text-rose-300">
-                  Shared HP
+                  Shared HP &amp; Class DC
                 </div>
                 <div className="mt-0.5 font-mono text-xl font-extrabold text-white">
                   {syncedCurrentHp} / {syncedMaxHp}
                 </div>
                 <div className="text-[10px] text-slate-400">
-                  Synced with character HP
+                  Synced HP • Reaper DC {compStats.classDC}
                 </div>
               </div>
             )}
@@ -1240,6 +1553,25 @@ export default function PetsTab({
                 {formatSigned(compStats.fort)} / {formatSigned(compStats.ref)} /{" "}
                 {formatSigned(compStats.will)}
               </div>
+              {isReaperSharedHp && (
+                <div className="mt-1 flex flex-wrap gap-1 text-[9px] font-bold">
+                  {compStats.fortSuccessToCrit && (
+                    <span className="rounded bg-emerald-500/20 px-1 py-0.5 text-emerald-300">
+                      Fort S→C
+                    </span>
+                  )}
+                  {compStats.willSuccessToCrit && (
+                    <span className="rounded bg-emerald-500/20 px-1 py-0.5 text-emerald-300">
+                      Will S→C
+                    </span>
+                  )}
+                  {compStats.resilientBonus > 0 && (
+                    <span className="rounded bg-amber-500/15 px-1 py-0.5 text-amber-200">
+                      Resilient +{compStats.resilientBonus}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
@@ -1248,20 +1580,158 @@ export default function PetsTab({
               </div>
               <div className="mt-0.5 text-xs font-bold text-white">
                 {activeType.speed}
+                {isReaperSharedHp && reaperOwnedFeats.has("fly high")
+                  ? ` • Fly (${reaperState === "enshrouded" ? "+30 ft" : reaperState === "shrouded" ? "+15 ft" : "Land"})`
+                  : isReaperSharedHp && reaperOwnedFeats.has("airborne hunter")
+                  ? " • Fly Speed (Airborne Hunter)"
+                  : ""}
               </div>
-              <div className="text-[10px] text-slate-400">{activeType.senses}</div>
+              <div className="text-[10px] text-slate-400">
+                {activeType.senses}
+                {isReaperSharedHp && level >= 3 ? " • Shared (Eyes of the Avatar)" : ""}
+                {isReaperSharedHp && reaperOwnedFeats.has("vigilant hunters")
+                  ? " • +2 Perception & See Invisible"
+                  : ""}
+              </div>
             </div>
           </div>
 
+          {/* Reaper Avatar Resistances Strip (Primordial Heart / Dual Heart / Avatar's Blessing / Primordial Shell) */}
+          {isReaperSharedHp && (() => {
+            const avRes = [];
+            const halfLvl = Math.max(1, Math.floor(level / 2));
+            const hasBlessing = reaperOwnedFeats.has("avatar's blessing");
+            const avEl = reaperAvatarInfo?.element || "Shadow";
+            if (reaperOwnedFeats.has("primordial heart")) {
+              avRes.push({
+                label: `${avEl} ${hasBlessing ? level : halfLvl}`,
+                source: hasBlessing ? "Primordial Heart + Avatar's Blessing" : "Primordial Heart"
+              });
+            }
+            const dualSub = getReaperFeatSubChoice(character, "dual heart");
+            if (reaperOwnedFeats.has("dual heart") && dualSub?.chosenElement?.name) {
+              avRes.push({
+                label: `${dualSub.chosenElement.name} ${hasBlessing ? level : halfLvl}`,
+                source: hasBlessing ? "Dual Heart + Avatar's Blessing" : "Dual Heart"
+              });
+            }
+            if (reaperOwnedFeats.has("primordial shell")) {
+              const avCon = Math.max(1, Number(effectiveVariant?.con ?? 2));
+              avRes.push({
+                label: `Physical ${avCon}`,
+                source: `Primordial Shell (Avatar CON +${avCon})`
+              });
+            }
+            if (avRes.length === 0) return null;
+            return (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-950/20 px-3 py-2 text-xs">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+                  Avatar Resistances:
+                </span>
+                {avRes.map((r, i) => (
+                  <span
+                    key={i}
+                    title={r.source}
+                    className="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 font-bold text-emerald-100"
+                  >
+                    {r.label}{" "}
+                    <span className="font-normal text-emerald-300/90">({r.source})</span>
+                  </span>
+                ))}
+              </div>
+            );
+          })()}
+
+          {/* Wyvern Breath Weapon Live Tracker (Reaper Wyvern Avatar) */}
+          {isReaperSharedHp && activeType.id === "wyvern" && (() => {
+            const breathDice = Math.max(1, Math.ceil(level / 2));
+            const dualSub = getReaperFeatSubChoice(character, "dual heart");
+            const dualEl = dualSub?.chosenElement?.name || null;
+            const useDualEl = Boolean(
+              dualEl && classCompanionState.breathUseDualElement
+            );
+            const activeBreathEl = useDualEl
+              ? dualEl
+              : classCompanionState.element || "Fire";
+            const breathArea = classCompanionState.breathArea || "30-foot cone";
+            return (
+              <div className="space-y-2 rounded-xl border border-amber-500/35 bg-amber-950/15 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                      Wyvern Breath Weapon
+                    </span>
+                    <ActionGlyph cost="2" />
+                    <span className="rounded bg-amber-500/20 px-2 py-0.5 font-mono text-xs font-extrabold text-amber-100">
+                      {breathDice}d6 {activeBreathEl}
+                    </span>
+                    <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-xs font-bold text-sky-300">
+                      Basic Reflex DC {compStats.classDC}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={breathArea}
+                      onChange={(e) =>
+                        updateClassCompanion({ breathArea: e.target.value })
+                      }
+                      aria-label="Wyvern Breath Weapon Area"
+                      className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white focus:border-amber-400 focus:outline-none"
+                    >
+                      <option value="30-foot cone">30-foot cone</option>
+                      <option value="60-foot line">60-foot line</option>
+                      <option value="10-foot burst within 30 ft">
+                        10-foot burst (within 30 ft)
+                      </option>
+                    </select>
+                    {dualEl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateClassCompanion({
+                            breathUseDualElement: !useDualEl
+                          })
+                        }
+                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                          useDualEl
+                            ? "border-violet-400 bg-violet-500/25 text-violet-100"
+                            : "border-slate-700 bg-slate-900 text-slate-300 hover:border-violet-400"
+                        }`}
+                      >
+                        {useDualEl
+                          ? `Dual Heart: ${dualEl}`
+                          : `Switch to ${dualEl} (Dual Heart)`}
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <p className="text-[11px] text-slate-300">
+                  Recharges in 1d4 rounds • Scales +1d6 every 2 levels ({breathDice}d6 at Lv {level}). Area: <strong>{breathArea}</strong>.
+                </p>
+              </div>
+            );
+          })()}
+
           {/* Interactive Strike Attack Selector + Multiple Attack Penalty (MAP) */}
           {selectedAttack && (() => {
-            const strikeAtk = selectedAttack.statMod + compStats.prof;
+            const strikeAtk =
+              selectedAttack.overrideTotalAtk !== undefined
+                ? selectedAttack.overrideTotalAtk
+                : selectedAttack.statMod +
+                  compStats.prof +
+                  (compStats.weaponPotency || 0);
+            const isMasterCoop =
+              isCooperationPath && level >= 17 && (compStats.atkRankNum || 1) >= 3;
             const mapStep = selectedAttack.isAgile
-              ? isCooperationPath
-                ? 3
+              ? isMasterCoop
+                ? 1
+                : isCooperationPath
+                ? 2
                 : 4
+              : isMasterCoop
+              ? 2
               : isCooperationPath
-              ? 4
+              ? 3
               : 5;
             const secondAtk = strikeAtk - mapStep;
             const thirdAtk = strikeAtk - mapStep * 2;
@@ -1282,7 +1752,7 @@ export default function PetsTab({
                     >
                       {companionAttacks.map((atk) => (
                         <option key={atk.id} value={atk.id}>
-                          {atk.name} ({atk.damageType}) — {atk.isAgile ? "Agile • 1d6" : "Primary • 1d8"}
+                          {atk.name} ({atk.damageType}) — {atk.diceLabel}
                         </option>
                       ))}
                     </select>
@@ -1325,47 +1795,185 @@ export default function PetsTab({
                     <span className="rounded bg-slate-950 px-2 py-0.5 font-mono text-xs font-bold text-amber-300">
                       {selectedAttack.diceLabel}
                     </span>
+                    {compStats.wepSpecBonus > 0 && (
+                      <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                        Incl. +{compStats.wepSpecBonus} Spec
+                      </span>
+                    )}
+                    {compStats.weaponPotency > 0 && (
+                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
+                        Shared +{compStats.weaponPotency} Rune
+                      </span>
+                    )}
                     <TraitList traits={selectedAttack.traits} size="xs" />
                   </div>
                   <div className="text-[10px] text-slate-400">
                     {selectedAttack.isAgile ? "Agile MAP" : "Standard MAP"}
-                    {isCooperationPath ? " • Cooperation Path Reduced MAP" : ""}
+                    {isMasterCoop
+                      ? " • Cooperation Masterful Hunter (-2 / -1 agile)"
+                      : isCooperationPath
+                      ? " • Cooperation Path (-3 / -2 agile)"
+                      : ""}
                   </div>
                 </div>
               </div>
             );
           })()}
 
+          {/* Lv 17 Bond of Blood +1 Avatar Ability Boost Picker */}
+          {isReaperSharedHp && level >= 17 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-500/35 bg-rose-950/20 px-3 py-2">
+              <div className="text-xs">
+                <span className="font-bold text-rose-200">
+                  Bond of Blood (Lv 17):
+                </span>{" "}
+                <span className="text-slate-300">
+                  Choose 1 Avatar ability modifier to increase by +1
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {["str", "dex", "con", "int", "wis", "cha"].map((sk) => {
+                  const isPicked = bondOfBloodStat === sk;
+                  return (
+                    <button
+                      key={sk}
+                      type="button"
+                      onClick={() =>
+                        updateClassCompanion({
+                          bondOfBloodBoost: isPicked ? "" : sk
+                        })
+                      }
+                      className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold uppercase transition ${
+                        isPicked
+                          ? "border-rose-400 bg-rose-500/30 text-white"
+                          : "border-slate-700 bg-slate-900 text-slate-400 hover:border-rose-400/60 hover:text-slate-200"
+                      }`}
+                    >
+                      {sk} {isPicked ? "+1" : ""}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* 6 Companion Attributes */}
           <div className="grid grid-cols-6 gap-2">
             {[
-              ["STR", activeVariant.str],
-              ["DEX", activeVariant.dex],
-              ["CON", activeVariant.con],
-              ["INT", activeVariant.int],
-              ["WIS", activeVariant.wis],
-              ["CHA", activeVariant.cha]
-            ].map(([lbl, val]) => (
-              <div
-                key={lbl}
-                className="rounded-lg border border-slate-800 bg-slate-900/60 p-2 text-center"
-              >
-                <div className="text-[10px] font-bold text-slate-400">{lbl}</div>
-                <div className="font-mono text-sm font-extrabold text-amber-300">
-                  {formatSigned(val)}
+              ["STR", effectiveVariant.str, "str"],
+              ["DEX", effectiveVariant.dex, "dex"],
+              ["CON", effectiveVariant.con, "con"],
+              ["INT", effectiveVariant.int, "int"],
+              ["WIS", effectiveVariant.wis, "wis"],
+              ["CHA", effectiveVariant.cha, "cha"]
+            ].map(([lbl, val, statKey]) => {
+              const isBoosted = bondOfBloodStat === statKey;
+              return (
+                <div
+                  key={lbl}
+                  className={`rounded-lg border p-2 text-center ${
+                    isBoosted
+                      ? "border-rose-400/60 bg-rose-950/25"
+                      : "border-slate-800 bg-slate-900/60"
+                  }`}
+                >
+                  <div className="text-[10px] font-bold text-slate-400">
+                    {lbl}
+                    {isBoosted && (
+                      <span className="ml-0.5 text-rose-300">↑</span>
+                    )}
+                  </div>
+                  <div className="font-mono text-sm font-extrabold text-amber-300">
+                    {formatSigned(val)}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
-          {/* Trained Skills */}
-          <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-3 text-xs">
-            <span className="text-[10px] font-bold uppercase text-slate-400">
-              Trained Skills:{" "}
-            </span>
-            <span className="font-semibold text-white">
-              {(activeType.skills || []).join(", ") || "Athletics, Acrobatics"}
-            </span>
+          {/* Trained Skills + Shared Perception + Dual Studies + Skilled Avatar */}
+          <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-900/50 p-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="text-[10px] font-bold uppercase text-slate-400">
+                  Trained Skills:{" "}
+                </span>
+                <span className="font-semibold text-white">
+                  {(activeType.skills || []).join(", ") || "Athletics, Acrobatics"}
+                </span>
+              </div>
+              {isReaperSharedHp && compStats.perceptionTotal !== null && (
+                <span className="rounded border border-sky-500/35 bg-sky-500/10 px-2 py-0.5 font-mono text-[11px] font-bold text-sky-200">
+                  Shared Perception: {formatSigned(compStats.perceptionTotal)} ({compStats.perceptionRankLabel})
+                </span>
+              )}
+            </div>
+
+            {isReaperSharedHp && (() => {
+              const dualStudiesSub = getReaperFeatSubChoice(character, "dual studies");
+              const avDualSkill = dualStudiesSub?.avatarSkill?.name || null;
+              if (!avDualSkill) return null;
+              const avDualRank = level >= 7 ? "Expert" : "Trained";
+              const avDualProf = level + (level >= 7 ? 4 : 2);
+              return (
+                <div className="flex flex-wrap items-center gap-2 border-t border-slate-800/80 pt-2">
+                  <span className="rounded border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 text-[11px] font-bold text-violet-200">
+                    Dual Studies (Avatar): {avDualSkill} — {avDualRank} (Prof +{avDualProf})
+                  </span>
+                </div>
+              );
+            })()}
+
+            {isReaperSharedHp && reaperOwnedFeats.has("skilled avatar") && (() => {
+              const savedSkilled = classCompanionState.skilledAvatarFeats || {};
+              const slots = [
+                { key: "lv1", label: "Lv 1 Skill Feat", maxLvl: 1 },
+                { key: "lv2", label: "Lv 2 (or lower) Skill Feat", maxLvl: 2 },
+                ...(level >= 7
+                  ? [{ key: "lv7", label: "Lv 7 (or lower) Skill Feat", maxLvl: 7 }]
+                  : [])
+              ];
+              return (
+                <div className="space-y-2 border-t border-slate-800/80 pt-2">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                    Skilled Avatar — Avatar Skill Feats
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    {slots.map((sl) => {
+                      const opts = (skillFeatsData || [])
+                        .filter((f) => (Number(f.level) || 1) <= sl.maxLvl)
+                        .sort((a, b) => (a.level || 1) - (b.level || 1) || a.name.localeCompare(b.name));
+                      return (
+                        <div key={sl.key}>
+                          <label className="block text-[10px] font-semibold text-slate-400">
+                            {sl.label}
+                          </label>
+                          <select
+                            value={savedSkilled[sl.key] || ""}
+                            onChange={(e) =>
+                              updateClassCompanion({
+                                skilledAvatarFeats: {
+                                  ...savedSkilled,
+                                  [sl.key]: e.target.value
+                                }
+                              })
+                            }
+                            className="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-[11px] font-semibold text-white focus:border-amber-400 focus:outline-none"
+                          >
+                            <option value="">-- Choose Skill Feat --</option>
+                            {opts.map((sf) => (
+                              <option key={sf.id} value={sf.name}>
+                                {sf.name} (Lv {sf.level || 1})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Custom Ability Form */}

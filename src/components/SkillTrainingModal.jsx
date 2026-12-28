@@ -1,6 +1,10 @@
 import React, { useMemo, useState } from "react";
 import { ATTRIBUTE_KEYS } from "../engine/statsEngine";
-import { getSkillTrainingSourceMap } from "../engine/featEffectsEngine";
+import {
+  getSkillTrainingSourceMap,
+  getClassInitialTrainedSkills,
+  getClassBonusTrainedSkillsBase
+} from "../engine/featEffectsEngine";
 
 const CORE_SKILLS = [
   { name: "Acrobatics", attr: "DEX" },
@@ -39,24 +43,8 @@ function getProfBonus(rank, level) {
 
 export function getClassSkillBudget(activeClass, mods) {
   const intMod = mods?.INT ?? 0;
-  const baseCount =
-    typeof activeClass?.skillTrainings === "number"
-      ? activeClass.skillTrainings
-      : typeof activeClass?.skillCount === "number"
-      ? activeClass.skillCount
-      : String(activeClass?.id || activeClass?.name || "")
-          .toLowerCase()
-          .includes("samurai")
-      ? 5
-      : 3;
-
-  const automaticSkills = Array.isArray(activeClass?.automaticTrainedSkills)
-    ? activeClass.automaticTrainedSkills
-    : String(activeClass?.id || activeClass?.name || "")
-        .toLowerCase()
-        .includes("samurai")
-    ? ["Society"]
-    : [];
+  const baseCount = getClassBonusTrainedSkillsBase(activeClass);
+  const automaticSkills = getClassInitialTrainedSkills(activeClass);
 
   return {
     totalSelectable: Math.max(1, baseCount + intMod),

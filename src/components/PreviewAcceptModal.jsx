@@ -11,7 +11,9 @@ import { fuzzyScoreText } from "../utils/fuzzySearch";
 import {
   computeArmorProficiencies,
   computeWeaponProficiencies,
-  computeSavingThrowProficiencies
+  computeSavingThrowProficiencies,
+  computePerceptionStats,
+  getReaperAvatarInfo
 } from "../engine/featEffectsEngine";
 import generalFeatsData from "../data/generalFeats.json";
 import skillFeatsData from "../data/skillFeats.json";
@@ -689,6 +691,13 @@ export function checkFeatPrerequisites(
     const rankMatches = [...clauseLower.matchAll(rankRegex)];
 
     if (rankMatches.length > 0) {
+      const computedPercRank = resolvedClass
+        ? computePerceptionStats(character, mods, resolvedClass)?.rankNum || 0
+        : 0;
+      const effectivePerceptionRank = Math.max(
+        Number(perceptionRank) || 0,
+        computedPercRank
+      );
       const hasOr = /\bor\b/i.test(clauseLower);
       const subChecks = [];
 
@@ -708,7 +717,7 @@ export function checkFeatPrerequisites(
 
           if (cleanPart.startsWith("perception")) {
             subChecks.push({
-              ok: (Number(perceptionRank) || 0) >= reqRank,
+              ok: effectivePerceptionRank >= reqRank,
               label: `${rm[1]} in Perception`
             });
           } else if (
@@ -787,6 +796,50 @@ export function checkFeatPrerequisites(
       continue;
     }
 
+    // 3c2. Reaper Avatar Type prerequisites ("Voidsent Avatar", "Sin Eater Avatar", "Wyvern Avatar", "Sin Eater or Voidsent Avatar(s)")
+    if (/\b(?:voidsent|sin\s*eater|wyvern)\b.*\bavatars?\b/i.test(clauseLower)) {
+      const reqTypes = [];
+      if (/\bvoidsent\b/i.test(clauseLower)) reqTypes.push("voidsent");
+      if (/\bsin\s*eater\b/i.test(clauseLower)) reqTypes.push("sin-eater");
+      if (/\bwyvern\b/i.test(clauseLower)) reqTypes.push("wyvern");
+      const avInfo = getReaperAvatarInfo(character);
+      const curType = avInfo?.typeId || "";
+      if (!curType) {
+        reasons.push(`Requires ${clause} (select Avatar Type at Lv 1)`);
+      } else if (!reqTypes.includes(curType)) {
+        reasons.push(`Requires ${clause} (currently ${avInfo.typeName})`);
+      }
+      continue;
+    }
+
+    // 3c3. Reaper "Enshroud" class feature prerequisite (unlocked at Reaper Lv 11)
+    if (clauseLower === "enshroud") {
+      const hasEnshroud =
+        (resolvedClassId === "reaper" && effectiveLevel >= 11) ||
+        hasOwnedFeat("enshroud");
+      if (!hasEnshroud) {
+        reasons.push("Requires Enshroud (Reaper Lv 11)");
+      }
+      continue;
+    }
+
+    // 3c4. Reaper "Avatar Spells" prerequisite (unlocked via any Avatar Spell feat or Lv 11 Enshroud)
+    if (clauseLower === "avatar spells" || clauseLower === "avatar spell") {
+      const hasAvatarSpellFeat = Object.values(character?.selectedFeats || {}).some(
+        (sf) =>
+          sf &&
+          typeof sf === "object" &&
+          /you gain the [^\n]{2,50} avatar spell/i.test(String(sf.description || ""))
+      );
+      const hasAvatarSpells =
+        (resolvedClassId === "reaper" && effectiveLevel >= 11) ||
+        hasAvatarSpellFeat;
+      if (!hasAvatarSpells) {
+        reasons.push("Requires Avatar Spells (take an Avatar Spell feat or reach Reaper Lv 11)");
+      }
+      continue;
+    }
+
     // 3d. Familiar / Companion prerequisites synced against class, subclass, Illusionist Image, and selected feats
     if (/^(?:a\s+)?familiar$/i.test(clauseLower)) {
       const illImage = character?.selectedFeats?.["class-choice-illusionist-image"];
@@ -832,10 +885,15 @@ export function checkFeatPrerequisites(
     }
 
     // 4. Dedication / Esper Bond / Archetype / Known Feat / OR-chain Feat prerequisite check
-    const cleanClause = clauseLower.replace(/\s*\([^)]*\)/g, "").trim();
+    const cleanClause = clauseLower
+      .replace(/\s*\([^)]*\)/g, "")
+      .replace(/\s+(?:avatar\s+spell|focus\s+spell|feat)$/i, "")
+      .trim();
     const orParts = cleanClause
       .split(/\s+or\s+/i)
-      .map((p) => p.replace(/\s+feat$/i, "").trim())
+      .map((p) =>
+        p.replace(/\s+(?:avatar\s+spell|focus\s+spell|feat)$/i, "").trim()
+      )
       .filter(Boolean);
 
     const isDedicationOrBond =

@@ -85,6 +85,115 @@ export function formatSigned(num) {
 }
 
 /**
+ * Returns the automatic trained core skills defined by a class's initialProficiencies
+ * (falling back to legacy automaticTrainedSkills).
+ */
+export function getClassInitialTrainedSkills(activeClass = null) {
+  const raw = Array.isArray(activeClass?.initialProficiencies?.trainedSkills)
+    ? activeClass.initialProficiencies.trainedSkills
+    : Array.isArray(activeClass?.automaticTrainedSkills)
+    ? activeClass.automaticTrainedSkills
+    : String(activeClass?.id || activeClass?.name || "")
+        .toLowerCase()
+        .includes("samurai")
+    ? ["Society"]
+    : [];
+  return raw.filter((s) => typeof s === "string" && s.trim().length > 0);
+}
+
+/**
+ * Parses a class's bonus trained skill count base (e.g. "4 + INT" -> 4) from
+ * initialProficiencies.bonusTrainedSkillsFormula (falling back to legacy fields).
+ */
+export function getClassBonusTrainedSkillsBase(activeClass = null) {
+  const formula = String(
+    activeClass?.initialProficiencies?.bonusTrainedSkillsFormula || ""
+  ).trim();
+  const m = formula.match(/(\d+)/);
+  if (m) return Number(m[1]);
+  if (typeof activeClass?.skillTrainings === "number") return activeClass.skillTrainings;
+  if (typeof activeClass?.skillCount === "number") return activeClass.skillCount;
+  if (String(activeClass?.id || activeClass?.name || "").toLowerCase().includes("samurai")) {
+    return 5;
+  }
+  return 3;
+}
+
+/**
+ * Returns the active Reaper Avatar Type info (synced across Level 1 Build choice
+ * `class-choice-reaper-avatar` and Pets tab `classCompanion.typeId`).
+ */
+export function getReaperAvatarInfo(character = {}) {
+  const buildChoice = character?.selectedFeats?.["class-choice-reaper-avatar"];
+  const rawId = String(
+    buildChoice?.id ||
+      character?.classCompanion?.typeId ||
+      ""
+  )
+    .trim()
+    .toLowerCase();
+  const rawName = String(buildChoice?.name || "").trim().toLowerCase();
+
+  let typeId = null;
+  if (rawId === "voidsent" || rawName.includes("voidsent")) typeId = "voidsent";
+  else if (rawId === "sin-eater" || rawName.includes("sin eater")) typeId = "sin-eater";
+  else if (rawId === "wyvern" || rawName.includes("wyvern")) typeId = "wyvern";
+
+  if (!typeId) {
+    return { typeId: null, name: null, element: null, tradition: null };
+  }
+  if (typeId === "voidsent") {
+    return {
+      typeId: "voidsent",
+      name: "Voidsent Avatar",
+      element: "Shadow",
+      tradition: "Thaumaturgy"
+    };
+  }
+  if (typeId === "sin-eater") {
+    return {
+      typeId: "sin-eater",
+      name: "Sin Eater Avatar",
+      element: "Holy",
+      tradition: "Conjury"
+    };
+  }
+  return {
+    typeId: "wyvern",
+    name: "Wyvern Avatar",
+    element: character?.classCompanion?.element || "Fire",
+    tradition: "Blue"
+  };
+}
+
+/**
+ * Returns the active Reaper combat state: "shrouded" (default Hunter's Shroud),
+ * "called" (Avatar Called), or "enshrouded" (unlocked at Lv 11 or Ideal Host).
+ */
+export function getEffectiveReaperState(character = {}) {
+  const level = Number(character?.level) || 1;
+  const raw = String(character?.reaperState || "").trim().toLowerCase();
+  const hasIdealHost =
+    level >= 20 && hasActiveFeat(character?.selectedFeats, "ideal host");
+  if (raw === "enshrouded") {
+    return level >= 11 ? "enshrouded" : "shrouded";
+  }
+  if (raw === "called") return "called";
+  if (raw === "shrouded") return "shrouded";
+  return hasIdealHost ? "enshrouded" : "shrouded";
+}
+
+/**
+ * Identifies farming/botanist weapons affected by Reaper's Level 1 feat Tools of the Trade.
+ */
+export function isFarmerBotanistWeapon(weapon = {}) {
+  const nm = String(weapon?.name || "").toLowerCase();
+  return /\b(?:hatchet|scythe|sickle|kama|pitchfork|shears|hoe|pick|hand\s+adze)\b/i.test(
+    nm
+  );
+}
+
+/**
  * Class feats that automatically grant a specific General, Skill, or Class feat
  * when selected (with optional equipment condition notes for live conflict alerts).
  */
@@ -110,7 +219,9 @@ export const CLASS_FEAT_AUTO_GRANTS = [
   { sourceFeat: "accessory-rf", grantsName: "Magical Crafting", grantsId: "magical-crafting", category: "Skill Feat" },
   { sourceFeat: "brooding", grantsName: "Intimidating Glare", grantsId: "intimidating-glare", category: "Skill Feat" },
   { sourceFeat: "dark stillness", grantsName: "Breath Control", grantsId: "breath-control", category: "General Feat" },
-  { sourceFeat: "walking dead", grantsName: "Eyes of Darkness", grantsId: "eyes-of-darkness", category: "Class Feat" }
+  { sourceFeat: "walking dead", grantsName: "Eyes of Darkness", grantsId: "eyes-of-darkness", category: "Class Feat" },
+  { sourceFeat: "simple hunt", grantsName: "Experienced Tracker", grantsId: "experienced-tracker", category: "Skill Feat" },
+  { sourceFeat: "simple hunt", grantsName: "Survey Wildlife", grantsId: "survey-wildlife", category: "Skill Feat" }
 ];
 
 export function getAutoGrantedFeatsFromClassFeats(character = {}) {
@@ -621,6 +732,40 @@ export function computeSpeedStats(
     );
   }
 
+  // Reaper Fly Speed state scaling (Airborne Hunter Lv 14 & Fly High Lv 18)
+  const isReaperCls =
+    String(activeClass?.id || character?.classId || "").toLowerCase() === "reaper";
+  if (isReaperCls) {
+    const rState = getEffectiveReaperState(character);
+    const hasFlyHigh = hasActiveFeat(character?.selectedFeats, "fly high");
+    const hasAirborne = hasActiveFeat(character?.selectedFeats, "airborne hunter");
+    if (hasFlyHigh) {
+      const flyStatusBonus =
+        rState === "enshrouded" ? 30 : rState === "shrouded" ? 15 : 0;
+      const flySpd = running + flyStatusBonus;
+      rawExtras.push({
+        type: "Fly",
+        speed: flySpd,
+        mode: "grant",
+        source:
+          flyStatusBonus > 0
+            ? `Feat — Fly High (+${flyStatusBonus} ft ${
+                rState === "enshrouded" ? "Enshrouded" : "Hunter's Shroud"
+              })`
+            : "Feat — Fly High"
+      });
+    } else if (hasAirborne && (rState === "shrouded" || rState === "enshrouded")) {
+      rawExtras.push({
+        type: "Fly",
+        speed: running,
+        mode: "grant",
+        source: `Feat — Airborne Hunter (${
+          rState === "enshrouded" ? "Enshrouded" : "Hunter's Shroud"
+        })`
+      });
+    }
+  }
+
   // Merge by movement type (highest granted speed wins; apply Encumbered -10 ft min 5 ft)
   const byType = new Map();
   for (const ex of rawExtras) {
@@ -988,6 +1133,38 @@ export function computePerceptionStats(
     });
   }
 
+  // Reaper Lv 3 Eyes of the Avatar: share Avatar's Darkvision
+  if (
+    String(activeClass?.id || character?.classId || "").toLowerCase() === "reaper" &&
+    level >= 3
+  ) {
+    activeBadges.push({
+      label: "Darkvision (Eyes of the Avatar)",
+      type: "feat",
+      source: "Eyes of the Avatar"
+    });
+  }
+
+  // Reaper Lv 16 Vigilant Hunters: +2 circumstance bonus to Perception while in Hunter's Shroud
+  if (
+    String(activeClass?.id || character?.classId || "").toLowerCase() === "reaper" &&
+    hasActiveFeat(character?.selectedFeats, "vigilant hunters") &&
+    getEffectiveReaperState(character) === "shrouded"
+  ) {
+    steps.push({
+      source: "Vigilant Hunters (Hunter's Shroud)",
+      note: "Circumstance bonus to Perception while Hunter's Shroud is active (+ See Invisible)",
+      bonusType: "Circumstance",
+      delta: 2,
+      displayChange: "+2"
+    });
+    activeBadges.push({
+      label: "+2 Vigilant Hunters & See Invisible",
+      type: "feat",
+      source: "Vigilant Hunters"
+    });
+  }
+
   if (allChecksPenalty > 0) {
     steps.push({
       source: "Condition Penalty",
@@ -1179,14 +1356,8 @@ export function getSkillTrainingSourceMap(
     if (!dup) sourcesBySkill[key].push(entry);
   };
 
-  // 1. Class Automatic Trained Skills
-  const classAuto = Array.isArray(activeClass?.automaticTrainedSkills)
-    ? activeClass.automaticTrainedSkills
-    : String(activeClass?.id || activeClass?.name || "")
-        .toLowerCase()
-        .includes("samurai")
-    ? ["Society"]
-    : [];
+  // 1. Class Automatic Trained Skills (from initialProficiencies.trainedSkills)
+  const classAuto = getClassInitialTrainedSkills(activeClass);
   for (const s of classAuto) {
     addSource(s, {
       category: "class-auto",
@@ -1324,8 +1495,9 @@ export function getSkillTrainingSourceMap(
     if (parentKey !== "heritage" && slotLvl > charLevel) continue;
 
     const parentFeat = character?.selectedFeats?.[parentKey];
-    const parentIsSkillTraining =
-      String(parentFeat?.name || "").trim().toLowerCase() === "skill training";
+    const parentFeatLow = String(parentFeat?.name || "").trim().toLowerCase();
+    const parentIsSkillTraining = parentFeatLow === "skill training";
+    const parentIsDualStudies = parentFeatLow === "dual studies";
     const parentLabel =
       parentKey === "heritage"
         ? `Heritage (${heritage?.name || "Heritage"})`
@@ -1340,6 +1512,7 @@ export function getSkillTrainingSourceMap(
       if (
         subKey === "bonusSkill1" ||
         subKey === "bonusSkill2" ||
+        (subKey === "reaperSkill" && parentIsDualStudies) ||
         (subKey === "chosenSkill" && parentIsSkillTraining)
       ) {
         addSource(skName, {
@@ -1373,13 +1546,7 @@ export function computeSkillRankMap(
   background = null
 ) {
   const automaticTrainedSet = new Set();
-  const classAuto = Array.isArray(activeClass?.automaticTrainedSkills)
-    ? activeClass.automaticTrainedSkills
-    : String(activeClass?.id || activeClass?.name || "")
-        .toLowerCase()
-        .includes("samurai")
-    ? ["Society"]
-    : [];
+  const classAuto = getClassInitialTrainedSkills(activeClass);
 
   classAuto.forEach((s) => automaticTrainedSet.add(s));
   (background?.trainedSkills || []).forEach((s) => automaticTrainedSet.add(s));
@@ -1394,9 +1561,34 @@ export function computeSkillRankMap(
     }
   }
 
-  // Bonus skills picked via Heritage or Feat indented sub-choices (Natural Skill, Midlander, Cetra, Skill Training, etc.)
+  // Bonus skills picked via Heritage or Feat indented sub-choices (Natural Skill, Midlander, Cetra, Skill Training, Dual Studies, etc.)
   const charLevel = Number(character?.level) || 1;
   const automaticExpertSet = new Set();
+
+  // Reaper Lv 4 Simple Hunt: become Expert in Survival
+  if (hasActiveFeat(character?.selectedFeats, "simple hunt")) {
+    automaticTrainedSet.add("Survival");
+    automaticExpertSet.add("Survival");
+  }
+
+  // Class feats that grant fixed core skill trainings (Healer Bonds, SeeD Treatment, etc.)
+  const sourceMapForFeats = getSkillTrainingSourceMap(
+    character,
+    activeClass,
+    ancestry,
+    heritage,
+    background
+  );
+  for (const [skName, srcList] of Object.entries(sourceMapForFeats)) {
+    if (
+      CORE_SKILL_NAMES.includes(skName) &&
+      Array.isArray(srcList) &&
+      srcList.some((s) => s.category === "feat")
+    ) {
+      automaticTrainedSet.add(skName);
+    }
+  }
+
   for (const [parentKey, subMap] of Object.entries(character?.featSubChoices || {})) {
     if (!subMap || typeof subMap !== "object") continue;
     // Skip higher-level slots above active character level
@@ -1405,8 +1597,9 @@ export function computeSkillRankMap(
     if (parentKey !== "heritage" && slotLvl > charLevel) continue;
 
     const parentFeat = character?.selectedFeats?.[parentKey];
-    const parentIsSkillTraining =
-      String(parentFeat?.name || "").trim().toLowerCase() === "skill training";
+    const parentFeatLow = String(parentFeat?.name || "").trim().toLowerCase();
+    const parentIsSkillTraining = parentFeatLow === "skill training";
+    const parentIsDualStudies = parentFeatLow === "dual studies";
     const isMidlanderHeritage =
       parentKey === "heritage" &&
       String(heritage?.name || "").trim().toLowerCase() === "midlander";
@@ -1422,10 +1615,14 @@ export function computeSkillRankMap(
         matchedCore &&
         (subKey === "bonusSkill1" ||
           subKey === "bonusSkill2" ||
+          (subKey === "reaperSkill" && parentIsDualStudies) ||
           (subKey === "chosenSkill" && parentIsSkillTraining))
       ) {
         automaticTrainedSet.add(matchedCore);
-        if (isMidlanderHeritage && charLevel >= 5) {
+        if (
+          (isMidlanderHeritage && charLevel >= 5) ||
+          (parentIsDualStudies && subKey === "reaperSkill" && charLevel >= 7)
+        ) {
           automaticExpertSet.add(matchedCore);
         }
       }
@@ -2261,7 +2458,8 @@ export function computeWeaponProficiencies(character = {}, activeClass = null) {
     categories,
     extraCategories: extraCategories.filter((ec) => ec.rankNum > 0 || ec.pendingChoice),
     specificWeapons,
-    classTrainedInMartial: isClassTrainedInMartial(activeClass)
+    classTrainedInMartial: isClassTrainedInMartial(activeClass),
+    hasToolsOfTheTrade: hasActiveFeat(character?.selectedFeats, "tools of the trade")
   };
 }
 
@@ -2273,7 +2471,7 @@ export function computeWeaponProficiencies(character = {}, activeClass = null) {
  * Advanced Weapons granted by the Weapon Proficiency general feat.
  */
 export function getWeaponProficiencyForWeapon(weapon = {}, weaponProfs = null) {
-  const wepCat = String(weapon?.category || "simple").toLowerCase();
+  let wepCat = String(weapon?.category || "simple").toLowerCase();
   const wepGroup = String(weapon?.group || "").trim().toLowerCase();
   const wepId = String(weapon?.id || "").toLowerCase();
   const wepName = String(weapon?.name || "").toLowerCase();
@@ -2281,12 +2479,25 @@ export function getWeaponProficiencyForWeapon(weapon = {}, weaponProfs = null) {
     ? weapon.traits.map((t) => String(t).trim().toLowerCase())
     : [];
 
+  let toolsSimplified = false;
+  if (weaponProfs?.hasToolsOfTheTrade && isFarmerBotanistWeapon(weapon)) {
+    if (wepCat === "advanced") {
+      wepCat = "martial";
+      toolsSimplified = true;
+    } else if (wepCat === "martial") {
+      wepCat = "simple";
+      toolsSimplified = true;
+    }
+  }
+
   const catProf =
     weaponProfs?.categories?.[wepCat] || weaponProfs?.categories?.simple || null;
 
   let bestRankNum = catProf?.rankNum ?? 0;
-  let bestSource = catProf?.source || "Untrained";
-  let upgradedByFeat = Boolean(catProf?.upgradedByFeat);
+  let bestSource = toolsSimplified
+    ? `${catProf?.source || "Proficiency"} (Tools of the Trade)`
+    : catProf?.source || "Untrained";
+  let upgradedByFeat = Boolean(catProf?.upgradedByFeat) || toolsSimplified;
 
   // Check class-specific extraCategories (Gunner ranged, Fighter weapon group, Power weapons, etc.)
   for (const ec of weaponProfs?.extraCategories || []) {
@@ -2304,8 +2515,9 @@ export function getWeaponProficiencyForWeapon(weapon = {}, weaponProfs = null) {
       ec.traitMatch &&
       (wepGroup.includes(ec.traitMatch) ||
         wepTraits.some((t) => t.includes(ec.traitMatch)));
+    const customMatch = typeof ec.matcher === "function" && ec.matcher(weapon);
 
-    if ((groupMatch || traitMatch) && ec.rankNum > bestRankNum) {
+    if ((groupMatch || traitMatch || customMatch) && ec.rankNum > bestRankNum) {
       bestRankNum = ec.rankNum;
       bestSource = ec.source || ec.label;
       upgradedByFeat = false;

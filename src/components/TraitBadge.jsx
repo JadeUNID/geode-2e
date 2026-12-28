@@ -58,7 +58,10 @@ export function lookupTrait(rawTrait) {
   // Strip parentheticals or trailing dice/numbers/damage letters: "Fatal d12" -> "fatal", "Versatile P" -> "versatile", "Professional (Arcana)" -> "professional"
   const stripped = low
     .replace(/\s*\([^)]*\)/g, "")
-    .replace(/\s+(?:d\d+|\d+\s*(?:ft\.?|feet)?|[bps]|slashing|piercing|bludgeoning|fire|ice|wind|earth|water|lightning|holy|shadow)$/i, "")
+    .replace(
+      /\s+(?:d\d+|\d+\s*(?:ft\.?|feet)?|[bps]|slashing|piercing|bludgeoning|fire|ice|cold|wind|air|earth|water|lightning|electricity|acid|poison|sonic|mental|force|spirit|vitality|void|holy|shadow)$/i,
+      ""
+    )
     .trim();
 
   if (stripped && TRAIT_MAP.has(stripped)) return TRAIT_MAP.get(stripped);

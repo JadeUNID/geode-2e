@@ -20,10 +20,16 @@
 
 import runesData from "../data/runes.json";
 import equipmentData from "../data/equipment.json";
+import companionsData from "../data/companions.json";
 import {
   computeArmorSpecializationInfo,
   getArmorMaterialAdjustments
 } from "../data/materials";
+import {
+  getReaperAvatarInfo,
+  getEffectiveReaperState,
+  hasActiveFeat
+} from "./featEffectsEngine";
 import { itemRequiresInvestiture } from "./gearEffectsEngine.js";
 
 export const COMMON_DAMAGE_TYPES = [
@@ -550,10 +556,92 @@ export function computeCharacterDefenses(
       rawImmunities.push({ type: chosenEl, sourceName: `Elemental Incarnation (${chosenEl})`, sourceCategory: catLabel, description: feat.description });
     } else if (fLow === "elemental punishment" && chosenEl) {
       rawResistances.push({ type: chosenEl, value: level, sourceName: `Elemental Punishment (${chosenEl})`, sourceCategory: catLabel, description: feat.description });
-    } else if (fLow === "primordial heart" && chosenEl) {
-      rawResistances.push({ type: chosenEl, value: halfLvl, sourceName: `Primordial Heart (${chosenEl})`, sourceCategory: catLabel, description: feat.description });
+    } else if (fLow === "primordial heart") {
+      const avInfo = getReaperAvatarInfo(character);
+      const rState = getEffectiveReaperState(character);
+      const hasBlessing = hasActiveFeat(character?.selectedFeats, "avatar's blessing");
+      const el = avInfo.element || chosenEl || "Avatar Element";
+      if (rState === "shrouded" || hasBlessing) {
+        rawResistances.push({
+          type: el,
+          value: hasBlessing ? level : halfLvl,
+          sourceName: hasBlessing
+            ? `Primordial Heart + Avatar's Blessing (${el})`
+            : `Primordial Heart (Hunter's Shroud — ${el})`,
+          sourceCategory: catLabel,
+          description: feat.description
+        });
+      }
+    } else if (fLow === "dual heart" && chosenEl) {
+      const rState = getEffectiveReaperState(character);
+      const hasBlessing = hasActiveFeat(character?.selectedFeats, "avatar's blessing");
+      if (rState === "shrouded" || hasBlessing) {
+        rawResistances.push({
+          type: chosenEl,
+          value: hasBlessing ? level : halfLvl,
+          sourceName: hasBlessing
+            ? `Dual Heart + Avatar's Blessing (${chosenEl})`
+            : `Dual Heart (Hunter's Shroud — ${chosenEl})`,
+          sourceCategory: catLabel,
+          description: feat.description
+        });
+      }
     } else if (fLow === "avatar's protection") {
-      rawResistances.push({ type: chosenEl || "Avatar Element", value: 10, sourceName: "Avatar's Protection", sourceCategory: catLabel, description: feat.description });
+      const avInfo = getReaperAvatarInfo(character);
+      const rState = getEffectiveReaperState(character);
+      const hasPrimHeart = hasActiveFeat(character?.selectedFeats, "primordial heart");
+      const el = avInfo.element || chosenEl || "Avatar Element";
+      if (hasPrimHeart && rState === "shrouded" && level >= 11) {
+        rawImmunities.push({
+          type: el,
+          sourceName: `Avatar's Protection + Primordial Heart (Shrouded)`,
+          sourceCategory: catLabel,
+          description: feat.description
+        });
+      } else {
+        const resVal =
+          hasPrimHeart && rState === "shrouded"
+            ? 10 + halfLvl
+            : level >= 11
+            ? level
+            : 10;
+        rawResistances.push({
+          type: el,
+          value: resVal,
+          sourceName:
+            hasPrimHeart && rState === "shrouded"
+              ? `Avatar's Protection + Primordial Heart (${el})`
+              : `Avatar's Protection (${el})`,
+          sourceCategory: catLabel,
+          description: feat.description
+        });
+      }
+    } else if (fLow === "primordial shell") {
+      const rState = getEffectiveReaperState(character);
+      if (rState === "shrouded") {
+        const avInfo = getReaperAvatarInfo(character);
+        const avType = (companionsData?.reaper?.types || []).find(
+          (t) => t.id === (avInfo.typeId || "voidsent")
+        );
+        const avVar =
+          (avType?.variants || []).find(
+            (v) => v.id === character?.classCompanion?.variantId
+          ) || avType?.variants?.[0];
+        const baseAvCon = Number(avVar?.con ?? 2);
+        const lv17Boost =
+          level >= 17 &&
+          String(character?.classCompanion?.bondOfBloodBoost || "").toLowerCase() === "con"
+            ? 1
+            : 0;
+        const avCon = Math.max(1, baseAvCon + lv17Boost);
+        rawResistances.push({
+          type: "Physical",
+          value: avCon,
+          sourceName: `Primordial Shell (Hunter's Shroud — Avatar CON +${avCon})`,
+          sourceCategory: catLabel,
+          description: feat.description
+        });
+      }
     } else if (fLow === "elem-def-j") {
       rawResistances.push({ type: chosenEl || "Primary GF Element", value: halfLvl, sourceName: "Elem-Def-J", sourceCategory: catLabel, description: feat.description });
     } else if (fLow === "valliance") {

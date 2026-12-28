@@ -6,6 +6,7 @@ import {
   computePerceptionStats,
   computeSkillRankMap,
   computeUntrainedImprovisationStats,
+  getClassInitialTrainedSkills,
   formatSigned
 } from "../engine/featEffectsEngine";
 
@@ -190,15 +191,7 @@ export default function SkillsTab({
 
   const automaticTrainedSet = useMemo(() => {
     const set = new Set();
-    const classAuto = Array.isArray(activeClass?.automaticTrainedSkills)
-      ? activeClass.automaticTrainedSkills
-      : String(activeClass?.id || activeClass?.name || "")
-          .toLowerCase()
-          .includes("samurai")
-      ? ["Society"]
-      : [];
-
-    classAuto.forEach((s) => set.add(s));
+    getClassInitialTrainedSkills(activeClass).forEach((s) => set.add(s));
     (background?.trainedSkills || []).forEach((s) => set.add(s));
     (heritage?.trainedSkills || []).forEach((s) => set.add(s));
     (ancestry?.trainedSkills || []).forEach((s) => set.add(s));

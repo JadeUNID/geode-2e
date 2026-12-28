@@ -135,6 +135,46 @@ export function getClassChoiceSlotsForLevel(activeClass, level = 1, character = 
     });
   }
 
+  // 2c. Reaper Level 1: Avatar Type (Voidsent, Sin Eater, Wyvern) — synced with Pets tab
+  if (lvl === 1 && clsId === "reaper") {
+    slots.push({
+      key: "class-choice-reaper-avatar",
+      featureMatchName: "avatar",
+      label: "Avatar Type",
+      level: 1,
+      pickerMode: "class-feature-choice",
+      options: [
+        {
+          id: "voidsent",
+          name: "Voidsent Avatar",
+          level: 1,
+          actionCost: "passive",
+          traits: ["Reaper", "Avatar", "Fiend", "Shadow"],
+          description:
+            "Associated with the element of Shadow and the Thaumaturgy tradition. Voidsent are the most common Avatars for reapers, granting Darkvision, Shadow Strike (+1 shadow damage & versatile unarmed trait), Call of the Void (Lv 7), and Pactbound Strength (Lv 17).\n\nUnlocks Voidsent Avatar feats (Tools of the Trade, Swift as Shadow, Gibbet, Grim Swathe, Shadow Stalk, Bump In The Night, Gallows, Gluttony, Reaper In The Night, Plentiful Harvest, Tenebrae Lemurum, Guillotine, Draw and Quarter, Communio)."
+        },
+        {
+          id: "sin-eater",
+          name: "Sin Eater Avatar",
+          level: 1,
+          actionCost: "passive",
+          traits: ["Reaper", "Avatar", "Celestial", "Holy"],
+          description:
+            "Associated with the element of Holy and the Conjury tradition. Wardens bond with Sin Eaters, granting Darkvision, Hallowed Strikes (+1 holy damage), Aethersup (Lv 7), and Path of Light (Lv 17).\n\nUnlocks Sin Eater Avatar feats (Fast as Light, Conviction, Luminous Trail, Wooden Horse, Brazen Bull, Pillory, Strappado, Taphephobia, Breaking Wheel, Heliophobia, Thumbscrew, Catechism)."
+        },
+        {
+          id: "wyvern",
+          name: "Wyvern Avatar",
+          level: 1,
+          actionCost: "passive",
+          traits: ["Reaper", "Avatar", "Dragon"],
+          description:
+            "Associated with a chosen Dragon Element (Fire, Ice, Lightning, Earth, Water, or Wind) and the Blue tradition. Dragon Knights bond with intelligent Wyverns, granting Darkvision, Breath Weapon (1d6 scaling every 2 levels), Draconic Frenzy (Lv 7), and Wyrm's Breath (Lv 17).\n\nUnlocks Wyvern Avatar feats (Dragon Knight, Dragon Jump, Rejuvenating Breath, Spirit Link, Super Jumps, Wyvern Venom, Smiting Breath, Fang and Claw, Tandem Breath, Deep Breathing, Spirit Surge, Spirit Jump, Spirit Breath, Fly High)."
+        }
+      ]
+    });
+  }
+
   // 3. Monk: Path to Perfection (Lv 7, 11, 15) — upgrades Fortitude, Reflex, or Will
   if (clsId === "monk" && (lvl === 7 || lvl === 11 || lvl === 15)) {
     const saveField =
@@ -607,7 +647,7 @@ export function getGrantedAbilitiesForCharacter({
     } else if ((feat.actionCost || "passive") === "passive" && feat.description) {
       // Auto-detect "You gain the <ActionName> action/reaction/free action/activity" inside passive feats (2.7)
       const actGrantMatch = String(feat.description).match(
-        /you gain the ([A-Z][A-Za-z0-9' -]{2,40}) (action|reaction|free action|activity)\b/
+        /(?:you gain|you can use) the ([A-Z][A-Za-z0-9' -]{2,40}) (action|reaction|free action|activity)\b/i
       );
       if (actGrantMatch) {
         const gActName = actGrantMatch[1].trim();
@@ -958,7 +998,7 @@ export function computeFocusPoolStats(
   );
   const featureGrantsFocus = activeGrantedFeatures.some((gf) => {
     const txt = `${gf.name || ""} ${gf.description || ""}`.toLowerCase();
-    return /(?:gain a focus pool|focus pool of|devotion spell|focus spell depending on your style|you gain the [^\n]{2,40} (?:focus|devotion|ki) spell)/i.test(
+    return /(?:gain a focus pool|focus pool of|devotion spell|focus spell depending on your style|you gain the [^\n]{2,40} (?:focus|devotion|ki|avatar|runic|dragoon|mirage|order) spell)/i.test(
       txt
     );
   });
@@ -1090,15 +1130,29 @@ export function computeFocusPoolStats(
     }
   }
 
+  // Strip conditional/synergy clauses ("If you have the X Avatar spell...", "Requires X...") so mentioning
+  // another spell as a prerequisite or Special synergy never false-grants that spell!
+  const stripConditionalSpellMentions = (raw) =>
+    String(raw || "").replace(
+      /(?:^|[.\n])\s*(?:special\b[^\n.]*)?\bif\s+you\s+(?:have|know|already\s+have|cast)\b[^\n.]*/gi,
+      ""
+    );
+
   const grantCorpus = [
     activeSubclass?.description || "",
     ...extraOrderSubTexts,
     illusionistImageDef?.initialMirageSpell
       ? `gain the ${illusionistImageDef.initialMirageSpell} focus spell`
       : "",
-    ...filteredGrantedFeaturesForFocus.map((gf) => `${gf.name || ""} ${gf.description || ""}`),
-    ...focusGrantingFeats.map((f) => `${f.name || ""} ${f.description || ""}`),
-    ...selectedFeats.map((f) => `${f.name || ""} ${f.description || ""}`)
+    ...filteredGrantedFeaturesForFocus.map((gf) =>
+      stripConditionalSpellMentions(`${gf.name || ""} ${gf.description || ""}`)
+    ),
+    ...focusGrantingFeats.map((f) =>
+      stripConditionalSpellMentions(`${f.name || ""} ${f.description || ""}`)
+    ),
+    ...selectedFeats.map((f) =>
+      stripConditionalSpellMentions(`${f.name || ""} ${f.description || ""}`)
+    )
   ]
     .join("\n")
     .toLowerCase();

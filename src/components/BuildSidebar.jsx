@@ -806,8 +806,6 @@ export function getSubChoicesForFeat(featObj, context = {}) {
     "elemental star",
     "elemental incarnation",
     "elemental punishment",
-    "primordial heart",
-    "smiting breath",
     "second favored element"
   ]);
   const makeChoiceOptions = (list, labelPrefix) =>
@@ -825,6 +823,115 @@ export function getSubChoicesForFeat(featObj, context = {}) {
       key: "chosenElement",
       label: `Choose Element (${featObj.name})`,
       options: makeChoiceOptions(FF2E_ELEMENTS, `${featObj.name} element`)
+    });
+  } else if (normalizedName === "adaptable hunter") {
+    dynamicChoices.push({
+      key: "chosenTrait",
+      label: "Choose Avatar Unarmed Trait (Adaptable Hunter)",
+      options: makeChoiceOptions(
+        [
+          "Disarm",
+          "Grapple",
+          "Nonlethal",
+          "Shove",
+          "Trip",
+          "Versatile B",
+          "Versatile P",
+          "Versatile S"
+        ],
+        "Grants this trait to your Avatar's chosen starting melee unarmed attack (and eligible ancestry/reaper unarmed attack)"
+      )
+    });
+  } else if (normalizedName === "dual studies") {
+    const pickedReaper = savedForParent?.reaperSkill?.name || "";
+    const pickedAvatar = savedForParent?.avatarSkill?.name || "";
+    dynamicChoices.push(
+      {
+        key: "reaperSkill",
+        label: "Select Reaper Skill (Dual Studies — Expert at Lv 7)",
+        options: buildSkillOptions(
+          ALL_SKILLS,
+          (sk) =>
+            `Your Reaper becomes Trained in ${sk} (automatically upgrades to Expert at 7th level; not shared with Avatar).`,
+          pickedAvatar
+        )
+      },
+      {
+        key: "avatarSkill",
+        label: "Select Avatar Skill (Dual Studies — Expert at Lv 7)",
+        options: buildSkillOptions(
+          ALL_SKILLS,
+          (sk) =>
+            `Your Avatar becomes Trained in ${sk} (automatically upgrades to Expert at 7th level; shown on the Pets / Avatar tab).`,
+          pickedReaper
+        )
+      }
+    );
+  } else if (normalizedName === "harpe") {
+    dynamicChoices.push({
+      key: "harpeMode",
+      label: "Choose Harpe Mode (Standard STR or Mystic WIS)",
+      options: [
+        {
+          id: "standard",
+          name: "Standard (STR)",
+          level: 1,
+          actionCost: "passive",
+          traits: ["Harpe"],
+          description:
+            "Use your Strength modifier for Harpe ranged attack rolls (20 ft, 1d4 base; +STR damage while in Hunter's Shroud; 1d8 + persistent shadow on crit while Enshrouded)."
+        },
+        {
+          id: "mystic",
+          name: "Mystic (WIS)",
+          level: 1,
+          actionCost: "passive",
+          traits: ["Harpe", "Mystic"],
+          description:
+            "Grants Harpe the Mystic trait: use your Wisdom modifier instead of Strength for attack rolls, add half your Wisdom modifier to damage (full Wisdom while in Hunter's Shroud), and use Harpe as a ranged attack for melee-attack Avatar Spells."
+        }
+      ]
+    });
+  } else if (normalizedName === "dual heart") {
+    dynamicChoices.push({
+      key: "chosenElement",
+      label: "Choose Secondary Element (Dual Heart)",
+      options: makeChoiceOptions(
+        ["Earth", "Fire", "Ice", "Lightning", "Water", "Wind"],
+        "Dual Heart secondary element (grants Versatile damage trait & resistance = half level, or full level with Avatar's Blessing; Wyvern can alternate Breath & Smiting Breath element)"
+      )
+    });
+  } else if (normalizedName === "smiting breath") {
+    dynamicChoices.push({
+      key: "breathArea",
+      label: "Choose Smiting Breath Area",
+      options: [
+        {
+          id: "30-foot-cone",
+          name: "30-foot cone",
+          level: 6,
+          actionCost: "passive",
+          traits: ["Smiting Breath"],
+          description: "Your Smiting Breath Avatar spell affects a 30-foot cone."
+        },
+        {
+          id: "60-foot-line",
+          name: "60-foot line",
+          level: 6,
+          actionCost: "passive",
+          traits: ["Smiting Breath"],
+          description: "Your Smiting Breath Avatar spell affects a 60-foot line."
+        },
+        {
+          id: "10-foot-burst-30",
+          name: "10-foot radius burst within 30 feet",
+          level: 6,
+          actionCost: "passive",
+          traits: ["Smiting Breath"],
+          description:
+            "Your Smiting Breath Avatar spell affects a 10-foot radius burst within 30 feet."
+        }
+      ]
     });
   } else if (normalizedName === "dragon shape") {
     dynamicChoices.push({

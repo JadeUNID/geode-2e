@@ -14,6 +14,7 @@ import ActionGlyph from "./ActionGlyph";
 import TraitList from "./TraitBadge";
 import FormattedRulesText from "./FormattedRulesText";
 import { fuzzyFilterAndSort } from "../utils/fuzzySearch";
+import { getSynergiesForAbilityName } from "../engine/reaperSynergies";
 
 export const ACTION_CATEGORIES = [
   "All",
@@ -132,11 +133,24 @@ export default function ActionsPage({
   equippedItems = [],
   customActions = [],
   grantedAbilities = [],
-  itemActions = []
+  itemActions = [],
+  character = null,
+  onUpdateCharacter = null
 }) {
   const [activeCategory, setActiveCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedId, setExpandedId] = useState(null);
+
+  const toggleSynergy = (synId) => {
+    if (typeof onUpdateCharacter !== "function") return;
+    onUpdateCharacter((prev) => ({
+      ...prev,
+      activeSynergies: {
+        ...(prev.activeSynergies || {}),
+        [synId]: !(prev.activeSynergies || {})[synId]
+      }
+    }));
+  };
 
   const allActions = useMemo(() => {
     const featActions = selectedFeats
@@ -306,6 +320,9 @@ export default function ActionsPage({
         <div className="space-y-2">
           {visibleActions.map((action) => {
             const isOpen = expandedId === action.id;
+            const actionSynergies = character
+              ? getSynergiesForAbilityName(action.name, character)
+              : [];
             return (
               <div
                 key={action.id}
@@ -334,6 +351,11 @@ export default function ActionsPage({
                         {action.sourceLabel}
                       </span>
                     )}
+                    {actionSynergies.length > 0 && (
+                      <span className="rounded border border-violet-500/40 bg-violet-500/15 px-1.5 py-0.5 text-[10px] font-bold text-violet-200">
+                        ✦ Synergy Ready
+                      </span>
+                    )}
                   </div>
                   <div className="flex shrink-0 items-center gap-2.5">
                     <ActionGlyph cost={action.actionCost} />
@@ -347,6 +369,44 @@ export default function ActionsPage({
                   <div className="space-y-3 border-t border-slate-800 px-4 py-3.5">
                     {(action.traits || []).length > 0 && (
                       <TraitList traits={action.traits} size="xs" />
+                    )}
+                    {actionSynergies.length > 0 && (
+                      <div className="space-y-1.5 rounded-lg border border-violet-500/35 bg-violet-950/25 p-2.5">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-violet-300">
+                          Special Synergy Options (Prerequisite Met)
+                        </div>
+                        {actionSynergies.map((syn) => {
+                          const enabled = Boolean(character?.activeSynergies?.[syn.id]);
+                          return (
+                            <label
+                              key={syn.id}
+                              className={`flex cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition ${
+                                enabled
+                                  ? "border-violet-400/70 bg-violet-500/20 text-violet-100"
+                                  : "border-slate-800 bg-slate-950/70 text-slate-300 hover:border-violet-500/40"
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={enabled}
+                                onChange={() => toggleSynergy(syn.id)}
+                                className="mt-0.5 h-3.5 w-3.5 accent-violet-500"
+                              />
+                              <div>
+                                <div className="font-bold">
+                                  {syn.label}{" "}
+                                  <span className="font-normal text-violet-300">
+                                    (from {syn.sourceFeat})
+                                  </span>
+                                </div>
+                                <div className="text-[11px] text-slate-300">
+                                  {syn.shortEffect}
+                                </div>
+                              </div>
+                            </label>
+                          );
+                        })}
+                      </div>
                     )}
                     <FormattedRulesText text={action.description} compact />
                   </div>

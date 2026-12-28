@@ -11,6 +11,8 @@
  * ---------------------------------------------------------------------------
  */
 
+import { getReaperAvatarInfo } from "./featEffectsEngine";
+
 /**
  * Returns the list of magical traditions a character can legally cast from.
  * Garlean heritage characters are blocked from innate/class spell slots unless
@@ -361,7 +363,72 @@ export function extractFeatInnateSpells(
       }
     }
 
-    // 2. Choice-based innate spell/cantrip feats (e.g., Knack for Wizardry, Magical Adept, Magical Supremacy, Aether Trickster)
+    // 2. Reaper Primordial Magic / Adept / Master innate spell slots (tied to Avatar tradition)
+    const srcLow = String(src.name || "").trim().toLowerCase();
+    if (srcLow === "primordial magic" || srcLow === "primordial adept" || srcLow === "primordial master") {
+      const avInfo = getReaperAvatarInfo(character);
+      const avTrad = avInfo.tradition || "Thaumaturgy";
+      if (srcLow === "primordial magic") {
+        for (let ci = 1; ci <= 2; ci++) {
+          const sk = `innate-choice-primordial-magic-cantrip-${ci}`;
+          if (!seenChoice.has(sk)) {
+            seenChoice.add(sk);
+            choiceSlots.push({
+              slotKey: sk,
+              featName: `Primordial Magic (Cantrip ${ci})`,
+              tradition: avTrad,
+              isCantrip: true,
+              maxRank: 0,
+              unlimited: true,
+              frequency: "At-Will (Unlimited)"
+            });
+          }
+        }
+        continue;
+      }
+      if (srcLow === "primordial adept") {
+        for (const rk of [1, 2]) {
+          const sk = `innate-choice-primordial-adept-rank-${rk}`;
+          if (!seenChoice.has(sk)) {
+            seenChoice.add(sk);
+            choiceSlots.push({
+              slotKey: sk,
+              featName: `Primordial Adept (Rank ${rk})`,
+              tradition: avTrad,
+              isCantrip: false,
+              maxRank: rk,
+              unlimited: false,
+              frequency: "Once per day"
+            });
+          }
+        }
+        continue;
+      }
+      if (srcLow === "primordial master") {
+        const coveredRanks = new Set();
+        if (seenChoice.has("innate-choice-primordial-adept-rank-1")) coveredRanks.add(1);
+        if (seenChoice.has("innate-choice-primordial-adept-rank-2")) coveredRanks.add(2);
+        for (let rk = 1; rk <= 7; rk++) {
+          if (coveredRanks.has(rk)) continue;
+          const sk = `innate-choice-primordial-master-rank-${rk}`;
+          if (!seenChoice.has(sk)) {
+            seenChoice.add(sk);
+            choiceSlots.push({
+              slotKey: sk,
+              featName: `Primordial Master (Rank ${rk})`,
+              tradition: avTrad,
+              isCantrip: false,
+              maxRank: rk,
+              unlimited: false,
+              frequency: "Once per day"
+            });
+          }
+        }
+        continue;
+      }
+    }
+
+    // 3. Choice-based innate spell/cantrip feats (e.g., Knack for Wizardry, Magical Adept, Magical Supremacy, Aether Trickster)
     if (!matchedFixedInThisSource) {
       const cm = desc.match(choiceCantripRe);
       if (cm && !seenChoice.has(src.id)) {
