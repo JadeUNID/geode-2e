@@ -9,6 +9,7 @@ import {
   getClassInitialTrainedSkills,
   formatSigned
 } from "../engine/featEffectsEngine";
+import { getEnshroudedSkillBonus } from "../engine/reaperSynergies";
 
 const CORE_SKILLS = [
   { name: "Acrobatics", attr: "DEX" },
@@ -416,8 +417,18 @@ export default function SkillsTab({
             (row.attr === "STR" || row.attr === "DEX");
           const armorCheckPen = appliesArmorCheck ? armorCheckInfo.penalty : 0;
 
-          const totalMod =
+          const baseTotalMod =
             attrMod + profBonus + itemBonus - skillCond.penalty - armorCheckPen;
+          const enshroudedBonus = getEnshroudedSkillBonus(
+            row.name,
+            baseTotalMod,
+            rank,
+            character,
+            activeClass
+          );
+          const totalMod = enshroudedBonus
+            ? enshroudedBonus.finalTotal
+            : baseTotalMod;
 
           const hasAssurance = assuranceSkillsSet.has(row.name.toLowerCase());
           const assuranceValue = 10 + getProfBonus(rank, level);
@@ -482,6 +493,16 @@ export default function SkillsTab({
               });
             }
 
+            if (enshroudedBonus) {
+              steps.push({
+                source: enshroudedBonus.source,
+                note: enshroudedBonus.note,
+                bonusType: enshroudedBonus.mode === "override" ? "Enshrouded" : "Status",
+                delta: enshroudedBonus.delta,
+                displayChange: formatSigned(enshroudedBonus.delta)
+              });
+            }
+
             if (hasAssurance) {
               steps.push({
                 source: "Assurance Feat (Optional Auto-Result)",
@@ -515,6 +536,8 @@ export default function SkillsTab({
               className={`group flex w-full flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-left transition ${
                 hasPenalty
                   ? "bg-rose-500/5 hover:bg-rose-500/10"
+                  : enshroudedBonus
+                  ? "bg-rose-500/10 hover:bg-rose-500/15"
                   : usingUntrainedImprov || itemBonus > 0
                   ? "bg-emerald-500/5 hover:bg-emerald-500/10"
                   : "hover:bg-slate-900/70"
@@ -529,6 +552,8 @@ export default function SkillsTab({
                       className={`font-mono ${
                         hasPenalty
                           ? "text-rose-300"
+                          : enshroudedBonus
+                          ? "text-rose-200"
                           : usingUntrainedImprov || itemBonus > 0
                           ? "text-emerald-300"
                           : "text-amber-300"
@@ -556,6 +581,14 @@ export default function SkillsTab({
                 </div>
                 <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
                   <span>{RANK_LABELS[rank]}</span>
+                  {enshroudedBonus && (
+                    <span
+                      title={enshroudedBonus.note}
+                      className="rounded border border-rose-400/50 bg-rose-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-100"
+                    >
+                      {enshroudedBonus.badgeLabel}
+                    </span>
+                  )}
                   {usingUntrainedImprov && (
                     <BuffBadge
                       label={`+${untrainedImprov.bonus} (Untrained Improv.)`}

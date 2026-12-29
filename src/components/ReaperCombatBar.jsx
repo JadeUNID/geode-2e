@@ -81,7 +81,46 @@ export default function ReaperCombatBar({
 
   // Build concise state effect pills
   const effectPills = [];
-  if (effectiveState === "shrouded") {
+  const isShroudActive =
+    effectiveState === "shrouded" || effectiveState === "enshrouded";
+
+  if (effectiveState === "enshrouded") {
+    effectPills.push({
+      text: "Quickened (Strike Only)",
+      tone: "bg-rose-500/20 text-rose-100 border-rose-400/50"
+    });
+    effectPills.push({
+      text: `Immunity: ${avInfo.element || "Avatar Element"}`,
+      tone: "bg-emerald-500/20 text-emerald-100 border-emerald-400/40"
+    });
+    effectPills.push({
+      text: "Greater Darkvision",
+      tone: "bg-violet-500/20 text-violet-100 border-violet-400/40"
+    });
+    effectPills.push({
+      text: hasIdealHost
+        ? "Ideal Host: Permanent • Avatar Strikes (+2 Die) & Abilities"
+        : "Avatar Strikes (+1 Die Size) & Abilities",
+      tone: "bg-rose-500/15 text-rose-200 border-rose-500/35"
+    });
+    effectPills.push({
+      text: "Athletics / Acrobatics / Intimidation (+2 or Avatar)",
+      tone: "bg-amber-500/15 text-amber-200 border-amber-500/35"
+    });
+    effectPills.push({
+      text: "Shroud Active • No Act Together",
+      tone: "bg-slate-800/90 text-slate-200 border-slate-600/60"
+    });
+    if (ownedFeats.has("spirit surge (reaper)") || ownedFeats.has("spirit surge")) {
+      const surgeBonus = level >= 16 ? "+2 AC/Saves & +2d6" : "+1 AC/Saves & +1d6";
+      effectPills.push({
+        text: `Spirit Surge: ${surgeBonus} (Spear/Polearm)`,
+        tone: "bg-fuchsia-500/15 text-fuchsia-200 border-fuchsia-500/35"
+      });
+    }
+  }
+
+  if (isShroudActive) {
     if (hasLemuresSlice) {
       effectPills.push({
         text: "Lemure's Slice: +Reach / +5 ft Reach",
@@ -90,11 +129,18 @@ export default function ReaperCombatBar({
     }
     if (ownedFeats.has("harpe")) {
       effectPills.push({
-        text: "Harpe: +Full Stat Dmg",
+        text:
+          effectiveState === "enshrouded"
+            ? "Harpe: 1d8 + Full Stat Dmg"
+            : "Harpe: +Full Stat Dmg",
         tone: "bg-violet-500/15 text-violet-200 border-violet-500/30"
       });
     }
-    if (ownedFeats.has("primordial heart") || ownedFeats.has("primordial shell")) {
+    if (
+      ownedFeats.has("primordial heart") ||
+      ownedFeats.has("primordial shell") ||
+      ownedFeats.has("primordial resilience")
+    ) {
       effectPills.push({
         text: "Shroud Defenses Active",
         tone: "bg-emerald-500/15 text-emerald-200 border-emerald-500/30"
@@ -102,7 +148,10 @@ export default function ReaperCombatBar({
     }
     if (ownedFeats.has("fly high")) {
       effectPills.push({
-        text: "Fly High: +15 ft Fly",
+        text:
+          effectiveState === "enshrouded"
+            ? "Fly High: +30 ft Fly"
+            : "Fly High: +15 ft Fly",
         tone: "bg-sky-500/15 text-sky-200 border-sky-500/30"
       });
     } else if (ownedFeats.has("airborne hunter")) {
@@ -116,26 +165,9 @@ export default function ReaperCombatBar({
       text: `${avInfo.typeName || "Avatar"} on Battlefield (Tandem / Act Together)`,
       tone: "bg-cyan-500/15 text-cyan-200 border-cyan-500/30"
     });
-  } else if (effectiveState === "enshrouded") {
-    if (hasIdealHost) {
-      effectPills.push({
-        text: "Ideal Host: Permanent • +Reach • Fusion • +1 Die Size",
-        tone: "bg-rose-500/20 text-rose-100 border-rose-400/40"
-      });
-    } else {
-      effectPills.push({
-        text: "Enshrouded Active (Lv 11+)",
-        tone: "bg-rose-500/15 text-rose-200 border-rose-500/30"
-      });
-    }
     if (ownedFeats.has("fly high")) {
       effectPills.push({
-        text: "Fly High: +30 ft Fly",
-        tone: "bg-sky-500/15 text-sky-200 border-sky-500/30"
-      });
-    } else if (ownedFeats.has("airborne hunter")) {
-      effectPills.push({
-        text: "Airborne Hunter: Fly Speed Active",
+        text: "Fly High: Base Fly Speed",
         tone: "bg-sky-500/15 text-sky-200 border-sky-500/30"
       });
     }

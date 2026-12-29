@@ -188,7 +188,7 @@ export function getEffectiveReaperState(character = {}) {
  */
 export function isFarmerBotanistWeapon(weapon = {}) {
   const nm = String(weapon?.name || "").toLowerCase();
-  return /\b(?:hatchet|scythe|sickle|kama|pitchfork|shears|hoe|pick|hand\s+adze)\b/i.test(
+  return /\b(?:hatchet|scythe|switchscythe|sickle|kama|pitchfork|shears|hoe|pick|adze|machete|mattock|spade|shovel)\b/i.test(
     nm
   );
 }
@@ -714,6 +714,9 @@ export function computeSpeedStats(
   }
   for (const [slotKey, feat] of Object.entries(character?.selectedFeats || {})) {
     if (!feat || typeof feat !== "object" || !feat.description) continue;
+    const fLow = String(feat.name || "").trim().toLowerCase();
+    // Reaper Airborne Hunter & Fly High are computed state-accurately below (Shrouded / Called / Enshrouded)
+    if (fLow === "airborne hunter" || fLow === "fly high") continue;
     const mLvl = String(slotKey).match(/lvl-(\d+)/i) || String(slotKey).match(/(\d+)$/);
     const slotLvl = Number(feat.slotLevel ?? (mLvl ? mLvl[1] : feat.level)) || 1;
     if (slotLvl > charLevel) continue;
@@ -1143,11 +1146,20 @@ export function computePerceptionStats(
     });
   }
 
-  // Reaper Lv 3 Eyes of the Avatar: share Avatar's Darkvision
-  if (
-    String(activeClass?.id || character?.classId || "").toLowerCase() === "reaper" &&
-    level >= 3
-  ) {
+  // Reaper Lv 3 Eyes of the Avatar (Darkvision) -> upgrades to Greater Darkvision while Enshrouded (Lv 11+)
+  const isReaperPerc =
+    String(activeClass?.id || character?.classId || "").toLowerCase() === "reaper";
+  const reaperPercState = isReaperPerc ? getEffectiveReaperState(character) : "shrouded";
+  const isReaperShroudOn =
+    reaperPercState === "shrouded" || reaperPercState === "enshrouded";
+
+  if (isReaperPerc && reaperPercState === "enshrouded") {
+    activeBadges.push({
+      label: "Greater Darkvision (Enshrouded)",
+      type: "feat",
+      source: "Enshroud"
+    });
+  } else if (isReaperPerc && level >= 3) {
     activeBadges.push({
       label: "Darkvision (Eyes of the Avatar)",
       type: "feat",
@@ -1155,14 +1167,27 @@ export function computePerceptionStats(
     });
   }
 
-  // Reaper Lv 16 Vigilant Hunters: +2 circumstance bonus to Perception while in Hunter's Shroud
   if (
-    String(activeClass?.id || character?.classId || "").toLowerCase() === "reaper" &&
-    hasActiveFeat(character?.selectedFeats, "vigilant hunters") &&
-    getEffectiveReaperState(character) === "shrouded"
+    isReaperPerc &&
+    hasActiveFeat(character?.selectedFeats, "view the veil of death")
   ) {
+    activeBadges.push({
+      label: "Soulsight 60 ft (Imprecise)",
+      type: "feat",
+      source: "View The Veil Of Death"
+    });
+  }
+
+  // Reaper Lv 16 Vigilant Hunters: +2 circumstance bonus to Perception & See Invisible while Hunter's Shroud is active (including Enshrouded!)
+  if (
+    isReaperPerc &&
+    hasActiveFeat(character?.selectedFeats, "vigilant hunters") &&
+    isReaperShroudOn
+  ) {
+    const stateLabel =
+      reaperPercState === "enshrouded" ? "Enshrouded (Shroud Active)" : "Hunter's Shroud";
     steps.push({
-      source: "Vigilant Hunters (Hunter's Shroud)",
+      source: `Vigilant Hunters (${stateLabel})`,
       note: "Circumstance bonus to Perception while Hunter's Shroud is active (+ See Invisible)",
       bonusType: "Circumstance",
       delta: 2,

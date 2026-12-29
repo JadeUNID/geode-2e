@@ -6,6 +6,8 @@
  * ---------------------------------------------------------------------------
  */
 
+import companionsData from "../data/companions.json";
+import runesData from "../data/runes.json";
 import {
   computeWeaponProficiencies,
   getEffectiveReaperState,
@@ -134,8 +136,9 @@ export function getHarpeStrikeProfile(character, mods = {}, activeClass = null) 
 
   const level = Number(character?.level) || 1;
   const rState = getEffectiveReaperState(character);
-  const isShrouded = rState === "shrouded";
+  // Enshrouded explicitly treats Hunter's Shroud as active!
   const isEnshrouded = rState === "enshrouded";
+  const isShrouded = rState === "shrouded" || isEnshrouded;
   const hasIdealHost = owned.has("ideal host");
   const hasPrimordialHeart = owned.has("primordial heart");
   const hasDualHeart = owned.has("dual heart");
@@ -169,11 +172,31 @@ export function getHarpeStrikeProfile(character, mods = {}, activeClass = null) 
     /handwraps/i.test(String(w?.name || ""))
   );
   if (hw) {
-    potencyBonus = Number(hw.potencyRune || hw.potency || 0);
-    const s = String(hw.strikingRune || hw.striking || "").toLowerCase();
-    if (s.includes("major")) strikingDice = 4;
-    else if (s.includes("greater")) strikingDice = 3;
-    else if (s.includes("striking")) strikingDice = 2;
+    const wUp = hw.upgrades || {};
+    const wMode = wUp.upgradeMode || "pf2e";
+    const potList =
+      wMode === "materia"
+        ? runesData.weaponMateriaPotency || runesData.weaponPotency
+        : runesData.weaponPotency;
+    const strkList =
+      wMode === "materia"
+        ? runesData.weaponMateriaStriking || runesData.weaponStriking
+        : runesData.weaponStriking;
+    const pObj = potList.find((r) => r.id === wUp.potencyId);
+    const sObj = strkList.find((r) => r.id === wUp.strikingId);
+    potencyBonus =
+      Number(pObj?.attackBonus || 0) ||
+      Number(hw.potencyRune || hw.potency || 0) ||
+      (hw.runeId === "potency-1" || hw.runeId === "potency-1-striking" ? 1 : 0);
+    const extraS = Number(sObj?.extraDice || 0);
+    if (extraS > 0) {
+      strikingDice = 1 + extraS;
+    } else {
+      const s = String(hw.strikingRune || hw.striking || hw.runeId || "").toLowerCase();
+      if (s.includes("major")) strikingDice = 4;
+      else if (s.includes("greater")) strikingDice = 3;
+      else if (s.includes("striking")) strikingDice = 2;
+    }
   }
 
   // Weapon Specialization (Tandem Weapon Specialization Lv 7, Greater Tandem Specialization Lv 15)
@@ -192,8 +215,8 @@ export function getHarpeStrikeProfile(character, mods = {}, activeClass = null) 
   const damageDiceStr = `${strikingDice}${baseDie}`;
 
   // Damage modifier:
-  // Standard: +0 base, +STR while Hunter's Shroud
-  // Mystic: +floor(WIS/2) base, +WIS while Hunter's Shroud
+  // Standard: +0 base, +STR while Hunter's Shroud (including Enshrouded!)
+  // Mystic: +floor(WIS/2) base, +WIS while Hunter's Shroud (including Enshrouded!)
   let attrDmgBonus = 0;
   if (isMystic) {
     attrDmgBonus = isShrouded ? wisMod : Math.floor(wisMod / 2);
@@ -237,7 +260,11 @@ export function getHarpeStrikeProfile(character, mods = {}, activeClass = null) 
     damageType,
     traits: Array.from(new Set(traits)),
     critNote,
-    shroudNote: isShrouded
+    shroudNote: isEnshrouded
+      ? isMystic
+        ? "Enshrouded (Shroud Active): 1d8 base + Full WIS to damage"
+        : "Enshrouded (Shroud Active): 1d8 base + STR to damage"
+      : isShrouded
       ? isMystic
         ? "Hunter's Shroud: Full WIS to damage"
         : "Hunter's Shroud: +STR to damage"
@@ -245,6 +272,383 @@ export function getHarpeStrikeProfile(character, mods = {}, activeClass = null) 
       ? "Mystic: Attack w/ WIS, +½ WIS dmg, ranged Avatar Spells"
       : "Standard: 20 ft ranged unarmed attack"
   };
+}
+
+/**
+ * Helper: resolves the Reaper's active Avatar type + effective variant stats
+ * (including Lv 17 Bond of Blood +1 boost).
+ */
+function resolveActiveReaperAvatarData(character = {}) {
+  const level = Number(character?.level) || 1;
+  const avInfo = getReaperAvatarInfo(character);
+  const avType =
+    (companionsData?.reaper?.types || []).find(
+      (t) => t.id === (avInfo.typeId || "voidsent")
+    ) || companionsData?.reaper?.types?.[0];
+  if (!avType) return null;
+  const rawVar =
+    (avType.variants || []).find(
+      (v) => v.id === character?.classCompanion?.variantId
+    ) || avType.variants?.[0];
+  if (!rawVar) return null;
+  const bondStat =
+    level >= 17
+      ? String(character?.classCompanion?.bondOfBloodBoost || "").toLowerCase()
+      : "";
+  const effVar =
+    bondStat && ["str", "dex", "con", "int", "wis", "cha"].includes(bondStat)
+      ? { ...rawVar, [bondStat]: Number(rawVar[bondStat] ?? 0) + 1 }
+      : rawVar;
+  return { avInfo, avType, effVar };
+}
+
+/**
+ * While Enshrouded (Reaper Lv 11+), you gain ALL of your Avatar's unarmed strikes
+ * with their damage dice increased by ONE SIZE (1d8 -> 1d10, 1d6 -> 1d8; plus another
+ * +1 step with Lv 20 Ideal Host!).
+ */
+export function getEnshroudedAvatarStrikes(character = {}, mods = {}, activeClass = null) {
+  const isReaper =
+    String(activeClass?.id || character?.classId || "").toLowerCase() === "reaper";
+  if (!isReaper || getEffectiveReaperState(character) !== "enshrouded") return [];
+
+  const resolved = resolveActiveReaperAvatarData(character);
+  if (!resolved) return [];
+  const { avInfo, avType } = resolved;
+
+  const level = Number(character?.level) || 1;
+  const owned = getOwnedFeatNamesLower(character);
+  const hasIdealHost = owned.has("ideal host");
+  const hasPrimHeart = owned.has("primordial heart");
+  const hasPrimExemplar = owned.has("primordial exemplar");
+  const hasDualHeart = owned.has("dual heart");
+  const hasBloodyClaws = owned.has("bloody claws");
+  const hasWyvernVenom = owned.has("wyvern venom");
+  const adaptTrait = getReaperFeatSubChoice(character, "adaptable hunter")?.chosenTrait?.name || null;
+  const dualEl = getReaperFeatSubChoice(character, "dual heart")?.chosenElement?.name || null;
+
+  const weaponProfs = computeWeaponProficiencies(character, activeClass);
+  const unarmedProf = getWeaponProficiencyForWeapon(
+    { category: "unarmed", traits: ["unarmed"] },
+    weaponProfs
+  );
+  const profRankNum = unarmedProf?.rankNum || 1;
+  const profBonus = profRankNum > 0 ? level + profRankNum * 2 : 0;
+
+  // Best Potency & Striking runes from Handwraps or active non-stowed weapons
+  let potencyBonus = 0;
+  let extraStrikingDice = 0;
+  for (const wep of character?.weapons || []) {
+    if (!wep || wep.stowed) continue;
+    const wUp = wep.upgrades || {};
+    const wMode = wUp.upgradeMode || "pf2e";
+    const potList =
+      wMode === "materia"
+        ? runesData.weaponMateriaPotency || runesData.weaponPotency
+        : runesData.weaponPotency;
+    const strkList =
+      wMode === "materia"
+        ? runesData.weaponMateriaStriking || runesData.weaponStriking
+        : runesData.weaponStriking;
+    const pObj = potList.find((r) => r.id === wUp.potencyId);
+    const sObj = strkList.find((r) => r.id === wUp.strikingId);
+    const pVal =
+      Number(pObj?.attackBonus || 0) ||
+      (wep.runeId === "potency-1" || wep.runeId === "potency-1-striking" ? 1 : 0);
+    const sVal =
+      Number(sObj?.extraDice || 0) ||
+      (wep.runeId === "striking-1" || wep.runeId === "potency-1-striking" ? 1 : 0);
+    if (pVal > potencyBonus) potencyBonus = pVal;
+    if (sVal > extraStrikingDice) extraStrikingDice = sVal;
+  }
+
+  // Tandem / Greater Tandem Weapon Specialization
+  let wepSpecBonus = 0;
+  if (profRankNum >= 2 && level >= 7) {
+    const baseSpec = profRankNum >= 4 ? 4 : profRankNum === 3 ? 3 : 2;
+    wepSpecBonus = level >= 15 ? baseSpec * 2 : baseSpec;
+  }
+
+  const strMod = Number(mods?.STR ?? 0);
+  const dexMod = Number(mods?.DEX ?? 0);
+  const diceCount = 1 + extraStrikingDice;
+
+  // Parse suggestedAttacks string into primary (1d8 -> 1d10 Enshrouded) & agile (1d6 -> 1d8 Enshrouded) strikes
+  const rawParts = String(avType.suggestedAttacks || "Claw (slashing), Jaws (piercing)")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  return rawParts.map((part, idx) => {
+    const m = part.match(/^([^(]+)(?:\(([^)]+)\))?/);
+    const name = (m ? m[1] : part).trim();
+    const damageType = (m && m[2] ? m[2] : "slashing").trim();
+    const isAgile = idx > 0 || /claw|fist|wing|tentacle/i.test(name);
+
+    // Base Avatar die (1d6 agile / 1d8 primary) -> Enshrouded steps up +1 die size (1d8 / 1d10)!
+    // Ideal Host (Lv 20) steps up +1 more size when dealing Avatar element / Fusion damage!
+    let dieSide = isAgile ? "d6" : "d8";
+    dieSide = STEP_DIE[dieSide] || dieSide; // Enshrouded +1 size!
+    if (hasIdealHost) {
+      dieSide = STEP_DIE[dieSide] || dieSide;
+    }
+
+    const useDex = isAgile && dexMod > strMod;
+    const atkAttrKey = useDex ? "DEX" : "STR";
+    const atkAttrMod = useDex ? dexMod : strMod;
+    const totalAttack = atkAttrMod + profBonus + potencyBonus;
+    const flatDamage = strMod + wepSpecBonus;
+
+    // Voidsent Shadow Strike (+1 shadow) & Sin Eater Hallowed Strikes (+1 holy)
+    const extraElementalBonus =
+      avType.id === "voidsent"
+        ? "+1 shadow"
+        : avType.id === "sin-eater"
+        ? "+1 holy"
+        : null;
+
+    const riderNotes = [];
+    if (hasWyvernVenom) {
+      const poisonAmt = diceCount >= 3 ? 2 : 1;
+      riderNotes.push(`+${poisonAmt} persistent poison (Wyvern Venom)`);
+    }
+    if (hasBloodyClaws && /slashing|piercing/i.test(damageType)) {
+      riderNotes.push(
+        `Crit: 1d6${potencyBonus > 0 ? `+${potencyBonus}` : ""} persistent bleed (Bloody Claws)`
+      );
+    }
+
+    const traits = ["Unarmed"];
+    if (isAgile) traits.push("Agile", "Finesse");
+    if (avType.id === "sin-eater") traits.push("Holy");
+    if (level >= 5 || hasIdealHost) traits.push("Reach");
+    if (adaptTrait && idx === 0) traits.push(adaptTrait);
+    if (hasIdealHost || hasPrimExemplar || (hasPrimHeart && idx === 0)) {
+      traits.push("Fusion", avInfo.element || "Shadow");
+    }
+    if (hasDualHeart && dualEl && (hasPrimExemplar || idx === 0)) {
+      traits.push(`Versatile ${dualEl}`);
+    }
+
+    return {
+      id: `enshrouded-strike-${idx}`,
+      name,
+      isAgile,
+      attackBonus: totalAttack,
+      attackAttrKey: atkAttrKey,
+      attackAttrMod: atkAttrMod,
+      profBonus,
+      profRankNum,
+      potencyBonus,
+      damageDice: `${diceCount}${dieSide}`,
+      baseAvatarDie: isAgile ? "1d6" : "1d8",
+      extraStrikingDice,
+      flatDamage,
+      strMod,
+      wepSpecBonus,
+      damageType,
+      extraElementalBonus,
+      riderNotes,
+      traits: Array.from(new Set(traits)),
+      hasIdealHost
+    };
+  });
+}
+
+/**
+ * Enshrouded Skill Benefit (Reaper Lv 11+):
+ * Applies to Athletics, Acrobatics, and Intimidation:
+ * - If Avatar's total bonus > Reaper's total bonus, use Avatar's total bonus!
+ * - If Reaper's total bonus >= Avatar's total bonus, gain a +2 status bonus!
+ */
+const ENSHROUDED_SKILL_ATTR = {
+  athletics: "str",
+  acrobatics: "dex",
+  intimidation: "cha"
+};
+
+export function getEnshroudedSkillBonus(
+  skillName,
+  reaperTotal,
+  reaperRank = 0,
+  character = {},
+  activeClass = null
+) {
+  const isReaper =
+    String(activeClass?.id || character?.classId || "").toLowerCase() === "reaper";
+  if (!isReaper || getEffectiveReaperState(character) !== "enshrouded") return null;
+
+  const key = String(skillName || "").trim().toLowerCase();
+  const attrKey = ENSHROUDED_SKILL_ATTR[key];
+  if (!attrKey) return null;
+
+  const resolved = resolveActiveReaperAvatarData(character);
+  if (!resolved) return null;
+  const { avType, effVar } = resolved;
+
+  const level = Number(character?.level) || 1;
+  const avStat = Number(effVar?.[attrKey] ?? 0);
+
+  // Avatar shares Reaper's skill proficiency rank, plus its own starting trained skills & Dual Studies Avatar skill
+  let avRank = Number(reaperRank) || 0;
+  if (
+    (avType.skills || []).some((s) => String(s || "").trim().toLowerCase() === key)
+  ) {
+    avRank = Math.max(avRank, 1);
+  }
+  const dualAvSkill = String(
+    getReaperFeatSubChoice(character, "dual studies")?.avatarSkill?.name || ""
+  )
+    .trim()
+    .toLowerCase();
+  if (dualAvSkill && dualAvSkill === key) {
+    avRank = Math.max(avRank, level >= 7 ? 2 : 1);
+  }
+
+  const avProf = avRank > 0 ? level + avRank * 2 : 0;
+  const avTotal = avStat + avProf;
+
+  if (avTotal > reaperTotal) {
+    return {
+      mode: "override",
+      finalTotal: avTotal,
+      delta: avTotal - reaperTotal,
+      avatarTotal: avTotal,
+      badgeLabel: `Enshrouded (Avatar ${avTotal >= 0 ? `+${avTotal}` : avTotal})`,
+      source: "Enshrouded (Avatar Skill Bonus)",
+      note: `Your Avatar's ${skillName} (+${avTotal}) is higher than yours (${reaperTotal >= 0 ? `+${reaperTotal}` : reaperTotal}), so you use your Avatar's total bonus while Enshrouded.`
+    };
+  }
+
+  return {
+    mode: "status",
+    finalTotal: reaperTotal + 2,
+    delta: 2,
+    avatarTotal: avTotal,
+    badgeLabel: "+2 Enshrouded (Status)",
+    source: "Enshrouded (+2 Status Bonus)",
+    note: `Your ${skillName} (${reaperTotal >= 0 ? `+${reaperTotal}` : reaperTotal}) is at least as high as your Avatar's (${avTotal >= 0 ? `+${avTotal}` : avTotal}), so you gain a +2 status bonus while Enshrouded.`
+  };
+}
+
+/**
+ * Returns active Enshrouded Avatar abilities, size/reach, Quickened & Wyvern Breath summary
+ * for OffenseTab and ReaperCombatBar.
+ */
+export function getEnshroudedBenefitsSummary(character = {}, mods = {}, activeClass = null) {
+  const isReaper =
+    String(activeClass?.id || character?.classId || "").toLowerCase() === "reaper";
+  if (!isReaper || getEffectiveReaperState(character) !== "enshrouded") return null;
+
+  const resolved = resolveActiveReaperAvatarData(character);
+  if (!resolved) return null;
+  const { avInfo, avType } = resolved;
+  const level = Number(character?.level) || 1;
+  const owned = getOwnedFeatNamesLower(character);
+
+  const keyAttrMod = Math.max(Number(mods?.STR ?? 0), Number(mods?.WIS ?? 0));
+  const classDcRank = level >= 17 ? 3 : level >= 9 ? 2 : 1;
+  const classDC = 10 + keyAttrMod + level + classDcRank * 2;
+
+  const sizeLabel = owned.has("towering avatar")
+    ? "Huge (15 ft reach — Towering Avatar)"
+    : owned.has("hulking avatar")
+    ? "Large (10 ft reach — Hulking Avatar)"
+    : "Medium / Base Size";
+
+  const avatarAbilities = (avType.abilities || []).filter(
+    (ab) => (Number(ab?.level) || 1) <= level
+  );
+
+  const breathWeapon =
+    avType.id === "wyvern"
+      ? {
+          dice: `${Math.max(1, Math.ceil(level / 2))}d6`,
+          element: avInfo.element || "Fire",
+          area: character?.classCompanion?.breathArea || "30-foot cone",
+          dc: classDC
+        }
+      : null;
+
+  const hasSpiritSurge =
+    owned.has("spirit surge (reaper)") || owned.has("spirit surge");
+
+  return {
+    avatarName: avInfo.typeName || avType.name,
+    element: avInfo.element || "Shadow",
+    sizeLabel,
+    classDC,
+    avatarAbilities,
+    breathWeapon,
+    hasIdealHost: owned.has("ideal host"),
+    hasPrimordialResilience: owned.has("primordial resilience"),
+    hasPreternaturalSenses: owned.has("preternatural senses"),
+    hasBloodyClaws: owned.has("bloody claws"),
+    hasWyvernVenom: owned.has("wyvern venom"),
+    spiritSurge: hasSpiritSurge
+      ? {
+          dice: level >= 16 ? "2d6" : "1d6",
+          acSaveBonus: level >= 16 ? 2 : 1
+        }
+      : null
+  };
+}
+
+/**
+ * Returns Reaper conditional save & defensive protection notes for DefenseTab
+ * (Primordial Resilience, Avatar's Protection saves, Preternatural Senses, Spirit Surge).
+ */
+export function getReaperDefenseNotes(character = {}, activeClass = null) {
+  const isReaper =
+    String(activeClass?.id || character?.classId || "").toLowerCase() === "reaper";
+  if (!isReaper) return [];
+
+  const level = Number(character?.level) || 1;
+  const owned = getOwnedFeatNamesLower(character);
+  const rState = getEffectiveReaperState(character);
+  const isShroudOn = rState === "shrouded" || rState === "enshrouded";
+  const avInfo = getReaperAvatarInfo(character);
+  const el = avInfo.element || "Avatar Element";
+  const notes = [];
+
+  if (owned.has("primordial resilience") && isShroudOn) {
+    notes.push({
+      id: "reaper-primordial-resilience",
+      title: `Primordial Resilience (${rState === "enshrouded" ? "Enshrouded" : "Hunter's Shroud"})`,
+      detail: "+1 status bonus to all saving throws against magic while Hunter's Shroud or Enshrouded is active."
+    });
+  }
+
+  if (owned.has("avatar's protection")) {
+    notes.push({
+      id: "reaper-avatars-protection-save",
+      title: `Avatar's Protection (${el} Saves)`,
+      detail: `+1 status bonus to all saving throws against effects with the ${el} damage type.`
+    });
+  }
+
+  if (owned.has("preternatural senses")) {
+    notes.push({
+      id: "reaper-preternatural-senses",
+      title: "Preternatural Senses (Adaptation)",
+      detail: "No flat check required to target concealed creatures; you are not off-guard to hidden creatures."
+    });
+  }
+
+  if (
+    rState === "enshrouded" &&
+    (owned.has("spirit surge (reaper)") || owned.has("spirit surge"))
+  ) {
+    const bonus = level >= 16 ? "+2" : "+1";
+    const dice = level >= 16 ? "2d6" : "1d6";
+    notes.push({
+      id: "reaper-spirit-surge",
+      title: "Spirit Surge (Enshrouded — 1 min)",
+      detail: `${bonus} bonus to AC & all saving throws (doubled vs sleep/paralysis) while Enshrouded; spear/polearm Strikes deal +${dice} ${el} damage.`
+    });
+  }
+
+  return notes;
 }
 
 /**

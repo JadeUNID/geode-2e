@@ -21,6 +21,7 @@ import {
   COMMON_DAMAGE_TYPES
 } from "../engine/defensesEngine";
 import { getConjurerDefenseNotes } from "../engine/conjurerMechanics";
+import { getReaperDefenseNotes } from "../engine/reaperSynergies";
 import {
   computeArmorSpecializationInfo,
   getArmorMaterialAdjustments,
@@ -1552,13 +1553,16 @@ export default function DefenseTab({
             null,
             activeSubclass
           );
-          const condNotes = getConjurerDefenseNotes(
-            character,
-            activeClass,
-            activeSubclass,
-            null,
-            skMap
-          );
+          const condNotes = [
+            ...getConjurerDefenseNotes(
+              character,
+              activeClass,
+              activeSubclass,
+              null,
+              skMap
+            ),
+            ...getReaperDefenseNotes(character, activeClass)
+          ];
           if (condNotes.length === 0) return null;
           return (
             <div className="mt-3 space-y-1.5 border-t border-slate-800 pt-2.5">

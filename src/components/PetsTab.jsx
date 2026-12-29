@@ -1250,6 +1250,24 @@ export default function PetsTab({
             />
           )}
 
+          {isReaperSharedHp && reaperState === "enshrouded" && (
+            <div className="rounded-xl border border-rose-500/45 bg-rose-950/25 px-3.5 py-2.5 text-xs text-rose-100">
+              <div className="flex flex-wrap items-center gap-2 font-bold">
+                <span className="rounded border border-rose-400/50 bg-rose-500/20 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-rose-100">
+                  Enshrouded Active
+                </span>
+                <span>You and your Avatar are one being (cannot Act Together • Hunter&apos;s Shroud Active)</span>
+              </div>
+              <p className="mt-1 text-[11px] text-rose-200/90">
+                Your <strong>Quickened (Strike only)</strong>, <strong>Greater Darkvision</strong>,{" "}
+                <strong>Immunity to {reaperAvatarInfo?.element || "Avatar Element"}</strong>,{" "}
+                <strong>Avatar Unarmed Strikes (+1 die size)</strong>, <strong>Avatar Abilities</strong>,{" "}
+                <strong>Adaptations</strong>, and <strong>Athletics / Acrobatics / Intimidation</strong>{" "}
+                bonuses are automatically applied across your Offense, Defense, and Skills tabs.
+              </p>
+            </div>
+          )}
+
           {/* Companion Identity & Type/Variant Pickers */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>

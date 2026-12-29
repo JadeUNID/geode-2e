@@ -559,29 +559,31 @@ export function computeCharacterDefenses(
     } else if (fLow === "primordial heart") {
       const avInfo = getReaperAvatarInfo(character);
       const rState = getEffectiveReaperState(character);
+      const isShroudOn = rState === "shrouded" || rState === "enshrouded";
       const hasBlessing = hasActiveFeat(character?.selectedFeats, "avatar's blessing");
       const el = avInfo.element || chosenEl || "Avatar Element";
-      if (rState === "shrouded" || hasBlessing) {
+      if (isShroudOn || hasBlessing) {
         rawResistances.push({
           type: el,
           value: hasBlessing ? level : halfLvl,
           sourceName: hasBlessing
             ? `Primordial Heart + Avatar's Blessing (${el})`
-            : `Primordial Heart (Hunter's Shroud — ${el})`,
+            : `Primordial Heart (${rState === "enshrouded" ? "Enshrouded" : "Hunter's Shroud"} — ${el})`,
           sourceCategory: catLabel,
           description: feat.description
         });
       }
     } else if (fLow === "dual heart" && chosenEl) {
       const rState = getEffectiveReaperState(character);
+      const isShroudOn = rState === "shrouded" || rState === "enshrouded";
       const hasBlessing = hasActiveFeat(character?.selectedFeats, "avatar's blessing");
-      if (rState === "shrouded" || hasBlessing) {
+      if (isShroudOn || hasBlessing) {
         rawResistances.push({
           type: chosenEl,
           value: hasBlessing ? level : halfLvl,
           sourceName: hasBlessing
             ? `Dual Heart + Avatar's Blessing (${chosenEl})`
-            : `Dual Heart (Hunter's Shroud — ${chosenEl})`,
+            : `Dual Heart (${rState === "enshrouded" ? "Enshrouded" : "Hunter's Shroud"} — ${chosenEl})`,
           sourceCategory: catLabel,
           description: feat.description
         });
@@ -589,18 +591,19 @@ export function computeCharacterDefenses(
     } else if (fLow === "avatar's protection") {
       const avInfo = getReaperAvatarInfo(character);
       const rState = getEffectiveReaperState(character);
+      const isShroudOn = rState === "shrouded" || rState === "enshrouded";
       const hasPrimHeart = hasActiveFeat(character?.selectedFeats, "primordial heart");
       const el = avInfo.element || chosenEl || "Avatar Element";
-      if (hasPrimHeart && rState === "shrouded" && level >= 11) {
+      if (hasPrimHeart && isShroudOn && level >= 11) {
         rawImmunities.push({
           type: el,
-          sourceName: `Avatar's Protection + Primordial Heart (Shrouded)`,
+          sourceName: `Avatar's Protection + Primordial Heart (${rState === "enshrouded" ? "Enshrouded" : "Shrouded"})`,
           sourceCategory: catLabel,
           description: feat.description
         });
       } else {
         const resVal =
-          hasPrimHeart && rState === "shrouded"
+          hasPrimHeart && isShroudOn
             ? 10 + halfLvl
             : level >= 11
             ? level
@@ -609,7 +612,7 @@ export function computeCharacterDefenses(
           type: el,
           value: resVal,
           sourceName:
-            hasPrimHeart && rState === "shrouded"
+            hasPrimHeart && isShroudOn
               ? `Avatar's Protection + Primordial Heart (${el})`
               : `Avatar's Protection (${el})`,
           sourceCategory: catLabel,
@@ -618,7 +621,8 @@ export function computeCharacterDefenses(
       }
     } else if (fLow === "primordial shell") {
       const rState = getEffectiveReaperState(character);
-      if (rState === "shrouded") {
+      const isShroudOn = rState === "shrouded" || rState === "enshrouded";
+      if (isShroudOn) {
         const avInfo = getReaperAvatarInfo(character);
         const avType = (companionsData?.reaper?.types || []).find(
           (t) => t.id === (avInfo.typeId || "voidsent")
@@ -637,7 +641,7 @@ export function computeCharacterDefenses(
         rawResistances.push({
           type: "Physical",
           value: avCon,
-          sourceName: `Primordial Shell (Hunter's Shroud — Avatar CON +${avCon})`,
+          sourceName: `Primordial Shell (${rState === "enshrouded" ? "Enshrouded" : "Hunter's Shroud"} — Avatar CON +${avCon})`,
           sourceCategory: catLabel,
           description: feat.description
         });
@@ -702,6 +706,21 @@ export function computeCharacterDefenses(
         level
       })
     );
+  }
+
+  // 5b. Reaper Enshrouded (Lv 11+): automatic immunity to Avatar's damage type!
+  if (
+    String(activeClass?.id || character?.classId || "").toLowerCase() === "reaper" &&
+    getEffectiveReaperState(character) === "enshrouded"
+  ) {
+    const avInfo = getReaperAvatarInfo(character);
+    const el = avInfo.element || "Shadow";
+    rawImmunities.push({
+      type: el,
+      sourceName: `Enshrouded (${avInfo.typeName || "Avatar"} Element Immunity)`,
+      sourceCategory: "Class Feature",
+      description: `While Enshrouded (Reaper Lv 11+), you gain Greater Darkvision and Immunity to your Avatar's damage type (${el}).`
+    });
   }
 
   // 6. Custom Defenses

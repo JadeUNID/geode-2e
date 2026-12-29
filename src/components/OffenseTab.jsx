@@ -4,6 +4,7 @@ import StatBreakdownModal, { BuffBadge } from "./StatBreakdownModal";
 import TraitList, { lookupTrait } from "./TraitBadge";
 import EquipmentUpgradeModal from "./EquipmentUpgradeModal";
 import ReaperCombatBar from "./ReaperCombatBar";
+import ActionGlyph from "./ActionGlyph";
 import runesData from "../data/runes.json";
 import { getMaterialById } from "../data/materials";
 import {
@@ -19,6 +20,8 @@ import {
 } from "../engine/featEffectsEngine";
 import {
   getHarpeStrikeProfile,
+  getEnshroudedAvatarStrikes,
+  getEnshroudedBenefitsSummary,
   getOwnedFeatNamesLower,
   stepUpDie
 } from "../engine/reaperSynergies";
@@ -451,6 +454,20 @@ export default function OffenseTab({
     () => (isReaperClass ? getHarpeStrikeProfile(character, mods, activeClass) : null),
     [isReaperClass, character, mods, activeClass]
   );
+  const enshroudedStrikes = useMemo(
+    () =>
+      isReaperClass
+        ? getEnshroudedAvatarStrikes(character, mods, activeClass)
+        : [],
+    [isReaperClass, character, mods, activeClass]
+  );
+  const enshroudedBenefits = useMemo(
+    () =>
+      isReaperClass
+        ? getEnshroudedBenefitsSummary(character, mods, activeClass)
+        : null,
+    [isReaperClass, character, mods, activeClass]
+  );
 
   return (
     <section className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/90 p-5">
@@ -749,6 +766,273 @@ export default function OffenseTab({
         + Add Weapon (Gil: {gil})
       </button>
 
+      {/* Enshrouded Form — Avatar Unarmed Strikes (+1 Die Size) & Avatar Abilities (Reaper Lv 11+) */}
+      {enshroudedBenefits && (
+        <div className="space-y-3 rounded-xl border border-rose-500/50 bg-gradient-to-r from-rose-950/35 via-slate-950 to-slate-950 p-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-500/25 pb-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-base font-extrabold text-rose-100">
+                Enshrouded Form — {enshroudedBenefits.avatarName}
+              </h3>
+              <span className="rounded border border-rose-400/50 bg-rose-500/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-100">
+                Quickened (Extra Action: Strike Only)
+              </span>
+              <span className="rounded border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
+                Immunity: {enshroudedBenefits.element}
+              </span>
+              <span className="rounded border border-violet-400/40 bg-violet-500/15 px-2 py-0.5 text-[10px] font-bold text-violet-200">
+                Greater Darkvision
+              </span>
+            </div>
+            <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
+              {enshroudedBenefits.sizeLabel} • Shroud Active • No Act Together
+            </span>
+          </div>
+
+          {/* Enshrouded Avatar Unarmed Strikes (+1 Die Size) */}
+          {enshroudedStrikes.length > 0 && (
+            <div className="space-y-2">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-rose-300">
+                Avatar Unarmed Strikes (+1 Die Size
+                {enshroudedBenefits.hasIdealHost ? " • +2 with Ideal Host" : ""})
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                {enshroudedStrikes.map((st) => {
+                  const mapStep = st.isAgile ? 4 : 5;
+                  const flatStr =
+                    st.flatDamage > 0
+                      ? `+${st.flatDamage}`
+                      : st.flatDamage < 0
+                      ? `${st.flatDamage}`
+                      : "";
+                  return (
+                    <div
+                      key={st.id}
+                      className="space-y-2 rounded-lg border border-rose-500/30 bg-slate-950/90 p-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <ActionGlyph cost="1" size="xs" />
+                          <span className="text-sm font-bold text-white">
+                            {st.name}
+                          </span>
+                          <span className="rounded bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-200">
+                            {st.baseAvatarDie} → {st.damageDice}
+                          </span>
+                        </div>
+                        <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                          {RANK_NUM_TO_LABEL[st.profRankNum]?.[0] || "T"} ({st.attackAttrKey})
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1">
+                        {st.traits.map((trait) => (
+                          <button
+                            key={trait}
+                            type="button"
+                            onClick={() =>
+                              setActiveTraitModal({
+                                name: trait,
+                                description: getTraitDescription(trait)
+                              })
+                            }
+                            className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300 underline decoration-sky-500/40 underline-offset-2 transition hover:bg-sky-500/20 hover:text-sky-200"
+                          >
+                            {trait}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-4 text-sm">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const steps = [
+                              {
+                                source: `${st.attackAttrKey} Modifier`,
+                                note: st.isAgile && st.attackAttrKey === "DEX"
+                                  ? "Finesse unarmed Strike using DEX"
+                                  : "Melee unarmed Strike using STR",
+                                bonusType: "Attribute",
+                                delta: st.attackAttrMod,
+                                displayChange: formatSigned(st.attackAttrMod),
+                                runningTotal: formatSigned(st.attackAttrMod)
+                              },
+                              {
+                                source: `Unarmed Proficiency (${RANK_NUM_TO_LABEL[st.profRankNum] || "Trained"})`,
+                                note: `Level ${level} + ${st.profRankNum * 2}`,
+                                bonusType: "Proficiency",
+                                delta: st.profBonus,
+                                displayChange: `+${st.profBonus}`,
+                                runningTotal: formatSigned(st.attackAttrMod + st.profBonus)
+                              }
+                            ];
+                            if (st.potencyBonus > 0) {
+                              steps.push({
+                                source: "Weapon / Handwraps Potency",
+                                note: "Item bonus shared with Avatar unarmed strikes",
+                                bonusType: "Item",
+                                delta: st.potencyBonus,
+                                displayChange: `+${st.potencyBonus}`,
+                                runningTotal: formatSigned(st.attackBonus)
+                              });
+                            }
+                            setInspectingWeaponAttack({
+                              name: `${st.name} (Enshrouded)`,
+                              total: st.attackBonus,
+                              breakdown: steps
+                            });
+                          }}
+                          title="Click to view Enshrouded Strike attack math"
+                          className="group flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-left transition hover:bg-slate-900"
+                        >
+                          <span className="text-xs text-slate-400">Attack:</span>
+                          <span className="font-mono text-base font-extrabold text-amber-300">
+                            {formatSigned(st.attackBonus)}
+                          </span>
+                          <span className="font-mono text-xs text-slate-400">
+                            ({formatSigned(st.attackBonus - mapStep)} /{" "}
+                            {formatSigned(st.attackBonus - mapStep * 2)})
+                          </span>
+                          <span className="text-[9px] font-bold uppercase text-amber-400/80 opacity-0 transition group-hover:opacity-100">
+                            Math
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const steps = [
+                              {
+                                source: "Enshrouded Avatar Damage Dice",
+                                note: st.hasIdealHost
+                                  ? `Avatar base ${st.baseAvatarDie} stepped up +1 by Enshrouded and +1 by Ideal Host${st.extraStrikingDice > 0 ? ` (+${st.extraStrikingDice} Striking dice)` : ""}`
+                                  : `Avatar base ${st.baseAvatarDie} stepped up +1 die size while Enshrouded${st.extraStrikingDice > 0 ? ` (+${st.extraStrikingDice} Striking dice)` : ""}`,
+                                bonusType: "Base",
+                                delta: 0,
+                                displayChange: st.damageDice,
+                                runningTotal: st.damageDice
+                              }
+                            ];
+                            let runningFlat = 0;
+                            if (st.strMod !== 0) {
+                              runningFlat += st.strMod;
+                              steps.push({
+                                source: "STR Modifier",
+                                note: "Melee unarmed Strike damage modifier",
+                                bonusType: "Attribute",
+                                delta: st.strMod,
+                                displayChange: formatSigned(st.strMod),
+                                runningTotal: `${st.damageDice}${runningFlat >= 0 ? `+${runningFlat}` : runningFlat}`
+                              });
+                            }
+                            if (st.wepSpecBonus > 0) {
+                              runningFlat += st.wepSpecBonus;
+                              steps.push({
+                                source: level >= 15 ? "Greater Tandem Weapon Specialization" : "Tandem Weapon Specialization",
+                                note: "Reaper weapon specialization bonus",
+                                bonusType: "Class",
+                                delta: st.wepSpecBonus,
+                                displayChange: `+${st.wepSpecBonus}`,
+                                runningTotal: `${st.damageDice}${runningFlat >= 0 ? `+${runningFlat}` : runningFlat}`
+                              });
+                            }
+                            const extraNotes = [];
+                            if (st.extraElementalBonus) {
+                              extraNotes.push(
+                                `${st.extraElementalBonus} bonus damage from Avatar passive (${enshroudedBenefits.avatarName})`
+                              );
+                            }
+                            (st.riderNotes || []).forEach((rn) => extraNotes.push(rn));
+                            setInspectingWeaponDamage({
+                              name: `${st.name} (Enshrouded)`,
+                              finalValue: `${st.damageDice}${flatStr} ${st.damageType}${st.extraElementalBonus ? ` ${st.extraElementalBonus}` : ""}`,
+                              breakdown: steps,
+                              extraNotes
+                            });
+                          }}
+                          title="Click to view Enshrouded Strike damage math"
+                          className="group flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-left transition hover:bg-slate-900"
+                        >
+                          <span className="text-xs text-slate-400">Damage:</span>
+                          <span className="font-mono text-base font-extrabold text-emerald-300">
+                            {st.damageDice}
+                            {flatStr}
+                          </span>
+                          <span className="text-xs font-semibold text-rose-200">
+                            {st.damageType}
+                            {st.extraElementalBonus ? ` ${st.extraElementalBonus}` : ""}
+                          </span>
+                          <span className="text-[9px] font-bold uppercase text-amber-400/80 opacity-0 transition group-hover:opacity-100">
+                            Math
+                          </span>
+                        </button>
+                      </div>
+
+                      {st.riderNotes && st.riderNotes.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {st.riderNotes.map((rn, rIdx) => (
+                            <span
+                              key={rIdx}
+                              className="rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200"
+                            >
+                              {rn}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Enshrouded Avatar Abilities (Voidsent / Sin Eater / Wyvern including live Breath Weapon) */}
+          {(enshroudedBenefits.breathWeapon ||
+            (enshroudedBenefits.avatarAbilities || []).length > 0) && (
+            <div className="space-y-1.5 border-t border-rose-500/20 pt-2.5">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-rose-300">
+                Active Avatar Abilities (Gained While Enshrouded)
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {enshroudedBenefits.breathWeapon && (
+                  <div className="rounded-lg border border-amber-500/35 bg-amber-950/20 px-3 py-2 text-xs">
+                    <div className="flex flex-wrap items-center gap-1.5 font-bold text-amber-200">
+                      <ActionGlyph cost="2" size="xs" />
+                      <span>Breath Weapon</span>
+                      <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] text-amber-100">
+                        {enshroudedBenefits.breathWeapon.dice}{" "}
+                        {enshroudedBenefits.breathWeapon.element} • DC{" "}
+                        {enshroudedBenefits.breathWeapon.dc}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-300">
+                      {enshroudedBenefits.breathWeapon.area} • Basic Reflex save vs Reaper Class DC (1d4 rounds recharge).
+                    </p>
+                  </div>
+                )}
+                {(enshroudedBenefits.avatarAbilities || []).map((ab, abIdx) => (
+                  <div
+                    key={ab.name || abIdx}
+                    className="rounded-lg border border-slate-800 bg-slate-900/75 px-3 py-2 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center gap-1.5 font-bold text-rose-100">
+                      {ab.actions && <ActionGlyph cost={ab.actions} size="xs" />}
+                      <span>{ab.name}</span>
+                      <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[9px] font-semibold text-slate-400">
+                        Lv {ab.level || 1}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-300">{ab.text}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Harpe Ranged Unarmed Strike Card (Reaper Lv 1 Harpe Feat) */}
       {harpeProfile && (
         <div className="space-y-2.5 rounded-xl border border-violet-500/45 bg-gradient-to-r from-violet-950/35 via-slate-950 to-slate-950 p-4">
@@ -922,13 +1206,25 @@ export default function OffenseTab({
             ? applyDieSizeToDamage(baseDamageDie, twoHandDie)
             : baseDamageDie;
 
-          // Reaper Tools of the Trade (Lv 1): simple melee farmer/botanist weapons step up 1 die size
+          // Reaper Tools of the Trade (Lv 1): farmer/botanist weapons are treated as 1 category simpler
+          // (Advanced -> Martial, Martial -> Simple); any Simple melee farmer/botanist weapon (including Martial ones
+          // lowered to Simple, like Scythe 1d10 -> 1d12 or Hatchet 1d6 -> 1d8!) steps up 1 die size.
           const wepCat = String(wep.category || "simple").toLowerCase();
+          const isFarmerTool = isFarmerBotanistWeapon(wep);
+          const toolsDowngradedFromMartial =
+            hasToolsOfTheTrade && isFarmerTool && wepCat === "martial";
+          const toolsDowngradedFromAdvanced =
+            hasToolsOfTheTrade && isFarmerTool && wepCat === "advanced";
+          const effectiveWepCat = toolsDowngradedFromAdvanced
+            ? "martial"
+            : toolsDowngradedFromMartial
+            ? "simple"
+            : wepCat;
           const toolsDieBoost =
             hasToolsOfTheTrade &&
             !isRangedWeapon &&
-            wepCat === "simple" &&
-            isFarmerBotanistWeapon(wep);
+            effectiveWepCat === "simple" &&
+            isFarmerTool;
           if (toolsDieBoost) {
             dieAdjusted = stepUpDie(dieAdjusted);
           }
@@ -943,7 +1239,7 @@ export default function OffenseTab({
             isReaperClass &&
             !isRangedWeapon &&
             level >= 5 &&
-            reaperState === "shrouded";
+            (reaperState === "shrouded" || reaperState === "enshrouded");
 
           // Apply Striking extra dice directly to damage dice expression (e.g., 1d8 -> 2d8 / 3d8 / 4d8)
           const extraDiceCount = Number(strikingObj?.extraDice) || 0;
@@ -1101,7 +1397,13 @@ export default function OffenseTab({
             // 1. Base Weapon Die (+ Two-Hand / Tools of the Trade / Ideal Host / Striking)
             const dieNotes = [];
             if (usingTwoHands) dieNotes.push(`Two-Hand trait (${baseDamageDie} → ${applyDieSizeToDamage(baseDamageDie, twoHandDie)})`);
-            if (toolsDieBoost) dieNotes.push("Tools of the Trade (+1 die size)");
+            if (toolsDieBoost) {
+              dieNotes.push(
+                toolsDowngradedFromMartial
+                  ? "Tools of the Trade (Martial → Simple, +1 die size)"
+                  : "Tools of the Trade (Simple melee, +1 die size)"
+              );
+            }
             if (idealHostActive) dieNotes.push("Ideal Host Enshrouded (+1 die size)");
             if (extraDiceCount > 0) {
               dieNotes.push(
@@ -1264,7 +1566,14 @@ export default function OffenseTab({
                   )}
                   {toolsDieBoost && (
                     <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-200">
-                      Tools of the Trade (+1 Die)
+                      {toolsDowngradedFromMartial
+                        ? "Tools of the Trade (Martial → Simple, +1 Die)"
+                        : "Tools of the Trade (+1 Die)"}
+                    </span>
+                  )}
+                  {toolsDowngradedFromAdvanced && (
+                    <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-200">
+                      Tools of the Trade (Advanced → Martial)
                     </span>
                   )}
                   {lemuresSliceActive && (
