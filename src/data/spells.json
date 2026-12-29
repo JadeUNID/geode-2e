@@ -9633,7 +9633,7 @@
       "Necromancy"
     ],
     "system": "FF2E",
-    "description": "Traditions Conjury\nRange 60 feet\nArea 20-foot radius burst\nDefense Basic Reflex\nYou tap into the power of the Blood Lily lash out at those who would hurt others. A deadly aetherial bloom appears to sap the strength from your enemies, dealing 4d8 non-elemental damage. When you cast this spell, you may spend Lily Points as a free action. If you do, increase the amount of damage dealt by the spell by 4d8 for each Lily Point spent.\nHeightened (+1) Increase the damage dealt by the base spell and each Lily Point by 1d8 each."
+    "description": "Traditions Conjury\nRange 60 feet\nArea 20-foot radius burst\nDefense Basic Reflex\nYou tap into the power of the Blood Lily to lash out at those who would hurt others. A deadly aetherial bloom appears to sap the strength from your enemies, dealing 4d8 non-elemental damage. When you cast this spell, you may spend Lily Points as a free action. If you do, increase the amount of damage dealt by the spell by 4d8 for each Lily Point spent.\nHeightened (+1) Increase the damage dealt by the base spell and each Lily Point by 1d8 each."
   },
   {
     "id": "focus-conjurer-afflatus-rapture",
@@ -9655,7 +9655,7 @@
       "Necromancy"
     ],
     "system": "FF2E",
-    "description": "Traditions Conjury\nRange 60 feet\nTarget Up to six willing allies\nYou tap into the power of the Blood Lily to heal your allies in their greatest need. Each willing ally within reach of the spell restores 3d8+24 hit points. Once you cast this spell, the focus point spent to cast it becomes a Lily Point. Lily Points cannot be spent, but are converted back into Focus points when you net Refocus.\nHeightened (+2) Increase the damage healed by 1d8+8."
+    "description": "Traditions Conjury\nRange 60 feet\nTarget Up to six willing allies\nYou tap into the power of the Blood Lily to heal your allies in their greatest need. Each willing ally within reach of the spell restores 3d8+24 hit points. Once you cast this spell, the focus point spent to cast it becomes a Lily Point. Lily Points cannot be spent, but are converted back into Focus points when you next Refocus.\nHeightened (+2) Increase the damage healed by 1d8+8."
   },
   {
     "id": "focus-dragoon-breath-lase",
@@ -15806,5 +15806,42 @@
       "Bardic"
     ],
     "description": "Range 30 feet\n\nTargets 1 creature\n\nYou perform a ballad so perfect that the target may die of joy or sorrow. Once targeted, the creature becomes temporarily immune for 1 minute. The effect of this song depends on the target's level and current Hit Points.\n\n16th or Lower The target dies instantly.\n\n17th If the target has 50 Hit Points or fewer, it dies instantly; otherwise, it drops to 0 Hit Points and becomes dying 1.\n\n18th or Higher The target takes 50 damage. If this brings it to 0 Hit Points, it dies instantly."
+  },
+  {
+    "id": "basuna",
+    "name": "Basuna",
+    "rank": 2,
+    "actionCost": "2",
+    "rarity": "Common",
+    "traditions": [
+      "Conjury"
+    ],
+    "traits": [
+      "Concentrate",
+      "Healing",
+      "Manipulate",
+      "Mental",
+      "White"
+    ],
+    "system": "FF2E",
+    "description": "Range touch | Target 1 willing creature\n\nYou drive mental contamination from the target's mind. Attempt to counteract an effect of your choice imposing one of these conditions on the target: fleeing, frightened, and stupefied. If you failed to counteract the effect but you would have if its counteract rank were 2 lower, instead suppress the effect until the beginning of your next turn. The effect's duration doesn't elapse while it's suppressed. This spell can't counteract or suppress conditions that are part of curses, diseases, or a natural state of the target.\n\nHeightened\n\n4th - Basunara: Add confused, controlled, and slowed to the list of conditions.\n\n6th - Basunaga: Add doomed to the list of conditions.\n\n8th - Basunaja: Add stunned to the list of conditions."
+  },
+  {
+    "id": "esuna",
+    "name": "Esuna",
+    "rank": 2,
+    "actionCost": "2",
+    "rarity": "Common",
+    "traditions": [
+      "Conjury"
+    ],
+    "traits": [
+      "Concentrate",
+      "Healing",
+      "Manipulate",
+      "White"
+    ],
+    "system": "FF2E",
+    "description": "Range touch | Target 1 willing creature\n\nYou send a surge of healing energy to restore the target's body. Attempt to counteract an effect of your choice imposing one of these conditions on the target: blinded, dazzled, deafened, enfeebled, or sickened. If you didn't counteract the effect, but you would have if its counteract rank were 2 lower, instead suppress the effect until the beginning of your next turn. The effect's duration doesn't elapse while it's suppressed. This spell can't counteract or suppress curses, diseases, or conditions that are part of the target's normal state.\n\nHeightened\n\n4th - Esunara: Add drained and slowed to the list of conditions.\n\n8th - Esunaga: Add stunned to the list of conditions."
   }
 ]

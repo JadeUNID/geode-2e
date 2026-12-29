@@ -15,6 +15,7 @@ import TraitList from "./TraitBadge";
 import FormattedRulesText from "./FormattedRulesText";
 import { fuzzyFilterAndSort } from "../utils/fuzzySearch";
 import { getSynergiesForAbilityName } from "../engine/reaperSynergies";
+import { getAllOwnedFeatNamesLower } from "../engine/conjurerMechanics";
 
 export const ACTION_CATEGORIES = [
   "All",
@@ -356,6 +357,16 @@ export default function ActionsPage({
                         ✦ Synergy Ready
                       </span>
                     )}
+                    {String(action.name || "").toLowerCase() === "treat wounds" &&
+                      character &&
+                      getAllOwnedFeatNamesLower(character).has("magic hands") && (
+                        <span
+                          title="Magic Hands: Roll d10s instead of d8s for Treat Wounds and add a status bonus equal to your level"
+                          className="rounded border border-emerald-500/45 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200"
+                        >
+                          ✦ Magic Hands: d10s + +{Number(character.level) || 1} HP
+                        </span>
+                      )}
                   </div>
                   <div className="flex shrink-0 items-center gap-2.5">
                     <ActionGlyph cost={action.actionCost} />

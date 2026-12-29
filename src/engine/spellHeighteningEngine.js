@@ -324,7 +324,7 @@ function extractBaseEffect(baseBody = "") {
 export function computeSpellHeightenedEffect(
   spell = null,
   castRank = null,
-  { castingMod = 0 } = {}
+  { castingMod = 0, healingHands = false } = {}
 ) {
   if (!spell || !spell.description) return null;
 
@@ -495,10 +495,13 @@ export function computeSpellHeightenedEffect(
   let primaryFormula = "";
 
   if (curPrimary) {
+    const isCureOrHeal = /^(?:cure|heal)\b/i.test(String(spell?.name || "").trim());
+    const effectiveSides =
+      healingHands && isCureOrHeal && curPrimary.sides === 8 ? 10 : curPrimary.sides;
     const addMod = curPrimary.usesMod ? Number(castingMod) || 0 : 0;
     primaryFormula = formatDiceExpr({
       count: curPrimary.count,
-      sides: curPrimary.sides,
+      sides: effectiveSides,
       flat: curPrimary.flat,
       addMod,
       usesMod: curPrimary.usesMod

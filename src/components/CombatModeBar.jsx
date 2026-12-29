@@ -3,6 +3,7 @@ import conditionsData from "../data/conditions.json";
 import runesData from "../data/runes.json";
 import { computeConditionPenalties } from "./DefenseTab";
 import ReaperCombatBar from "./ReaperCombatBar";
+import { getAllOwnedFeatNamesLower } from "../engine/conjurerMechanics";
 import {
   computeWeaponProficiencies,
   getWeaponProficiencyForWeapon,
@@ -543,6 +544,72 @@ export default function CombatModeBar({
           />
         </div>
       )}
+
+      {/* Conjurer Quick Strip (Blood Lily 0-3 & Eternal Blessing Aura) */}
+      {(() => {
+        const owned = getAllOwnedFeatNamesLower(character, activeClass, subclass);
+        const hasBloodLily =
+          owned.has("afflatus solace") ||
+          owned.has("afflatus misery") ||
+          owned.has("afflatus rapture");
+        const hasEternalBlessing = owned.has("eternal blessing");
+        if (!hasBloodLily && !hasEternalBlessing) return null;
+        const lilies = Math.max(0, Math.min(3, Number(character?.lilyPoints) || 0));
+        const dismissed = Boolean(character?.eternalBlessingDismissed);
+        return (
+          <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-slate-800/80 pt-2.5 text-[11px]">
+            {hasBloodLily && (
+              <div className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-950/30 px-2.5 py-1">
+                <span className="font-extrabold uppercase tracking-wider text-rose-300">
+                  Blood Lily
+                </span>
+                {[1, 2, 3].map((idx) => {
+                  const filled = idx <= lilies;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() =>
+                        onUpdateCharacter?.((prev) => ({
+                          ...prev,
+                          lilyPoints: filled && idx === lilies ? idx - 1 : idx
+                        }))
+                      }
+                      className={`flex h-4 w-4 items-center justify-center rounded-full border text-[10px] font-bold transition ${
+                        filled
+                          ? "border-rose-300 bg-rose-500 text-white"
+                          : "border-slate-600 bg-slate-900 text-slate-500 hover:border-rose-400"
+                      }`}
+                    >
+                      ❀
+                    </button>
+                  );
+                })}
+                <span className="font-mono font-bold text-rose-200">{lilies}/3</span>
+              </div>
+            )}
+            {hasEternalBlessing && (
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdateCharacter?.((prev) => ({
+                    ...prev,
+                    eternalBlessingDismissed: !prev.eternalBlessingDismissed
+                  }))
+                }
+                title="Click to toggle Eternal Blessing 15-ft Bless aura"
+                className={`rounded-lg border px-2.5 py-1 font-bold transition ${
+                  dismissed
+                    ? "border-slate-700 bg-slate-900 text-slate-400"
+                    : "border-amber-500/45 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"
+                }`}
+              >
+                ✦ Eternal Blessing (15 ft): {dismissed ? "Dismissed" : "+1 Attack Active"}
+              </button>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Quick Conditions Strip */}
       <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-slate-800/80 pt-2.5">

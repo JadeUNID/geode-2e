@@ -14,6 +14,11 @@ import {
   getSynergiesForAbilityName,
   getReaperFeatSubChoice
 } from "../engine/reaperSynergies";
+import {
+  getAllOwnedFeatNamesLower,
+  getActiveCureModifiers,
+  computeAfflatusMiseryDamage
+} from "../engine/conjurerMechanics";
 
 const FF2E_TRADITIONS = ["All", "Arcanima", "Conjury", "Thaumaturgy", "Blue", "Bard Song"];
 const PF2E_TRADITIONS = ["All", "Arcane", "Divine", "Occult", "Primal"];
@@ -152,6 +157,28 @@ export default function SpellsTab({
     );
   }, [character?.selectedFeats]);
 
+  const [miseryLiliesToSpend, setMiseryLiliesToSpend] = useState(0);
+
+  const allOwnedFeatNames = useMemo(
+    () => getAllOwnedFeatNamesLower(character, activeClass, activeSubclass),
+    [character, activeClass, activeSubclass]
+  );
+  const hasHealingHands = allOwnedFeatNames.has("healing hands");
+  const hasWhiteMagicFocus = allOwnedFeatNames.has("white magic focus");
+  const hasSurgingFocus = allOwnedFeatNames.has("surging focus");
+  const hasBloodLily =
+    allOwnedFeatNames.has("afflatus solace") ||
+    allOwnedFeatNames.has("afflatus misery") ||
+    allOwnedFeatNames.has("afflatus rapture");
+  const hasEternalBlessing = allOwnedFeatNames.has("eternal blessing");
+  const hasMiraculousPossibility = allOwnedFeatNames.has("miraculous possibility");
+  const hasElementalSummons = allOwnedFeatNames.has("elemental summons");
+  const cureModifierPills = useMemo(
+    () => getActiveCureModifiers(character, activeClass, activeSubclass),
+    [character, activeClass, activeSubclass]
+  );
+  const lilyPoints = Math.max(0, Math.min(3, Number(character?.lilyPoints) || 0));
+
   const healingFontCureSpell = useMemo(() => {
     return (
       combinedSpellsCatalog.find((s) => s.id === "cure-i") ||
@@ -161,6 +188,22 @@ export default function SpellsTab({
       null
     );
   }, [combinedSpellsCatalog, spellByNormName]);
+
+  const channeledEsunaSpells = useMemo(() => {
+    if (!hasChanneledEsuna) return [];
+    return ["Cursna", "Cleanse", "Esuna", "Basuna"].map((nm) => ({
+      name: nm,
+      spell: spellByNormName.get(nm.toLowerCase()) || null
+    }));
+  }, [hasChanneledEsuna, spellByNormName]);
+
+  const summonElementalSpell = useMemo(() => {
+    return (
+      spellByNormName.get("summon elemental i") ||
+      spellByNormName.get("summon elemental") ||
+      null
+    );
+  }, [spellByNormName]);
 
   const fieldOfStudyCantrips = useMemo(() => {
     if (!isThaumaturge || !Array.isArray(activeSubclass?.empoweredCantrips)) {
@@ -502,7 +545,7 @@ export default function SpellsTab({
     window.__ff2eSpellRestTimer = window.setTimeout(() => setRestNotice(""), 2400);
   };
 
-  // Long Rest: restores regular spell slots, spontaneous pools, Field of Study slots & Focus Points
+  // Long Rest: restores regular spell slots, spontaneous pools, Field of Study slots, Focus Points & daily Conjurer features
   const handleLongRest = () => {
     onUpdateCharacter((prev) => {
       const exp = prev.expendedSpellSlots || {};
@@ -513,12 +556,19 @@ export default function SpellsTab({
         ...prev,
         expendedSpellSlots: keptDaily,
         expendedPoolSlots: {},
+        lilyPoints: 0,
+        dailyFeatureUses: {
+          ...(prev.dailyFeatureUses || {}),
+          surgingFocus: false,
+          miraculousPossibilityUsed: false
+        },
         ...(focusPoolStats.hasFocusSystem ? { focusPoints: maxFocusPoints } : {})
       };
     });
+    setMiseryLiliesToSpend(0);
     flashRestNotice(
       focusPoolStats.hasFocusSystem
-        ? "Long Rest: Spell slots & Focus Points restored!"
+        ? "Long Rest: Spell slots, Focus Points & daily features restored!"
         : "Long Rest: All spell slots restored!"
     );
   };
@@ -532,7 +582,12 @@ export default function SpellsTab({
       );
       return {
         ...prev,
-        expendedSpellSlots: keptSlots
+        expendedSpellSlots: keptSlots,
+        dailyFeatureUses: {
+          ...(prev.dailyFeatureUses || {}),
+          surgingFocus: false,
+          miraculousPossibilityUsed: false
+        }
       };
     });
     flashRestNotice("Daily Reset: Item & daily spell uses restored!");
@@ -546,13 +601,47 @@ export default function SpellsTab({
     }));
   };
 
-  const handleCastFocusSpell = (spell) => {
+  const setLilyPointsValue = (nextVal) => {
+    const clamped = Math.max(0, Math.min(3, Number(nextVal) || 0));
+    onUpdateCharacter((prev) => ({
+      ...prev,
+      lilyPoints: clamped
+    }));
+  };
+
+  const handleCastFocusSpell = (spell, extraOpts = {}) => {
     const isCantripFocus = (spell?.traits || []).some(
       (t) => String(t).toLowerCase() === "cantrip"
     );
     if (isCantripFocus) return;
     if (currentFocusPoints <= 0) return;
-    setFocusPointsValue(currentFocusPoints - 1);
+
+    const spNameLow = String(spell?.name || "").trim().toLowerCase();
+    const generatesLily =
+      spNameLow.includes("afflatus solace") || spNameLow.includes("afflatus rapture");
+    const isMisery = spNameLow.includes("afflatus misery");
+
+    onUpdateCharacter((prev) => {
+      const curFP =
+        prev.focusPoints !== undefined && prev.focusPoints !== null
+          ? Number(prev.focusPoints)
+          : maxFocusPoints;
+      const nextFP = Math.max(0, Math.min(maxFocusPoints, curFP - 1));
+      const curLilies = Math.max(0, Math.min(3, Number(prev.lilyPoints) || 0));
+      let nextLilies = curLilies;
+      if (generatesLily) {
+        nextLilies = Math.min(3, curLilies + 1);
+      } else if (isMisery) {
+        const spend = Math.max(0, Math.min(curLilies, Number(extraOpts?.liliesToSpend) || 0));
+        nextLilies = Math.max(0, curLilies - spend);
+      }
+      return {
+        ...prev,
+        focusPoints: nextFP,
+        ...(generatesLily || isMisery ? { lilyPoints: nextLilies } : {})
+      };
+    });
+    if (isMisery) setMiseryLiliesToSpend(0);
   };
 
   const toggleKnownFocusSpell = (spellId) => {
@@ -1170,10 +1259,16 @@ export default function SpellsTab({
             (() => {
               const ownedFeatNames = getOwnedFeatNamesLower(character);
               const hasTwinnedFocus = ownedFeatNames.has("twinned focus");
+              const fullRefillFeatName = hasTwinnedFocus
+                ? "Twinned Focus"
+                : hasWhiteMagicFocus
+                ? "White Magic Focus"
+                : null;
               const isReaperClass =
                 String(activeClass?.id || character?.classId || "").toLowerCase() === "reaper";
               const smitingSub = getReaperFeatSubChoice(character, "smiting breath");
               const smitingAreaName = smitingSub?.breathArea?.name || null;
+              const surgingFocusUsed = Boolean(character?.dailyFeatureUses?.surgingFocus);
               const toggleSynergy = (synId) => {
                 onUpdateCharacter?.((prev) => ({
                   ...prev,
@@ -1182,6 +1277,17 @@ export default function SpellsTab({
                     [synId]: !(prev.activeSynergies || {})[synId]
                   }
                 }));
+              };
+              const handleRefocusClick = () => {
+                const targetFP = fullRefillFeatName
+                  ? maxFocusPoints
+                  : Math.min(maxFocusPoints, currentFocusPoints + 1);
+                onUpdateCharacter((prev) => ({
+                  ...prev,
+                  focusPoints: targetFP,
+                  ...(hasBloodLily ? { lilyPoints: 0 } : {})
+                }));
+                if (hasBloodLily) setMiseryLiliesToSpend(0);
               };
               return (
                 <>
@@ -1193,28 +1299,47 @@ export default function SpellsTab({
                           : `Focus Spells (Auto-Heightened to Rank ${heightenedRank})`}
                       </div>
                       <p className="text-[11px] text-slate-400">
-                        {hasTwinnedFocus
-                          ? "Casting a Focus Spell spends 1 Focus Point. Twinned Focus: Refocusing completely refills your Focus Pool!"
-                          : "Casting a Focus Spell spends 1 Focus Point. Refocus for 10 minutes to regain 1 Focus Point."}
+                        {fullRefillFeatName
+                          ? `Casting a Focus Spell spends 1 Focus Point. ${fullRefillFeatName}: Refocusing completely refills your Focus Pool${hasBloodLily ? " and converts Lily Points back into Focus Points" : ""}!`
+                          : `Casting a Focus Spell spends 1 Focus Point. Refocus for 10 minutes to regain 1 Focus Point${hasBloodLily ? " (converting Lily Points back to Focus Points)" : ""}.`}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {hasSurgingFocus && (
+                        <button
+                          type="button"
+                          disabled={surgingFocusUsed || currentFocusPoints >= maxFocusPoints}
+                          onClick={() => {
+                            onUpdateCharacter((prev) => ({
+                              ...prev,
+                              focusPoints: Math.min(maxFocusPoints, currentFocusPoints + 1),
+                              dailyFeatureUses: {
+                                ...(prev.dailyFeatureUses || {}),
+                                surgingFocus: true
+                              }
+                            }));
+                            flashRestNotice("Surging Focus: Regained 1 Focus Point (1/day used).");
+                          }}
+                          title="Free Action (1/day): When an ally falls to 0 HP, instantly regain 1 Focus Point."
+                          className="rounded-lg border border-emerald-500/45 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 disabled:opacity-40"
+                        >
+                          {surgingFocusUsed
+                            ? "Surging Focus (Used)"
+                            : "Surging Focus (+1 FP • 1/day)"}
+                        </button>
+                      )}
                       <button
                         type="button"
-                        disabled={currentFocusPoints >= maxFocusPoints}
-                        onClick={() =>
-                          setFocusPointsValue(
-                            hasTwinnedFocus ? maxFocusPoints : currentFocusPoints + 1
-                          )
-                        }
+                        disabled={currentFocusPoints >= maxFocusPoints && (!hasBloodLily || lilyPoints === 0)}
+                        onClick={handleRefocusClick}
                         className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition disabled:opacity-40 ${
-                          hasTwinnedFocus
+                          fullRefillFeatName
                             ? "border-violet-400/60 bg-violet-500/20 text-violet-100 hover:bg-violet-500/30"
                             : "border-sky-500/40 bg-sky-500/15 text-sky-200 hover:bg-sky-500/25"
                         }`}
                       >
-                        {hasTwinnedFocus
-                          ? "Refocus (Full Refill — Twinned Focus)"
+                        {fullRefillFeatName
+                          ? `Refocus (Full Refill — ${fullRefillFeatName})`
                           : "Refocus (+1 FP)"}
                       </button>
                       <button
@@ -1229,6 +1354,51 @@ export default function SpellsTab({
                       </button>
                     </div>
                   </div>
+
+                  {/* Conjurer Blood Lily Tracker (Afflatus Solace / Misery / Rapture) */}
+                  {hasBloodLily && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-500/40 bg-rose-950/25 px-3 py-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-extrabold uppercase tracking-wider text-rose-300">
+                          Blood Lily
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {[1, 2, 3].map((idx) => {
+                            const filled = idx <= lilyPoints;
+                            return (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={() =>
+                                  setLilyPointsValue(
+                                    filled && idx === lilyPoints ? idx - 1 : idx
+                                  )
+                                }
+                                title={
+                                  filled
+                                    ? `Lily Point ${idx} active (click to toggle)`
+                                    : `Add Lily Point ${idx}`
+                                }
+                                className={`flex h-5 w-5 items-center justify-center rounded-full border text-[11px] font-bold transition ${
+                                  filled
+                                    ? "border-rose-300 bg-rose-500 text-white shadow-[0_0_8px_rgba(244,63,94,0.65)]"
+                                    : "border-slate-600 bg-slate-900 text-slate-500 hover:border-rose-400"
+                                }`}
+                              >
+                                ❀
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <span className="font-mono text-[11px] font-bold text-rose-200">
+                          {lilyPoints}/3 Lilies
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-rose-200/80">
+                        Casting <strong>Afflatus Solace</strong> or <strong>Rapture</strong> adds +1 Lily • Spend on <strong>Afflatus Misery</strong> or Refocus to reset
+                      </span>
+                    </div>
+                  )}
 
                   {isReaperClass && (
                     <div className="rounded-lg border border-violet-500/35 bg-violet-950/25 px-3 py-2 text-[11px] text-violet-100">
@@ -1250,13 +1420,22 @@ export default function SpellsTab({
                         const isFocusCantrip = (fsp.traits || []).some(
                           (t) => String(t).toLowerCase() === "cantrip"
                         );
+                        const fspNameLow = String(fsp.name || "").toLowerCase();
+                        const isAfflatusMisery = fspNameLow.includes("afflatus misery");
+                        const isLilyGenerator =
+                          fspNameLow.includes("afflatus solace") ||
+                          fspNameLow.includes("afflatus rapture");
+                        const clampedMiseryLilies = Math.min(miseryLiliesToSpend, lilyPoints);
+                        const miseryDmg = isAfflatusMisery
+                          ? computeAfflatusMiseryDamage(heightenedRank, clampedMiseryLilies)
+                          : null;
                         const fspEffect = computeSpellHeightenedEffect(
                           fsp,
                           heightenedRank,
-                          { castingMod }
+                          { castingMod, healingHands: hasHealingHands }
                         );
                         const fspSynergies = getSynergiesForAbilityName(fsp.name, character);
-                        const isSmiting = String(fsp.name || "").toLowerCase().includes("smiting breath");
+                        const isSmiting = fspNameLow.includes("smiting breath");
                         return (
                           <div
                             key={fsp.id}
@@ -1266,7 +1445,14 @@ export default function SpellsTab({
                               <button
                                 type="button"
                                 disabled={!isFocusCantrip && currentFocusPoints <= 0}
-                                onClick={() => handleCastFocusSpell(fsp)}
+                                onClick={() =>
+                                  handleCastFocusSpell(
+                                    fsp,
+                                    isAfflatusMisery
+                                      ? { liliesToSpend: clampedMiseryLilies }
+                                      : {}
+                                  )
+                                }
                                 className={`rounded-md border px-2.5 py-1.5 font-bold transition ${
                                   isFocusCantrip
                                     ? "border-sky-500/40 bg-sky-500/15 text-sky-200"
@@ -1275,7 +1461,13 @@ export default function SpellsTab({
                                     : "border-slate-700 bg-slate-800 text-slate-500 cursor-not-allowed"
                                 }`}
                               >
-                                {isFocusCantrip ? "Cantrip" : "Cast (1 FP)"}
+                                {isFocusCantrip
+                                  ? "Cantrip"
+                                  : isLilyGenerator
+                                  ? "Cast (1 FP → +1 ❀)"
+                                  : isAfflatusMisery && clampedMiseryLilies > 0
+                                  ? `Cast (1 FP + ${clampedMiseryLilies} ❀)`
+                                  : "Cast (1 FP)"}
                               </button>
 
                               <button
@@ -1300,19 +1492,28 @@ export default function SpellsTab({
                                       Area: {smitingAreaName}
                                     </span>
                                   )}
-                                  {fspEffect?.effectLabel && (
+                                  {isAfflatusMisery && miseryDmg ? (
                                     <span
-                                      className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${
-                                        fspEffect.effectKind === "healing"
-                                          ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
-                                          : fspEffect.effectKind === "temp-hp"
-                                          ? "border-sky-500/40 bg-sky-500/15 text-sky-200"
-                                          : "border-rose-500/40 bg-rose-500/15 text-rose-200"
-                                      }`}
-                                      title={`Calculated at Rank ${heightenedRank}`}
+                                      className="rounded border border-rose-500/45 bg-rose-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-100"
+                                      title={`Afflatus Misery at Focus Rank ${heightenedRank} with ${clampedMiseryLilies} Lily Point(s)`}
                                     >
-                                      {fspEffect.effectLabel}
+                                      {miseryDmg.label}
                                     </span>
+                                  ) : (
+                                    fspEffect?.effectLabel && (
+                                      <span
+                                        className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                                          fspEffect.effectKind === "healing"
+                                            ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
+                                            : fspEffect.effectKind === "temp-hp"
+                                            ? "border-sky-500/40 bg-sky-500/15 text-sky-200"
+                                            : "border-rose-500/40 bg-rose-500/15 text-rose-200"
+                                        }`}
+                                        title={`Calculated at Rank ${heightenedRank}`}
+                                      >
+                                        {fspEffect.effectLabel}
+                                      </span>
+                                    )
                                   )}
                                   {fsp._autoGranted && (
                                     <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
@@ -1334,6 +1535,36 @@ export default function SpellsTab({
                                 </button>
                               )}
                             </div>
+
+                            {/* Afflatus Misery Interactive Blood Lily Spender */}
+                            {isAfflatusMisery && (
+                              <div className="flex flex-wrap items-center gap-2 border-t border-slate-800/80 pt-1.5 text-[11px]">
+                                <span className="font-bold text-rose-300">
+                                  Spend Lily Points (+{miseryDmg?.perPacketDice || 4}d8 each):
+                                </span>
+                                {[0, 1, 2, 3].map((cnt) => {
+                                  const disabled = cnt > lilyPoints;
+                                  const active = clampedMiseryLilies === cnt;
+                                  return (
+                                    <button
+                                      key={cnt}
+                                      type="button"
+                                      disabled={disabled}
+                                      onClick={() => setMiseryLiliesToSpend(cnt)}
+                                      className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold transition ${
+                                        disabled
+                                          ? "cursor-not-allowed border-slate-800 bg-slate-950 text-slate-600"
+                                          : active
+                                          ? "border-rose-400 bg-rose-500/30 text-white"
+                                          : "border-slate-700 bg-slate-950 text-slate-300 hover:border-rose-400/60"
+                                      }`}
+                                    >
+                                      {cnt} ❀
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
 
                             {fspSynergies.length > 0 && (
                               <div className="flex flex-wrap gap-1.5 border-t border-slate-800/80 pt-1.5">
@@ -1536,11 +1767,11 @@ export default function SpellsTab({
               ? computeSpellHeightenedEffect(
                   healingFontCureSpell,
                   highestClassSpellRank,
-                  { castingMod }
+                  { castingMod, healingHands: hasHealingHands }
                 )
               : null;
             return (
-              <div className="space-y-2 rounded-xl border border-emerald-500/40 bg-slate-950 p-4">
+              <div className="space-y-2.5 rounded-xl border border-emerald-500/40 bg-slate-950 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-emerald-300">
                   <div className="flex flex-wrap items-center gap-2">
                     <span>
@@ -1549,6 +1780,11 @@ export default function SpellsTab({
                     <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold normal-case tracking-normal text-emerald-200">
                       Highest Rank
                     </span>
+                    {hasHealingHands && (
+                      <span className="rounded border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold normal-case tracking-normal text-amber-200">
+                        Healing Hands (d10s)
+                      </span>
+                    )}
                   </div>
 
                   <div
@@ -1642,7 +1878,7 @@ export default function SpellsTab({
                       {fontEffect?.effectLabel && (
                         <span
                           className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-200"
-                          title={`Calculated at Rank ${highestClassSpellRank}`}
+                          title={`Calculated at Rank ${highestClassSpellRank}${hasHealingHands ? " (Healing Hands d10s)" : ""}`}
                         >
                           {fontEffect.effectLabel}
                         </span>
@@ -1654,14 +1890,199 @@ export default function SpellsTab({
                   </button>
                 </div>
 
+                {/* Active Cure / Healing Font Modifier Pills */}
+                {cureModifierPills.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {cureModifierPills.map((pill) => (
+                      <span
+                        key={pill.id}
+                        title={pill.detail}
+                        className="rounded-md border border-emerald-500/30 bg-emerald-950/35 px-2 py-0.5 text-[10px] font-semibold text-emerald-200"
+                      >
+                        ✦ {pill.label}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {/* Channeled Esuna (Lv 8): Interactive Quick-Cast / Inspect Chips */}
                 {hasChanneledEsuna && (
-                  <p className="text-[11px] text-emerald-200/80">
-                    <strong>Channeled Esuna:</strong> You can sacrifice a Healing Font slot to cast <em>Cursna</em>, <em>Cleanse</em>, <em>Paralyna</em>, or <em>Basuna</em> instead.
-                  </p>
+                  <div className="space-y-1.5 rounded-lg border border-sky-500/30 bg-sky-950/20 p-2.5">
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-300">
+                      Channeled Esuna — Sacrifice 1 Healing Font Slot (Heightened to Rank {highestClassSpellRank})
+                    </div>
+                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      {channeledEsunaSpells.map((entry) => (
+                        <div
+                          key={entry.name}
+                          className="flex items-center justify-between gap-2 rounded-md border border-slate-800 bg-slate-900/80 px-2 py-1.5 text-xs"
+                        >
+                          <button
+                            type="button"
+                            disabled={!entry.spell}
+                            onClick={() => {
+                              if (entry.spell) {
+                                setDetailSpell({
+                                  spell: entry.spell,
+                                  castRank: highestClassSpellRank,
+                                  canAssignToSlot: false,
+                                  fromFilledSlot: false
+                                });
+                              }
+                            }}
+                            className="flex flex-1 items-center gap-1.5 text-left font-bold text-sky-200 hover:text-white disabled:opacity-60"
+                          >
+                            <span>{entry.name}</span>
+                            {entry.spell?.actionCost && (
+                              <ActionGlyph cost={entry.spell.actionCost} />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={fontRemaining <= 0}
+                            onClick={() => castFromRankPool("healingFont", fontTotal)}
+                            className={`rounded border px-2 py-0.5 text-[11px] font-bold transition ${
+                              fontRemaining > 0
+                                ? "border-sky-500/45 bg-sky-500/20 text-sky-100 hover:bg-sky-500/30"
+                                : "cursor-not-allowed border-slate-700 bg-slate-800 text-slate-500"
+                            }`}
+                          >
+                            Cast (1 Font)
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 )}
               </div>
             );
           })()}
+
+          {/* Conjurer Utility Banners: Eternal Blessing, Miraculous Possibility, Elemental Summons */}
+          {(hasEternalBlessing || hasMiraculousPossibility || hasElementalSummons) && (
+            <div className="space-y-2">
+              {hasEternalBlessing && (() => {
+                const blessRank = Math.ceil(level / 2);
+                const dismissed = Boolean(character?.eternalBlessingDismissed);
+                return (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-amber-950/20 px-3.5 py-2.5 text-xs">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-extrabold uppercase tracking-wider text-amber-300">
+                        Eternal Blessing (Rank {blessRank} Bless • 15 ft)
+                      </span>
+                      <span
+                        className={`rounded px-2 py-0.5 text-[10px] font-bold ${
+                          dismissed
+                            ? "bg-slate-800 text-slate-400"
+                            : "bg-emerald-500/20 text-emerald-200"
+                        }`}
+                      >
+                        {dismissed
+                          ? "Dismissed (returns after 1 min)"
+                          : "Active: +1 Status Bonus to Attack Rolls"}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateCharacter((prev) => ({
+                          ...prev,
+                          eternalBlessingDismissed: !prev.eternalBlessingDismissed
+                        }))
+                      }
+                      className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-500/25"
+                    >
+                      {dismissed ? "Resume Aura" : "Dismiss Aura"}
+                    </button>
+                  </div>
+                );
+              })()}
+
+              {hasMiraculousPossibility && (() => {
+                const designatedRank = Number(character?.miraculousPossibilityRank) || Math.min(9, highestClassSpellRank);
+                const maxWildRank = Math.max(1, designatedRank - 2);
+                const usedToday = Boolean(character?.dailyFeatureUses?.miraculousPossibilityUsed);
+                return (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-500/35 bg-violet-950/20 px-3.5 py-2.5 text-xs">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-extrabold uppercase tracking-wider text-violet-300">
+                        Miraculous Possibility (1/day)
+                      </span>
+                      <span className="text-[11px] text-slate-300">
+                        Set aside a{" "}
+                        <select
+                          value={designatedRank}
+                          onChange={(e) =>
+                            onUpdateCharacter((prev) => ({
+                              ...prev,
+                              miraculousPossibilityRank: Number(e.target.value)
+                            }))
+                          }
+                          aria-label="Miraculous Possibility Designated Slot Rank"
+                          className="mx-1 rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] font-bold text-violet-200"
+                        >
+                          {Array.from({ length: Math.max(1, highestClassSpellRank - 2) }, (_, i) => i + 3).map((rk) => (
+                            <option key={rk} value={rk}>
+                              Rank {rk}
+                            </option>
+                          ))}
+                        </select>{" "}
+                        slot → cast any Conjury spell up to <strong>Rank {maxWildRank}</strong>!
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateCharacter((prev) => ({
+                          ...prev,
+                          dailyFeatureUses: {
+                            ...(prev.dailyFeatureUses || {}),
+                            miraculousPossibilityUsed: !usedToday
+                          }
+                        }))
+                      }
+                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                        usedToday
+                          ? "border-slate-700 bg-slate-900 text-slate-400"
+                          : "border-violet-400/50 bg-violet-500/20 text-violet-100 hover:bg-violet-500/30"
+                      }`}
+                    >
+                      {usedToday ? "Used Today (Click to Undo)" : "Mark Used (1/day)"}
+                    </button>
+                  </div>
+                );
+              })()}
+
+              {hasElementalSummons && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-500/35 bg-cyan-950/20 px-3.5 py-2.5 text-xs">
+                  <div className="text-[11px] text-cyan-100">
+                    <span className="font-extrabold uppercase tracking-wider text-cyan-300">
+                      Elemental Summons:
+                    </span>{" "}
+                    Spend 10 minutes to swap any known spell (Rank 2+) for{" "}
+                    <strong>Summon Elemental</strong> for 1 hour (also unlocked on the{" "}
+                    <strong>Pets</strong> tab!).
+                  </div>
+                  {summonElementalSpell && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDetailSpell({
+                          spell: summonElementalSpell,
+                          castRank: Math.max(2, highestClassSpellRank),
+                          canAssignToSlot: false,
+                          fromFilledSlot: false
+                        })
+                      }
+                      className="rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-bold text-cyan-200 hover:bg-cyan-500/25"
+                    >
+                      Read Summon Elemental
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           {rankedSpellGroups.map((group) => {
             const spentInPool = Math.min(
@@ -1766,7 +2187,8 @@ export default function SpellsTab({
                       : 0;
                   const slotEffect = chosen
                     ? computeSpellHeightenedEffect(chosen, group.rank, {
-                        castingMod
+                        castingMod,
+                        healingHands: hasHealingHands
                       })
                     : null;
                   return (
@@ -1905,7 +2327,7 @@ export default function SpellsTab({
                       const sigEffect = computeSpellHeightenedEffect(
                         sigSp,
                         group.rank,
-                        { castingMod }
+                        { castingMod, healingHands: hasHealingHands }
                       );
                       return (
                         <div
@@ -2784,7 +3206,7 @@ export default function SpellsTab({
               const calc = computeSpellHeightenedEffect(
                 detailSpell.spell,
                 effCastRank,
-                { castingMod }
+                { castingMod, healingHands: hasHealingHands }
               );
               if (!calc || (!calc.effectLabel && !calc.isHeightened)) return null;
               const ord =

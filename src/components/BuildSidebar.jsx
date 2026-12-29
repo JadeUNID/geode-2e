@@ -543,6 +543,64 @@ export function getSubChoicesForFeat(featObj, context = {}) {
     });
   }
 
+  // 6a3. Order Magic (Lv 4 Conjurer) -> Choose an Order unlocked via Order Explorer to gain its initial Focus Spell
+  if (normalizedName === "order magic" || normalizedId === "order-magic") {
+    const primarySubId = String(context.character?.subclassId || "").toLowerCase();
+    const exploredList = [];
+    const seenExplored = new Set();
+    const alreadyPickedInOtherOrderMagic = new Set();
+
+    for (const [otherSlotKey, subMap] of Object.entries(
+      context.character?.featSubChoices || {}
+    )) {
+      if (!subMap || typeof subMap !== "object") continue;
+      const ex = subMap.exploredSubclass;
+      if (ex?.id) {
+        const exId = String(ex.id).toLowerCase();
+        if (exId !== primarySubId && !seenExplored.has(exId)) {
+          seenExplored.add(exId);
+          exploredList.push(ex);
+        }
+      }
+      if (otherSlotKey !== context.slotKey && subMap.orderMagicOrder?.id) {
+        alreadyPickedInOtherOrderMagic.add(String(subMap.orderMagicOrder.id).toLowerCase());
+      }
+    }
+
+    const orderSpellMap = {
+      "baronian-order": { focusSpellName: "Shooting Star - Conjurer", display: "Shooting Star" },
+      "geomancer-order": { focusSpellName: "Elemental Wrath", display: "Elemental Wrath" },
+      "white-mage-order": { focusSpellName: "Glare - Conjurer", display: "Glare" }
+    };
+
+    const availableOrders = exploredList
+      .filter((ex) => !alreadyPickedInOtherOrderMagic.has(String(ex.id || "").toLowerCase()))
+      .map((ex) => {
+        const meta = orderSpellMap[String(ex.id || "").toLowerCase()];
+        return {
+          ...ex,
+          level: featObj.level ?? 4,
+          actionCost: "passive",
+          focusSpellName: meta?.focusSpellName || null,
+          traits: [context.activeClass?.name || "Conjurer", "Order Magic"],
+          description:
+            (meta
+              ? `Gain the ${meta.display} initial focus spell from ${ex.name} (+1 Focus Point to your Focus Pool, max 3).\n\n`
+              : "") + (ex.description || "")
+        };
+      });
+
+    dynamicChoices.push({
+      key: "orderMagicOrder",
+      label:
+        availableOrders.length > 0
+          ? "Select Explored Order (Gain Focus Spell)"
+          : "Select Order in Order Explorer first",
+      pickerSubMode: "class-feat",
+      options: availableOrders
+    });
+  }
+
   // 6b. Bonus 1st-level General Feat (e.g., Hume heritage, General Training)
   if (
     normalizedName === "general training" ||

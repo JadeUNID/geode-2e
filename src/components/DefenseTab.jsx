@@ -10,6 +10,7 @@ import {
   getCannyAcumenInfo,
   computeArmorProficiencies,
   computeSavingThrowProficiencies,
+  computeSkillRankMap,
   getDiehardInfo,
   hasShieldBlockFeat,
   computeFeatEquipmentConflicts,
@@ -19,6 +20,7 @@ import {
   computeCharacterDefenses,
   COMMON_DAMAGE_TYPES
 } from "../engine/defensesEngine";
+import { getConjurerDefenseNotes } from "../engine/conjurerMechanics";
 import {
   computeArmorSpecializationInfo,
   getArmorMaterialAdjustments,
@@ -1539,6 +1541,44 @@ export default function DefenseTab({
             )}
           </div>
         </div>
+
+        {/* Conditional Save Bonuses & Environmental / Aura Protections */}
+        {(() => {
+          const skMap = computeSkillRankMap(
+            character,
+            activeClass,
+            null,
+            activeHeritage,
+            null,
+            activeSubclass
+          );
+          const condNotes = getConjurerDefenseNotes(
+            character,
+            activeClass,
+            activeSubclass,
+            null,
+            skMap
+          );
+          if (condNotes.length === 0) return null;
+          return (
+            <div className="mt-3 space-y-1.5 border-t border-slate-800 pt-2.5">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-300">
+                Conditional Saves &amp; Aura Protections
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {condNotes.map((n) => (
+                  <div
+                    key={n.id}
+                    className="rounded-lg border border-sky-500/30 bg-sky-950/20 px-2.5 py-2 text-[11px]"
+                  >
+                    <div className="font-bold text-sky-200">{n.title}</div>
+                    <div className="mt-0.5 text-slate-300">{n.detail}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Resistance / Immunity / Weakness Source Detail Modal */}

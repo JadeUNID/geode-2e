@@ -2499,6 +2499,16 @@ export default function PetsTab({
                 <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
                   {familiarInfo.sourceLabel}
                 </span>
+                {Object.values(character?.selectedFeats || {}).some(
+                  (f) => f && /improved\s+familiar/i.test(String(f.name || ""))
+                ) && (
+                  <span
+                    title="Improved Familiar: Specific familiar ability requirement is reduced by 2"
+                    className="rounded border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-200"
+                  >
+                    Improved Familiar (Specific Cost −2)
+                  </span>
+                )}
               </div>
               <p className="mt-0.5 text-xs text-slate-400">
                 Uses your Spellcasting / Class DC &amp; defenses • Command 1 action to give your Familiar 2 actions.

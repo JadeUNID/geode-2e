@@ -22,6 +22,7 @@ import {
   getOwnedFeatNamesLower,
   stepUpDie
 } from "../engine/reaperSynergies";
+import { hasConjurerArcherOfBaron } from "../engine/conjurerMechanics";
 import {
   RARITY_OPTIONS,
   getItemRarity,
@@ -295,6 +296,7 @@ export default function OffenseTab({
   };
 
   const [inspectingWeaponAttack, setInspectingWeaponAttack] = useState(null);
+  const [inspectingWeaponDamage, setInspectingWeaponDamage] = useState(null);
 
   const perceptionStats = useMemo(
     () =>
@@ -794,7 +796,44 @@ export default function OffenseTab({
                 {formatSigned(harpeProfile.attackBonus - 10)})
               </span>
             </div>
-            <div>
+            <button
+              type="button"
+              onClick={() => {
+                const steps = [
+                  {
+                    source: "Harpe Base Dice",
+                    note:
+                      reaperState === "enshrouded"
+                        ? "Enshrouded upgrades Harpe from 1d4 to 1d8 (+1 step if Ideal Host)"
+                        : "Base Harpe ranged unarmed damage die (20 ft, Sling group)",
+                    bonusType: "Base",
+                    delta: 0,
+                    displayChange: harpeProfile.damageDice,
+                    runningTotal: harpeProfile.damageDice
+                  }
+                ];
+                if (harpeProfile.damageMod !== 0) {
+                  steps.push({
+                    source: harpeProfile.isMystic
+                      ? "WIS & Weapon Specialization"
+                      : "STR (Hunter's Shroud) & Weapon Specialization",
+                    note: harpeProfile.shroudNote,
+                    bonusType: "Attribute",
+                    delta: harpeProfile.damageMod,
+                    displayChange: formatSigned(harpeProfile.damageMod),
+                    runningTotal: `${harpeProfile.damageDice}${formatSigned(harpeProfile.damageMod)}`
+                  });
+                }
+                setInspectingWeaponDamage({
+                  name: harpeProfile.name,
+                  finalValue: `${harpeProfile.damageDice}${harpeProfile.damageMod > 0 ? `+${harpeProfile.damageMod}` : harpeProfile.damageMod < 0 ? `${harpeProfile.damageMod}` : ""} ${harpeProfile.damageType}`,
+                  breakdown: steps,
+                  extraNotes: harpeProfile.critNote ? [harpeProfile.critNote] : []
+                });
+              }}
+              title="Click to view Harpe damage math breakdown"
+              className="group flex items-center gap-1.5 rounded-lg px-2 py-1 text-left transition hover:bg-slate-900"
+            >
               <span className="text-xs text-slate-400">Damage: </span>
               <span className="font-mono text-lg font-extrabold text-emerald-300">
                 {harpeProfile.damageDice}
@@ -807,7 +846,10 @@ export default function OffenseTab({
               <span className="text-xs font-semibold text-violet-200">
                 {harpeProfile.damageType}
               </span>
-            </div>
+              <span className="text-[9px] font-bold uppercase text-amber-400/80 opacity-0 transition group-hover:opacity-100">
+                Math
+              </span>
+            </button>
             {harpeProfile.critNote && (
               <span className="rounded border border-rose-500/40 bg-rose-500/15 px-2 py-0.5 text-[11px] font-semibold text-rose-200">
                 {harpeProfile.critNote}
@@ -1047,6 +1089,146 @@ export default function OffenseTab({
             });
           };
 
+          const hasBowCritSpec =
+            String(wep.group || "").toLowerCase() === "bow" &&
+            profRankNum >= 2 &&
+            hasConjurerArcherOfBaron(character, subclass);
+
+          const openDamageBreakdown = () => {
+            const steps = [];
+            let runningFlat = 0;
+
+            // 1. Base Weapon Die (+ Two-Hand / Tools of the Trade / Ideal Host / Striking)
+            const dieNotes = [];
+            if (usingTwoHands) dieNotes.push(`Two-Hand trait (${baseDamageDie} → ${applyDieSizeToDamage(baseDamageDie, twoHandDie)})`);
+            if (toolsDieBoost) dieNotes.push("Tools of the Trade (+1 die size)");
+            if (idealHostActive) dieNotes.push("Ideal Host Enshrouded (+1 die size)");
+            if (extraDiceCount > 0) {
+              dieNotes.push(
+                `${strikingObj?.name || "Striking"} (+${extraDiceCount} weapon ${extraDiceCount === 1 ? "die" : "dice"})`
+              );
+            }
+            steps.push({
+              source: extraDiceCount > 0 ? "Weapon Damage Dice (w/ Striking)" : "Base Weapon Damage Die",
+              note:
+                dieNotes.length > 0
+                  ? dieNotes.join(" • ")
+                  : `Base weapon die for ${wep.name}`,
+              bonusType: extraDiceCount > 0 ? "Item" : "Base",
+              delta: 0,
+              displayChange: effectiveDamageDice,
+              runningTotal: effectiveDamageDice
+            });
+
+            // 2. Attribute Damage (STR / Propulsive / Ranged +0)
+            if (dmgAttrMod !== 0) {
+              runningFlat += dmgAttrMod;
+              steps.push({
+                source: isPropulsive ? "STR Modifier (Propulsive)" : "STR Modifier",
+                note: isPropulsive
+                  ? "Propulsive adds half your STR modifier (or full negative STR) to ranged damage"
+                  : isThrown
+                  ? "Thrown weapons add full STR modifier to damage"
+                  : "Melee weapons add full STR modifier to damage",
+                bonusType: "Attribute",
+                delta: dmgAttrMod,
+                displayChange: formatSigned(dmgAttrMod),
+                runningTotal: `${effectiveDamageDice}${formatSigned(runningFlat)}`
+              });
+            } else if (isRangedWeapon && !isThrown && !isPropulsive) {
+              steps.push({
+                source: "Attribute Modifier (Ranged)",
+                note: "Standard ranged weapons without Propulsive or Thrown do not add STR to damage",
+                bonusType: "Attribute",
+                delta: 0,
+                displayChange: "+0",
+                runningTotal: effectiveDamageDice
+              });
+            }
+
+            // 3. Weapon Specialization / Greater Weapon Specialization
+            if (wepSpecBonus > 0) {
+              runningFlat += wepSpecBonus;
+              steps.push({
+                source: hasGreaterWepSpec
+                  ? `Greater Weapon Specialization (${RANK_NUM_TO_LABEL[profRankNum]})`
+                  : `Weapon Specialization (${RANK_NUM_TO_LABEL[profRankNum]})`,
+                note: `Class feature bonus for ${RANK_NUM_TO_LABEL[profRankNum]} proficiency`,
+                bonusType: "Proficiency",
+                delta: wepSpecBonus,
+                displayChange: formatSigned(wepSpecBonus),
+                runningTotal: `${effectiveDamageDice}${formatSigned(runningFlat)}`
+              });
+            }
+
+            // 4. Legacy Materia flat damage bonus
+            if (legacyMateria.damageBonus) {
+              runningFlat += legacyMateria.damageBonus;
+              steps.push({
+                source: legacyMateria.name || "Weapon Materia",
+                note: "Slotted weapon materia flat damage bonus",
+                bonusType: "Item",
+                delta: legacyMateria.damageBonus,
+                displayChange: formatSigned(legacyMateria.damageBonus),
+                runningTotal: `${effectiveDamageDice}${formatSigned(runningFlat)}`
+              });
+            }
+
+            // 5. Condition Penalty
+            if (condPenalties.damagePenalty > 0) {
+              runningFlat -= condPenalties.damagePenalty;
+              steps.push({
+                source: "Condition Penalty",
+                note: "Active condition penalty to weapon damage",
+                bonusType: "Penalty",
+                delta: -condPenalties.damagePenalty,
+                displayChange: `-${condPenalties.damagePenalty}`,
+                runningTotal:
+                  runningFlat !== 0
+                    ? `${effectiveDamageDice}${formatSigned(runningFlat)}`
+                    : effectiveDamageDice
+              });
+            }
+
+            const extraNotes = [];
+            if (upgradeMode === "pf2e") {
+              for (const pr of propRuneObjs) {
+                if (pr.extraDamage) {
+                  extraNotes.push(`Property Rune (${pr.name}): ${pr.extraDamage}`);
+                }
+              }
+            }
+            if (wepMaterial?.id === "siccatite") {
+              extraNotes.push(
+                `Precious Material (Siccatite): +1 ${(wepMaterialChoice || "Fire").toLowerCase()} damage`
+              );
+            }
+            if (hasBowCritSpec) {
+              extraNotes.push(
+                "Archer of Baron (Critical Specialization): On a critical hit, target is pinned to a surface (Immobilized, Escape DC 10)."
+              );
+            }
+
+            const finalDamageStr = `${effectiveDamageDice}${
+              flatDamage !== 0
+                ? flatDamage > 0
+                  ? `+${flatDamage}`
+                  : `${flatDamage}`
+                : ""
+            } ${wep.damageType || "P"}${
+              extraPropDamageLabels.length > 0
+                ? ` ${extraPropDamageLabels.join(" ")}`
+                : ""
+            }`;
+
+            setInspectingWeaponDamage({
+              name: wep.name,
+              finalValue: finalDamageStr,
+              breakdown: steps,
+              extraNotes
+            });
+          };
+
           return (
             <div
               key={wep.uid || wep.id}
@@ -1274,9 +1456,14 @@ export default function OffenseTab({
                   </span>
                 </button>
                 <div className="flex flex-wrap items-center gap-2">
-                  <div>
+                  <button
+                    type="button"
+                    onClick={openDamageBreakdown}
+                    title="Click to view Damage math breakdown"
+                    className="group flex items-center gap-1.5 rounded-lg px-2 py-1 text-left transition hover:bg-slate-900"
+                  >
                     <span className="text-xs text-slate-400">Damage: </span>
-                    <span className="font-mono text-base font-bold text-white">
+                    <span className="font-mono text-base font-bold text-white group-hover:text-amber-200">
                       {effectiveDamageDice}
                       {flatDamage !== 0
                         ? flatDamage > 0
@@ -1288,13 +1475,24 @@ export default function OffenseTab({
                         ? ` ${extraPropDamageLabels.join(" ")}`
                         : ""}
                     </span>
-                  </div>
+                    <span className="text-[9px] font-bold uppercase text-amber-400/80 opacity-0 transition group-hover:opacity-100">
+                      Math
+                    </span>
+                  </button>
                   {wepSpecBonus > 0 && (
                     <span
                       title={`${hasGreaterWepSpec ? "Greater " : ""}Weapon Specialization (${RANK_NUM_TO_LABEL[profRankNum]}): +${wepSpecBonus} damage`}
                       className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-200"
                     >
                       +{wepSpecBonus} {hasGreaterWepSpec ? "Greater Wep. Spec" : "Wep. Spec"}
+                    </span>
+                  )}
+                  {hasBowCritSpec && (
+                    <span
+                      title="Archer of Baron grants Bow Critical Specialization effect at Expert+ proficiency (pins target on critical hit)"
+                      className="rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200"
+                    >
+                      Bow Crit. Spec. (Archer of Baron)
                     </span>
                   )}
                   {isPropulsive && dmgAttrMod !== 0 && (
@@ -1853,6 +2051,16 @@ export default function OffenseTab({
         finalValue={
           inspectingWeaponAttack ? formatSigned(inspectingWeaponAttack.total) : ""
         }
+      />
+      <StatBreakdownModal
+        isOpen={Boolean(inspectingWeaponDamage)}
+        onClose={() => setInspectingWeaponDamage(null)}
+        title={inspectingWeaponDamage ? `${inspectingWeaponDamage.name} Damage` : "Damage"}
+        subtitle={`Active Level ${level} Weapon Damage Breakdown`}
+        breakdown={inspectingWeaponDamage?.breakdown || []}
+        finalLabel="Final Damage"
+        finalValue={inspectingWeaponDamage ? inspectingWeaponDamage.finalValue : ""}
+        extraNotes={inspectingWeaponDamage?.extraNotes || []}
       />
     </section>
   );

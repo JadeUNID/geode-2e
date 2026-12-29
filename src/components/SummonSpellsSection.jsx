@@ -196,6 +196,48 @@ export function collectCharacterSummonSpells({
     }
   }
 
+  // 3b. Conjurer Elemental Summons (Lv 4): spend 10 minutes to swap a known spell for Summon Elemental of same rank (Rank 2+)
+  const hasElementalSummons = Object.values(character?.selectedFeats || {}).some(
+    (f) => f && /elemental\s+summons/i.test(String(f.name || ""))
+  );
+  if (hasElementalSummons) {
+    const elemSpell =
+      (spellsCatalog || []).find((s) =>
+        /^summon\s+elemental(?:\s+i)?$/i.test(String(s.name || "").trim())
+      ) || {
+        id: "summon-elemental-i",
+        name: "Summon Elemental I",
+        rank: 2,
+        traits: ["Concentrate", "Manipulate", "Summoning"]
+      };
+    const rules = getSummonSpellRules(elemSpell);
+    if (rules) {
+      const grp = ensureGroup(elemSpell, rules);
+      for (const rkStr of Object.keys(totalSlotsByRank)) {
+        const rk = Number(rkStr);
+        if (rk < 2) continue;
+        const totalAtRank = totalSlotsByRank[rk] || 0;
+        if (totalAtRank <= 0) continue;
+        if (!grp.castOptions.some((o) => o.rank === rk)) {
+          const spent = Math.min(
+            totalAtRank,
+            Math.max(0, Number(expendedPoolSlots[rk]) || 0)
+          );
+          const rem = Math.max(0, totalAtRank - spent);
+          grp.castOptions.push({
+            id: `pool-${rk}`,
+            rank: rk,
+            sourceKind: isSpontaneous ? "pool" : "daily",
+            slotKey: `elem-summons-${rk}`,
+            remaining: isSpontaneous ? rem : 1,
+            total: isSpontaneous ? totalAtRank : 1,
+            label: `Rank ${rk} (Elemental Summons)`
+          });
+        }
+      }
+    }
+  }
+
   // 4. Innate & Item-Granted Summon Spells
   for (const isp of [
     ...(innateSpells?.fixedSpells || []),

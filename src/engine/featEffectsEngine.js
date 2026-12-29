@@ -766,6 +766,16 @@ export function computeSpeedStats(
     }
   }
 
+  // Float (Lv 16 Arcanist / Conjurer / Thaumaturge): constant Fly spell -> Fly Speed equal to Land Speed
+  if (hasActiveFeat(character?.selectedFeats, "float")) {
+    rawExtras.push({
+      type: "Fly",
+      speed: running,
+      mode: "grant",
+      source: "Feat — Float (Constant Fly)"
+    });
+  }
+
   // Merge by movement type (highest granted speed wins; apply Encumbered -10 ft min 5 ft)
   const byType = new Map();
   for (const ex of rawExtras) {
@@ -2409,14 +2419,46 @@ export function computeWeaponProficiencies(character = {}, activeClass = null) {
     }
   }
 
-  // Apply Class Feats granting Weapon Proficiencies (Archer of Baron, Scarlet Sixte, Katana Lore)
-  if (hasActiveFeat(character?.selectedFeats, "archer of baron")) {
-    const bowRank = Math.max(1, categories.simple.rankNum);
+  // Apply Class Feats granting Weapon Proficiencies (Archer of Baron, Arrow Ace, Scarlet Sixte, Katana Lore)
+  const hasArcherOfBaronFromSubChoice = Object.values(character?.featSubChoices || {}).some(
+    (subMap) =>
+      subMap &&
+      typeof subMap === "object" &&
+      Object.values(subMap).some(
+        (sv) =>
+          sv &&
+          typeof sv === "object" &&
+          String(sv.name || "").trim().toLowerCase() === "archer of baron"
+      )
+  );
+  const hasArcherOfBaron =
+    hasActiveFeat(character?.selectedFeats, "archer of baron") ||
+    hasArcherOfBaronFromSubChoice ||
+    (String(activeClass?.id || character?.classId || "").toLowerCase() === "conjurer" &&
+      String(character?.subclassId || "").toLowerCase() === "baronian-order");
+  const hasArrowAce = hasActiveFeat(character?.selectedFeats, "arrow ace");
+
+  if (hasArcherOfBaron || hasArrowAce) {
+    // Archer of Baron scales with simple/class weapon expertise ("expert or greater proficiency");
+    // Arrow Ace (Lv 8, no prereq) grants flat Expert (rank 2) in simple & martial bows.
+    const archerRank = hasArcherOfBaron ? Math.max(1, categories.simple.rankNum) : 0;
+    const arrowAceRank = hasArrowAce ? 2 : 0;
+    const bowRank = Math.max(archerRank, arrowAceRank);
+    const bowSource =
+      hasArrowAce && arrowAceRank > archerRank
+        ? "Arrow Ace (Expert)"
+        : hasArcherOfBaron && hasArrowAce
+        ? "Archer of Baron + Arrow Ace"
+        : String(character?.subclassId || "").toLowerCase() === "baronian-order" &&
+          !hasActiveFeat(character?.selectedFeats, "archer of baron")
+        ? "Baronian Order (Archer of Baron)"
+        : "Archer of Baron";
     extraCategories.push({
       id: "archer-of-baron-bows",
       label: "Simple & Martial Bows",
       rankNum: bowRank,
-      source: "Archer of Baron",
+      source: bowSource,
+      grantsCritSpec: hasArcherOfBaron && bowRank >= 2,
       matcher: (w) =>
         String(w?.group || "").toLowerCase() === "bow" &&
         ["simple", "martial"].includes(String(w?.category || "").toLowerCase())

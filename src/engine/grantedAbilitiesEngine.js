@@ -1118,15 +1118,30 @@ export function computeFocusPoolStats(
     (gf) => !(classId === "illusionist" && /^image$/i.test(String(gf.name || "").trim()))
   );
 
-  // Also collect extra Order spells if Order Explorer / Order Magic was taken
+  // Also collect extra Order spells if Order Magic was taken (with explicit Order sub-choice or legacy fallback)
   const extraOrderSubTexts = [];
-  for (const [parentKey, subMap] of Object.entries(character?.featSubChoices || {})) {
-    if (!subMap || typeof subMap !== "object") continue;
-    const chosenSub = subMap.chosenSubclass;
-    if (chosenSub && chosenSub.description) {
-      // Only grant the explored order's spell if Order Magic was also selected
-      const hasOrderMagic = selectedFeats.some((f) => /order magic/i.test(f.name || ""));
-      if (hasOrderMagic) extraOrderSubTexts.push(chosenSub.description);
+  const hasOrderMagic = selectedFeats.some((f) => /order magic/i.test(f.name || ""));
+  if (hasOrderMagic) {
+    let foundExplicitOrderMagic = false;
+    for (const [, subMap] of Object.entries(character?.featSubChoices || {})) {
+      if (!subMap || typeof subMap !== "object") continue;
+      const omOrder = subMap.orderMagicOrder;
+      if (omOrder) {
+        foundExplicitOrderMagic = true;
+        if (omOrder.description) extraOrderSubTexts.push(omOrder.description);
+        if (omOrder.focusSpellName) {
+          extraOrderSubTexts.push(`you gain the ${omOrder.focusSpellName} order spell`);
+        }
+      }
+    }
+    if (!foundExplicitOrderMagic) {
+      for (const [, subMap] of Object.entries(character?.featSubChoices || {})) {
+        if (!subMap || typeof subMap !== "object") continue;
+        const chosenSub = subMap.exploredSubclass || subMap.chosenSubclass;
+        if (chosenSub && chosenSub.description) {
+          extraOrderSubTexts.push(chosenSub.description);
+        }
+      }
     }
   }
 

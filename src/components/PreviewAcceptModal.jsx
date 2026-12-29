@@ -122,7 +122,7 @@ export function canSelectFeatMultipleTimes(feat) {
     return true;
   }
   const desc = String(feat.description || "");
-  return /select this feat (?:more than once|multiple times)/i.test(desc);
+  return /(?:select|take)\s+this\s+feat\s+(?:more\s+than\s+once|multiple\s+times)/i.test(desc);
 }
 
 export function checkFeatPrerequisites(
@@ -151,7 +151,7 @@ export function checkFeatPrerequisites(
     reasons.push(`Requires Level ${featLevel}`);
   }
 
-  // 0. Check if feat was already selected in ANOTHER slot (unless it can be taken multiple times)
+  // 0. Check if feat was already selected in ANOTHER slot or already granted for free by Subclass (unless repeatable)
   const isFeatPicker =
     mode === "feat" || mode === "class-feat" || mode === "general-feat";
   if (isFeatPicker && feat?.name && !canSelectFeatMultipleTimes(feat)) {
@@ -169,6 +169,20 @@ export function checkFeatPrerequisites(
         alreadySelected = true;
         reasons.push("Already selected at another level");
         break;
+      }
+    }
+    // Check if already granted for free by chosen Subclass (e.g. Baronian Order -> Archer of Baron, Geomancer -> Steadying Stone, White Mage -> Holy Castigation)
+    if (!alreadySelected && subclass?.description && featNameNorm) {
+      const subDescNorm = normalizeFeatText(subclass.description);
+      const escapedFeat = featNameNorm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      if (
+        new RegExp(
+          `\\b(?:you\\s+(?:also\\s+)?gain|grants?\\s+you)\\s+the\\s+${escapedFeat}\\s+(?:class\\s+|general\\s+|skill\\s+)?feat\\b`,
+          "i"
+        ).test(subDescNorm)
+      ) {
+        alreadySelected = true;
+        reasons.push(`Already granted by ${subclass.name || "your subclass"}`);
       }
     }
   }
@@ -836,6 +850,54 @@ export function checkFeatPrerequisites(
         hasAvatarSpellFeat;
       if (!hasAvatarSpells) {
         reasons.push("Requires Avatar Spells (take an Avatar Spell feat or reach Reaper Lv 11)");
+      }
+      continue;
+    }
+
+    // 3c5. Conjurer / Class feature prerequisites: Healing Font, Will of the Elementals, Focus spells
+    if (clauseLower === "healing font") {
+      const hasFont =
+        resolvedClassId === "conjurer" ||
+        (resolvedClass?.grantedFeatures || []).some(
+          (gf) => (Number(gf?.level) || 1) <= effectiveLevel && /healing\s+font/i.test(gf?.name || "")
+        );
+      if (!hasFont) {
+        reasons.push("Requires Healing Font class feature");
+      }
+      continue;
+    }
+    if (clauseLower === "will of the elementals") {
+      const hasWill =
+        (resolvedClass?.grantedFeatures || []).some(
+          (gf) =>
+            (Number(gf?.level) || 1) <= effectiveLevel &&
+            /will\s+of\s+the\s+elementals/i.test(gf?.name || "")
+        ) || hasOwnedFeat("will of the elementals");
+      if (!hasWill) {
+        reasons.push("Requires Will of the Elementals (Conjurer Lv 19)");
+      }
+      continue;
+    }
+    if (clauseLower === "focus spells" || clauseLower === "focus spell") {
+      const hasFocus =
+        Boolean(resolvedClass?.hasFocusPool) ||
+        (resolvedClass?.grantedFeatures || []).some(
+          (gf) =>
+            (Number(gf?.level) || 1) <= effectiveLevel &&
+            /\b(?:focus|order|devotion|ki|avatar|mirage|symphonic)\s+spell/i.test(
+              `${gf?.name || ""} ${gf?.description || ""}`
+            )
+        ) ||
+        Object.values(character?.selectedFeats || {}).some(
+          (sf) =>
+            sf &&
+            typeof sf === "object" &&
+            /\b(?:focus|order|devotion|ki|avatar|mirage|symphonic)\s+spell/i.test(
+              String(sf.description || "")
+            )
+        );
+      if (!hasFocus) {
+        reasons.push("Requires Focus Spells (a Focus Pool or Focus Spell feature/feat)");
       }
       continue;
     }
