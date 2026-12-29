@@ -732,6 +732,17 @@ export default function SpellsTab({
       return true;
     });
 
+    if (!String(searchText || "").trim()) {
+      return [...preFiltered].sort((a, b) => {
+        const ra = getSpellRank(a);
+        const rb = getSpellRank(b);
+        if (ra !== rb) return ra - rb;
+        return String(a.name || "").localeCompare(String(b.name || ""), undefined, {
+          sensitivity: "base"
+        });
+      });
+    }
+
     return fuzzyFilterAndSort(
       preFiltered,
       searchText,
@@ -759,6 +770,16 @@ export default function SpellsTab({
       if (focusSysFilter === "BOTH") return true;
       return (sp.system || "FF2E") === focusSysFilter;
     });
+    if (!String(focusSearch || "").trim()) {
+      return [...sysFiltered].sort((a, b) => {
+        const ra = getSpellRank(a);
+        const rb = getSpellRank(b);
+        if (ra !== rb) return ra - rb;
+        return String(a.name || "").localeCompare(String(b.name || ""), undefined, {
+          sensitivity: "base"
+        });
+      });
+    }
     return fuzzyFilterAndSort(
       sysFiltered,
       focusSearch,

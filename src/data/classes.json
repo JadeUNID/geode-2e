@@ -14505,7 +14505,7 @@
               "Concentrate",
               "Conjurer",
               "Time",
-              "Traditions Conjury"
+              "Conjury"
             ],
             "description": "Requirements You're wielding a ranged weapon or a thrown weapon\n\nYou let loose a projectile that flies true and leaves the blazing trail of a meteor behind it. Make a ranged Strike, ignoring the target's concealment and reducing the target's cover by one degree for this Strike only (greater to standard, standard to lesser, and lesser to none). If the Strike hits, the meteor trail hangs in the air. This gives the benefits of concealment negation and cover reduction to any attacks made against the creature (by anyone) until the start of your next turn."
           }
@@ -14537,7 +14537,7 @@
               "Arcane",
               "Concentrate",
               "Conjurer",
-              "Traditions Conjury"
+              "Conjury"
             ],
             "description": "Range 30 feet\n\nTarget 1 creature\n\nDuration Sustained up to one minute\n\nYou call upon the elements to undermine your foe. When you Cast this Spell, choose air, earth, fire, or water. Each time the target takes damage from a spell or effect with the chosen trait, it takes an additional 2 damage of one damage type dealt by the spell or effect. If you chose fire or water, the target also takes this additional damage when taking lightning or ice damage, respectively, from effects or spells without the chosen trait.\n\nHeightened (+2) Increase the additional damage by 1."
           }
@@ -14572,7 +14572,7 @@
               "Manipulate",
               "Visual",
               "White",
-              "Traditions Conjury"
+              "Conjury"
             ],
             "description": "Area 15-foot cone\n\nDefense Fortitude\n\nYou raise your hand and create a blinding flash of light. Each enemy in the area must attempt a Fortitude save.\n\nCritical Success The creature is unaffected.\n\nSuccess The creature is dazzled for 1 round.\n\nFailure The creature is blinded for 1 round and dazzled for 1 minute. The creature can spend an Interact action rubbing its eyes to end the blinded condition.\n\nCritical Failure The creature is blinded for 1 round and dazzled for 1 hour.\n\nHeightened (3rd) The area increases to a 30-foot cone."
           }
@@ -15542,7 +15542,7 @@
         "traits": [
           "Conjurer"
         ],
-        "description": "The collection of spells you can cast is called your elemental teachings. At 1st level, you learn two 1st-rank conjury spells of your choice and five conjury cantrips of your choice. You choose these from the common spells from the conjury list or from other conjury spells to which you have access. You can cast any spell in your elemental teachings by using a spell slot of an appropriate spell rank.\n\nYou add to these elemental teachings as you increase in level. Each time you get a spell slot (see Table 3), you add a spell to your elemental teachings of the same rank. At 2nd level, you select another 1st-rank spell; at 3rd level, you select two 2nd-rank spells, and so on. When you add spells, you might add a higher rank version of a spell you already have, so you can cast a heightened version of that spell.\n\nThough you gain them at the same rate, your spell slots and the spells in your elemental teachings are separate. If a feat or other ability adds a spell to your elemental teachings, it wouldn't give you another spell slot, and vice versa.\n\nSwapping Spells in Your Elemental Teachings\nAs you gain new spells, you might want to replace some of the spells you previously learned. Each time you gain a level and learn new spells, you can swap out one of your old spells for a different spell of the same rank. This spell can be a cantrip. You can also swap out spells by retraining during downtime.\n\nHealing Font"
+        "description": "The collection of spells you can cast is called your elemental teachings. At 1st level, you learn two 1st-rank conjury spells of your choice and five conjury cantrips of your choice. You choose these from the common spells from the conjury list or from other conjury spells to which you have access. You can cast any spell in your elemental teachings by using a spell slot of an appropriate spell rank.\n\nYou add to these elemental teachings as you increase in level. Each time you get a spell slot (see Table 3), you add a spell to your elemental teachings of the same rank. At 2nd level, you select another 1st-rank spell; at 3rd level, you select two 2nd-rank spells, and so on. When you add spells, you might add a higher rank version of a spell you already have, so you can cast a heightened version of that spell.\n\nThough you gain them at the same rate, your spell slots and the spells in your elemental teachings are separate. If a feat or other ability adds a spell to your elemental teachings, it wouldn't give you another spell slot, and vice versa.\n\nSwapping Spells in Your Elemental Teachings\nAs you gain new spells, you might want to replace some of the spells you previously learned. Each time you gain a level and learn new spells, you can swap out one of your old spells for a different spell of the same rank. This spell can be a cantrip. You can also swap out spells by retraining during downtime."
       },
       {
         "id": "conjurer-healing-font-lv1",
@@ -41072,7 +41072,7 @@
               "Black",
               "Knight",
               "Manipulate",
-              "Traditions Thaumaturgy"
+              "Thaumaturgy"
             ],
             "description": "Duration 1 minute\n\nYou become wreathed in elemental energy, leading to more powerful attacks. On your first weapon Strike each round, you gain a status bonus to damage equal to twice the number of weapon damage dice. This additional damage always matches the damage type of your consecration, and you may choose to deal all of your weapon damage as damage of the elemental damage type.",
             "slotLabel": "Knight's Prowess"
@@ -41143,7 +41143,7 @@
               "Knight",
               "Manipulate",
               "White",
-              "Traditions Conjury"
+              "Conjury"
             ],
             "description": "Range Touch; Targets One willing creature\n\nYour hands become infused with healing energy. You restore 6 Hit Points to a willing creature. If the target is one of your allies, they also gain a +2 status bonus to AC until the start of your next turn.\n\nHeightened (+1) The amount of healing increases by 6.",
             "slotLabel": "Knight's Prowess"
@@ -62711,7 +62711,7 @@
               "Concentrate",
               "Green",
               "Thief",
-              "Traditions Arcanima"
+              "Arcanima"
             ],
             "description": "Range Touch; Targets Self\n\nYou become concealed until the start of your next turn, or until you next take an action with the Attack trait. An enemy can remove this concealment by taking an action to Seek and making a Perception check with a DC equal to your thief class DC."
           }
