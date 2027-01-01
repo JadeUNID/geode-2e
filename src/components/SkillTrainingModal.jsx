@@ -43,11 +43,19 @@ function getProfBonus(rank, level) {
 
 export function getClassSkillBudget(activeClass, mods) {
   const intMod = mods?.INT ?? 0;
+  if (!activeClass) {
+    return {
+      totalSelectable: 0,
+      baseCount: 0,
+      intMod,
+      automaticSkills: []
+    };
+  }
   const baseCount = getClassBonusTrainedSkillsBase(activeClass);
   const automaticSkills = getClassInitialTrainedSkills(activeClass);
 
   return {
-    totalSelectable: Math.max(1, baseCount + intMod),
+    totalSelectable: Math.max(0, baseCount + intMod),
     baseCount,
     intMod,
     automaticSkills

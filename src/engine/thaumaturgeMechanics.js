@@ -286,11 +286,23 @@ export function getThaumaturgeSpellDamageBonus(
   activeClass = null,
   spell = null,
   castRank = 0,
-  effectResult = null
+  effectResult = null,
+  opts = {}
 ) {
   if (!isThaumaturgeClass(character, activeClass)) return null;
-  const rk = Number(castRank) || 0;
-  if (rk < 1 || !spell) return null;
+  if (!spell) return null;
+
+  const isCantrip =
+    Boolean(opts?.isCantrip) ||
+    Number(spell?.rank ?? spell?.level) === 0 ||
+    (Array.isArray(spell?.traits) &&
+      spell.traits.some((t) => String(t).trim().toLowerCase() === "cantrip"));
+
+  const charLvl = Math.max(1, Number(character?.level) || 1);
+  const rk = isCantrip
+    ? Math.max(1, Number(castRank) || Math.ceil(charLvl / 2))
+    : Number(castRank) || 0;
+  if (rk < 1) return null;
 
   // Only applies to damaging spells
   const effectKind = effectResult?.effectKind;
@@ -308,13 +320,17 @@ export function getThaumaturgeSpellDamageBonus(
       bonus: rk * 2,
       source: "Enochian",
       shortLabel: `+${rk * 2} Enochian`,
-      note: st.hasDangerousMagicks
-        ? `Enochian grants +${rk * 2} status bonus to damage (2 × Rank ${rk}). Overrides Dangerous Magicks (+${rk}) because status bonuses don't stack.`
-        : `Enochian grants +${rk * 2} status bonus to damage (2 × Rank ${rk}) on non-duration Thaumaturge spells.`
+      note:
+        !isCantrip && st.hasDangerousMagicks
+          ? `Enochian grants +${rk * 2} status bonus to damage (2 × Rank ${rk}). Overrides Dangerous Magicks (+${rk}) because status bonuses don't stack.`
+          : `Enochian grants +${rk * 2} status bonus to damage (2 × ${
+              isCantrip ? "Cantrip " : ""
+            }Rank ${rk}) on non-duration Thaumaturge spells.`
     };
   }
 
-  if (st.hasDangerousMagicks) {
+  // Dangerous Magicks applies only to spells cast from spell slots (not cantrips)
+  if (!isCantrip && st.hasDangerousMagicks) {
     return {
       bonus: rk,
       source: "Dangerous Magicks",

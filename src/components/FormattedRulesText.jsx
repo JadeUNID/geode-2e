@@ -508,21 +508,51 @@ export function renderTextWithClickableTerms(
   const isInsideFeat = (start, end) =>
     featMatches.some((fm) => start < fm.end && end > fm.start);
 
-  // Collect all non-overlapping tokens (Feats + Conditions + FF2E Traits)
-  const tokens = featMatches.map((fm) => ({
-    kind: "feat",
-    start: fm.start,
-    end: fm.end,
-    text: fm.text,
-    data: fm.feat
-  }));
+  // Collect all non-overlapping tokens (Inline Action Glyphs + Feats + Conditions + FF2E Traits)
+  const tokens = [];
+
+  const INLINE_ACTION_TOKEN_REGEX =
+    /\[(1-action|2-actions|3-actions|reaction|free-action)\]/gi;
+  let actMatch;
+  while ((actMatch = INLINE_ACTION_TOKEN_REGEX.exec(text)) !== null) {
+    const rawKey = actMatch[1].toLowerCase();
+    const mappedCost =
+      rawKey === "1-action"
+        ? "1"
+        : rawKey === "2-actions"
+        ? "2"
+        : rawKey === "3-actions"
+        ? "3"
+        : rawKey === "reaction"
+        ? "reaction"
+        : "free";
+    tokens.push({
+      kind: "action",
+      start: actMatch.index,
+      end: actMatch.index + actMatch[0].length,
+      text: actMatch[0],
+      cost: mappedCost
+    });
+  }
+
+  const overlapsAction = (s, e) => tokens.some((t) => s < t.end && e > t.start);
+  for (const fm of featMatches) {
+    if (overlapsAction(fm.start, fm.end)) continue;
+    tokens.push({
+      kind: "feat",
+      start: fm.start,
+      end: fm.end,
+      text: fm.text,
+      data: fm.feat
+    });
+  }
 
   let match;
   COMBINED_INLINE_REGEX.lastIndex = 0;
   while ((match = COMBINED_INLINE_REGEX.exec(text)) !== null) {
     const start = match.index;
     const end = start + match[0].length;
-    if (isInsideFeat(start, end)) continue;
+    if (isInsideFeat(start, end) || overlapsAction(start, end)) continue;
     tokens.push({
       kind: "term",
       start,
@@ -560,6 +590,18 @@ export function renderTextWithClickableTerms(
     if (tok.start < lastIndex) continue;
     if (tok.start > lastIndex) {
       parts.push(text.slice(lastIndex, tok.start));
+    }
+
+    if (tok.kind === "action") {
+      parts.push(
+        <ActionGlyph
+          key={`act-${tok.start}-${tok.cost}`}
+          cost={tok.cost}
+          className="mx-0.5 align-middle"
+        />
+      );
+      lastIndex = tok.end;
+      continue;
     }
 
     if (tok.kind === "degree") {

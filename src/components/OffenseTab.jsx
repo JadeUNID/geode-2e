@@ -715,9 +715,9 @@ export default function OffenseTab({
         {Array.isArray(weaponProfs.extraCategories) &&
           weaponProfs.extraCategories.length > 0 && (
             <div className="mt-2.5 grid grid-cols-1 gap-2.5 border-t border-slate-800/80 pt-2.5 sm:grid-cols-2">
-              {weaponProfs.extraCategories.map((ec) => (
+              {weaponProfs.extraCategories.map((ec, ecIdx) => (
                 <div
-                  key={ec.key}
+                  key={ec.key || ec.id || `${ec.label}-${ecIdx}`}
                   className={`rounded-lg border px-3 py-2.5 transition ${
                     ec.pendingChoice
                       ? "border-amber-500/40 bg-amber-500/5"
@@ -1533,7 +1533,7 @@ export default function OffenseTab({
 
           return (
             <div
-              key={wep.uid || wep.id}
+              key={wep.uid || wep.id || `wep-${idx}`}
               className={`space-y-3 rounded-xl border border-slate-800 bg-slate-950 p-4 ${
                 wep.stowed ? "opacity-60" : ""
               }`}

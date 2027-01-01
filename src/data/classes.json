@@ -4718,7 +4718,7 @@
         "level": 2,
         "actionCost": "1",
         "traits": [
-          "Arcana",
+          "Arcanima",
           "Bard",
           "Darkness",
           "Light"
@@ -6814,7 +6814,7 @@
     "hasFocusPool": false,
     "initialFocusPoints": 0,
     "hasFocusSpellsAvailable": false,
-    "fullFlavor": "You've spent your days learning how to train animals, as well as earning the trust of a powerful creature known as a Beast. You and your Beast work in tandem to deliver devastating attacks to those who would harm you and your pack.\n\nDuring Combat Encounters…\nYou lead your Beast into battle with ferocious abandon, flanking your foes and bringing a swift and savage end to fights.\n\nDuring Social Encounters…\nYou tend to work better with animals than people, but your encyclopedic knowledge of monsters can often provide valuable insight.\n\nWhile Exploring…\nYou use your skill at tracking to make sure that no foe escapes your party's notice.\n\nIn Downtime…\nYou frequently spend your downtime researching more creatures, preparing new Beast Jugs, and teaching your Beast new tricks. Also giving your Beast lots of pets and walkies.\n\nYou Might…\n* Shun the civilized world to live at peace in nature.\n* Have little patience for subterfuge or duplicity.\n* Be a cheerful soul who cares about all living things.\n\nOthers Probably…\n* Admire your ability to see the best in any creature, no matter how monstrous.\n* Think that your obsession with dangerous creatures makes you yourself dangerous.\n* Believe that you are loyal to your friends and allies, and will not yield until the fight is done.\nIconic Class Representative fills this section"
+    "fullFlavor": "You've spent your days learning how to train animals, as well as earning the trust of a powerful creature known as a Beast. You and your Beast work in tandem to deliver devastating attacks to those who would harm you and your pack.\n\nDuring Combat Encounters…\nYou lead your Beast into battle with ferocious abandon, flanking your foes and bringing a swift and savage end to fights.\n\nDuring Social Encounters…\nYou tend to work better with animals than people, but your encyclopedic knowledge of monsters can often provide valuable insight.\n\nWhile Exploring…\nYou use your skill at tracking to make sure that no foe escapes your party's notice.\n\nIn Downtime…\nYou frequently spend your downtime researching more creatures, preparing new Beast Jugs, and teaching your Beast new tricks. Also giving your Beast lots of pets and walkies.\n\nYou Might…\n* Shun the civilized world to live at peace in nature.\n* Have little patience for subterfuge or duplicity.\n* Be a cheerful soul who cares about all living things.\n\nOthers Probably…\n* Admire your ability to see the best in any creature, no matter how monstrous.\n* Think that your obsession with dangerous creatures makes you yourself dangerous.\n* Believe that you are loyal to your friends and allies, and will not yield until the fight is done."
   },
   {
     "id": "berserker",
@@ -8048,7 +8048,7 @@
     "hasFocusPool": false,
     "initialFocusPoints": 0,
     "hasFocusSpellsAvailable": false,
-    "fullFlavor": "You charge to the fore with your weapon held high, scattering foes with your unbridled might. Those who are not torn asunder are driven back in fear by your powerful strikes, massive weapons, or rending claws.\n\nDuring Combat Encounters…\nYou rush to the front of melee, dropping foes with powerful attacks before they can exploit your relatively weak defenses.\n\nDuring Social Encounters…\nYou strike fear into the hearts of those who would ignore you, or else treat you like an uneducated savage.\n\nWhile Exploring…\nYou keep yourself in the vanguard, ready to rush into battle at a moment's notice. During more peaceful times, you use your immense strength to clear rubble and obstacles that would stymie the weak.\n\nIn Downtime…\n\nYou might carouse at local taverns, patch up your wounds, or search for new and powerful beasts for you to test your mettle against.\n\nYou Might…\n* Know the purpose and quality of every weapon and piece of armor you own.\n* Recognize that the danger of an adventurer's life must be balanced out with great revelry or ambitious works.\n* Have little patience for puzzles or problems that require detailed logic or study.\n\nOthers Probably…\n* Find you intimidating until they get to know you—and maybe even after they get to know you.\n* Expect you're all brawn and no brains.\n* Respect your expertise in the art of warfare and value your opinion on the quality of armaments.\nIconic Class Representative fills this section"
+    "fullFlavor": "You charge to the fore with your weapon held high, scattering foes with your unbridled might. Those who are not torn asunder are driven back in fear by your powerful strikes, massive weapons, or rending claws.\n\nDuring Combat Encounters…\nYou rush to the front of melee, dropping foes with powerful attacks before they can exploit your relatively weak defenses.\n\nDuring Social Encounters…\nYou strike fear into the hearts of those who would ignore you, or else treat you like an uneducated savage.\n\nWhile Exploring…\nYou keep yourself in the vanguard, ready to rush into battle at a moment's notice. During more peaceful times, you use your immense strength to clear rubble and obstacles that would stymie the weak.\n\nIn Downtime…\n\nYou might carouse at local taverns, patch up your wounds, or search for new and powerful beasts for you to test your mettle against.\n\nYou Might…\n* Know the purpose and quality of every weapon and piece of armor you own.\n* Recognize that the danger of an adventurer's life must be balanced out with great revelry or ambitious works.\n* Have little patience for puzzles or problems that require detailed logic or study.\n\nOthers Probably…\n* Find you intimidating until they get to know you—and maybe even after they get to know you.\n* Expect you're all brawn and no brains.\n* Respect your expertise in the art of warfare and value your opinion on the quality of armaments."
   },
   {
     "id": "blaster",
@@ -10310,8 +10310,7 @@
         "level": 16,
         "actionCost": "free",
         "traits": [
-          "Blue Mage",
-          "Other Classes"
+          "Blue Mage"
         ],
         "prerequisites": "",
         "description": "Trigger Your turn begins\n\nYou can maintain a spell with hardly a thought. You immediately gain the effects of the Sustain action, allowing you to extend the duration of one of your active spells.\n\nSpecial This can only be used on a cantrip or spell from the class matching the one you gained this feat from."
@@ -15691,7 +15690,7 @@
     "hasFocusPool": true,
     "initialFocusPoints": 1,
     "hasFocusSpellsAvailable": true,
-    "fullFlavor": "Wielding the might of the elemental spirits of the planet itself, you weave miracles and harness the natural world to bring ruin to those who would underestimate nature's power.\n\nDuring Combat Encounters…\nIf you're a white mage, you bolster your allies with healing and protective spells, while weakening your enemies. As a Geomancer, you harness the power of the elements to batter foes. As a Baronian, you might combine a little of both while using a bow to keep your distance from the front lines.\n\nDuring Social Encounters…\nYou represent a mediating force in conflicts, providing an even hand to help all sides reach agreements.\n\nWhile Exploring…\nYou use your powers over nature to blaze trails, track creatures, and observe the flow of aether in natural places.\n\nIn Downtime…\nYou tend to your gardens or the wounded, easing your mind by bringing life into the world instead of removing it.\n\nYou Might…\n* Loathe violence, preferring instead to talk things out with diplomacy instead of fighting.\n* Be in constant awe of the natural world, eager to share it with others but wary of their influence upon it.\n* Have a day job based around nature, such as being a florist or a farmer.\n\nOthers Probably…\n* Seek out the power of your healing when they are wounded.\n* Find your devotion impressive, if a little bit scary.\n* Worry that your vows to the elementals may stop you from helping them in their hour of need.\nIconic Class Representative fills this section"
+    "fullFlavor": "Wielding the might of the elemental spirits of the planet itself, you weave miracles and harness the natural world to bring ruin to those who would underestimate nature's power.\n\nDuring Combat Encounters…\nIf you're a white mage, you bolster your allies with healing and protective spells, while weakening your enemies. As a Geomancer, you harness the power of the elements to batter foes. As a Baronian, you might combine a little of both while using a bow to keep your distance from the front lines.\n\nDuring Social Encounters…\nYou represent a mediating force in conflicts, providing an even hand to help all sides reach agreements.\n\nWhile Exploring…\nYou use your powers over nature to blaze trails, track creatures, and observe the flow of aether in natural places.\n\nIn Downtime…\nYou tend to your gardens or the wounded, easing your mind by bringing life into the world instead of removing it.\n\nYou Might…\n* Loathe violence, preferring instead to talk things out with diplomacy instead of fighting.\n* Be in constant awe of the natural world, eager to share it with others but wary of their influence upon it.\n* Have a day job based around nature, such as being a florist or a farmer.\n\nOthers Probably…\n* Seek out the power of your healing when they are wounded.\n* Find your devotion impressive, if a little bit scary.\n* Worry that your vows to the elementals may stop you from helping them in their hour of need."
   },
   {
     "id": "dancer",
@@ -22346,9 +22345,8 @@
       ],
       "bonusTrainedSkillsFormula": "3 + INT",
       "attacks": {
-        "simple": "E",
-        "martial": "E",
-        "advanced": "T",
+        "simple": "T",
+        "martial": "T",
         "unarmed": "T"
       },
       "defenses": {
@@ -26013,7 +26011,7 @@
           "Elementalist",
           "Impulse",
           "Shadow",
-          "Teleport",
+          "Teleportation",
           "Thaumaturgy"
         ],
         "prerequisites": "",
@@ -29670,7 +29668,7 @@
           "Engineer"
         ],
         "prerequisites": "Magitek Pilot Opus Path",
-        "description": "Original Feat Prototype Companion\n\nYou have created a construct companion, and while it might not be an opus, it serves as a trustworthy minion. You gain a prototype construct companion."
+        "description": "You have created a construct companion, and while it might not be an opus, it serves as a trustworthy minion. You gain a prototype construct companion."
       },
       {
         "id": "prototype-multi-tool",
@@ -33722,7 +33720,7 @@
     "hasFocusPool": false,
     "initialFocusPoints": 0,
     "hasFocusSpellsAvailable": true,
-    "fullFlavor": "Fighters are masters of combat, wielding whatever weapons or armor that the party finds during their travels. Fighters often act as weapon specialists, choosing a specific weapon style and honing it beyond the skill of all others.\n\nDuring Combat Encounters…\nYou strike with unmatched accuracy and use specialized combat techniques. A melee fighter stands between allies and enemies, attacking foes who try to get past. A ranged fighter delivers precise shots from a distance.\n\nDuring Social Encounters…\nYou can be an intimidating presence. This can be useful when negotiating with enemies, but is sometimes a liability in more genteel interactions.\n\nWhile Exploring…\nYou keep up your defenses in preparation for combat, and keep an eye out for hidden threats. You also overcome physical challenges in your way, breaking down doors, lifting obstacles, climbing adeptly, and leaping across pits.\n\nIn Downtime…\n\nYou might perform manual labor or craft and repair armaments. If you know techniques you no longer favor, you might train yourself in new ones. If you've established your reputation, you might build an organization or a stronghold of your own.\n\nYou Might…\n* Know the purpose and quality of every weapon and piece of armor you own.\n* Recognize that the danger of an adventurer's life must be balanced out with great revelry or ambitious works.\n* Have little patience for puzzles or problems that require detailed logic or study.\n\nOthers Probably…\n* Find you intimidating until they get to know you—and maybe even after they get to know you.\n* Expect you're all brawn and no brains.\n* Respect your expertise in the art of warfare and value your opinion on the quality of armaments.\nIconic Class Representative fills this section"
+    "fullFlavor": "Fighters are masters of combat, wielding whatever weapons or armor that the party finds during their travels. Fighters often act as weapon specialists, choosing a specific weapon style and honing it beyond the skill of all others.\n\nDuring Combat Encounters…\nYou strike with unmatched accuracy and use specialized combat techniques. A melee fighter stands between allies and enemies, attacking foes who try to get past. A ranged fighter delivers precise shots from a distance.\n\nDuring Social Encounters…\nYou can be an intimidating presence. This can be useful when negotiating with enemies, but is sometimes a liability in more genteel interactions.\n\nWhile Exploring…\nYou keep up your defenses in preparation for combat, and keep an eye out for hidden threats. You also overcome physical challenges in your way, breaking down doors, lifting obstacles, climbing adeptly, and leaping across pits.\n\nIn Downtime…\n\nYou might perform manual labor or craft and repair armaments. If you know techniques you no longer favor, you might train yourself in new ones. If you've established your reputation, you might build an organization or a stronghold of your own.\n\nYou Might…\n* Know the purpose and quality of every weapon and piece of armor you own.\n* Recognize that the danger of an adventurer's life must be balanced out with great revelry or ambitious works.\n* Have little patience for puzzles or problems that require detailed logic or study.\n\nOthers Probably…\n* Find you intimidating until they get to know you—and maybe even after they get to know you.\n* Expect you're all brawn and no brains.\n* Respect your expertise in the art of warfare and value your opinion on the quality of armaments."
   },
   {
     "id": "gunner",
@@ -34919,7 +34917,7 @@
     "hasFocusPool": false,
     "initialFocusPoints": 0,
     "hasFocusSpellsAvailable": false,
-    "fullFlavor": "Be it Magitek, black powder, cartridges, or some other form of ammunition, you're a master of ranged combat using volatile firearms.\n\nDuring Combat Encounters…\nYou typically strike from range with your firearms, setting up for hard-hitting critical hits or laying down suppressive fire to assist your allies. Depending on your choice of weapon, you may be hiding behind cover to set up the perfect shot, letting loose a rapid-fire barrage of bullets, or charging into melee with a gunblade to deal devastating critical fusion trigger attacks.\n\nDuring Social Encounters…\nYour keen eyes rarely miss anything, and while you might shrug off assertions of being the handsomest guy at the party, your wallflower ways still give you time to pause and pick up on cues that others might miss.\n\nWhile Exploring…\nYou scout the group's position for incoming threats and help search for secret doors and hidden passages, keeping a weathered eye out for unexpected threats.\n\nIn Downtime…\n\nYou might craft ammunition or keep your complex weapons clean and maintained, and you might look for work that matches your unique talents, such as working as a blacksmith, engineer, or part of the local watch. You might wander from town to town, or stay put for a spell to enjoy the silence that lingers between gunfights.\n\nYou Might…\n* Seek out places of conflict in order to offer your services as a mercenary.\n* Explore new places confident in the strength of arms you carry with you.\n* Have extensive knowledge of the latest technology, and how it might be used both on and off the battlefield.\n\nOthers Probably…\n* Assume that since you know how your gun works, you must also understand how to resolve other mechanical challenges.\n* Underestimate you at first glance, thinking you rely on your gun because you lack any other skills.\n* Respect your eternal vigilance, unyielding grit, and excellent aim.\nIconic Class Representative fills this section"
+    "fullFlavor": "Be it Magitek, black powder, cartridges, or some other form of ammunition, you're a master of ranged combat using volatile firearms.\n\nDuring Combat Encounters…\nYou typically strike from range with your firearms, setting up for hard-hitting critical hits or laying down suppressive fire to assist your allies. Depending on your choice of weapon, you may be hiding behind cover to set up the perfect shot, letting loose a rapid-fire barrage of bullets, or charging into melee with a gunblade to deal devastating critical fusion trigger attacks.\n\nDuring Social Encounters…\nYour keen eyes rarely miss anything, and while you might shrug off assertions of being the handsomest guy at the party, your wallflower ways still give you time to pause and pick up on cues that others might miss.\n\nWhile Exploring…\nYou scout the group's position for incoming threats and help search for secret doors and hidden passages, keeping a weathered eye out for unexpected threats.\n\nIn Downtime…\n\nYou might craft ammunition or keep your complex weapons clean and maintained, and you might look for work that matches your unique talents, such as working as a blacksmith, engineer, or part of the local watch. You might wander from town to town, or stay put for a spell to enjoy the silence that lingers between gunfights.\n\nYou Might…\n* Seek out places of conflict in order to offer your services as a mercenary.\n* Explore new places confident in the strength of arms you carry with you.\n* Have extensive knowledge of the latest technology, and how it might be used both on and off the battlefield.\n\nOthers Probably…\n* Assume that since you know how your gun works, you must also understand how to resolve other mechanical challenges.\n* Underestimate you at first glance, thinking you rely on your gun because you lack any other skills.\n* Respect your eternal vigilance, unyielding grit, and excellent aim."
   },
   {
     "id": "healer",
@@ -36979,6 +36977,15 @@
         "description": "You've learned to cast some of your spells more flexibly. For each spell rank you have access to, choose one spell of that rank to be a signature spell. You don't need to learn heightened versions of signature spells separately; instead, you can heighten these spells freely. If you've learned a signature spell at a higher rank than its minimum, you can also cast all its lower-rank versions without learning those separately. If you swap out a signature spell, you can choose a replacement signature spell of the same spell rank at which you learned the previous spell. You can also retrain specifically to change a signature spell to a different spell of that rank without swapping any spells; this takes as much time as retraining a spell normally does."
       },
       {
+        "name": "Reflex Expertise",
+        "level": 5,
+        "actionCost": "passive",
+        "traits": [
+          "Healer"
+        ],
+        "description": "You've developed a knack for dodging danger. Your proficiency rank for Reflex saves increases to expert."
+      },
+      {
         "id": "healer-advanced-epiphany-lv7",
         "name": "Advanced Epiphany",
         "level": 7,
@@ -37012,6 +37019,15 @@
         "description": "The links to your connection and your bonded companions bolster your soul against doubt. Your proficiency rank for Will saves increases to master. When you roll a success at a Will save, you get a critical success instead."
       },
       {
+        "name": "Magical Fortitude",
+        "level": 9,
+        "actionCost": "passive",
+        "traits": [
+          "Healer"
+        ],
+        "description": "Magical power has improved your body's resiliency. Your proficiency rank for Fortitude saves increases to expert."
+      },
+      {
         "id": "healer-greater-epiphany-lv11",
         "name": "Greater Epiphany",
         "level": 11,
@@ -37021,6 +37037,42 @@
           "Healer"
         ],
         "description": "Your soul aligns more perfectly with your connection. You learn your connection's greater epiphany focus spell."
+      },
+      {
+        "name": "Perception Expertise",
+        "level": 11,
+        "actionCost": "passive",
+        "traits": [
+          "Healer"
+        ],
+        "description": "You remain alert to threats around you. Your proficiency rank for Perception increases to expert."
+      },
+      {
+        "name": "Weapon Expertise",
+        "level": 11,
+        "actionCost": "passive",
+        "traits": [
+          "Healer"
+        ],
+        "description": "You've improved your combat skill. Your proficiency ranks for simple weapons and unarmed attacks increase to expert."
+      },
+      {
+        "name": "Light Armor Expertise",
+        "level": 13,
+        "actionCost": "passive",
+        "traits": [
+          "Healer"
+        ],
+        "description": "You've learned how to dodge while wearing light or no armor. Your proficiency ranks for light armor and unarmored defense increase to expert."
+      },
+      {
+        "name": "Weapon Specialization",
+        "level": 13,
+        "actionCost": "passive",
+        "traits": [
+          "Healer"
+        ],
+        "description": "You've learned how to inflict greater injuries with the weapons you know best. You deal 2 additional damage with weapons and unarmed attacks in which you're an expert. This damage increases to 3 if you're a master, and 4 if you're legendary."
       },
       {
         "id": "healer-master-spellcaster-lv15",
@@ -42470,7 +42522,7 @@
     "hasFocusPool": false,
     "initialFocusPoints": 0,
     "hasFocusSpellsAvailable": true,
-    "fullFlavor": "Clad in heavy armor and unimpeachable ideals, you stride onto the battlefield assured in your safety. Using your peerless defenses, you protect those near to you and live to tell the tale.\n\nDuring Combat Encounters…\nYou confront enemies in close combat while carefully positioning yourself to protect your allies.\n\nDuring Social Encounters…\nYou use your knightly knowledge of politics to hold your own on the court just as well as on the battlefield.\n\nWhile Exploring…\nYou lead the way into the unknown, ready to leap to your allies' defense at a moment's notice.\n\nIn Downtime…\n\nYou might spend your downtime in rigorous training, solemn contemplation, or perhaps just pursuing your own hobbies or interests.\n\nYou Might…\n* Be a selfless individual willing to throw yourself into harm's way for a cause you believe in.\n* You might also be a bit of a glutton for punishment, throwing yourself into harm's way out of some need to feel useful.\n* Be seen as rigid and unyielding, much to the consternation of your allies and your lord.\n\nOthers Probably…\n* See you as a light in the darkness or a terrifying bringer of shadow.\n* Know that you've sworn an oath of some kind, and can be trusted to uphold it.\n* Worry that you might be unreasonable or be unwilling to compromise in desperate circumstances.\nIconic Class Representative fills this section"
+    "fullFlavor": "Clad in heavy armor and unimpeachable ideals, you stride onto the battlefield assured in your safety. Using your peerless defenses, you protect those near to you and live to tell the tale.\n\nDuring Combat Encounters…\nYou confront enemies in close combat while carefully positioning yourself to protect your allies.\n\nDuring Social Encounters…\nYou use your knightly knowledge of politics to hold your own on the court just as well as on the battlefield.\n\nWhile Exploring…\nYou lead the way into the unknown, ready to leap to your allies' defense at a moment's notice.\n\nIn Downtime…\n\nYou might spend your downtime in rigorous training, solemn contemplation, or perhaps just pursuing your own hobbies or interests.\n\nYou Might…\n* Be a selfless individual willing to throw yourself into harm's way for a cause you believe in.\n* You might also be a bit of a glutton for punishment, throwing yourself into harm's way out of some need to feel useful.\n* Be seen as rigid and unyielding, much to the consternation of your allies and your lord.\n\nOthers Probably…\n* See you as a light in the darkness or a terrifying bringer of shadow.\n* Know that you've sworn an oath of some kind, and can be trusted to uphold it.\n* Worry that you might be unreasonable or be unwilling to compromise in desperate circumstances."
   },
   {
     "id": "machinist",
@@ -45198,7 +45250,7 @@
     "hasFocusPool": false,
     "initialFocusPoints": 0,
     "hasFocusSpellsAvailable": true,
-    "fullFlavor": "With a single perfect punch or strike of your sword, you can bring down monsters that would make the most stalwart warrior hesitate.\n\nDuring Combat Encounters…\nYou use your superior speed and prowess to leap into the fray, positioning wherever you are needed most to deliver powerful flurries of attacks against enemies.\n\nDuring Social Encounters…\nYour keen senses and enlightened mind allow you to see through lies and provide keen insight.\n\nWhile Exploring…\nYou climb walls, scout the area ahead, and generally use your unencumbered speed to get into places your more heavily armored allies would struggle to reach.\n\nIn Downtime…\nYou train, meditate, and practice your forms and kata. You might also take up a hobby or start a business.\n\nYou Might…\n* Spend much of your waking hours honing your body and mind with intense training.\n* Remain calm in the face of danger, trusting in your training to carry you through unharmed.\n* Constantly seek out new ways to improve or new combat forms to master.\n\nOthers Probably…\n* Underestimate you based on the lack of weapons or armor on your person.\n* Come to you for philosophical or personal advice.\n* Assume you can perform superhuman feats of athleticism, regardless of how impractical they might be.\nIconic Class Representative fills this section"
+    "fullFlavor": "With a single perfect punch or strike of your sword, you can bring down monsters that would make the most stalwart warrior hesitate.\n\nDuring Combat Encounters…\nYou use your superior speed and prowess to leap into the fray, positioning wherever you are needed most to deliver powerful flurries of attacks against enemies.\n\nDuring Social Encounters…\nYour keen senses and enlightened mind allow you to see through lies and provide keen insight.\n\nWhile Exploring…\nYou climb walls, scout the area ahead, and generally use your unencumbered speed to get into places your more heavily armored allies would struggle to reach.\n\nIn Downtime…\nYou train, meditate, and practice your forms and kata. You might also take up a hobby or start a business.\n\nYou Might…\n* Spend much of your waking hours honing your body and mind with intense training.\n* Remain calm in the face of danger, trusting in your training to carry you through unharmed.\n* Constantly seek out new ways to improve or new combat forms to master.\n\nOthers Probably…\n* Underestimate you based on the lack of weapons or armor on your person.\n* Come to you for philosophical or personal advice.\n* Assume you can perform superhuman feats of athleticism, regardless of how impractical they might be."
   },
   {
     "id": "ranger",
@@ -52261,7 +52313,7 @@
           "Sage"
         ],
         "prerequisites": "College of Witchcraft",
-        "description": "You can extend one of your spells with a quick burst of laughter. You learn the cackle hex. Gain a Focus pool of 1 Focus point, or increase the number of Focus Points in your focus pool by 1. You can refresh this focus point by using the Refocus action by taking 10 minutes to study your spellbook or otherwise engage your mind.\n\nCackle  ◇\n\nFocus 1\n\nUncommon\n\nConcentrate\n\nSage\n\nTime\n\nSource Advanced Player's Guide pg. 237\n\nOriginal Spell Cackle\n\nTraditions Thaumaturgy\n\nWith a quick burst of laughter, you prolong a magical effect you created and you Sustain."
+        "description": "You can extend one of your spells with a quick burst of laughter. You learn the cackle hex. Gain a Focus pool of 1 Focus point, or increase the number of Focus Points in your focus pool by 1. You can refresh this focus point by using the Refocus action by taking 10 minutes to study your spellbook or otherwise engage your mind.\n\nCackle  ◇\n\nFocus 1\n\nUncommon\n\nConcentrate\n\nSage\n\nTime\n\nTraditions Thaumaturgy\n\nWith a quick burst of laughter, you prolong a magical effect you created and you Sustain."
       },
       {
         "id": "counterspell",
@@ -52438,7 +52490,7 @@
         "level": 4,
         "actionCost": "passive",
         "traits": [
-          "Arcanist[a]",
+          "Arcanist",
           "Sage"
         ],
         "prerequisites": "A familiar",
@@ -52582,8 +52634,7 @@
         "level": 10,
         "actionCost": "passive",
         "traits": [
-          "Sage",
-          "Old Feat Temporary Potions"
+          "Sage"
         ],
         "prerequisites": "Potion Mastery",
         "description": "For each temporary oil or potion you brew during your daily preparations, you brew two copies of it. This allows you to brew two temporary oils or potions each day, four if you have master proficiency in spell DC, or six if you have legendary proficiency"
@@ -53184,7 +53235,7 @@
     "hasFocusPool": true,
     "initialFocusPoints": 0,
     "hasFocusSpellsAvailable": true,
-    "fullFlavor": "You are more than a mere spellcaster. You are a scholar of the magical arts, understanding the raw basis of magical traditions in order to bend them to your whim. With your peerless intellect, you blur the lines between the commonly accepted traditions of magic, blending your practice into something uniquely your own.\n\nDuring Combat Encounters…\nYou harness a wide variety of magical powers to hamper your foes and hinder your allies, often saving your biggest spells to debilitate large threats or clear the field of lesser foes. Alternatively, you may conserve your magic by attacking with cantrips or commanding your neuliths to attack in your stead.\n\nDuring Social Encounters…\nYou use your knowledge of magic in all its forms to talk shop with other spellcasters and flex your intelligence.\n\nWhile Exploring…\nYou keep your eyes peeled for any esoteric knowledge that may prove useful, while keeping your allies in fighting shape with your skilled touch with medicine and alchemy.\n\nIn Downtime…\nYou write one paragraph or a few sentences talking about this.\n\nYou Might…\n* Take offense to being called a simple mage.\n* Become fascinated at the thought of new and intriguing theories or possibilities of magical study.\n* Forget to eat or sleep from a long night of research or study.\n\nOthers Probably…\n* Treat you with respect, both for your intellect and magical puissance.\n* Think of you as a stuffy, unapproachable academic.\n* Anxiously keep an eye on you, worried about any unnatural sources of your magical powers.\nIconic Class Representative fills this section"
+    "fullFlavor": "You are more than a mere spellcaster. You are a scholar of the magical arts, understanding the raw basis of magical traditions in order to bend them to your whim. With your peerless intellect, you blur the lines between the commonly accepted traditions of magic, blending your practice into something uniquely your own.\n\nDuring Combat Encounters…\nYou harness a wide variety of magical powers to hamper your foes and hinder your allies, often saving your biggest spells to debilitate large threats or clear the field of lesser foes. Alternatively, you may conserve your magic by attacking with cantrips or commanding your neuliths to attack in your stead.\n\nDuring Social Encounters…\nYou use your knowledge of magic in all its forms to talk shop with other spellcasters and flex your intelligence.\n\nWhile Exploring…\nYou keep your eyes peeled for any esoteric knowledge that may prove useful, while keeping your allies in fighting shape with your skilled touch with medicine and alchemy.\n\nIn Downtime…\nYou write one paragraph or a few sentences talking about this.\n\nYou Might…\n* Take offense to being called a simple mage.\n* Become fascinated at the thought of new and intriguing theories or possibilities of magical study.\n* Forget to eat or sleep from a long night of research or study.\n\nOthers Probably…\n* Treat you with respect, both for your intellect and magical puissance.\n* Think of you as a stuffy, unapproachable academic.\n* Anxiously keep an eye on you, worried about any unnatural sources of your magical powers."
   },
   {
     "id": "samurai",
@@ -53606,7 +53657,7 @@
         "traits": [
           "Uncommon",
           "Concentrate",
-          "Interact",
+          "Manipulate",
           "Samurai"
         ],
         "prerequisites": "",
@@ -60105,7 +60156,6 @@
         "traits": [
           "Sword Saint",
           "Apex",
-          "Sword Saitn",
           "Time",
           "Thaumaturgy",
           "Weapon Art"
@@ -61274,7 +61324,7 @@
     "hasFocusPool": false,
     "initialFocusPoints": 0,
     "hasFocusSpellsAvailable": false,
-    "fullFlavor": "You are peerless with your chosen weapon, which is an extension of your body and soul. Whether through supreme dedication, countless hours of meditation, innate talent, or sheer luck, you've unlocked the secrets of powerful techniques, using your weapons in flashy maneuvers that border a form of art in and of themselves. Though the techniques used are named after a famous knight that came to be known as the God of Thunder, the title of Sword Saint applies to any who dedicate themselves to complete mastery of their weapon.\n\nDuring Combat Encounters…\nYou employ your weapon arts with master strokes, dealing devastating blows to smite your foes in maneuvers many would call magical. You can devote yourself to building an arsenal of weapon arts to adapt to any situation, or choose a select a favored few to rely upon.\n\nDuring Social Encounters…\nYour force of personality lends itself well to being a face, though you do tend to have an intimidating air about you.\n\nWhile Exploring…\nYou tend to keep an eye out for danger, often at the vanguard of the group, prepared to leap into action at a moment's notice.\n\nIn Downtime…\nYou often spend a great deal of time with your weapon, whether in training or in meditation, or otherwise keeping your body, mind, and weapons honed and prepared.\n\nYou Might…\n* Hold high regard for certain weapons, and those who wield them.\n* Practice your skills and weapon arts, and keep your weapon honed and immaculate.\n* Recognize the thrill of battle is as much a form of art as it is a dangerous eventuality.\n\nOthers Probably…\n* Admire or don't understand your unwavering dedication to your choice of weaponry.\n* Find you intimidating until they get to know you. Possibly more once they do.\n* Hold you in high regard, possibly treating you as someone in a position of authority\nIconic Class Representative fills this section"
+    "fullFlavor": "You are peerless with your chosen weapon, which is an extension of your body and soul. Whether through supreme dedication, countless hours of meditation, innate talent, or sheer luck, you've unlocked the secrets of powerful techniques, using your weapons in flashy maneuvers that border a form of art in and of themselves. Though the techniques used are named after a famous knight that came to be known as the God of Thunder, the title of Sword Saint applies to any who dedicate themselves to complete mastery of their weapon.\n\nDuring Combat Encounters…\nYou employ your weapon arts with master strokes, dealing devastating blows to smite your foes in maneuvers many would call magical. You can devote yourself to building an arsenal of weapon arts to adapt to any situation, or choose a select a favored few to rely upon.\n\nDuring Social Encounters…\nYour force of personality lends itself well to being a face, though you do tend to have an intimidating air about you.\n\nWhile Exploring…\nYou tend to keep an eye out for danger, often at the vanguard of the group, prepared to leap into action at a moment's notice.\n\nIn Downtime…\nYou often spend a great deal of time with your weapon, whether in training or in meditation, or otherwise keeping your body, mind, and weapons honed and prepared.\n\nYou Might…\n* Hold high regard for certain weapons, and those who wield them.\n* Practice your skills and weapon arts, and keep your weapon honed and immaculate.\n* Recognize the thrill of battle is as much a form of art as it is a dangerous eventuality.\n\nOthers Probably…\n* Admire or don't understand your unwavering dedication to your choice of weaponry.\n* Find you intimidating until they get to know you. Possibly more once they do.\n* Hold you in high regard, possibly treating you as someone in a position of authority"
   },
   {
     "id": "thaumaturge",
@@ -63818,7 +63868,7 @@
     "hasFocusPool": false,
     "initialFocusPoints": 0,
     "hasFocusSpellsAvailable": true,
-    "fullFlavor": "You are a master of skills; a clever combatant capable of pulling from a seemingly never-ending bag of tricks. With a sharp blade and sharper wits, you outsmart opponents, steal glory, and help your allies with a massive breadth of skills.\n\nDuring Combat Encounters…\nYou move about stealthily to catch enemies while they're unsuspecting and vulnerable before delivering crippling attacks to their weakest points.\n\nDuring Social Encounters…\nYour skills give you multiple tools to influence your opposition. Pulling cons and ferreting out information are second nature to you.\n\nWhile Exploring…\nYou sneak to get the drop on foes and scout for danger or traps. You're a great asset, since you can disable traps, solve puzzles, and anticipate dangers.\n\nIn Downtime…\n\nYou might pick pockets or trade in illegal goods. You can also become part of a thieves' guild, or even found one of your own.\n\nYou Might…\n* Hone your skills through intense practice, both on your own and out in the world.\n* Know where to attain illicit goods.\n* Skirt or break the law because you think it's meaningless or have your own code.\n\nOthers Probably…\n* Find you charming or fascinating, even if they think they know better than to trust you.\n* Come to you when they need someone who is willing to take risks or use questionable methods.\n* Suspect you're motivated primarily by greed.\nIconic Class Representative fills this section"
+    "fullFlavor": "You are a master of skills; a clever combatant capable of pulling from a seemingly never-ending bag of tricks. With a sharp blade and sharper wits, you outsmart opponents, steal glory, and help your allies with a massive breadth of skills.\n\nDuring Combat Encounters…\nYou move about stealthily to catch enemies while they're unsuspecting and vulnerable before delivering crippling attacks to their weakest points.\n\nDuring Social Encounters…\nYour skills give you multiple tools to influence your opposition. Pulling cons and ferreting out information are second nature to you.\n\nWhile Exploring…\nYou sneak to get the drop on foes and scout for danger or traps. You're a great asset, since you can disable traps, solve puzzles, and anticipate dangers.\n\nIn Downtime…\n\nYou might pick pockets or trade in illegal goods. You can also become part of a thieves' guild, or even found one of your own.\n\nYou Might…\n* Hone your skills through intense practice, both on your own and out in the world.\n* Know where to attain illicit goods.\n* Skirt or break the law because you think it's meaningless or have your own code.\n\nOthers Probably…\n* Find you charming or fascinating, even if they think they know better than to trust you.\n* Come to you when they need someone who is willing to take risks or use questionable methods.\n* Suspect you're motivated primarily by greed."
   },
   {
     "id": "viper",

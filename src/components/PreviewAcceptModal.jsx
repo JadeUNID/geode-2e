@@ -403,7 +403,10 @@ export function checkFeatPrerequisites(
           (owned.id && scId && scId === normalizeFeatText(owned.id))
       );
     });
-    if (!matchesMentionedSub) {
+    const satisfiedByHealersBond =
+      resolvedClassId === "healer" &&
+      /\bor\s+healer['’]?s\s+bond\b/i.test(prereqLower);
+    if (!matchesMentionedSub && !satisfiedByHealersBond) {
       reasons.push("Requires matching subclass");
     }
   }
@@ -667,7 +670,7 @@ export function checkFeatPrerequisites(
     }
 
     if (/proficient with blitzballs?/i.test(clauseLower)) {
-      const hasMartial = (weaponProfs?.martial?.rankNum || 0) >= 1;
+      const hasMartial = (weaponProfs?.categories?.martial?.rankNum || 0) >= 1;
       if (!hasMartial) {
         reasons.push("Requires proficiency with Blitzballs (Martial Weapons)");
       }
@@ -680,7 +683,7 @@ export function checkFeatPrerequisites(
     if (wepProfMatch) {
       const reqRank = PROF_WORD_TO_RANK[wepProfMatch[1].toLowerCase()] || 1;
       const cat = wepProfMatch[2].toLowerCase();
-      const curRank = weaponProfs?.[cat]?.rankNum || 0;
+      const curRank = weaponProfs?.categories?.[cat]?.rankNum || 0;
       if (curRank < reqRank) {
         reasons.push(`Requires ${wepProfMatch[1]} in ${cat} weapons`);
       }
@@ -693,7 +696,7 @@ export function checkFeatPrerequisites(
     if (armProfMatch) {
       const reqRank = PROF_WORD_TO_RANK[armProfMatch[1].toLowerCase()] || 1;
       const cat = armProfMatch[2].toLowerCase();
-      const curRank = armorProfs?.[cat]?.rankNum || 0;
+      const curRank = armorProfs?.[cat]?.rankNum ?? armorProfs?.categories?.[cat]?.rankNum ?? 0;
       if (curRank < reqRank) {
         reasons.push(`Requires ${armProfMatch[1]} in ${cat} armor`);
       }
@@ -798,11 +801,13 @@ export function checkFeatPrerequisites(
     if (wepRankMatch) {
       const reqRank = PROF_WORD_TO_RANK[wepRankMatch[1].toLowerCase()] || 1;
       const bestWepRank = Math.max(
-        weaponProfs?.unarmed?.rankNum || 0,
-        weaponProfs?.simple?.rankNum || 0,
-        weaponProfs?.martial?.rankNum || 0,
-        weaponProfs?.advanced?.rankNum || 0,
-        ...(weaponProfs?.extraCategories || []).map((ec) => ec.rankNum || 0)
+        weaponProfs?.categories?.unarmed?.rankNum || 0,
+        weaponProfs?.categories?.simple?.rankNum || 0,
+        weaponProfs?.categories?.martial?.rankNum || 0,
+        weaponProfs?.categories?.advanced?.rankNum || 0,
+        ...(weaponProfs?.extraCategories || [])
+          .filter((ec) => !ec.pendingChoice)
+          .map((ec) => ec.rankNum || 0)
       );
       if (bestWepRank < reqRank) {
         reasons.push(`Requires ${wepRankMatch[1]} proficiency with at least one weapon`);
@@ -854,7 +859,7 @@ export function checkFeatPrerequisites(
       continue;
     }
 
-    // 3c5. Conjurer / Class feature prerequisites: Healing Font, Will of the Elementals, Focus spells
+    // 3c5. Conjurer / Healer / Class feature prerequisites: Healing Font, Healer's Bond, Will of the Elementals, Focus spells
     if (clauseLower === "healing font") {
       const hasFont =
         resolvedClassId === "conjurer" ||
@@ -863,6 +868,25 @@ export function checkFeatPrerequisites(
         );
       if (!hasFont) {
         reasons.push("Requires Healing Font class feature");
+      }
+      continue;
+    }
+    if (
+      /healing\s+connection\s+or\s+healer['’]?s\s+bond/i.test(clauseLower) ||
+      clauseLower === "healer's bond" ||
+      clauseLower === "healer’s bond"
+    ) {
+      const hasHealersBond =
+        resolvedClassId === "healer" ||
+        /healing/i.test(subclass?.name || "") ||
+        (resolvedClass?.grantedFeatures || []).some(
+          (gf) =>
+            (Number(gf?.level) || 1) <= effectiveLevel &&
+            /healer['’]?s\s+bond/i.test(gf?.name || "")
+        ) ||
+        hasOwnedFeat("healer's bond");
+      if (!hasHealersBond) {
+        reasons.push("Requires Healing Connection or Healer's Bond");
       }
       continue;
     }
@@ -881,10 +905,12 @@ export function checkFeatPrerequisites(
     if (clauseLower === "focus spells" || clauseLower === "focus spell") {
       const hasFocus =
         Boolean(resolvedClass?.hasFocusPool) ||
+        (Array.isArray(character?.knownFocusSpells) && character.knownFocusSpells.length > 0) ||
+        hasOwnedFeat("beast boost") ||
         (resolvedClass?.grantedFeatures || []).some(
           (gf) =>
             (Number(gf?.level) || 1) <= effectiveLevel &&
-            /\b(?:focus|order|devotion|ki|avatar|mirage|symphonic)\s+spell/i.test(
+            /\b(?:focus|order|devotion|ki|avatar|mirage|symphonic|epiphany|revelation|warp)\s+spell|\bfocus\s+pool\b/i.test(
               `${gf?.name || ""} ${gf?.description || ""}`
             )
         ) ||
@@ -892,7 +918,7 @@ export function checkFeatPrerequisites(
           (sf) =>
             sf &&
             typeof sf === "object" &&
-            /\b(?:focus|order|devotion|ki|avatar|mirage|symphonic)\s+spell/i.test(
+            /\b(?:focus|order|devotion|ki|avatar|mirage|symphonic|epiphany|revelation|warp)\s+spell|\bfocus\s+pool\b|\bfocus\s+point/i.test(
               String(sf.description || "")
             )
         );
@@ -902,17 +928,49 @@ export function checkFeatPrerequisites(
       continue;
     }
 
-    // 3d. Familiar / Companion prerequisites synced against class, subclass, Illusionist Image, and selected feats
+    // 3d. Familiar / Companion prerequisites synced against class, subclass, Illusionist Image, PetsTab, and selected feats
     if (/^(?:a\s+)?familiar$/i.test(clauseLower)) {
       const illImage = character?.selectedFeats?.["class-choice-illusionist-image"];
+      const familiarGrantingFeat = Object.values(character?.selectedFeats || {}).some((sf) => {
+        if (!sf || typeof sf !== "object") return false;
+        const nm = String(sf.name || "").toLowerCase();
+        const ds = String(sf.description || "").toLowerCase();
+        return (
+          nm.includes("familiar") ||
+          nm.includes("noulith") ||
+          nm.includes("carbuncle geometry") ||
+          nm.includes("faerie geometry") ||
+          /you\s+gain\s+(?:a|an)\s+(?:[a-z]+\s+)?familiar|gain\s+the\s+familiar\s+(?:class\s+|general\s+)?feat/.test(ds)
+        );
+      });
+      const familiarGrantingFeature = (resolvedClass?.grantedFeatures || []).some((gf) => {
+        if ((Number(gf?.level) || 1) > effectiveLevel) return false;
+        const nm = String(gf?.name || "").toLowerCase();
+        const ds = String(gf?.description || "").toLowerCase();
+        return (
+          nm.includes("familiar") ||
+          nm.includes("noulith") ||
+          /you\s+gain\s+(?:a|an)\s+(?:[a-z]+\s+)?familiar|gain\s+the\s+familiar\s+feat/.test(ds)
+        );
+      });
       const hasFamiliar =
+        familiarGrantingFeat ||
+        familiarGrantingFeature ||
         hasOwnedFeat("familiar") ||
+        hasOwnedFeat("alchemical familiar") ||
+        hasOwnedFeat("carbuncle geometry") ||
+        hasOwnedFeat("faerie geometry") ||
+        hasOwnedFeat("dragon familiar") ||
+        hasOwnedFeat("elemental familiar") ||
+        hasOwnedFeat("magitek familiar") ||
+        hasOwnedFeat("noulith companion") ||
         hasOwnedFeat("pet") ||
         hasOwnedFeat("phantasmal familiar") ||
+        Boolean(character?.pet?.enabled) ||
         (illImage && /familiar/i.test(illImage.name || "")) ||
-        /familiar/i.test(subclass?.name || "");
+        /familiar|summoner|noulith/i.test(subclass?.name || "");
       if (!hasFamiliar) {
-        reasons.push("Requires a familiar (e.g., Familiar feat or Familiar subclass/image)");
+        reasons.push("Requires a familiar (e.g., Familiar feat, Noulith, Carbuncle/Faerie Geometry, or Familiar subclass/image)");
       }
       continue;
     }

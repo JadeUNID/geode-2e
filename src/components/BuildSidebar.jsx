@@ -16,6 +16,7 @@ import {
   computeSkillRankMap,
   doesWeaponProficiencyNeedAdvancedChoice,
   getAdoptedAncestryId,
+  getClassBonusTrainedSkillsBase,
   getSkillTrainingSourceMap
 } from "../engine/featEffectsEngine";
 import {
@@ -212,7 +213,27 @@ export function getSubChoicesForFeat(featObj, context = {}) {
   ];
   if (
     normalizedName === "assurance" ||
-    normalizedId === "assurance" ||
+    normalizedId === "assurance"
+  ) {
+    return [
+      {
+        key: "chosenSkill",
+        label: `Select Skill (${featObj.name})`,
+        requiresTrained: true,
+        minRank: 1,
+        options: ALL_SKILLS.map((sk) => ({
+          id: sk.toLowerCase(),
+          name: sk,
+          level: featObj.level ?? 1,
+          actionCost: "passive",
+          traits: [featObj.name, "Skill"],
+          description: `Apply ${featObj.name} to ${sk} (must be at least Trained in ${sk}).`
+        }))
+      }
+    ];
+  }
+
+  if (
     normalizedName === "skill training" ||
     normalizedId === "skill-training"
   ) {
@@ -220,13 +241,14 @@ export function getSubChoicesForFeat(featObj, context = {}) {
       {
         key: "chosenSkill",
         label: `Select Skill (${featObj.name})`,
+        requiresTrained: false,
         options: ALL_SKILLS.map((sk) => ({
           id: sk.toLowerCase(),
           name: sk,
           level: featObj.level ?? 1,
           actionCost: "passive",
           traits: [featObj.name, "Skill"],
-          description: `Apply ${featObj.name} to ${sk}.`
+          description: `Become Trained in ${sk}.`
         }))
       }
     ];
@@ -249,13 +271,15 @@ export function getSubChoicesForFeat(featObj, context = {}) {
       {
         key: "chosenSkill",
         label: "Select Recall Knowledge Skill",
+        requiresTrained: true,
+        minRank: 2,
         options: recallSkills.map((sk) => ({
           id: sk.toLowerCase(),
           name: sk,
           level: featObj.level ?? 2,
           actionCost: "passive",
           traits: ["Automatic Knowledge", "Skill"],
-          description: `Use Automatic Knowledge with ${sk} (requires Assurance in ${sk}).`
+          description: `Use Automatic Knowledge with ${sk} (requires Expert & Assurance in ${sk}).`
         }))
       }
     ];
@@ -269,13 +293,15 @@ export function getSubChoicesForFeat(featObj, context = {}) {
       {
         key: "chosenSkill",
         label: "Select Spirit Tradition Skill",
+        requiresTrained: true,
+        minRank: 3,
         options: ["Nature", "Occultism", "Religion"].map((sk) => ({
           id: sk.toLowerCase(),
           name: sk,
           level: featObj.level ?? 7,
           actionCost: "passive",
           traits: ["Consult the Spirits", "Skill"],
-          description: `Consult spirits using ${sk}.`
+          description: `Consult spirits using ${sk} (requires Master in ${sk}).`
         }))
       }
     ];
@@ -1283,17 +1309,9 @@ export function computeRemainingLevel1AbilityChoices(
 }
 
 export function computeRemainingSkillSelections(character, activeClass, mods) {
+  if (!activeClass) return 0;
   const intMod = mods?.INT ?? 0;
-  const baseCount =
-    typeof activeClass?.skillTrainings === "number"
-      ? activeClass.skillTrainings
-      : typeof activeClass?.skillCount === "number"
-      ? activeClass.skillCount
-      : String(activeClass?.id || activeClass?.name || "")
-          .toLowerCase()
-          .includes("samurai")
-      ? 5
-      : 3;
+  const baseCount = getClassBonusTrainedSkillsBase(activeClass);
 
   const hasPrimalFist =
     String(activeClass?.id || character?.classId || "").toLowerCase() === "monk" &&
@@ -1451,7 +1469,9 @@ function renderFeatSubChoices(
               subChoiceKey: sub.key,
               label: sub.label,
               options: sub.options || [],
-              currentChoice: savedSub || null
+              currentChoice: savedSub || null,
+              requiresTrained: Boolean(sub.requiresTrained),
+              minRank: Number(sub.minRank) || 1
             });
             return;
           }
@@ -2557,7 +2577,15 @@ export default function BuildSidebar({
                 </span>
               </div>
               <p className="mt-1 text-[11px] text-slate-400">
-                Click a skill row or its <strong>T</strong> bubble to select your bonus skill training.
+                {bonusSkillModal.requiresTrained
+                  ? `Select a skill you are at least ${
+                      bonusSkillModal.minRank >= 3
+                        ? "Master"
+                        : bonusSkillModal.minRank >= 2
+                        ? "Expert"
+                        : "Trained"
+                    } in.`
+                  : "Click a skill row or its T bubble to select your bonus skill training."}
               </p>
             </div>
 
@@ -2574,6 +2602,12 @@ export default function BuildSidebar({
                 const isSelectedHere =
                   currentChosenName.toLowerCase() === skillName.toLowerCase();
 
+                const currentRank = currentSkillRankMap[skillName.toLowerCase()] || 0;
+                const reqTrainedMode = Boolean(bonusSkillModal.requiresTrained);
+                const minReqRank = Number(bonusSkillModal.minRank) || 1;
+                const minReqLabel =
+                  minReqRank >= 3 ? "Master" : minReqRank >= 2 ? "Expert" : "Trained";
+
                 // Check if this skill is already trained by Skill Training, Heritage, Ancestry, Background, Class, or another bonus slot
                 const allSources = currentSkillSourceMap[skillName] || [];
                 const otherSources = allSources.filter(
@@ -2584,13 +2618,18 @@ export default function BuildSidebar({
                       s.subChoiceKey === bonusSkillModal.subChoiceKey
                     )
                 );
-                const isTrainedElsewhere = otherSources.length > 0;
+                const isTrainedElsewhere = !reqTrainedMode && otherSources.length > 0;
                 const otherSourceLabel = otherSources.map((s) => s.label).join(", ");
+                const lacksRequiredRank = reqTrainedMode && currentRank < minReqRank;
+                const isBlocked = (isTrainedElsewhere || lacksRequiredRank) && !isSelectedHere;
 
-                const currentRank = currentSkillRankMap[skillName.toLowerCase()] || 0;
-                const displayRank = isSelectedHere ? Math.max(1, currentRank) : currentRank;
+                const displayRank =
+                  !reqTrainedMode && isSelectedHere ? Math.max(1, currentRank) : currentRank;
                 const profBonus = displayRank > 0 ? displayRank * 2 + charLvl : 0;
                 const totalMod = attrMod + profBonus;
+                const isAssurancePicker = String(bonusSkillModal.label || "")
+                  .toLowerCase()
+                  .includes("assurance");
                 const rankCircles = [
                   { label: "T", rank: 1 },
                   { label: "E", rank: 2 },
@@ -2602,7 +2641,7 @@ export default function BuildSidebar({
                   <div
                     key={opt.id || skillName}
                     onClick={() => {
-                      if (isTrainedElsewhere && !isSelectedHere) return;
+                      if (isBlocked) return;
                       onSelectSubChoice?.(
                         bonusSkillModal.parentSlotKey,
                         bonusSkillModal.subChoiceKey,
@@ -2611,15 +2650,17 @@ export default function BuildSidebar({
                       setBonusSkillModal(null);
                     }}
                     title={
-                      isTrainedElsewhere && !isSelectedHere
+                      lacksRequiredRank && !isSelectedHere
+                        ? `Requires at least ${minReqLabel} proficiency in ${skillName}.`
+                        : isTrainedElsewhere && !isSelectedHere
                         ? `Already trained via ${otherSourceLabel}. Deselect it there first if you want to assign it here.`
                         : `Select ${skillName}`
                     }
                     className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2 transition ${
                       isSelectedHere
                         ? "cursor-pointer border-sky-400 bg-sky-500/15"
-                        : isTrainedElsewhere
-                        ? "cursor-not-allowed border-slate-800/70 bg-slate-950/40 opacity-65"
+                        : isBlocked
+                        ? "cursor-not-allowed border-slate-800/70 bg-slate-950/40 opacity-55"
                         : "cursor-pointer border-slate-800/90 bg-slate-950/75 hover:border-sky-400/60"
                     }`}
                   >
@@ -2636,7 +2677,17 @@ export default function BuildSidebar({
                             Selected Here
                           </span>
                         )}
+                        {isAssurancePicker && currentRank >= 1 && (
+                          <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-200">
+                            Assurance: {10 + profBonus}
+                          </span>
+                        )}
                       </div>
+                      {lacksRequiredRank && (
+                        <div className="mt-0.5 text-[10px] font-semibold text-slate-400">
+                          Requires at least {minReqLabel} proficiency in {skillName}
+                        </div>
+                      )}
                       {isTrainedElsewhere && (
                         <div className="mt-0.5 text-[10px] font-semibold text-amber-300/90">
                           From: {otherSourceLabel} — deselect there to pick here
@@ -2655,7 +2706,7 @@ export default function BuildSidebar({
                                 ? isSelectedHere && b.rank === 1
                                   ? "bg-sky-400 text-slate-950 shadow-sm"
                                   : "bg-orange-500 text-white shadow-sm"
-                                : b.rank === 1 && !isTrainedElsewhere
+                                : b.rank === 1 && !isBlocked && !reqTrainedMode
                                 ? "border border-sky-500/50 bg-slate-800/80 text-sky-200"
                                 : "border border-slate-800 bg-slate-900/40 text-slate-600"
                             }`}

@@ -840,9 +840,9 @@
   },
   {
     "id": "aero",
-    "name": "Aero",
+    "name": "Aero I",
     "rank": 1,
-    "actionCost": "exploration",
+    "actionCost": "2-to-2-rounds",
     "rarity": "Common",
     "traditions": [
       "Conjury"
@@ -855,7 +855,7 @@
       "Wind"
     ],
     "system": "FF2E",
-    "description": "Cast to two rounds | Range Varies | Target 1 creature | Defense AC\n\nYou gather the winds around you before releasing them in a powerful squall. Make a ranged spell attack roll against your target's AC. On a success, you deal 3d6 wind damage. On a critical success, the target takes double damage and is stupefied 1. The number of actions you spend when casting this spell determines the range and other parameters.\n\nAction Options\n\n*    The spell has a range of 30 feet\n\n*    This spell has a range of 60 feet and deals half damage on a failure (but not a critical failure) as the winds rip past the target.\n\n* Two Rounds If you spend three actions Casting the Spell, you can avoid finishing the spell and spend another 3 actions on your next turn to empower the spell even further. If you do, after attacking the target, whether you hit or miss, the sphere of wind explodes, dealing 2d6 wind damage to all other creatures in a 10-foot emanation around the target (basic Reflex save). Additionally, you are surrounded with swirling winds for 1 minute, dealing 1 wind damage to creatures that Grab you or that hit you with an unarmed attack or a non-reach melee weapon.\n\nHeightened\n\n2nd - Aero II: Damage increases to 5d6, burst damage increases to 4d6, and damage taken from hitting or grappling you increases to 2.\n\n3rd - Aero III: Damage increases to 7d6, burst damage increases to 6d6, and damage taken from hitting or grappling you increases to 3.\n\n4th - Aero IV: Damage increases to 9d6, burst damage increases to 8d6, and damage taken from hitting or grappling you increases to 4.\n\n5th - Aero V: Damage increases to 11d6, burst damage increases to 10d6, and damage taken from hitting or grappling you increases to 5.\n\n6th - Aero VI: Damage increases to 13d6, burst damage increases to 12d6, and damage taken from hitting or grappling you increases to 6.\n\n7th - Aero VII: Damage increases to 15d6, burst damage increases to 14d6, and damage taken from hitting or grappling you increases to 7.\n\n8th - Aero VIII: Damage increases to 17d6, burst damage increases to 16d6, and damage taken from hitting or grappling you increases to 8.\n\n9th - Aero IX: Damage increases to 19d6, burst damage increases to 18d6, and damage taken from hitting or grappling you increases to 9.\n\n10th - Aero X: Damage increases to 21d6, burst damage increases to 20d6, and damage taken from hitting or grappling you increases to 10."
+    "description": "Cast [2-actions] to two rounds | Range Varies | Target 1 creature | Defense AC\n\nYou gather the winds around you before releasing them in a powerful squall. Make a ranged spell attack roll against your target's AC. On a success, you deal 3d6 wind damage. On a critical success, the target takes double damage and is stupefied 1. The number of actions you spend when casting this spell determines the range and other parameters.\n\nAction Options\n* [2-actions] The spell has a range of 30 feet\n* [3-actions] This spell has a range of 60 feet and deals half damage on a failure (but not a critical failure) as the winds rip past the target.\n\n* Two Rounds If you spend three actions Casting the Spell, you can avoid finishing the spell and spend another 3 actions on your next turn to empower the spell even further. If you do, after attacking the target, whether you hit or miss, the sphere of wind explodes, dealing 2d6 wind damage to all other creatures in a 10-foot emanation around the target (basic Reflex save). Additionally, you are surrounded with swirling winds for 1 minute, dealing 1 wind damage to creatures that Grab you or that hit you with an unarmed attack or a non-reach melee weapon.\n\nHeightened\n\n2nd - Aero II: Damage increases to 5d6, burst damage increases to 4d6, and damage taken from hitting or grappling you increases to 2.\n\n3rd - Aero III: Damage increases to 7d6, burst damage increases to 6d6, and damage taken from hitting or grappling you increases to 3.\n\n4th - Aero IV: Damage increases to 9d6, burst damage increases to 8d6, and damage taken from hitting or grappling you increases to 4.\n\n5th - Aero V: Damage increases to 11d6, burst damage increases to 10d6, and damage taken from hitting or grappling you increases to 5.\n\n6th - Aero VI: Damage increases to 13d6, burst damage increases to 12d6, and damage taken from hitting or grappling you increases to 6.\n\n7th - Aero VII: Damage increases to 15d6, burst damage increases to 14d6, and damage taken from hitting or grappling you increases to 7.\n\n8th - Aero VIII: Damage increases to 17d6, burst damage increases to 16d6, and damage taken from hitting or grappling you increases to 8.\n\n9th - Aero IX: Damage increases to 19d6, burst damage increases to 18d6, and damage taken from hitting or grappling you increases to 9.\n\n10th - Aero X: Damage increases to 21d6, burst damage increases to 20d6, and damage taken from hitting or grappling you increases to 10."
   },
   {
     "id": "air-bubble",
@@ -938,7 +938,7 @@
   },
   {
     "id": "animate-dead",
-    "name": "Animate Dead",
+    "name": "Animate Dead I",
     "rank": 1,
     "actionCost": "2",
     "rarity": "Common",
@@ -1138,9 +1138,9 @@
   },
   {
     "id": "blizzard",
-    "name": "Blizzard",
+    "name": "Blizzard I",
     "rank": 1,
-    "actionCost": "2",
+    "actionCost": "2-to-2-rounds",
     "rarity": "Common",
     "traditions": [
       "Thaumaturgy"
@@ -1153,7 +1153,7 @@
       "Manipulate"
     ],
     "system": "FF2E",
-    "description": "Cast to two rounds | Range Varies | Target 1 creature | Defense AC\n\nThe air begins to chill as you draw ice-aspected aether into yourself. Make a ranged spell attack roll against your target's AC. On a success, you deal 3d6 ice damage. On a critical success, the target takes double damage and is clumsy 1. The number of actions you spend when casting this spell determines the range and other parameters.\n\nAction Options\n\n*    The spell has a range of 30 feet.\n\n*    This spell has a range of 60 feet and deals half damage on a failure (but not a critical failure) as the icy air chills the target.\n\n* Two Rounds If you spend three actions Casting the Spell, you can avoid finishing the spell and spend another 3 actions on your next turn to empower the spell even further. If you do, after attacking the target, whether you hit or miss, the sphere of ice explodes, dealing 2d6 ice damage to all other creatures in a 10-foot emanation around the target (basic Reflex save). Additionally, you are surrounded with chilling frost for 1 minute, dealing 1 ice damage to creatures that Grab you or that hit you with an unarmed attack or a non-reach melee weapon.\n\nHeightened\n\n2nd - Blizzard II: Damage increases to 5d6, burst damage increases to 4d6, and damage taken from hitting or grappling you increases to 2.\n\n3rd - Blizzard III: Damage increases to 7d6, burst damage increases to 6d6, and damage taken from hitting or grappling you increases to 3.\n\n4th - Blizzard IV: Damage increases to 9d6, burst damage increases to 8d6, and damage taken from hitting or grappling you increases to 4.\n\n5th - Blizzard V: Damage increases to 11d6, burst damage increases to 10d6, and damage taken from hitting or grappling you increases to 5.\n\n6th - Blizzard VI: Damage increases to 13d6, burst damage increases to 12d6, and damage taken from hitting or grappling you increases to 6.\n\n7th - Blizzard VII: Damage increases to 15d6, burst damage increases to 14d6, and damage taken from hitting or grappling you increases to 7.\n\n8th - Blizzard VIII: Damage increases to 17d6, burst damage increases to 16d6, and damage taken from hitting or grappling you increases to 8.\n\n9th - Blizzard IX: Damage increases to 19d6, burst damage increases to 18d6, and damage taken from hitting or grappling you increases to 9.\n\n10th - Blizzard X: Damage increases to 21d6, burst damage increases to 20d6, and damage taken from hitting or grappling you increases to 10."
+    "description": "Cast [2-actions] to two rounds | Range Varies | Target 1 creature | Defense AC\n\nThe air begins to chill as you draw ice-aspected aether into yourself. Make a ranged spell attack roll against your target's AC. On a success, you deal 3d6 ice damage. On a critical success, the target takes double damage and is clumsy 1. The number of actions you spend when casting this spell determines the range and other parameters.\n\nAction Options\n* [2-actions] The spell has a range of 30 feet.\n* [3-actions] This spell has a range of 60 feet and deals half damage on a failure (but not a critical failure) as the icy air chills the target.\n\n* Two Rounds If you spend three actions Casting the Spell, you can avoid finishing the spell and spend another 3 actions on your next turn to empower the spell even further. If you do, after attacking the target, whether you hit or miss, the sphere of ice explodes, dealing 2d6 ice damage to all other creatures in a 10-foot emanation around the target (basic Reflex save). Additionally, you are surrounded with chilling frost for 1 minute, dealing 1 ice damage to creatures that Grab you or that hit you with an unarmed attack or a non-reach melee weapon.\n\nHeightened\n\n2nd - Blizzard II: Damage increases to 5d6, burst damage increases to 4d6, and damage taken from hitting or grappling you increases to 2.\n\n3rd - Blizzard III: Damage increases to 7d6, burst damage increases to 6d6, and damage taken from hitting or grappling you increases to 3.\n\n4th - Blizzard IV: Damage increases to 9d6, burst damage increases to 8d6, and damage taken from hitting or grappling you increases to 4.\n\n5th - Blizzard V: Damage increases to 11d6, burst damage increases to 10d6, and damage taken from hitting or grappling you increases to 5.\n\n6th - Blizzard VI: Damage increases to 13d6, burst damage increases to 12d6, and damage taken from hitting or grappling you increases to 6.\n\n7th - Blizzard VII: Damage increases to 15d6, burst damage increases to 14d6, and damage taken from hitting or grappling you increases to 7.\n\n8th - Blizzard VIII: Damage increases to 17d6, burst damage increases to 16d6, and damage taken from hitting or grappling you increases to 8.\n\n9th - Blizzard IX: Damage increases to 19d6, burst damage increases to 18d6, and damage taken from hitting or grappling you increases to 9.\n\n10th - Blizzard X: Damage increases to 21d6, burst damage increases to 20d6, and damage taken from hitting or grappling you increases to 10."
   },
   {
     "id": "focus-warmage-brand-of-wrath",
@@ -1228,7 +1228,7 @@
   },
   {
     "id": "chilling-burst",
-    "name": "Chilling Burst",
+    "name": "Chilling Burst I",
     "rank": 1,
     "actionCost": "2",
     "rarity": "Common",
@@ -1511,25 +1511,7 @@
       "Vitality"
     ],
     "system": "FF2E",
-    "description": "Range Varies | Target 1 willing target or 1 undead\n\nYou channel holy energy to heal the living or damage the undead. If the target is a willing living creature, you restore 1d8 Hit Points. If the target is undead, you deal that amount of holy damage to it, and it gets a basic Fortitude save. The number of actions you spend when Casting this Spell determines its targets, range, area, and other parameters.\n\nAction Options\n\n*    [Manipulate] The spell has a range of touch.\n\n*    [Concentrate, Manipulate] The spell has a range of 30 feet. If you're healing a living creature, increase the Hit Points restored by 8.\n\n*    [Concentrate, Manipulate] You disperse holy energy in a 30-foot emanation. This targets all living and undead creatures in the burst.\n\nHeightened\n\n2nd - Cure II: Heal 2d8, and an extra 16 for the 2-action version.\n\n3rd - Cure III: Heal 3d8, and an extra 24 for the 2-action version.\n\n4th - Cure IV: Heal 4d8, and an extra 32 for the 2-action version.\n\n5th - Cure V: Heal 5d8, and an extra 40 for the 2-action version.\n\n6th - Cure VI: Heal 6d8, and an extra 48 for the 2-action version.\n\n7th - Cure VII: Heal 7d8, and an extra 56 for the 2-action version.\n\n8th - Cure VIII: Heal 8d8, and an extra 64 for the 2-action version.\n\n9th - Cure IX: Heal 9d8, and an extra 72 for the 2-action version.\n\n10th - Cure X: Heal 10d8, and an extra 80 for the 2-action version."
-  },
-  {
-    "id": "dark",
-    "name": "Dark",
-    "rank": 1,
-    "actionCost": "2",
-    "rarity": "Common",
-    "traditions": [
-      "Thaumaturgy"
-    ],
-    "traits": [
-      "Concentrate",
-      "Manipulate",
-      "Necromancy",
-      "Shadow"
-    ],
-    "system": "FF2E",
-    "description": "Area 30-foot line | Defense Fortitude\n\nTendrils of darkness curl out from your fingertips and race through the air. You deal 2d4 shadow damage and 1 persistent bleed damage to living creatures in the line. Each living creature in the line must attempt a Fortitude save.\n\nCritical Success The creature is unaffected\n\nSuccess The creature takes half damage and no persistent bleed damage\n\nFailure The creature takes full damage\n\nCritical Failure The creature takes double damage and double persistent bleed damage.\n\nHeightened\n\n2nd - Dark II: Increase the damage to 4d4 and the persistent bleed damage to 2.\n\n3rd - Dark III: Increase the damage to 6d4 and the persistent bleed damage to 3.\n\n4th - Dark IV: Increase the damage to 8d4 and the persistent bleed damage to 4.\n\n5th - Dark V: Increase the damage to 10d4 and the persistent bleed damage to 5.\n\n6th - Dark VI: Increase the damage to 12d4 and the persistent bleed damage to 6.\n\n7th - Dark VII: Increase the damage to 14d4 and the persistent bleed damage to 7.\n\n8th - Dark VIII: Increase the damage to 16d4 and the persistent bleed damage to 8.\n\n9th - Dark IX: Increase the damage to 18d4 and the persistent bleed damage to 9.\n\n10th - Dark X: Increase the damage to 20d4 and the persistent bleed damage to 10."
+    "description": "Range Varies | Target 1 willing target or 1 undead\n\nYou channel holy energy to heal the living or damage the undead. If the target is a willing living creature, you restore 1d8 Hit Points. If the target is undead, you deal that amount of holy damage to it, and it gets a basic Fortitude save. The number of actions you spend when Casting this Spell determines its targets, range, area, and other parameters.\n\nAction Options\n* [1-action] [Manipulate] The spell has a range of touch.\n* [2-actions] [Concentrate, Manipulate] The spell has a range of 30 feet. If you're healing a living creature, increase the Hit Points restored by 8.\n* [3-actions] [Concentrate, Manipulate] You disperse holy energy in a 30-foot emanation. This targets all living and undead creatures in the burst.\n\nHeightened\n\n2nd - Cure II: Heal 2d8, and an extra 16 for the 2-action version.\n\n3rd - Cure III: Heal 3d8, and an extra 24 for the 2-action version.\n\n4th - Cure IV: Heal 4d8, and an extra 32 for the 2-action version.\n\n5th - Cure V: Heal 5d8, and an extra 40 for the 2-action version.\n\n6th - Cure VI: Heal 6d8, and an extra 48 for the 2-action version.\n\n7th - Cure VII: Heal 7d8, and an extra 56 for the 2-action version.\n\n8th - Cure VIII: Heal 8d8, and an extra 64 for the 2-action version.\n\n9th - Cure IX: Heal 9d8, and an extra 72 for the 2-action version.\n\n10th - Cure X: Heal 10d8, and an extra 80 for the 2-action version."
   },
   {
     "id": "focus-warmage-dark-force",
@@ -1553,6 +1535,24 @@
     ],
     "system": "FF2E",
     "description": "Tradition Thaumaturgy\nArea 5-foot emanation centered on you\nDuration sustained up to 1 minute\nA wave of sheltering darkness pulses from you, shielding your allies. You and any allies in the area gain a +1 status bonus to AC. Each time you Sustain the spell, the emanation's radius increases by 5 feet, to a maximum of 30 feet.\n\nWarmage Feat Blood Aegis"
+  },
+  {
+    "id": "dark",
+    "name": "Dark I",
+    "rank": 1,
+    "actionCost": "2",
+    "rarity": "Common",
+    "traditions": [
+      "Thaumaturgy"
+    ],
+    "traits": [
+      "Concentrate",
+      "Manipulate",
+      "Necromancy",
+      "Shadow"
+    ],
+    "system": "FF2E",
+    "description": "Area 30-foot line | Defense Fortitude\n\nTendrils of darkness curl out from your fingertips and race through the air. You deal 2d4 shadow damage and 1 persistent bleed damage to living creatures in the line. Each living creature in the line must attempt a Fortitude save.\n\nCritical Success The creature is unaffected\n\nSuccess The creature takes half damage and no persistent bleed damage\n\nFailure The creature takes full damage\n\nCritical Failure The creature takes double damage and double persistent bleed damage.\n\nHeightened\n\n2nd - Dark II: Increase the damage to 4d4 and the persistent bleed damage to 2.\n\n3rd - Dark III: Increase the damage to 6d4 and the persistent bleed damage to 3.\n\n4th - Dark IV: Increase the damage to 8d4 and the persistent bleed damage to 4.\n\n5th - Dark V: Increase the damage to 10d4 and the persistent bleed damage to 5.\n\n6th - Dark VI: Increase the damage to 12d4 and the persistent bleed damage to 6.\n\n7th - Dark VII: Increase the damage to 14d4 and the persistent bleed damage to 7.\n\n8th - Dark VIII: Increase the damage to 16d4 and the persistent bleed damage to 8.\n\n9th - Dark IX: Increase the damage to 18d4 and the persistent bleed damage to 9.\n\n10th - Dark X: Increase the damage to 20d4 and the persistent bleed damage to 10."
   },
   {
     "id": "focus-red-mage-dark-knights-dream",
@@ -2041,7 +2041,7 @@
   },
   {
     "id": "endure",
-    "name": "Endure",
+    "name": "Endure I",
     "rank": 1,
     "actionCost": "2",
     "rarity": "Common",
@@ -2054,7 +2054,7 @@
       "White"
     ],
     "system": "FF2E",
-    "description": "Range Touch | Target 1 creature | Duration 1 round\n\nYou invigorate the touched creature's mind and urge it to press on. You grant the touched creature 5 temporary hit points.\n\nHeightened\n\n2nd: endure II Increase the temporary hit points to 10.\n\n3rd: endure III Increase the temporary hit points to 15.\n\n4th: endure IV Increase the temporary hit points to 20.\n\n5th: endure V Increase the temporary hit points to 25.\n\n6th: endure VI Increase the temporary hit points to 30.\n\n7th: endure VII Increase the temporary hit points to 35.\n\n8th: endure VIII Increase the temporary hit points to 40.\n\n9th: endure IX Increase the temporary hit points to 45.\n\n10th: endure X Increase the temporary hit points to 50."
+    "description": "Range Touch | Target 1 creature | Duration 1 round\n\nYou invigorate the touched creature's mind and urge it to press on. You grant the touched creature 5 temporary hit points.\n\nHeightened\n\n2nd - Endure II: Increase the temporary hit points to 10.\n\n3rd - Endure III: Increase the temporary hit points to 15.\n\n4th - Endure IV: Increase the temporary hit points to 20.\n\n5th - Endure V: Increase the temporary hit points to 25.\n\n6th - Endure VI: Increase the temporary hit points to 30.\n\n7th - Endure VII: Increase the temporary hit points to 35.\n\n8th - Endure VIII: Increase the temporary hit points to 40.\n\n9th - Endure IX: Increase the temporary hit points to 45.\n\n10th - Endure X: Increase the temporary hit points to 50."
   },
   {
     "id": "focus-dragoon-energy-spi",
@@ -2100,9 +2100,9 @@
   },
   {
     "id": "fire",
-    "name": "Fire",
+    "name": "Fire I",
     "rank": 1,
-    "actionCost": "2",
+    "actionCost": "2-to-2-rounds",
     "rarity": "Common",
     "traditions": [
       "Thaumaturgy"
@@ -2115,11 +2115,11 @@
       "Manipulate"
     ],
     "system": "FF2E",
-    "description": "Cast to two rounds | Range Varies | Target 1 creature | Defense AC\n\nYou begin to build a ball of flame in your hands, ready to unleash it upon your enemies. Make a ranged spell attack roll against your target's AC. On a success, you deal 3d6 fire damage. On a critical success, the target takes double damage and takes 1d4 persistent fire damage. The number of actions you spend when casting this spell determines the range and other parameters.\n\nAction Options\n\n*    The spell has a range of 30 feet.\n\n*    This spell has a range of 60 feet and deals half damage on a failure (but not a critical failure) as the ball of flame singes the target.\n\n* Two Rounds If you spend three actions Casting the Spell, you can avoid finishing the spell and spend another 3 actions on your next turn to empower the spell even further. If you do, after attacking the target, whether you hit or miss, the fireball explodes, dealing 2d6 fire damage to all other creatures in a 10-foot emanation around the target (basic Reflex save). Additionally, you are surrounded with roaring flames for 1 minute, dealing 1 fire damage to creatures that Grab you or that hit you with an unarmed attack or a non-reach melee weapon.\n\nHeightened\n\n2nd - Fire II: Damage increases to 5d6, burst damage increases to 4d6, and damage taken from hitting or grappling you increases to 2.\n\n3rd - Fire III: Damage increases to 7d6, burst damage increases to 6d6, and damage taken from hitting or grappling you increases to 3.\n\n4th - Fire IV: Damage increases to 9d6, burst damage increases to 8d6, and damage taken from hitting or grappling you increases to 4.\n\n5th - Fire V: Damage increases to 11d6, burst damage increases to 10d6, and damage taken from hitting or grappling you increases to 5.\n\n6th - Fire VI: Damage increases to 13d6, burst damage increases to 12d6, and damage taken from hitting or grappling you increases to 6.\n\n7th - Fire VII: Damage increases to 15d6, burst damage increases to 14d6, and damage taken from hitting or grappling you increases to 7.\n\n8th - FIre VIII: Damage increases to 17d6, burst damage increases to 16d6, and damage taken from hitting or grappling you increases to 8.\n\n9th - Fire IX: Damage increases to 19d6, burst damage increases to 18d6, and damage taken from hitting or grappling you increases to 9.\n\n10th - Fire X: Damage increases to 21d6, burst damage increases to 20d6, and damage taken from hitting or grappling you increases to 10."
+    "description": "Cast [2-actions] to two rounds | Range Varies | Target 1 creature | Defense AC\n\nYou begin to build a ball of flame in your hands, ready to unleash it upon your enemies. Make a ranged spell attack roll against your target's AC. On a success, you deal 3d6 fire damage. On a critical success, the target takes double damage and takes 1d4 persistent fire damage. The number of actions you spend when casting this spell determines the range and other parameters.\n\nAction Options\n* [2-actions] The spell has a range of 30 feet.\n* [3-actions] This spell has a range of 60 feet and deals half damage on a failure (but not a critical failure) as the ball of flame singes the target.\n\n* Two Rounds If you spend three actions Casting the Spell, you can avoid finishing the spell and spend another 3 actions on your next turn to empower the spell even further. If you do, after attacking the target, whether you hit or miss, the fireball explodes, dealing 2d6 fire damage to all other creatures in a 10-foot emanation around the target (basic Reflex save). Additionally, you are surrounded with roaring flames for 1 minute, dealing 1 fire damage to creatures that Grab you or that hit you with an unarmed attack or a non-reach melee weapon.\n\nHeightened\n\n2nd - Fire II: Damage increases to 5d6, burst damage increases to 4d6, and damage taken from hitting or grappling you increases to 2.\n\n3rd - Fire III: Damage increases to 7d6, burst damage increases to 6d6, and damage taken from hitting or grappling you increases to 3.\n\n4th - Fire IV: Damage increases to 9d6, burst damage increases to 8d6, and damage taken from hitting or grappling you increases to 4.\n\n5th - Fire V: Damage increases to 11d6, burst damage increases to 10d6, and damage taken from hitting or grappling you increases to 5.\n\n6th - Fire VI: Damage increases to 13d6, burst damage increases to 12d6, and damage taken from hitting or grappling you increases to 6.\n\n7th - Fire VII: Damage increases to 15d6, burst damage increases to 14d6, and damage taken from hitting or grappling you increases to 7.\n\n8th - FIre VIII: Damage increases to 17d6, burst damage increases to 16d6, and damage taken from hitting or grappling you increases to 8.\n\n9th - Fire IX: Damage increases to 19d6, burst damage increases to 18d6, and damage taken from hitting or grappling you increases to 9.\n\n10th - Fire X: Damage increases to 21d6, burst damage increases to 20d6, and damage taken from hitting or grappling you increases to 10."
   },
   {
     "id": "flame-burst",
-    "name": "Flame Burst",
+    "name": "Flame Burst I",
     "rank": 1,
     "actionCost": "2",
     "rarity": "Common",
@@ -2137,7 +2137,7 @@
   },
   {
     "id": "fluid-aura",
-    "name": "Fluid Aura",
+    "name": "Fluid Aura I",
     "rank": 1,
     "actionCost": "2",
     "rarity": "Common",
@@ -2152,7 +2152,7 @@
       "Water"
     ],
     "system": "FF2E",
-    "description": "Range 60 feet | Target 1 creature or unattended object | Defense AC\n\nYou call forth a powerful blast of pressurized water that bludgeons the target and knocks it back. Make a ranged spell attack roll.\n\nCritical Success The target takes 6d6 water damage and is knocked back 10 feet.\n\nSuccess The target takes 3d6 water damage and is knocked back 5 feet.\n\nHeightened\n\n2nd: fluid aura II Increase the damage dealt to 5d6 and the critical damage to 8d6.\n\n3rd: fluid aura III Increase the damage dealt to 7d6 and the critical damage to 10d6.\n\n4th: fluid aura IV Increase the damage dealt to 9d6 and the critical damage to 12d6.\n\n5th: fluid aura V Increase the damage dealt to 11d6 and the critical damage to 14d6.\n\n6th: fluid aura VI Increase the damage dealt to 13d6 and the critical damage to 16d6.\n\n7th: fluid aura VII Increase the damage dealt to 15d6 and the critical damage to 18d6.\n\n8th: fluid aura VIII Increase the damage dealt to 17d6 and the critical damage to 20d6.\n\n9th: fluid aura IX Increase the damage dealt to 19d6 and the critical damage to 22d6.\n\n10th: fluid aura X Increase the damage dealt to 21d6 and the critical damage to 24d6."
+    "description": "Range 60 feet | Target 1 creature or unattended object | Defense AC\n\nYou call forth a powerful blast of pressurized water that bludgeons the target and knocks it back. Make a ranged spell attack roll.\n\nCritical Success The target takes 6d6 water damage and is knocked back 10 feet.\n\nSuccess The target takes 3d6 water damage and is knocked back 5 feet.\n\nHeightened\n\n2nd - Fluid Aura II: Increase the damage dealt to 5d6 and the critical damage to 8d6.\n\n3rd - Fluid Aura III: Increase the damage dealt to 7d6 and the critical damage to 10d6.\n\n4th - Fluid Aura IV: Increase the damage dealt to 9d6 and the critical damage to 12d6.\n\n5th - Fluid Aura V: Increase the damage dealt to 11d6 and the critical damage to 14d6.\n\n6th - Fluid Aura VI: Increase the damage dealt to 13d6 and the critical damage to 16d6.\n\n7th - Fluid Aura VII: Increase the damage dealt to 15d6 and the critical damage to 18d6.\n\n8th - Fluid Aura VIII: Increase the damage dealt to 17d6 and the critical damage to 20d6.\n\n9th - Fluid Aura IX: Increase the damage dealt to 19d6 and the critical damage to 22d6.\n\n10th - Fluid Aura X: Increase the damage dealt to 21d6 and the critical damage to 24d6."
   },
   {
     "id": "focus-dragoon-flurry-of-claws",
@@ -2264,7 +2264,7 @@
   },
   {
     "id": "gale-weapon",
-    "name": "Gale Weapon",
+    "name": "Gale Weapon I",
     "rank": 1,
     "actionCost": "2",
     "rarity": "Common",
@@ -2278,7 +2278,7 @@
       "Wind"
     ],
     "system": "FF2E",
-    "description": "Range Touch | Target 1 weapon | Duration 1 minute\n\nYou channel magical energy into the target weapon, and the air around it swirls each time you strike a blow, as the impact is absorbed into the weapon. If a creature is wielding the weapon at the end of its turn, the weapon discharges a burst of wind targeting one creature adjacent to the wielder (if any). THe wind damage this deals is equal to the number of successful Strikes with that weapon that the wielder made that turn (to a maximum of 4 wind damage if the wielder hits with four Strikes)\n\nHeightened\n\n3rd: gale weapon II Increase the wind damage per Strike to 2, and the maximum damage to 8.\n\n5th: gale weapon III Increase the wind damage per Strike to 3, and the maximum damage to 12.\n\n7th: gale weapon IV Increase the wind damage per Strike to 4, and the maximum damage to 16.\n\n9th: gale weapon V Increase the wind damage per Strike to 5, and the maximum damage to 20."
+    "description": "Range Touch | Target 1 weapon | Duration 1 minute\n\nYou channel magical energy into the target weapon, and the air around it swirls each time you strike a blow, as the impact is absorbed into the weapon. If a creature is wielding the weapon at the end of its turn, the weapon discharges a burst of wind targeting one creature adjacent to the wielder (if any). THe wind damage this deals is equal to the number of successful Strikes with that weapon that the wielder made that turn (to a maximum of 4 wind damage if the wielder hits with four Strikes)\n\nHeightened\n\n3rd - Gale Weapon II: Increase the wind damage per Strike to 2, and the maximum damage to 8.\n\n5th - Gale Weapon III: Increase the wind damage per Strike to 3, and the maximum damage to 12.\n\n7th - Gale Weapon IV: Increase the wind damage per Strike to 4, and the maximum damage to 16.\n\n9th - Gale Weapon V: Increase the wind damage per Strike to 5, and the maximum damage to 20."
   },
   {
     "id": "focus-red-mage-garden-of-healing",
@@ -2655,7 +2655,7 @@
   },
   {
     "id": "icicle",
-    "name": "Icicle",
+    "name": "Icicle I",
     "rank": 1,
     "actionCost": "2",
     "rarity": "Common",
@@ -3173,25 +3173,6 @@
     ],
     "system": "FF2E",
     "description": "Cast 10 minutes | Target Non-magical object of light Bulk or less\n\nYou repair the target item. You restore 5 Hit Points per spell level to the target, potentially removing the broken condition if this repairs it past the item's Broken Threshold. You can't replace lost pieces or repair an object that's been completely destroyed.\n\nHeightened\n\n2nd - Mendra: You can target a non-magical object of 1 Bulk or less.\n\n3rd - Mendga: You can target a non-magical object of 2 Bulk or less, or a magical object of 1 Bulk or less."
-  },
-  {
-    "id": "miasma",
-    "name": "Miasma",
-    "rank": 1,
-    "actionCost": "2",
-    "rarity": "Common",
-    "traditions": [
-      "Arcanima",
-      "Thaumaturgy"
-    ],
-    "traits": [
-      "Arcane",
-      "Concentrate",
-      "Manipulate",
-      "Poison"
-    ],
-    "system": "FF2E",
-    "description": "Area 10-foot emanation | Defense Basic Fortitude | Duration 1 round\n\nYou emit a cloud of toxic smoke that temporarily obscures you from sight. Each creature except you in the area when you Cast the Spell takes 1d6 poison damage (basic Fortitude save). A creature that critically fails the saving throw also becomes sickened 1. All creatures in the area become concealed, and all creatures outside the smoke become concealed to creatures within it. This smoke can be dispersed by a strong wind.\n\nHeightened\n\n2nd - Miasma II: The damage increases to 2d6.\n\n3rd - Miasma III: The damage increases to 3d6.\n\n4th - Miasma IV: The damage increases to 4d6.\n\n5th - Miasma V: The damage increases to 5d6.\n\n6th - Miasma VI: The damage increases to 6d6.\n\n7th - Miasma VII: The damage increases to 7d6.\n\n8th - Miasma VIII: The damage increases to 8d6.\n\n9th - Miasma IX: The damage increases to 9d6.\n\n10th - Miasma X: The damage increases to 10d6."
   },
   {
     "id": "miasma-i",
@@ -3875,7 +3856,7 @@
   },
   {
     "id": "protector-tree",
-    "name": "Protector Tree",
+    "name": "Protector Tree I",
     "rank": 1,
     "actionCost": "2",
     "rarity": "Common",
@@ -3889,7 +3870,7 @@
       "Plant"
     ],
     "system": "FF2E",
-    "description": "Range 30 feet | Duration 1 minute\n\nA Medium tree suddenly grows in an unoccupied square within range. The tree has AC 10 and 10 hit points. Whenever an ally adjacent to the tree is hit by a Strike, the tree interposes its branches and takes the damage first. Any additional damage beyond what it takes to reduce the tree to 0 hit points is dealt to the original target. The tree isn't large enough to impede movement through its square.\n\nIf the tree is in soil and survives to the end of the spell's duration, it remains as an ordinary, non-magical tree, and continues to grow and thrive. The GM might determine that the tree disappears immediately in certain inhospitable situations\n\nHeightened\n\n2nd: protector tree II The tree's hit points increase to 20.\n\n3rd: protector tree III The tree's hit points increase to 30.\n\n4th: protector tree IV The tree's hit points increase to 40.\n\n5th: protector tree V The tree's hit points increase to 50.\n\n6th: protector tree VI The tree's hit points increase to 60.\n\n7th: protector tree VII The tree's hit points increase to 70.\n\n8th: protector tree VIII The tree's hit points increase to 80.\n\n9th: protector tree IX The tree's hit points increase to 90.\n\n10th: protector tree X The tree's hit points increase to 100."
+    "description": "Range 30 feet | Duration 1 minute\n\nA Medium tree suddenly grows in an unoccupied square within range. The tree has AC 10 and 10 hit points. Whenever an ally adjacent to the tree is hit by a Strike, the tree interposes its branches and takes the damage first. Any additional damage beyond what it takes to reduce the tree to 0 hit points is dealt to the original target. The tree isn't large enough to impede movement through its square.\n\nIf the tree is in soil and survives to the end of the spell's duration, it remains as an ordinary, non-magical tree, and continues to grow and thrive. The GM might determine that the tree disappears immediately in certain inhospitable situations\n\nHeightened\n\n2nd - Protector Tree II: The tree's hit points increase to 20.\n\n3rd - Protector Tree III: The tree's hit points increase to 30.\n\n4th - Protector Tree IV: The tree's hit points increase to 40.\n\n5th - Protector Tree V: The tree's hit points increase to 50.\n\n6th - Protector Tree VI: The tree's hit points increase to 60.\n\n7th - Protector Tree VII: The tree's hit points increase to 70.\n\n8th - Protector Tree VIII: The tree's hit points increase to 80.\n\n9th - Protector Tree IX: The tree's hit points increase to 90.\n\n10th - Protector Tree X: The tree's hit points increase to 100."
   },
   {
     "id": "quick-sort-i",
@@ -4526,7 +4507,7 @@
   },
   {
     "id": "spirit-link",
-    "name": "Spirit Link",
+    "name": "Spirit Link I",
     "rank": 1,
     "actionCost": "2",
     "rarity": "Common",
@@ -4540,7 +4521,7 @@
       "White"
     ],
     "system": "FF2E",
-    "description": "Range 30 feet | Target 1 willing creature | Duration 10 minutes\n\nYou form a spiritual link with another creature, allowing you to take in its pain. When you Cast this Spell and at the start of each of your turns, if the target is below maximum hit points, it regains 2 hit points (or the difference between its current and maximum hit points, if that's lower). You lose as many hit points as the target regained.\n\nThis is a spiritual transfer, so no effects apply that would increase the hit points that the target regains or decrease the hit points you lose. This transfer also ignores any temporary hit points you or the target have. Since this effect doesn't involve holy or shadow energy, spirit link works even if you or the target is undead. While the duration persists, you gain no benefit from regeneration or fast healing. You can Dismiss this spell, and if you're ever at 0 hit points, spirit link ends immediately.\n\nHeightened\n\n2nd: spirit link II The number of hit points transferred each time increases to 4.\n\n3rd: spirit link III The number of hit points transferred each time increases to 6.\n\n4th: spirit link IV The number of hit points transferred each time increases to 8.\n\n5th: spirit link V The number of hit points transferred each time increases to 10.\n\n6th: spirit link IV The number of hit points transferred each time increases to 12.\n\n7th: spirit link VII The number of hit points transferred each time increases to 14.\n\n8th: spirit link VIII The number of hit points transferred each time increases to 16.\n\n9th: spirit link IX The number of hit points transferred each time increases to 18.\n\n10th: spirit link X The number of hit points transferred each time increases to 20."
+    "description": "Range 30 feet | Target 1 willing creature | Duration 10 minutes\n\nYou form a spiritual link with another creature, allowing you to take in its pain. When you Cast this Spell and at the start of each of your turns, if the target is below maximum hit points, it regains 2 hit points (or the difference between its current and maximum hit points, if that's lower). You lose as many hit points as the target regained.\n\nThis is a spiritual transfer, so no effects apply that would increase the hit points that the target regains or decrease the hit points you lose. This transfer also ignores any temporary hit points you or the target have. Since this effect doesn't involve holy or shadow energy, spirit link works even if you or the target is undead. While the duration persists, you gain no benefit from regeneration or fast healing. You can Dismiss this spell, and if you're ever at 0 hit points, spirit link ends immediately.\n\nHeightened\n\n2nd - Spirit Link II: The number of hit points transferred each time increases to 4.\n\n3rd - Spirit Link III: The number of hit points transferred each time increases to 6.\n\n4th - Spirit Link IV: The number of hit points transferred each time increases to 8.\n\n5th - Spirit Link V: The number of hit points transferred each time increases to 10.\n\n6th - Spirit Link VI: The number of hit points transferred each time increases to 12.\n\n7th - Spirit Link VII: The number of hit points transferred each time increases to 14.\n\n8th - Spirit Link VIII: The number of hit points transferred each time increases to 16.\n\n9th - Spirit Link IX: The number of hit points transferred each time increases to 18.\n\n10th - Spirit Link X: The number of hit points transferred each time increases to 20."
   },
   {
     "id": "starlight-and-sellswords",
@@ -4561,27 +4542,8 @@
     "description": "Song Type Chord\n\nYou spend 10 minutes performing a song to permanently alter your appearance, or the appearance of your clothing and armor.\n\nYou can modify minor details of yourself, such as changing your hair color or style, adding polish to your nails, applying makeup, adding or altering a tattoo, or another similar effect. These changes are superficial, and are not sufficient enough to disguise you as another creature. These changes are permanent, and last until you use starlight and sellswords again to modify your appearance.\n\nYou can also change the physical appearance of clothing or armor you're wearing, modifying its color, texture, pattern, and other minor parts of its design. Superficial changes like these are permanent, but cannot increase the quality of the item, nor can it create more material than is already present on the item. The statistics of the item remain unchanged. If you remove the modified object, it reverts to its normal appearance.\n\nYou can also use starlight and sellswords to physically clean yourself and your armor, cleansing you of most dirt or aromas, as though washed with mundane soap.\n\nHeightened (3rd) You can use starlight and sellswords as a 1-minute activity.\n\nHeightened (5th) You can use starlight and sellswords as a 2-action activity.\n\nMelodies"
   },
   {
-    "id": "stone",
-    "name": "Stone",
-    "rank": 1,
-    "actionCost": "exploration",
-    "rarity": "Common",
-    "traditions": [
-      "Conjury"
-    ],
-    "traits": [
-      "Attack",
-      "Black",
-      "Concentrate",
-      "Earth",
-      "Manipulate"
-    ],
-    "system": "FF2E",
-    "description": "Cast to two rounds | Range Varies | Target 1 creature | Defense AC\n\nYou conjure up rocks or tear them from the surroundings before launching them at your opponent. Make a ranged spell attack roll against your target's AC. On a success, you deal 3d6 earth damage. On a critical success, the target takes double damage and is clumsy 1. The number of actions you spend when casting this spell determines the range and other parameters.\n\nAction Options\n\n*    The spell has a range of 30 feet.\n\n*    This spell has a range of 60 feet and deals half damage on a failure (but not a critical failure) as the shrapnel tears past the target.\n\n* Two Rounds If you spend three actions Casting the Spell, you can avoid finishing the spell and spend another 3 actions on your next turn to empower the spell even further. If you do, after attacking the target, whether you hit or miss, the stones explode, dealing 2d6 earth damage to all other creatures in a 10-foot emanation around the target (basic Reflex save). Additionally, you are surrounded with sharp, floating stones for 1 minute, dealing 1 earth damage to creatures that Grab you or that hit you with an unarmed attack or a non-reach melee weapon.\n\nHeightened\n\n2nd - Stone II: Damage increases to 5d6, burst damage increases to 4d6, and damage taken from hitting or grappling you increases to 2.\n\n3rd - Stone III: Damage increases to 7d6, burst damage increases to 6d6, and damage taken from hitting or grappling you increases to 3.\n\n4th - Stone IV: Damage increases to 9d6, burst damage increases to 8d6, and damage taken from hitting or grappling you increases to 4.\n\n5th - Stone V: Damage increases to 11d6, burst damage increases to 10d6, and damage taken from hitting or grappling you increases to 5.\n\n6th - Stone VI: Damage increases to 13d6, burst damage increases to 12d6, and damage taken from hitting or grappling you increases to 6.\n\n7th - Stone VII: Damage increases to 15d6, burst damage increases to 14d6, and damage taken from hitting or grappling you increases to 7.\n\n8th - Stone VIII: Damage increases to 17d6, burst damage increases to 16d6, and damage taken from hitting or grappling you increases to 8.\n\n9th - Stone IX: Damage increases to 19d6, burst damage increases to 18d6, and damage taken from hitting or grappling you increases to 9.\n\n10th - Stone X: Damage increases to 21d6, burst damage increases to 20d6, and damage taken from hitting or grappling you increases to 10."
-  },
-  {
     "id": "stone-burst",
-    "name": "Stone Burst",
+    "name": "Stone Burst I",
     "rank": 1,
     "actionCost": "2",
     "rarity": "Common",
@@ -4596,6 +4558,25 @@
     ],
     "system": "FF2E",
     "description": "Area 15-foot cone | Defense Reflex\n\nA spray of heavy rocks flies through the air in front of you. The rubble deals 2d4 earth damage to each creature in the area. Each creature must attempt a Reflex save.\n\nCritical Success The creature is unaffected\n\nSuccess The creature takes half damage\n\nFailure The creature takes full damage and is pushed 5 feet away from you.\n\nCritical Failure The creature takes double damage and is pushed 10 feet away from you.\n\nHeightened\n\n2nd - Stone burst II: Damage increases to 4d4.\n\n3rd - Stone burst III: Damage increases to 6d4.\n\n4th - Stone burst IV: Damage increases to 8d4.\n\n5th - Stone burst V: Damage increases to 10d4.\n\n6th - Stone burst VI: Damage increases to 12d4.\n\n7th - Stone burst VII: Damage increases to 14d4.\n\n8th - Stone burst VIII: Damage increases to 16d4.\n\n9th - Stone burst IX: Damage increases to 18d4.\n\n10th - Stone burst X: Damage increases to 20d4."
+  },
+  {
+    "id": "stone",
+    "name": "Stone I",
+    "rank": 1,
+    "actionCost": "2-to-2-rounds",
+    "rarity": "Common",
+    "traditions": [
+      "Conjury"
+    ],
+    "traits": [
+      "Attack",
+      "Black",
+      "Concentrate",
+      "Earth",
+      "Manipulate"
+    ],
+    "system": "FF2E",
+    "description": "Cast [2-actions] to two rounds | Range Varies | Target 1 creature | Defense AC\n\nYou conjure up rocks or tear them from the surroundings before launching them at your opponent. Make a ranged spell attack roll against your target's AC. On a success, you deal 3d6 earth damage. On a critical success, the target takes double damage and is clumsy 1. The number of actions you spend when casting this spell determines the range and other parameters.\n\nAction Options\n* [2-actions] The spell has a range of 30 feet.\n* [3-actions] This spell has a range of 60 feet and deals half damage on a failure (but not a critical failure) as the shrapnel tears past the target.\n\n* Two Rounds If you spend three actions Casting the Spell, you can avoid finishing the spell and spend another 3 actions on your next turn to empower the spell even further. If you do, after attacking the target, whether you hit or miss, the stones explode, dealing 2d6 earth damage to all other creatures in a 10-foot emanation around the target (basic Reflex save). Additionally, you are surrounded with sharp, floating stones for 1 minute, dealing 1 earth damage to creatures that Grab you or that hit you with an unarmed attack or a non-reach melee weapon.\n\nHeightened\n\n2nd - Stone II: Damage increases to 5d6, burst damage increases to 4d6, and damage taken from hitting or grappling you increases to 2.\n\n3rd - Stone III: Damage increases to 7d6, burst damage increases to 6d6, and damage taken from hitting or grappling you increases to 3.\n\n4th - Stone IV: Damage increases to 9d6, burst damage increases to 8d6, and damage taken from hitting or grappling you increases to 4.\n\n5th - Stone V: Damage increases to 11d6, burst damage increases to 10d6, and damage taken from hitting or grappling you increases to 5.\n\n6th - Stone VI: Damage increases to 13d6, burst damage increases to 12d6, and damage taken from hitting or grappling you increases to 6.\n\n7th - Stone VII: Damage increases to 15d6, burst damage increases to 14d6, and damage taken from hitting or grappling you increases to 7.\n\n8th - Stone VIII: Damage increases to 17d6, burst damage increases to 16d6, and damage taken from hitting or grappling you increases to 8.\n\n9th - Stone IX: Damage increases to 19d6, burst damage increases to 18d6, and damage taken from hitting or grappling you increases to 9.\n\n10th - Stone X: Damage increases to 21d6, burst damage increases to 20d6, and damage taken from hitting or grappling you increases to 10."
   },
   {
     "id": "focus-red-mage-store-time",
@@ -4837,9 +4818,9 @@
   },
   {
     "id": "thunder",
-    "name": "Thunder",
+    "name": "Thunder I",
     "rank": 1,
-    "actionCost": "2",
+    "actionCost": "2-to-2-rounds",
     "rarity": "Common",
     "traditions": [
       "Thaumaturgy"
@@ -4852,7 +4833,7 @@
       "Manipulate"
     ],
     "system": "FF2E",
-    "description": "Cast to two rounds | Range Varies | Target 1 creature | Defense AC\n\nYou gather magical energy into your palm, forming a concentrated ball of electricity that crackles and rumbles like impossibly distant thunder. Make a ranged spell attack roll against your target's AC. On a success, you deal 3d6 lightning damage. On a critical success, the target takes double damage and is dazzled for 1 round. The number of actions you spend when casting this spell determines the range and other parameters.\n\nAction Options\n\n*    The spell has a range of 30 feet.\n\n*    This spell has a range of 60 feet and deals half damage on a failure (but not a critical failure) as the electricity lashes out and jolts the target.\n\n* Two Rounds If you spend three actions Casting the Spell, you can avoid finishing the spell and spend another 3 actions on your next turn to empower the spell even further. If you do, after attacking the target, whether you hit or miss, the ball of lightning explodes, dealing 2d6 fire damage to all other creatures in a 10-foot emanation around the target (basic Reflex save). Additionally, you spark with electricity for 1 minute, dealing 1 lightning damage to creatures that Grab you or that hit you with an unarmed attack or a non-reach melee weapon.\n\nHeightened\n\n2nd - Thunder II: Damage increases to 5d6, burst damage increases to 4d6, and damage taken from hitting or grappling you increases to 2.\n\n3rd - Thunder III: Damage increases to 7d6, burst damage increases to 6d6, and damage taken from hitting or grappling you increases to 3.\n\n4th - Thunder IV: Damage increases to 9d6, burst damage increases to 8d6, and damage taken from hitting or grappling you increases to 4.\n\n5th - Thunder V: Damage increases to 11d6, burst damage increases to 10d6, and damage taken from hitting or grappling you increases to 5.\n\n6th - Thunder VI: Damage increases to 13d6, burst damage increases to 12d6, and damage taken from hitting or grappling you increases to 6.\n\n7th - Thunder VII: Damage increases to 15d6, burst damage increases to 14d6, and damage taken from hitting or grappling you increases to 7.\n\n8th - Thunder VIII: Damage increases to 17d6, burst damage increases to 16d6, and damage taken from hitting or grappling you increases to 8.\n\n9th - Thunder IX: Damage increases to 19d6, burst damage increases to 18d6, and damage taken from hitting or grappling you increases to 9.\n\n10th - Thunder X: Damage increases to 21d6, burst damage increases to 20d6, and damage taken from hitting or grappling you increases to 10."
+    "description": "Cast [2-actions] to two rounds | Range Varies | Target 1 creature | Defense AC\n\nYou gather magical energy into your palm, forming a concentrated ball of electricity that crackles and rumbles like impossibly distant thunder. Make a ranged spell attack roll against your target's AC. On a success, you deal 3d6 lightning damage. On a critical success, the target takes double damage and is dazzled for 1 round. The number of actions you spend when casting this spell determines the range and other parameters.\n\nAction Options\n* [2-actions] The spell has a range of 30 feet.\n* [3-actions] This spell has a range of 60 feet and deals half damage on a failure (but not a critical failure) as the electricity lashes out and jolts the target.\n\n* Two Rounds If you spend three actions Casting the Spell, you can avoid finishing the spell and spend another 3 actions on your next turn to empower the spell even further. If you do, after attacking the target, whether you hit or miss, the ball of lightning explodes, dealing 2d6 fire damage to all other creatures in a 10-foot emanation around the target (basic Reflex save). Additionally, you spark with electricity for 1 minute, dealing 1 lightning damage to creatures that Grab you or that hit you with an unarmed attack or a non-reach melee weapon.\n\nHeightened\n\n2nd - Thunder II: Damage increases to 5d6, burst damage increases to 4d6, and damage taken from hitting or grappling you increases to 2.\n\n3rd - Thunder III: Damage increases to 7d6, burst damage increases to 6d6, and damage taken from hitting or grappling you increases to 3.\n\n4th - Thunder IV: Damage increases to 9d6, burst damage increases to 8d6, and damage taken from hitting or grappling you increases to 4.\n\n5th - Thunder V: Damage increases to 11d6, burst damage increases to 10d6, and damage taken from hitting or grappling you increases to 5.\n\n6th - Thunder VI: Damage increases to 13d6, burst damage increases to 12d6, and damage taken from hitting or grappling you increases to 6.\n\n7th - Thunder VII: Damage increases to 15d6, burst damage increases to 14d6, and damage taken from hitting or grappling you increases to 7.\n\n8th - Thunder VIII: Damage increases to 17d6, burst damage increases to 16d6, and damage taken from hitting or grappling you increases to 8.\n\n9th - Thunder IX: Damage increases to 19d6, burst damage increases to 18d6, and damage taken from hitting or grappling you increases to 9.\n\n10th - Thunder X: Damage increases to 21d6, burst damage increases to 20d6, and damage taken from hitting or grappling you increases to 10."
   },
   {
     "id": "focus-dragoon-thunder-lance",
@@ -4881,7 +4862,7 @@
   },
   {
     "id": "thunder-strike",
-    "name": "Thunder Strike",
+    "name": "Thunder Strike I",
     "rank": 1,
     "actionCost": "2",
     "rarity": "Common",
@@ -4925,7 +4906,7 @@
   },
   {
     "id": "tremor",
-    "name": "Tremor",
+    "name": "Tremor I",
     "rank": 1,
     "actionCost": "2",
     "rarity": "Common",
@@ -4939,7 +4920,7 @@
       "Manipulate"
     ],
     "system": "FF2E",
-    "description": "Area 15-foot cone | Defense Reflex\n\nYou create a wave of energy that ripples through the earth. Terrestrial creatures in the affected area must attempt a Reflex save to avoid stumbling as the shockwave shakes the ground.\n\nCritical Success The creature is unaffected\n\nSuccess the creature is off-guard until the start of its next turn.\n\nFailure The creature falls prone.\n\nCritical Failure As failure, plus the creature takes 1d6 earth damage.\n\nHeightened\n\n2nd: tremor II The area increases to a 20-foot cone.\n\n3rd: tremor III The area increases to a 25-foot cone.\n\n4th: tremor IV The area increases to a 30-foot cone.\n\n5th: tremor V The area increases to a 35-foot cone.\n\n6th: tremor VI The area increases to a 40-foot cone.\n\n7th: tremor VII The area increases to a 45-foot cone.\n\n8th: tremor VIII The area increases to a 50-foot cone.\n\n9th: tremor IX The area increases to a 55-foot cone.\n\n10th: tremort X The area increases to a 60-foot cone."
+    "description": "Area 15-foot cone | Defense Reflex\n\nYou create a wave of energy that ripples through the earth. Terrestrial creatures in the affected area must attempt a Reflex save to avoid stumbling as the shockwave shakes the ground.\n\nCritical Success The creature is unaffected\n\nSuccess the creature is off-guard until the start of its next turn.\n\nFailure The creature falls prone.\n\nCritical Failure As failure, plus the creature takes 1d6 earth damage.\n\nHeightened\n\n2nd - Tremor II: The area increases to a 20-foot cone.\n\n3rd - Tremor III: The area increases to a 25-foot cone.\n\n4th - Tremor IV: The area increases to a 30-foot cone.\n\n5th - Tremor V: The area increases to a 35-foot cone.\n\n6th - Tremor VI: The area increases to a 40-foot cone.\n\n7th - Tremor VII: The area increases to a 45-foot cone.\n\n8th - Tremor VIII: The area increases to a 50-foot cone.\n\n9th - Tremor IX: The area increases to a 55-foot cone.\n\n10th: tremort X The area increases to a 60-foot cone."
   },
   {
     "id": "focus-red-mage-tri-conjury",
@@ -5013,24 +4994,6 @@
     "description": "Targets self\nYou transform the forces of sen into illusionary floating weapons, which lash out at your foes after you. Spend any number of sen. Whenever you successfully Strike an enemy, you may make a second Strike at no additional action cost. These additional strikes are made at the same multiple attack penalty, and do not count toward it. Additional Strikes from this ability cannot trigger further additional Strikes. This effect lasts until you have made 1 additional Strike per sen spent.\nHeightened (+3) This effect lasts for 1 additional Strike.\n\nParivir Style: iai: sparkler"
   },
   {
-    "id": "unmend",
-    "name": "Unmend",
-    "rank": 1,
-    "actionCost": "1-3",
-    "rarity": "Common",
-    "traditions": [
-      "Arcanima",
-      "Conjury",
-      "Thaumaturgy"
-    ],
-    "traits": [
-      "Necromancy",
-      "Shadow"
-    ],
-    "system": "FF2E",
-    "description": "Range Varies | Target 1 living creature or 1 willing undead\n\nYou channel shadow energy to harm the living or heal the undead. If the target is a living creature, you deal 1d8 shadow damage to it, and it gets a basic Fortitude save. If the target is a willing undead creature, you restore that amount of Hit Points. The number of actions you spend when Casting this Spell determines its targets, range, area, and other parameters.\n\nAction Options\n\n*    [Manipulate] The spell has a range of touch.\n\n*    [Concentrate, Manipulate] The spell has a range of 30 feet. If you're healing an undead creature, increase the Hit Points restored by 8.\n\n*    [Concentrate, Manipulate] You disperse shadow energy in a 30-foot emanation. This targets all living and undead creatures in the area.\n\nHeightened (+1) The amount of healing or damage increases by 1d8, and the extra healing for the 2-action version increases by 8.\n\n* 2nd Unmend II Heal or damage 2d8, and an extra 16 for the 2-action version.\n\n* 3rd Unmend III Heal or damage 3d8, and an extra 24 for the 2-action version.\n\n* 4th Unmend IV Heal or damage 4d8, and an extra 32 for the 2-action version.\n\n* 5th Unmend V Heal or damage 5d8, and an extra 40 for the 2-action version.\n\n* 6th Unmend VI Heal or damage 6d8, and an extra 48 for the 2-action version.\n\n* 7th Unmend VII Heal or damage 7d8, and an extra 56 for the 2-action version.\n\n* 8th Unmend VIII Heal or damage 8d8, and an extra 64 for the 2-action version.\n\n* 9th Unmend IX Heal or damage 9d8, and an extra 72 for the 2-action version.\n\n* 10th Unmend X Heal or damage 10d8, and an extra 80 for the 2-action version."
-  },
-  {
     "id": "unmend-i",
     "name": "Unmend I",
     "rank": 1,
@@ -5048,7 +5011,7 @@
       "Shadow"
     ],
     "system": "FF2E",
-    "description": "Range Varies | Target 1 living creature or 1 willing undead creature\n\nYou channel shadow energy to harm the living or heal the undead. If the target is a living creature, you deal 1d8 shadow damage to it, and it gets a basic Fortitude save. If the target is undead, you restore that amount of hit points. The number of actions you spend when Casting this Spell determines its targets, range, area, and other parameters.\n\nAction Options\n\n*    The spell has a range of touch and does not have the concentrate trait.\n\n*    The spell has a range of 30 feet. If you're healing an undead creature, increase the Hit Points restored by 8.\n\n*    You disperse shadow energy in a 30-foot emanation. This targets all living and undead creatures in the burst.\n\nHeightened\n\n2nd - Unmend II: Heal or deal 2d8, and an extra 16 for the 2-action version.\n\n3rd - Unmend III: Heal or deal 3d8, and an extra 24 for the 2-action version.\n\n4th - Unmend IV: Heal or deal 4d8, and an extra 32 for the 2-action version.\n\n5th - Unmend V: Heal or deal 5d8, and an extra 40 for the 2-action version.\n\n6th - Unmend VI: Heal or deal 6d8, and an extra 48 for the 2-action version.\n\n7th - Unmend VII: Heal or deal 7d8, and an extra 56 for the 2-action version.\n\n8th - Unmend VIII: Heal or deal 8d8, and an extra 64 for the 2-action version.\n\n9th - Unmend IX: Heal or deal 9d8, and an extra 72 for the 2-action version.\n\n10th - Unmend X: Heal or deal 10d8, and an extra 80 for the 2-action version."
+    "description": "Range Varies | Target 1 living creature or 1 willing undead creature\n\nYou channel shadow energy to harm the living or heal the undead. If the target is a living creature, you deal 1d8 shadow damage to it, and it gets a basic Fortitude save. If the target is undead, you restore that amount of hit points. The number of actions you spend when Casting this Spell determines its targets, range, area, and other parameters.\n\nAction Options\n* [1-action] The spell has a range of touch and does not have the concentrate trait.\n* [2-actions] The spell has a range of 30 feet. If you're healing an undead creature, increase the Hit Points restored by 8.\n* [3-actions] You disperse shadow energy in a 30-foot emanation. This targets all living and undead creatures in the burst.\n\nHeightened\n\n2nd - Unmend II: Heal or deal 2d8, and an extra 16 for the 2-action version.\n\n3rd - Unmend III: Heal or deal 3d8, and an extra 24 for the 2-action version.\n\n4th - Unmend IV: Heal or deal 4d8, and an extra 32 for the 2-action version.\n\n5th - Unmend V: Heal or deal 5d8, and an extra 40 for the 2-action version.\n\n6th - Unmend VI: Heal or deal 6d8, and an extra 48 for the 2-action version.\n\n7th - Unmend VII: Heal or deal 7d8, and an extra 56 for the 2-action version.\n\n8th - Unmend VIII: Heal or deal 8d8, and an extra 64 for the 2-action version.\n\n9th - Unmend IX: Heal or deal 9d8, and an extra 72 for the 2-action version.\n\n10th - Unmend X: Heal or deal 10d8, and an extra 80 for the 2-action version."
   },
   {
     "id": "focus-red-mage-vengeful-reflections",
@@ -5077,7 +5040,7 @@
   },
   {
     "id": "ventriloquism",
-    "name": "Ventriloquism",
+    "name": "Ventriloquism I",
     "rank": 1,
     "actionCost": "2",
     "rarity": "Common",
@@ -5145,7 +5108,7 @@
   },
   {
     "id": "verdant-sprout",
-    "name": "Verdant Sprout",
+    "name": "Verdant Sprout I",
     "rank": 1,
     "actionCost": "2",
     "rarity": "Common",
@@ -5505,9 +5468,9 @@
   },
   {
     "id": "water",
-    "name": "Water",
+    "name": "Water I",
     "rank": 1,
-    "actionCost": "exploration",
+    "actionCost": "2-to-2-rounds",
     "rarity": "Common",
     "traditions": [
       "Conjury"
@@ -5520,7 +5483,7 @@
       "Water"
     ],
     "system": "FF2E",
-    "description": "Cast to two rounds | Range Varies | Target 1 creature | Defense AC\n\nYou gather water together into a pulsating sphere before releasing it in a torrent of raging waters. Make a ranged spell attack roll against your target's AC. On a success, you deal 3d6 water damage. On a critical success, the target takes double damage and is enfeebled 1. The number of actions you spend when casting this spell determines the range and other parameters.\n\nAction Options\n\n*    The spell has a range of 30 feet\n\n*    This spell has a range of 60 feet and deals half damage on a failure (but not a critical failure) as the water batters the target.\n\n* Two Rounds If you spend three actions Casting the Spell, you can avoid finishing the spell and spend another 3 actions on your next turn to empower the spell even further. If you do, after attacking the target, whether you hit or miss, the sphere of water explodes, dealing 2d6 water damage to all other creatures in a 10-foot emanation around the target (basic Reflex save). Additionally, you are surrounded with rushing waters for 1 minute, dealing 1 water damage to creatures that Grab you or that hit you with an unarmed attack or a non-reach melee weapon.\n\nHeightened\n\n2nd - Water II: Damage increases to 5d6, burst damage increases to 4d6, and damage taken from hitting or grappling you increases to 2.\n\n3rd - Water III: Damage increases to 7d6, burst damage increases to 6d6, and damage taken from hitting or grappling you increases to 3.\n\n4th - Water IV: Damage increases to 9d6, burst damage increases to 8d6, and damage taken from hitting or grappling you increases to 4.\n\n5th - Water V: Damage increases to 11d6, burst damage increases to 10d6, and damage taken from hitting or grappling you increases to 5.\n\n6th - Water VI: Damage increases to 13d6, burst damage increases to 12d6, and damage taken from hitting or grappling you increases to 6.\n\n7th - Water VII: Damage increases to 15d6, burst damage increases to 14d6, and damage taken from hitting or grappling you increases to 7.\n\n8th - Water VIII: Damage increases to 17d6, burst damage increases to 16d6, and damage taken from hitting or grappling you increases to 8.\n\n9th - Water IX: Damage increases to 19d6, burst damage increases to 18d6, and damage taken from hitting or grappling you increases to 9.\n\n10th - Water X: Damage increases to 21d6, burst damage increases to 20d6, and damage taken from hitting or grappling you increases to 10."
+    "description": "Cast [2-actions] to two rounds | Range Varies | Target 1 creature | Defense AC\n\nYou gather water together into a pulsating sphere before releasing it in a torrent of raging waters. Make a ranged spell attack roll against your target's AC. On a success, you deal 3d6 water damage. On a critical success, the target takes double damage and is enfeebled 1. The number of actions you spend when casting this spell determines the range and other parameters.\n\nAction Options\n* [2-actions] The spell has a range of 30 feet\n* [3-actions] This spell has a range of 60 feet and deals half damage on a failure (but not a critical failure) as the water batters the target.\n\n* Two Rounds If you spend three actions Casting the Spell, you can avoid finishing the spell and spend another 3 actions on your next turn to empower the spell even further. If you do, after attacking the target, whether you hit or miss, the sphere of water explodes, dealing 2d6 water damage to all other creatures in a 10-foot emanation around the target (basic Reflex save). Additionally, you are surrounded with rushing waters for 1 minute, dealing 1 water damage to creatures that Grab you or that hit you with an unarmed attack or a non-reach melee weapon.\n\nHeightened\n\n2nd - Water II: Damage increases to 5d6, burst damage increases to 4d6, and damage taken from hitting or grappling you increases to 2.\n\n3rd - Water III: Damage increases to 7d6, burst damage increases to 6d6, and damage taken from hitting or grappling you increases to 3.\n\n4th - Water IV: Damage increases to 9d6, burst damage increases to 8d6, and damage taken from hitting or grappling you increases to 4.\n\n5th - Water V: Damage increases to 11d6, burst damage increases to 10d6, and damage taken from hitting or grappling you increases to 5.\n\n6th - Water VI: Damage increases to 13d6, burst damage increases to 12d6, and damage taken from hitting or grappling you increases to 6.\n\n7th - Water VII: Damage increases to 15d6, burst damage increases to 14d6, and damage taken from hitting or grappling you increases to 7.\n\n8th - Water VIII: Damage increases to 17d6, burst damage increases to 16d6, and damage taken from hitting or grappling you increases to 8.\n\n9th - Water IX: Damage increases to 19d6, burst damage increases to 18d6, and damage taken from hitting or grappling you increases to 9.\n\n10th - Water X: Damage increases to 21d6, burst damage increases to 20d6, and damage taken from hitting or grappling you increases to 10."
   },
   {
     "id": "weaken",
@@ -5591,7 +5554,7 @@
   },
   {
     "id": "wind-runner",
-    "name": "Wind Runner",
+    "name": "Wind Runner I",
     "rank": 1,
     "actionCost": "2",
     "rarity": "Common",
@@ -5689,7 +5652,7 @@
   },
   {
     "id": "ash-cloud",
-    "name": "Ash Cloud",
+    "name": "Ash Cloud I",
     "rank": 2,
     "actionCost": "2",
     "rarity": "Common",
@@ -5799,7 +5762,7 @@
   },
   {
     "id": "blistering-invective",
-    "name": "Blistering Invective",
+    "name": "Blistering Invective I",
     "rank": 2,
     "actionCost": "2",
     "rarity": "Common",
@@ -5889,7 +5852,7 @@
     "id": "boneshaker",
     "name": "Boneshaker",
     "rank": 2,
-    "actionCost": "2",
+    "actionCost": "2-3",
     "rarity": "Common",
     "traditions": [
       "Thaumaturgy"
@@ -5900,7 +5863,7 @@
       "Necromancy"
     ],
     "system": "FF2E",
-    "description": "Range 100 feet | Target 1 creature with a skeleton | Defense Fortitude\n\nYou reach out a hand and seize a creature's skeleton from afar, harming their body and potentially wrenching them by the bones to move them against their will. The number of actions you spend when Casting the Spell determines the spell's effects. Regardless of the number of actions spent to Cast this Spell, the target must attempt a Fortitude save.\n\nAction Options\n\n*    You clench your fist, painfully compressing the target's bones and dealing 3d8 bludgeoning damage.\n\n*    As the 2-action version, plus you pull the target's body by their bones, moving them around like an awkward marionette. This movement follows the rules for forced movement.\n\nCritical Success The target is unaffected.\n\nSuccess The target takes half damage. If you cast the 3-action version, you can move the target up to 5 feet; it can choose to fail prone to avoid motion.\n\nFailure The target takes full damage and is enfeebled 1. If you cast the 3-action version, you can move the target up to 15 feet; it can choose to fall prone to avoid moving.\n\nCritical Failure The target takes double damage and is enfeebled 2. If you cast the 3-action version, you can move the target up to 25 feet, then knock the target prone. If you attempt to move the target to a hazardous location, such as into a pool of acid or off a cliff, it can fall prone to avoid moving into the hazard.\n\nHeightened\n\n4th - Boneshakera: Increase the damage to 6d8\n\n6th - Boneshakega: Increase the damage to 9d8\n\n8th - Boneshakeja: Increase the damage to 12d8\n\n10th - Boneshakeza: Increase the damage to 15d8"
+    "description": "Range 100 feet | Target 1 creature with a skeleton | Defense Fortitude\n\nYou reach out a hand and seize a creature's skeleton from afar, harming their body and potentially wrenching them by the bones to move them against their will. The number of actions you spend when Casting the Spell determines the spell's effects. Regardless of the number of actions spent to Cast this Spell, the target must attempt a Fortitude save.\n\nAction Options\n* [2-actions] You clench your fist, painfully compressing the target's bones and dealing 3d8 bludgeoning damage.\n* [3-actions] As the 2-action version, plus you pull the target's body by their bones, moving them around like an awkward marionette. This movement follows the rules for forced movement.\n\nCritical Success The target is unaffected.\n\nSuccess The target takes half damage. If you cast the 3-action version, you can move the target up to 5 feet; it can choose to fail prone to avoid motion.\n\nFailure The target takes full damage and is enfeebled 1. If you cast the 3-action version, you can move the target up to 15 feet; it can choose to fall prone to avoid moving.\n\nCritical Failure The target takes double damage and is enfeebled 2. If you cast the 3-action version, you can move the target up to 25 feet, then knock the target prone. If you attempt to move the target to a hazardous location, such as into a pool of acid or off a cliff, it can fall prone to avoid moving into the hazard.\n\nHeightened\n\n4th - Boneshakera: Increase the damage to 6d8\n\n6th - Boneshakega: Increase the damage to 9d8\n\n8th - Boneshakeja: Increase the damage to 12d8\n\n10th - Boneshakeza: Increase the damage to 15d8"
   },
   {
     "id": "calm",
@@ -6025,7 +5988,7 @@
       "Thaumaturgy"
     ],
     "system": "FF2E",
-    "description": "Range 120 feet | Area 20-foot burst | Duration 1 minute\n\nYou create a shroud of darkness that prevents light from penetrating or emanating within the area. Light does not enter the area and any non-magical light sources, such as a torch or lantern, do not emanate any light while inside the area, even if their light radius would extend beyond the darkness. This also suppresses magical light of your darkness spell's level or lower. Light can't pass through, so creatures in the area can't see outside. From outside, it appears as a globe of pure darkness.\n\nHeightened\n\n4th: Dark Zonega Even creatures with darkvision (but not greater darkvision) can barely see through the darkness. They treat targets seen through the darkness as concealed."
+    "description": "Range 120 feet | Area 20-foot burst | Duration 1 minute\n\nYou create a shroud of darkness that prevents light from penetrating or emanating within the area. Light does not enter the area and any non-magical light sources, such as a torch or lantern, do not emanate any light while inside the area, even if their light radius would extend beyond the darkness. This also suppresses magical light of your darkness spell's level or lower. Light can't pass through, so creatures in the area can't see outside. From outside, it appears as a globe of pure darkness.\n\nHeightened\n\n4th - Dark Zonega: Even creatures with darkvision (but not greater darkvision) can barely see through the darkness. They treat targets seen through the darkness as concealed."
   },
   {
     "id": "darkvision",
@@ -6121,11 +6084,11 @@
       "Manipulate"
     ],
     "system": "FF2E",
-    "description": "Range 120 feet | Area 20-foot radius burst\n\nSelect an elemental trait: earth, fire, ice, lightning, water, or wind. Elemental zone gains the trait you chose. You imbue the area with the raw energy of that element, creating a zone that emits and amplifies magic of that type. The temperature might suddenly rise or fall, a storm cloud might form, and so on. Spells with the chosen elemental trait cast against creatures in the zone get a +2 status bonus to the damage type the spell deals with the same damage type as the chosen trait; i.e. fire damage for fire spells or earth damage for earth spells. The caster chooses one type to add the bonus to if the spell deals more than one eligible type. This bonus is halved if the spell didn't use a spell slot (such as a cantrip, focus spell, or innate spell).\n\nThe zone has no effect on the spell if the spell doesn't deal any damage of an eligible type.\n\nHeightened\n\n4th: Elemental Zonera The status bonus increases to +3.\n\n6th: Elemental Zonega The status bonus increases to +4.\n\n8th: Elemental Zoneja The status bonus increases to +5.\n\n10th: Elemental Zoneza The status bonus increases to +6."
+    "description": "Range 120 feet | Area 20-foot radius burst\n\nSelect an elemental trait: earth, fire, ice, lightning, water, or wind. Elemental zone gains the trait you chose. You imbue the area with the raw energy of that element, creating a zone that emits and amplifies magic of that type. The temperature might suddenly rise or fall, a storm cloud might form, and so on. Spells with the chosen elemental trait cast against creatures in the zone get a +2 status bonus to the damage type the spell deals with the same damage type as the chosen trait; i.e. fire damage for fire spells or earth damage for earth spells. The caster chooses one type to add the bonus to if the spell deals more than one eligible type. This bonus is halved if the spell didn't use a spell slot (such as a cantrip, focus spell, or innate spell).\n\nThe zone has no effect on the spell if the spell doesn't deal any damage of an eligible type.\n\nHeightened\n\n4th - Elemental Zonera: The status bonus increases to +3.\n\n6th - Elemental Zonega: The status bonus increases to +4.\n\n8th - Elemental Zoneja: The status bonus increases to +5.\n\n10th - Elemental Zoneza: The status bonus increases to +6."
   },
   {
     "id": "endure-elements",
-    "name": "Endure Elements",
+    "name": "Endure Elements I",
     "rank": 2,
     "actionCost": "exploration",
     "rarity": "Common",
@@ -6255,7 +6218,7 @@
   },
   {
     "id": "flame-wisp",
-    "name": "Flame Wisp",
+    "name": "Flame Wisp I",
     "rank": 2,
     "actionCost": "2",
     "rarity": "Common",
@@ -6273,7 +6236,7 @@
   },
   {
     "id": "flaming-sphere",
-    "name": "Flaming Sphere",
+    "name": "Flaming Sphere I",
     "rank": 2,
     "actionCost": "2",
     "rarity": "Common",
@@ -6530,7 +6493,7 @@
   },
   {
     "id": "quench",
-    "name": "Quench",
+    "name": "Quench I",
     "rank": 2,
     "actionCost": "2",
     "rarity": "Common",
@@ -6633,26 +6596,6 @@
     "description": "Range 120 feet | Target 1 creature with the minion trait that you summoned or permanently control\n\nYou channel disruptive energies through the bond between you and your minion, causing it to violently explode. The target is immediately slain, and the explosion deals 6d6 fire damage to creatures within 20 feet of it (basic Reflex save).\n\nIf the target has the ice or water trait, the spell instead deals ice or water damage and gains the ice or water trait in place of the fire trait, respectively. If used on a creature that isn't mindless, this spell has the shadow trait. Attempting to cast this spell targeting a creature that you temporarily seized control of, such as an undead commanded by command undead, automatically fails and breaks the controlling effect.\n\nHeightened\n\n3rd - Sacrifice II: The damage increases to 8d6.\n\n4th - Sacrifice III: The damage increases to 10d6.\n\n5th - Sacrifice IV: The damage increases to 12d6.\n\n6th - Sacrifice V: The damage increases to 14d6.\n\n7th - Sacrifice VI: The damage increases to 16d6.\n\n8th - Sacrifice VII: The damage increases to 18d6.\n\n9th - Sacrifice VIII: The damage increases to 20d6.\n\n10th - Sacrifice IX: The damage increases to 22d6."
   },
   {
-    "id": "scathe",
-    "name": "Scathe",
-    "rank": 2,
-    "actionCost": "1-3",
-    "rarity": "Common",
-    "traditions": [
-      "Blue",
-      "Thaumaturgy"
-    ],
-    "traits": [
-      "Attack",
-      "Black",
-      "Concentrate",
-      "Fire",
-      "Manipulate"
-    ],
-    "system": "FF2E",
-    "description": "Range 60 feet | Target 1 or more creatures\n\nYou fire a ray of heat and flame. Make an attack roll against a single creature. On a hit, the target takes 2d6 fire damage, and on a critical hit, the target takes double damage.\n\nFor each additional action you use when Casting the Spell, you can fire an additional ray at a different target, to a maximum of three rays targeting three different targets for 3 actions. These attacks each increase your multiple attack penalty, but you don't increase your multiple attack penalty until after you make all the spell attack rolls for scathe. If you spend two or more actions Casting the Spell, the damage increases to 4d6 fire damage on a hit, and it still deals double damage on a critical hit.\n\nHeightened\n\n3rd - Scathe II: The damage to each target increases to 3d6 for the 1-action version, or to 6d6 for the 2-action and 3 action versions.\n\n4th - Scathe III: The damage to each target increases to 4d6 for the 1-action version, or to 8d6 for the 2-action and 3 action versions.\n\n5th - Scathe IV: The damage to each target increases to 5d6 for the 1-action version, or to 10d6 for the 2-action and 3 action versions.\n\n6th - Scathe V: The damage to each target increases to 6d6 for the 1-action version, or to 12d6 for the 2-action and 3 action versions.\n\n7th - Scathe VI: The damage to each target increases to 7d6 for the 1-action version, or to 14d6 for the 2-action and 3 action versions.\n\n8th - Scathe VII: The damage to each target increases to 8d6 for the 1-action version, or to 16d6 for the 2-action and 3 action versions.\n\n9th - Scathe VIII: The damage to each target increases to 9d6 for the 1-action version, or to 18d6 for the 2-action and 3 action versions.\n\n10th - Scathe IX: The damage to each target increases to 10d6 for the 1-action version, or to 20d6 for the 2-action and 3 action versions."
-  },
-  {
     "id": "scathe-to",
     "name": "Scathe ◆ to",
     "rank": 2,
@@ -6673,6 +6616,26 @@
     ],
     "system": "FF2E",
     "description": "Range 60 feet; Targets 1 or more creatures | Defense AC\n\nYou fire a burst of raw astral energy. Make a spell attack roll against a single creature. On a hit, the target takes 2d6 unaspected damage, and on a critical hit, the target takes double damage.\n\nFor each additional action you use when Casting the Spell, you can fire an additional burst at a different target, to a maximum of three rays targeting three different targets for 3 actions.\n\nThese attacks each increase your multiple attack penalty, but you don't increase your multiple attack penalty until after you make all the spell attack rolls for scathe. If you spend 2 or more actions Casting the Spell, the damage increases to 4d6 unaspected damage on a hit, and it still deals double damage on a critical hit.\n\nHeightened (+1) The damage to each target increases by 1d6 for the 1-action variant, or by 2d6 for the 2- and 3-action variants."
+  },
+  {
+    "id": "scathe",
+    "name": "Scathe I",
+    "rank": 2,
+    "actionCost": "1-3",
+    "rarity": "Common",
+    "traditions": [
+      "Blue",
+      "Thaumaturgy"
+    ],
+    "traits": [
+      "Attack",
+      "Black",
+      "Concentrate",
+      "Fire",
+      "Manipulate"
+    ],
+    "system": "FF2E",
+    "description": "Range 60 feet | Target 1 or more creatures\n\nYou fire a ray of heat and flame. Make an attack roll against a single creature. On a hit, the target takes 2d6 fire damage, and on a critical hit, the target takes double damage.\n\nFor each additional action you use when Casting the Spell, you can fire an additional ray at a different target, to a maximum of three rays targeting three different targets for 3 actions. These attacks each increase your multiple attack penalty, but you don't increase your multiple attack penalty until after you make all the spell attack rolls for scathe. If you spend two or more actions Casting the Spell, the damage increases to 4d6 fire damage on a hit, and it still deals double damage on a critical hit.\n\nHeightened\n\n3rd - Scathe II: The damage to each target increases to 3d6 for the 1-action version, or to 6d6 for the 2-action and 3 action versions.\n\n4th - Scathe III: The damage to each target increases to 4d6 for the 1-action version, or to 8d6 for the 2-action and 3 action versions.\n\n5th - Scathe IV: The damage to each target increases to 5d6 for the 1-action version, or to 10d6 for the 2-action and 3 action versions.\n\n6th - Scathe V: The damage to each target increases to 6d6 for the 1-action version, or to 12d6 for the 2-action and 3 action versions.\n\n7th - Scathe VI: The damage to each target increases to 7d6 for the 1-action version, or to 14d6 for the 2-action and 3 action versions.\n\n8th - Scathe VII: The damage to each target increases to 8d6 for the 1-action version, or to 16d6 for the 2-action and 3 action versions.\n\n9th - Scathe VIII: The damage to each target increases to 9d6 for the 1-action version, or to 18d6 for the 2-action and 3 action versions.\n\n10th - Scathe IX: The damage to each target increases to 10d6 for the 1-action version, or to 20d6 for the 2-action and 3 action versions."
   },
   {
     "id": "self-destruct",
@@ -6943,7 +6906,7 @@
   },
   {
     "id": "sudden-blight",
-    "name": "Sudden Blight",
+    "name": "Sudden Blight I",
     "rank": 2,
     "actionCost": "2",
     "rarity": "Common",
@@ -6961,7 +6924,7 @@
   },
   {
     "id": "sudden-bolt",
-    "name": "Sudden Bolt",
+    "name": "Sudden Bolt I",
     "rank": 2,
     "actionCost": "2",
     "rarity": "Common",
@@ -6992,7 +6955,7 @@
       "Summoning"
     ],
     "system": "FF2E",
-    "description": "Range 30 feet | Duration Sustained up to 1 minute\n\nYou conjure an elemental to fight for you. This works like summon animal I, except you summon a common creature that has the elemental trait and whose level is 1 or lower.\n\nHeightened\n\n3rd - Summon Animal II: You summon a common creature that has the elemental trait and whose level is 3.\n\n4th - Summon Animal III: You summon a common creature that has the elemental trait and whose level is 5.\n\n5th - Summon Animal IV: You summon a common creature that has the elemental trait and whose level is 7.\n\n6th - Summon Animal V: You summon a common creature that has the elemental trait and whose level is 9.\n\n7th - Summon Animal VI: You summon a common creature that has the elemental trait and whose level is 11.\n\n8th - Summon Animal VII: You summon a common creature that has the elemental trait and whose level is 13.\n\n9th - Summon Animal VIII: You summon a common creature that has the elemental trait and whose level is 15.\n\n10th - Summon Animal IX: You summon a common creature that has the elemental trait and whose level is 17."
+    "description": "Range 30 feet | Duration Sustained up to 1 minute\n\nYou conjure an elemental to fight for you. This works like summon animal I, except you summon a common creature that has the elemental trait and whose level is 1 or lower.\n\nHeightened\n\n3rd - Summon Elemental II: You summon a common creature that has the elemental trait and whose level is 3.\n\n4th - Summon Elemental III: You summon a common creature that has the elemental trait and whose level is 5.\n\n5th - Summon Elemental IV: You summon a common creature that has the elemental trait and whose level is 7.\n\n6th - Summon Elemental V: You summon a common creature that has the elemental trait and whose level is 9.\n\n7th - Summon Elemental VI: You summon a common creature that has the elemental trait and whose level is 11.\n\n8th - Summon Elemental VII: You summon a common creature that has the elemental trait and whose level is 13.\n\n9th - Summon Elemental VIII: You summon a common creature that has the elemental trait and whose level is 15.\n\n10th - Summon Elemental IX: You summon a common creature that has the elemental trait and whose level is 17."
   },
   {
     "id": "focus-warmage-tenebrism",
@@ -7080,7 +7043,7 @@
   },
   {
     "id": "water-walk",
-    "name": "Water Walk",
+    "name": "Water Walk I",
     "rank": 2,
     "actionCost": "2",
     "rarity": "Common",
@@ -7286,7 +7249,7 @@
   },
   {
     "id": "blizzara",
-    "name": "Blizzara",
+    "name": "Blizzara I",
     "rank": 3,
     "actionCost": "2",
     "rarity": "Common",
@@ -7346,7 +7309,7 @@
   },
   {
     "id": "chilling-darkness",
-    "name": "Chilling Darkness",
+    "name": "Chilling Darkness I",
     "rank": 3,
     "actionCost": "2",
     "rarity": "Common",
@@ -7585,7 +7548,7 @@
   },
   {
     "id": "dia",
-    "name": "Dia",
+    "name": "Dia I",
     "rank": 3,
     "actionCost": "2",
     "rarity": "Common",
@@ -7704,7 +7667,7 @@
   },
   {
     "id": "drain",
-    "name": "Drain",
+    "name": "Drain I",
     "rank": 3,
     "actionCost": "2",
     "rarity": "Common",
@@ -7885,7 +7848,7 @@
   },
   {
     "id": "fira",
-    "name": "Fira",
+    "name": "Fira I",
     "rank": 3,
     "actionCost": "2",
     "rarity": "Common",
@@ -8304,7 +8267,7 @@
   },
   {
     "id": "moonlight-ray",
-    "name": "Moonlight Ray",
+    "name": "Moonlight Ray I",
     "rank": 3,
     "actionCost": "2",
     "rarity": "Common",
@@ -8509,7 +8472,7 @@
   },
   {
     "id": "rasp",
-    "name": "Rasp",
+    "name": "Rasp I",
     "rank": 3,
     "actionCost": "2",
     "rarity": "Common",
@@ -8545,7 +8508,7 @@
   },
   {
     "id": "rouse-skeletons",
-    "name": "Rouse Skeletons",
+    "name": "Rouse Skeletons I",
     "rank": 3,
     "actionCost": "2",
     "rarity": "Common",
@@ -8758,7 +8721,7 @@
   },
   {
     "id": "thundara",
-    "name": "Thundara",
+    "name": "Thundara I",
     "rank": 3,
     "actionCost": "2",
     "rarity": "Common",
@@ -8800,7 +8763,7 @@
   },
   {
     "id": "tidal-wave",
-    "name": "Tidal Wave",
+    "name": "Tidal Wave I",
     "rank": 3,
     "actionCost": "2",
     "rarity": "Common",
@@ -8897,7 +8860,7 @@
   },
   {
     "id": "wall-of-radiance",
-    "name": "Wall of Radiance",
+    "name": "Wall of Radiance I",
     "rank": 3,
     "actionCost": "2",
     "rarity": "Common",
@@ -8915,7 +8878,7 @@
   },
   {
     "id": "wall-of-shadow",
-    "name": "Wall of Shadow",
+    "name": "Wall of Shadow I",
     "rank": 3,
     "actionCost": "2",
     "rarity": "Common",
@@ -8933,7 +8896,7 @@
   },
   {
     "id": "wall-of-thorns",
-    "name": "Wall of Thorns",
+    "name": "Wall of Thorns I",
     "rank": 3,
     "actionCost": "2",
     "rarity": "Common",
@@ -9112,30 +9075,6 @@
     "description": "Duration 1 minute\n\nYou harness your mastery of the sky to reshape your body into a Medium flying animal battle form. When you Cast this Spell, choose a listed battle form. You can decide the specific type of animal (such as an owl or eagle for bird), but this has no effect on the form's Size or statistics. While in this form, you gain the animal trait. You can Dismiss the spell.\n\nYou gain specific abilities based on the animal you choose:\n\n* AC = 18 + your level. Ignore your armor's check penalty and Speed reduction.\n\n* 5 temporary Hit Points.\n\n* Low-light vision.\n\n* One or more unarmed melee attacks specific to the battle form you choose, which are the only attacks you can Strike with. You're trained with them. Your attack modifier is +16, and your damage bonus is +5. These attacks are Dexterity based (for the purpose of the clumsy condition, for example). If your attack modifier for Dexterity-based unarmed attacks is higher, you can use it instead.\n\n* Acrobatics modifier of +16, unless your own is higher.\n\nYou also gain specific abilities based on the form you choose:\n\n* Bat Speed 20 feet, fly 30 feet; precise echolocation 40 feet; Melee [one-action] fangs, Damage 2d8 piercing; Melee [one-action] wing (agile), Damage 2d6 bludgeoning.\n\n* Bird Speed 10 feet, fly 50 feet; Melee [one-action] beak, Damage 2d8 piercing; Melee [one-action] talon (agile), Damage 1d10 slashing.\n\n* Pterosaur Speed 10 feet, fly 40 feet; imprecise scent 30 feet; Melee [one-action] beak, Damage 3d6 piercing.\n\n* Wasp Speed 20 feet, fly 40 feet; Melee [one-action] stinger, Damage 1d8 piercing plus 1d6 persistent poison.\n\nHeightened (5th) Your battle form is Large and your fly Speed gains a +10-foot status bonus. You instead gain 10 temporary HP, attack modifier +18, damage bonus +8, and Acrobatics +20.\n\nHeightened (6th) Your battle form is Huge, your fly Speed gains a +15-foot status bonus, and your attacks have 10-foot reach. You instead gain AC = 21 + your level, 15 temporary HP, attack modifier +21, damage bonus +4 and double damage dice (including persistent damage), and Acrobatics +23."
   },
   {
-    "id": "aetherial-manipulation",
-    "name": "Aetherial Manipulation",
-    "rank": 4,
-    "actionCost": "2",
-    "rarity": "Common",
-    "traditions": [
-      "Arcanima",
-      "Blue",
-      "Thaumaturgy"
-    ],
-    "traits": [
-      "Concentrate",
-      "Manipulate",
-      "Summoning",
-      "Teleportation",
-      "Arcanima",
-      "Blue",
-      "Geomancy",
-      "Thaumaturgy"
-    ],
-    "system": "FF2E",
-    "description": "Range 120 feet\n\nOpening a door that bypasses normal space, you instantly transport yourself and any items you're wearing and holding from your current space to a clear space within range you can see. If this would bring another creature with you—even if you're carrying it in an extradimensional container—the spell is lost.\n\nHeightened\n\n5th - Aetherial Manipulation II: The range increases to 1 mile. You don't need to be able to see your destination, as long as you have been there in the past and know its relative location and distance from you. You are temporarily immune for 1 hour."
-  },
-  {
     "id": "aetherial-manipulation-i",
     "name": "Aetherial Manipulation I",
     "rank": 4,
@@ -9253,7 +9192,7 @@
   },
   {
     "id": "blink",
-    "name": "Blink",
+    "name": "Blink I",
     "rank": 4,
     "actionCost": "2",
     "rarity": "Common",
@@ -9271,7 +9210,7 @@
   },
   {
     "id": "bloodspray-curse",
-    "name": "Bloodspray Curse",
+    "name": "Bloodspray Curse I",
     "rank": 4,
     "actionCost": "2",
     "rarity": "Common",
@@ -9425,7 +9364,7 @@
   },
   {
     "id": "draw-the-lightning",
-    "name": "Draw the Lightning",
+    "name": "Draw the Lightning I",
     "rank": 4,
     "actionCost": "2",
     "rarity": "Common",
@@ -9490,7 +9429,7 @@
   },
   {
     "id": "elemental-gift",
-    "name": "Elemental Gift",
+    "name": "Elemental Gift I",
     "rank": 4,
     "actionCost": "2",
     "rarity": "Common",
@@ -9582,7 +9521,7 @@
   },
   {
     "id": "fire-shield",
-    "name": "Fire Shield",
+    "name": "Fire Shield I",
     "rank": 4,
     "actionCost": "2",
     "rarity": "Common",
@@ -9702,8 +9641,8 @@
     "description": "Range Touch | Target 1 creature touched | Duration 10 minutes\n\nYou repel effects that would hinder a creature or slow its movement. While under this spell's effect, the target ignores effects that would give them a circumstance penalty to Speed. When they attempt to Escape an effect that has them immobilized, grabbed, or restrained, they automatically succeed unless the effect is magical and of a higher level than the freedom of movement spell."
   },
   {
-    "id": "hallucinatory-terrain",
-    "name": "Hallucinatory Terrain",
+    "id": "hallucinatory-terrain-i",
+    "name": "Hallucinatory Terrain I",
     "rank": 4,
     "actionCost": "exploration",
     "rarity": "Uncommon",
@@ -9721,26 +9660,8 @@
     "description": "Cast 10 minutes | Range 500 feet | Area 50-foot burst | Duration Until the next time you make your daily preparations\n\nYou create an illusion that causes natural terrain to look, sound, feel, and smell like a different kind of terrain. This doesn't disguise any structures or creatures in the area.\n\nAny creature that touches the illusion or uses the Seek action to examine it can attempt to disbelieve your illusion.\n\nHeightened\n\n5th - Hallucinatory Terrain II: Your image can also disguise structures or create illusory structures but still doesn't disguise creatures."
   },
   {
-    "id": "hallucinatory-terrain-i",
-    "name": "Hallucinatory Terrain I",
-    "rank": 4,
-    "actionCost": "exploration",
-    "rarity": "Uncommon",
-    "traditions": [
-      "Arcanima"
-    ],
-    "traits": [
-      "Uncommon",
-      "Concentrate",
-      "Geomancy",
-      "Manipulate"
-    ],
-    "system": "FF2E",
-    "description": "Cast 10 minutes | Range 500 feet | Area 50-foot burst | Duration Until the next time you make your daily preparations\n\nYou create an illusion that causes natural terrain to look, sound, feel, and smell like a different kind of terrain. This doesn't disguise any structures or creatures in the area.\n\nAny creature that touches the illusion or uses the Seek action to examine it can attempt to disbelieve your illusion.\n\nHeightened\n\n5th - Hallucinatory Terrain II: Your image can also disguise structures or create illusory structures but still doesn't disguise creatures."
-  },
-  {
     "id": "heroic-eidolon",
-    "name": "Heroic Eidolon",
+    "name": "Heroic Eidolon I",
     "rank": 4,
     "actionCost": "2",
     "rarity": "Common",
@@ -9758,7 +9679,7 @@
   },
   {
     "id": "holy-cascade",
-    "name": "Holy Cascade",
+    "name": "Holy Cascade I",
     "rank": 4,
     "actionCost": "2",
     "rarity": "Common",
@@ -9778,7 +9699,7 @@
   },
   {
     "id": "holy-garb",
-    "name": "Holy Garb",
+    "name": "Holy Garb I",
     "rank": 4,
     "actionCost": "2",
     "rarity": "Common",
@@ -9798,7 +9719,7 @@
   },
   {
     "id": "hydraulic-torrent",
-    "name": "Hydraulic Torrent",
+    "name": "Hydraulic Torrent I",
     "rank": 4,
     "actionCost": "2",
     "rarity": "Common",
@@ -9837,7 +9758,7 @@
   },
   {
     "id": "ice-storm",
-    "name": "Ice Storm",
+    "name": "Ice Storm I",
     "rank": 4,
     "actionCost": "2",
     "rarity": "Common",
@@ -10194,27 +10115,6 @@
     "description": "Traditions Arcanima\nArea 10-foot emanation\nDefense Basic Reflex\nHarbor one basic rune, even if that rune isn't prepared.\n\nIf your next action is to make an attack using a weapon or unarmed attack, Cast a Spell, or use a damaging ability, the runic power swells and fills a 10-foot emanation. All foes in the area take 4d6 points of damage matching the harbored rune, with a basic Reflex save.\n\nIf the attack, spell, or ability affected a creature in the area of this spell, combine this spell's damage with any other damage dealt by your attack or ability before applying any bonuses, penalties, resistances, weakness, and the like.\n\nThis spell has the trait matching the element of the rune harbored.\nHeightened (+1) Increase the damage by 1d6."
   },
   {
-    "id": "sacred-soil",
-    "name": "Sacred Soil",
-    "rank": 4,
-    "actionCost": "exploration",
-    "rarity": "Common",
-    "traditions": [
-      "Arcanima",
-      "Conjury"
-    ],
-    "traits": [
-      "Concentrate",
-      "Earth",
-      "Geomancy",
-      "Healing",
-      "Holy",
-      "Manipulate"
-    ],
-    "system": "FF2E",
-    "description": "Cast 1 minute | Range 30 feet | Duration 1 hour\n\nThe very earth below the targeted area begins to pulse with living energy. You are able to draw out the full energizing potential of the blooming ground. Any creature that spends the full hour resting in the area of the sacred soil regains 10d8 Hit Points and feels refreshed, losing the fatigued condition. As normal for effects that remove fatigue, this doesn't remove any underlying source of fatigue, such as lack of sleep, causing the condition to return if the underlying source isn't addressed.\n\nThe ground is 20 feet on each side. It can contain 16 Medium or smaller creatures at a time. A Large creature counts as eight Medium creatures and a Huge creature fills the entire space. This ground has the structure trait and the same restrictions as magic items that create structures.\n\nHeightened\n\n5th - Sacred Soil II: The healing increases to 12d8.\n\n6th - Sacred Soil iII: The healing increases to 14d8.\n\n7th - Sacred Soil IV: The healing increases to 16d8.\n\n8th - Sacred Soil V: The healing increases to 18d8.\n\n9th - Sacred Soil VI: The healing increases to 20d8.\n\n10th - Sacred Soil VII: The healing increases to 22d8."
-  },
-  {
     "id": "sacred-soil-i",
     "name": "Sacred Soil I",
     "rank": 4,
@@ -10233,7 +10133,7 @@
       "Vitality"
     ],
     "system": "FF2E",
-    "description": "Cast 1 minute | Range 30 feet | Duration 1 hour\n\nThe very earth below the targeted area begins to pulse with living energy. You are able to draw out the full energizing potential of the blooming ground. Any creature that spends the full hour resting in the area of the sacred soil regains 10d8 Hit Points and feels refreshed, losing the fatigued condition. As normal for effects that remove fatigue, this doesn't remove any underlying source of fatigue, such as lack of sleep, causing the condition to return if the underlying source isn't addressed.\n\nThe ground is 20 feet on each side. It can contain 16 Medium or smaller creatures at a time. A Large creature counts as eight Medium creatures and a Huge creature fills the entire space. This ground has the structure trait and the same restrictions as magic items that create structures.\n\nHeightened\n\n5th - Sacred Soil II: The healing increases to 12d8\n\n6th - Sacred Soil iII: The healing increases to 14d8\n\n7th - Sacred Soil IV: The healing increases to 16d8\n\n8th - Sacred Soil V: The healing increases to 18d8\n\n9th - Sacred Soil VI: The healing increases to 20d8\n\n10th - Sacred Soil VII: The healing increases to 22d8"
+    "description": "Cast 1 minute | Range 30 feet | Duration 1 hour\n\nThe very earth below the targeted area begins to pulse with living energy. You are able to draw out the full energizing potential of the blooming ground. Any creature that spends the full hour resting in the area of the sacred soil regains 10d8 Hit Points and feels refreshed, losing the fatigued condition. As normal for effects that remove fatigue, this doesn't remove any underlying source of fatigue, such as lack of sleep, causing the condition to return if the underlying source isn't addressed.\n\nThe ground is 20 feet on each side. It can contain 16 Medium or smaller creatures at a time. A Large creature counts as eight Medium creatures and a Huge creature fills the entire space. This ground has the structure trait and the same restrictions as magic items that create structures.\n\nHeightened\n\n5th - Sacred Soil II: The healing increases to 12d8.\n\n6th - Sacred Soil iII: The healing increases to 14d8.\n\n7th - Sacred Soil IV: The healing increases to 16d8.\n\n8th - Sacred Soil V: The healing increases to 18d8.\n\n9th - Sacred Soil VI: The healing increases to 20d8.\n\n10th - Sacred Soil VII: The healing increases to 22d8."
   },
   {
     "id": "focus-astrologian-serpentarius",
@@ -10458,29 +10358,6 @@
     "description": "Range Touch | Target Cubes of stone 10 feet across or smaller\n\nYou shape the stone into a rough shape of your choice. The shaping process is too crude to produce intricate parts, fine details, moving pieces, or the like. Any creatures standing atop the stone when you reshape it must each attempt a Reflex save or Acrobatics check.\n\nSuccess The creature is unaffected.\n\nFailure The creature falls prone atop the stone.\n\nCritical Failure The creature falls off the stone (if applicable) and lands prone."
   },
   {
-    "id": "stoneskin",
-    "name": "Stoneskin",
-    "rank": 4,
-    "actionCost": "2",
-    "rarity": "Common",
-    "traditions": [
-      "Arcanima",
-      "Blue",
-      "Conjury"
-    ],
-    "traits": [
-      "Arcanima",
-      "Blue",
-      "Concentrate",
-      "Conjury",
-      "Earth",
-      "Green",
-      "Manipulate"
-    ],
-    "system": "FF2E",
-    "description": "Range touch; Targets 1 creature | Duration 20 minutes\n\nThe target's skin hardens like stone. It gains resistance 5 to physical damage, except adamantine. Each time the target is hit by a bludgeoning, piercing, or slashing attack, stoneskin's duration decreases by 1 minute.\n\nHeightened (+2) The resistance increases by 5."
-  },
-  {
     "id": "stoneskin-i",
     "name": "Stoneskin I",
     "rank": 4,
@@ -10652,7 +10529,7 @@
   },
   {
     "id": "vampiric-maiden",
-    "name": "Vampiric Maiden",
+    "name": "Vampiric Maiden I",
     "rank": 4,
     "actionCost": "2",
     "rarity": "Common",
@@ -10670,7 +10547,7 @@
   },
   {
     "id": "variable-gravity",
-    "name": "Variable Gravity",
+    "name": "Variable Gravity I",
     "rank": 4,
     "actionCost": "2",
     "rarity": "Common",
@@ -10729,7 +10606,7 @@
   },
   {
     "id": "wall-of-fire",
-    "name": "Wall of Fire",
+    "name": "Wall of Fire I",
     "rank": 4,
     "actionCost": "2",
     "rarity": "Common",
@@ -10931,7 +10808,7 @@
   },
   {
     "id": "weapon-storm",
-    "name": "Weapon Storm",
+    "name": "Weapon Storm I",
     "rank": 4,
     "actionCost": "2",
     "rarity": "Common",
@@ -10948,7 +10825,7 @@
   },
   {
     "id": "aeroga",
-    "name": "Aeroga",
+    "name": "Aeroga I",
     "rank": 5,
     "actionCost": "2",
     "rarity": "Common",
@@ -11055,7 +10932,7 @@
   },
   {
     "id": "blizzaga",
-    "name": "Blizzaga",
+    "name": "Blizzaga I",
     "rank": 5,
     "actionCost": "2",
     "rarity": "Common",
@@ -11411,7 +11288,7 @@
   },
   {
     "id": "firaga",
-    "name": "Firaga",
+    "name": "Firaga I",
     "rank": 5,
     "actionCost": "2",
     "rarity": "Common",
@@ -11468,7 +11345,7 @@
   },
   {
     "id": "flame-strike",
-    "name": "Flame Strike",
+    "name": "Flame Strike I",
     "rank": 5,
     "actionCost": "2",
     "rarity": "Common",
@@ -11735,7 +11612,7 @@
   },
   {
     "id": "mudslide",
-    "name": "Mudslide",
+    "name": "Mudslide I",
     "rank": 5,
     "actionCost": "2",
     "rarity": "Common",
@@ -11911,7 +11788,7 @@
       "Green"
     ],
     "system": "FF2E",
-    "description": "Range 30 feet | Target varies | Duration 1 round\n\nChanneling forth the power to persevere in the face of adversity, you grant the target the means to deny danger and avoid dire harm. Choose one saving throw: Fortitude, Reflex, or Will. The target gets a +4 status bonus to that saving throw for 1 round. The potency and number of targets of this blessing depend on how many actions you spend when Casting the Spell.\n\nAction Options\n\n*    [manipulate] The spell targets you or one willing ally within range.\n\n*    [concentrate] The spell targets you or one willing ally within range. If you choose Fortitude, the target gains resistance 15 to poison. If you choose Reflex, the target gains a +15-foot status bonus to its Speeds. If you choose Will, the target gains resistance 15 to mental damage.\n\n*    [concentrate] The spell targets you and all willing allies within 30 feet."
+    "description": "Range 30 feet | Target varies | Duration 1 round\n\nChanneling forth the power to persevere in the face of adversity, you grant the target the means to deny danger and avoid dire harm. Choose one saving throw: Fortitude, Reflex, or Will. The target gets a +4 status bonus to that saving throw for 1 round. The potency and number of targets of this blessing depend on how many actions you spend when Casting the Spell.\n\nAction Options\n* [1-action] [manipulate] The spell targets you or one willing ally within range.\n* [2-actions] [concentrate] The spell targets you or one willing ally within range. If you choose Fortitude, the target gains resistance 15 to poison. If you choose Reflex, the target gains a +15-foot status bonus to its Speeds. If you choose Will, the target gains resistance 15 to mental damage.\n* [3-actions] [concentrate] The spell targets you and all willing allies within 30 feet."
   },
   {
     "id": "focus-dragoon-reverse-scale-wrath",
@@ -11938,7 +11815,7 @@
   },
   {
     "id": "rip-the-spirit",
-    "name": "Rip the Spirit",
+    "name": "Rip the Spirit I",
     "rank": 5,
     "actionCost": "1-3",
     "rarity": "Common",
@@ -11953,7 +11830,7 @@
       "Shadow"
     ],
     "system": "FF2E",
-    "description": "Range 30 feet | Target 1 living creature | Defense basic Fortitude\n\nYou supernaturally rip the spirit from a living creature's body, dooming the target to pain and death. The target takes 5d6 shadow damage, depending on its basic Fortitude save, and it is drained 1 if it fails the save. The spell's effect is based on how many actions you spend when casting the spell.\n\nAction Options\n\n*    The spell targets one living creature in range and does not have the concentrate feat.\n\n*    The spell targets one living creature in range and the damage is 10d6 instead of 5d6.\n\n*    The spell targets all living creatures in a 30-foot emanation.\n\nHeightened\n\n6th - Rip the Spirit II: The amount of damage increases to 6d6, or 12d6 for the 2-action version.\n\n7th - Rip the Spirit III: The amount of damage increases to 7d6, or 14d6 for the 2-action version.\n\n8th - Rip the Spirit IV: The amount of damage increases to 8d6, or 16d6 for the 2-action version.\n\n9th - Rip the Spirit V: The amount of damage increases to 9d6, or 18d6 for the 2-action version.\n\n10th - Rip the Spirit VI: The amount of damage increases to 10d6, or 20d6 for the 2-action version."
+    "description": "Range 30 feet | Target 1 living creature | Defense basic Fortitude\n\nYou supernaturally rip the spirit from a living creature's body, dooming the target to pain and death. The target takes 5d6 shadow damage, depending on its basic Fortitude save, and it is drained 1 if it fails the save. The spell's effect is based on how many actions you spend when casting the spell.\n\nAction Options\n* [1-action] The spell targets one living creature in range and does not have the concentrate feat.\n* [2-actions] The spell targets one living creature in range and the damage is 10d6 instead of 5d6.\n* [3-actions] The spell targets all living creatures in a 30-foot emanation.\n\nHeightened\n\n6th - Rip the Spirit II: The amount of damage increases to 6d6, or 12d6 for the 2-action version.\n\n7th - Rip the Spirit III: The amount of damage increases to 7d6, or 14d6 for the 2-action version.\n\n8th - Rip the Spirit IV: The amount of damage increases to 8d6, or 16d6 for the 2-action version.\n\n9th - Rip the Spirit V: The amount of damage increases to 9d6, or 18d6 for the 2-action version.\n\n10th - Rip the Spirit VI: The amount of damage increases to 10d6, or 20d6 for the 2-action version."
   },
   {
     "id": "focus-dragoon-ruby-purification",
@@ -12049,7 +11926,7 @@
   },
   {
     "id": "shadow-blast",
-    "name": "Shadow Blast",
+    "name": "Shadow Blast I",
     "rank": 5,
     "actionCost": "2",
     "rarity": "Common",
@@ -12127,7 +12004,7 @@
   },
   {
     "id": "stonega",
-    "name": "Stonega",
+    "name": "Stonega I",
     "rank": 5,
     "actionCost": "2",
     "rarity": "Common",
@@ -12208,7 +12085,7 @@
   },
   {
     "id": "summon-celestial",
-    "name": "Summon Celestial",
+    "name": "Summon Celestial I",
     "rank": 5,
     "actionCost": "2",
     "rarity": "Common",
@@ -12259,7 +12136,7 @@
   },
   {
     "id": "summon-giant",
-    "name": "Summon Giant",
+    "name": "Summon Giant I",
     "rank": 5,
     "actionCost": "2",
     "rarity": "Common",
@@ -12276,7 +12153,7 @@
   },
   {
     "id": "summon-voidsent",
-    "name": "Summon Voidsent",
+    "name": "Summon Voidsent I",
     "rank": 5,
     "actionCost": "2",
     "rarity": "Common",
@@ -12317,7 +12194,7 @@
   },
   {
     "id": "thundaga",
-    "name": "Thundaga",
+    "name": "Thundaga I",
     "rank": 5,
     "actionCost": "2",
     "rarity": "Common",
@@ -12335,7 +12212,7 @@
   },
   {
     "id": "tongues",
-    "name": "Tongues",
+    "name": "Tongues I",
     "rank": 5,
     "actionCost": "2",
     "rarity": "Uncommon",
@@ -12424,7 +12301,7 @@
   },
   {
     "id": "wall-of-ice",
-    "name": "Wall of Ice",
+    "name": "Wall of Ice I",
     "rank": 5,
     "actionCost": "2",
     "rarity": "Common",
@@ -12442,7 +12319,7 @@
   },
   {
     "id": "wall-of-stone",
-    "name": "Wall of Stone",
+    "name": "Wall of Stone I",
     "rank": 5,
     "actionCost": "2",
     "rarity": "Common",
@@ -12479,7 +12356,7 @@
   },
   {
     "id": "waterga",
-    "name": "Waterga",
+    "name": "Waterga I",
     "rank": 5,
     "actionCost": "2",
     "rarity": "Common",
@@ -12894,7 +12771,7 @@
   },
   {
     "id": "flame-vortex",
-    "name": "Flame Vortex",
+    "name": "Flame Vortex I",
     "rank": 6,
     "actionCost": "2",
     "rarity": "Common",
@@ -13061,7 +12938,7 @@
   },
   {
     "id": "natures-reprisal",
-    "name": "Nature's Reprisal",
+    "name": "Nature's Reprisal I",
     "rank": 6,
     "actionCost": "2",
     "rarity": "Common",
@@ -13259,7 +13136,7 @@
   },
   {
     "id": "rage-of-halone",
-    "name": "Rage of Halone",
+    "name": "Rage of Halone I",
     "rank": 6,
     "actionCost": "2",
     "rarity": "Common",
@@ -13278,7 +13155,7 @@
   },
   {
     "id": "raise",
-    "name": "Raise",
+    "name": "Raise I",
     "rank": 6,
     "actionCost": "exploration",
     "rarity": "Uncommon",
@@ -13539,7 +13416,7 @@
   },
   {
     "id": "spirit-blast",
-    "name": "Spirit Blast",
+    "name": "Spirit Blast I",
     "rank": 6,
     "actionCost": "2",
     "rarity": "Common",
@@ -13652,7 +13529,7 @@
   },
   {
     "id": "wall-of-energy",
-    "name": "Wall of Energy",
+    "name": "Wall of Energy I",
     "rank": 6,
     "actionCost": "2",
     "rarity": "Common",
@@ -13945,7 +13822,7 @@
   },
   {
     "id": "blindga",
-    "name": "Blindga",
+    "name": "Blindga I",
     "rank": 7,
     "actionCost": "2",
     "rarity": "Uncommon",
@@ -14116,7 +13993,7 @@
   },
   {
     "id": "finger-of-death",
-    "name": "Finger of Death",
+    "name": "Finger of Death I",
     "rank": 7,
     "actionCost": "2",
     "rarity": "Common",
@@ -14134,7 +14011,7 @@
   },
   {
     "id": "frigid-flurry",
-    "name": "Frigid Flurry",
+    "name": "Frigid Flurry I",
     "rank": 7,
     "actionCost": "2",
     "rarity": "Common",
@@ -14331,7 +14208,7 @@
   },
   {
     "id": "spirit-flare",
-    "name": "Spirit Flare",
+    "name": "Spirit Flare I",
     "rank": 7,
     "actionCost": "2",
     "rarity": "Common",
@@ -14408,7 +14285,7 @@
   },
   {
     "id": "volcanic-eruption",
-    "name": "Volcanic Eruption",
+    "name": "Volcanic Eruption I",
     "rank": 7,
     "actionCost": "2",
     "rarity": "Common",
@@ -14587,7 +14464,7 @@
   },
   {
     "id": "horrid-wilting",
-    "name": "Horrid Wilting",
+    "name": "Horrid Wilting I",
     "rank": 8,
     "actionCost": "2",
     "rarity": "Common",
@@ -14705,7 +14582,7 @@
   },
   {
     "id": "polar-ray",
-    "name": "Polar Ray",
+    "name": "Polar Ray I",
     "rank": 8,
     "actionCost": "2",
     "rarity": "Common",
@@ -15070,7 +14947,7 @@
   },
   {
     "id": "massacre",
-    "name": "Massacre",
+    "name": "Massacre I",
     "rank": 9,
     "actionCost": "2",
     "rarity": "Common",
@@ -15206,27 +15083,6 @@
     ],
     "system": "FF2E",
     "description": "Range 500 feet | Area 150-foot burst\n\nThe ground in the area shudders and crumbles as huge pillars of stone erupt into the air, rending the terrain around them.\n\nThe GM might add additional effects in certain areas. Cliffs might collapse, causing creatures to fall, or a river might be blocked and flood the surrounding area.\n\n* Stone Debris The area becomes difficult terrain.\n\n* Rising Pillars Pillars of smooth stone rise from your chosen number of 10-foot squares on a surface in the area, ascending up to 60 feet in height. Each pillar stops when it hits a structure or ceiling unless that structure collapses (see below). The DC to Climb or Grab an Edge on a pillar is 30. Each creature on a pillar after it rises must succeed at a Reflex saving throw or fall off the nearest edge (the creature can choose which edge, if several are equally close). A creature on a pillar that is stopped by a structure falls without attempting a save.\n\n* Structural Collapse Structures and ceilings might collapse. The GM rolls a flat check for each (DC 14 for a sturdy structure, DC 9 for an average structure and most natural formations, all adjusted higher or lower as the GM sees fit). In general, shoddy structures automatically collapse. A collapse deals 11d6 bludgeoning damage to creatures beneath it; each creature caught in a collapse must attempt a Reflex save to avoid it. If the creature is forced to attempt a Reflex save because it was on a rising pillar, it uses the same result.\n\nCritical Success The creature takes half collapse damage.\n\nSuccess The creature takes half the collapse damage and falls prone.\n\nFailure The creature takes the full collapse damage and falls prone.\n\nCritical Failure The creature takes the full collapse damage and is restrained by debris until it successfully Escapes (DC equal to the spell's save DC)."
-  },
-  {
-    "id": "rub",
-    "name": "Rub",
-    "rank": 9,
-    "actionCost": "2",
-    "rarity": "Uncommon",
-    "traditions": [
-      "Arcanima",
-      "Thaumaturgy"
-    ],
-    "traits": [
-      "Uncommon",
-      "Auditory",
-      "Concentrate",
-      "Death",
-      "Mental",
-      "Necromancy"
-    ],
-    "system": "FF2E",
-    "description": "Range 30 feet | Target 1 creature | Duration Varies\n\nYou utter the most powerful arcane word of power. Once targeted, the target is then temporarily immune for 10 minutes. The effect of the spell depends on the target's level.\n\n14th or Lower The target dies instantly.\n\n15th If the target has 50 Hit Points or fewer, it dies instantly; otherwise, it drops to 0 Hit Points and becomes dying 1, or increases its dying condition by 1 if it's already dying.\n\n16th or Higher The target takes 50 damage; if this brings the target to 0 Hit Points, the target dies instantly.\n\nHeightened\n\n10th - Rub II: The target dies instantly if it is level 16 or lower, has its medium effect function on creatures up to level 17, and its weakest function on creatures level 19 or higher."
   },
   {
     "id": "rub-i",

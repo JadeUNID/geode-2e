@@ -348,10 +348,6 @@ export function computeSpellHeightenedEffect(
 
   for (const tier of fixedTiers) {
     if (tier.tierName) activeTierName = tier.tierName;
-    activeHeightenedNotes.push({
-      header: tier.header,
-      text: tier.text
-    });
 
     const tLow = tier.text.replace(/\s+/g, " ");
 
@@ -407,6 +403,16 @@ export function computeSpellHeightenedEffect(
         curPersistent.flat = parsed.flat;
       }
     }
+  }
+
+  // Only show the highest matching fixed heightened tier in the yellow "Cast as Nth Level Spell" box
+  // (avoids cluttering Cure VIII with superseded 2nd–7th tiers while full history remains in the body below).
+  if (fixedTiers.length > 0) {
+    const topFixed = fixedTiers[fixedTiers.length - 1];
+    activeHeightenedNotes.push({
+      header: topFixed.header,
+      text: topFixed.text
+    });
   }
 
   // Apply (+N) heightened scaling entries

@@ -255,6 +255,102 @@ export function getClassChoiceSlotsForLevel(activeClass, level = 1, character = 
     });
   }
 
+  // 4b. Celebrant Level 1: Celebrant's Truth (Cleric's Truth vs Knight's Truth)
+  if (clsId === "celebrant" && lvl === 1) {
+    slots.push({
+      key: "class-choice-celebrant-truth",
+      featureMatchName: "celebrant's truth",
+      saveCharacterField: "celebrantTruth",
+      label: "Celebrant's Truth",
+      level: 1,
+      pickerMode: "class-feature-choice",
+      options: [
+        {
+          id: "clerics-truth",
+          name: "Cleric's Truth",
+          level: 1,
+          actionCost: "passive",
+          traits: ["Celebrant"],
+          description:
+            "Full spellcasting progression (Legendary Spell Attack/DC at Lv 19, 10th-rank slot). Proficiencies: Lv 5 Fortitude Expert, Lv 7 Spell Expert, Lv 9 Reflex Expert, Lv 11 Simple Weapons Expert, Lv 13 Unarmored Expert, Lv 15 Spell Master, Lv 17 Will Master (Success → Critical Success), Lv 19 Spell Legendary."
+        },
+        {
+          id: "knights-truth",
+          name: "Knight's Truth",
+          level: 1,
+          actionCost: "passive",
+          traits: ["Celebrant"],
+          description:
+            "Bounded martial-caster progression. Proficiencies: Lv 1 Light & Medium Armor Trained, Fortitude Expert, Shield Block feat; Lv 3 Martial Weapons Trained; Lv 5 Reflex Expert; Lv 7 Unarmed/Simple/Martial Weapons Expert; Lv 9 Heavy Armor Trained; Lv 11 Spell Expert; Lv 13 Unarmored & All Armor Expert; Lv 15 Fortitude Master (Success → Critical Success); Lv 17 Weapons Master; Lv 19 Spell Master."
+        }
+      ]
+    });
+  }
+
+  // 4c. Sword Saint Level 5: Singular Focus (Weapon Group Mastery -> Legendary at Lv 15)
+  if (clsId === "sword-saint" && lvl === 5) {
+    const SS_GROUPS = [
+      "Axe",
+      "Bow",
+      "Brawling",
+      "Club",
+      "Crossbow",
+      "Dart",
+      "Firearm",
+      "Flail",
+      "Hammer",
+      "Knife",
+      "Pick",
+      "Polearm",
+      "Shield",
+      "Sling",
+      "Spear",
+      "Sword"
+    ];
+    slots.push({
+      key: "class-choice-sword-saint-group",
+      featureMatchName: "singular focus",
+      saveCharacterField: "swordSaintWeaponGroup",
+      label: "Singular Focus (Weapon Group)",
+      level: 5,
+      pickerMode: "class-feature-choice",
+      options: SS_GROUPS.map((group) => ({
+        id: group.toLowerCase().replace(/\s+/g, "-"),
+        name: group,
+        weaponGroup: group,
+        level: 5,
+        actionCost: "passive",
+        traits: ["Sword Saint", "Singular Focus"],
+        description: `Choose the ${group} weapon group. At 5th level, your proficiency increases to Master with simple & martial ${group} weapons (Expert with advanced ${group} weapons) plus critical specialization and +1 circumstance bonus to damage. At 15th level (Legendary Saint), upgrades to Legendary (Simple/Martial) and Master (Advanced).`
+      }))
+    });
+  }
+
+  // 4d. Disciple: Gifted Defenses (Lv 7 Primary Save -> Master/Lv 15 Legendary) & Improved Gifted Defenses (Lv 11 Secondary Save -> Master)
+  if (clsId === "disciple" && (lvl === 7 || lvl === 11)) {
+    const isLv7 = lvl === 7;
+    slots.push({
+      key: isLv7 ? "class-choice-disciple-save-7" : "class-choice-disciple-save-11",
+      featureMatchName: isLv7 ? "gifted defenses" : "improved gifted defenses",
+      saveCharacterField: isLv7 ? "disciplePrimarySave" : "discipleSecondarySave",
+      label: isLv7
+        ? "Gifted Defenses (Primary Save)"
+        : "Improved Gifted Defenses (Secondary Save)",
+      level: lvl,
+      pickerMode: "class-feature-choice",
+      options: ["Fortitude", "Reflex", "Will"].map((save) => ({
+        id: save.toLowerCase(),
+        name: save,
+        level: lvl,
+        actionCost: "passive",
+        traits: ["Disciple"],
+        description: isLv7
+          ? `Set ${save} as your daily Gift's first preferred saving throw (Master at 7th level, Legendary at 15th level via Greater Gifted Defenses).`
+          : `Set ${save} as your daily Gift's second preferred saving throw (Master at 11th level via Improved Gifted Defenses).`
+      }))
+    });
+  }
+
   // 5. General class choice detector: any class grantedFeature explicitly asking
   // the player to choose between named options that isn't already covered above
   // (e.g., Arcane Thesis is already Subclass; companion choices live on Pets tab!)

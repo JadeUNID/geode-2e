@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import ActionGlyph from "./ActionGlyph";
 import TraitList from "./TraitBadge";
 import FormattedRulesText from "./FormattedRulesText";
@@ -93,6 +93,8 @@ export default function SpellsTab({
   const [pickerLimit, setPickerLimit] = useState(80);
   const [targetSlotKey, setTargetSlotKey] = useState(null);
   const [targetSlotRank, setTargetSlotRank] = useState(null);
+  const [pickerRankFilter, setPickerRankFilter] = useState("all"); // number (exact rank) | "all"
+  const pickerListRef = useRef(null);
   const [detailSpell, setDetailSpell] = useState(null);
   const [traditionFilter, setTraditionFilter] = useState("All");
   const [rarityFilter, setRarityFilter] = useState("All");
@@ -203,6 +205,10 @@ export default function SpellsTab({
     for (const sp of combinedSpellsCatalog) {
       const key = norm(sp.name);
       if (!map.has(key)) map.set(key, sp);
+      const strippedI = key.replace(/\s+i$/, "").trim();
+      if (strippedI && strippedI !== key && !map.has(strippedI)) {
+        map.set(strippedI, sp);
+      }
     }
     return map;
   }, [combinedSpellsCatalog]);
@@ -407,6 +413,10 @@ export default function SpellsTab({
   const openPickerForSlot = (slotKey, slotRank, preferredTradition = null) => {
     setTargetSlotKey(slotKey);
     setTargetSlotRank(slotRank);
+    setPickerRankFilter(
+      typeof slotRank === "number" && slotRank >= 1 ? slotRank : "all"
+    );
+    setSearchText("");
     setDetailSpell(null);
     setPickerLimit(80);
     setMarkAsSignatureOnPick(
@@ -671,10 +681,6 @@ export default function SpellsTab({
         expendedSpellSlots: keptDaily,
         expendedPoolSlots: {},
         lilyPoints: 0,
-        thaumaturgeDaily: {
-          ...(prev.thaumaturgeDaily || {}),
-          osmoseUsed: false
-        },
         dailyFeatureUses: {
           ...(prev.dailyFeatureUses || {}),
           surgingFocus: false,
@@ -829,6 +835,14 @@ export default function SpellsTab({
         if (spRank !== 0) return false;
       } else if (typeof targetSlotRank === "number" && targetSlotRank > 0) {
         if (spRank < 1 || spRank > targetSlotRank) return false;
+        // When not actively searching by name, scope list to the active Rank / Heighten tab
+        if (
+          !String(searchText || "").trim() &&
+          pickerRankFilter !== "all" &&
+          typeof pickerRankFilter === "number"
+        ) {
+          if (spRank !== pickerRankFilter) return false;
+        }
       }
 
       if (
@@ -858,7 +872,7 @@ export default function SpellsTab({
       return [...preFiltered].sort((a, b) => {
         const ra = getSpellRank(a);
         const rb = getSpellRank(b);
-        if (ra !== rb) return ra - rb;
+        if (ra !== rb) return rb - ra; // Higher ranks first when viewing All
         return String(a.name || "").localeCompare(String(b.name || ""), undefined, {
           sensitivity: "base"
         });
@@ -875,6 +889,7 @@ export default function SpellsTab({
     combinedSpellsCatalog,
     pickerSysFilter,
     targetSlotRank,
+    pickerRankFilter,
     traditionFilter,
     rarityFilter,
     actionFilter,
@@ -1536,9 +1551,26 @@ export default function SpellsTab({
           ) : (
             (() => {
               const ownedFeatNames = getOwnedFeatNamesLower(character);
-              const hasTwinnedFocus = ownedFeatNames.has("twinned focus");
-              const fullRefillFeatName = hasTwinnedFocus
-                ? "Twinned Focus"
+              const FULL_REFILL_REFOCUS_FEATS = [
+                ["twinned focus", "Twinned Focus"],
+                ["white magic focus", "White Magic Focus"],
+                ["heaven's focus", "Heaven's Focus"],
+                ["inspirational focus", "Inspirational Focus"],
+                ["uncanny focus", "Uncanny Focus"],
+                ["contract focus", "Contract Focus"],
+                ["phantasmal focus", "Phantasmal Focus"],
+                ["fate's fulfillment", "Fate's Fulfillment"],
+                ["devoted focus", "Devoted Focus"],
+                ["meditation", "Meditation"],
+                ["vessel focus", "Vessel Focus"],
+                ["seed focus", "SeeD Focus"],
+                ["deepest wellspring", "Deepest Wellspring"]
+              ];
+              const matchedFullRefill = FULL_REFILL_REFOCUS_FEATS.find(
+                ([key]) => ownedFeatNames.has(key) || allOwnedFeatNames.has(key)
+              );
+              const fullRefillFeatName = matchedFullRefill
+                ? matchedFullRefill[1]
                 : hasWhiteMagicFocus
                 ? "White Magic Focus"
                 : null;
@@ -1921,6 +1953,16 @@ export default function SpellsTab({
                       castingMod
                     })
                   : null;
+                const thmCantripBonus = chosen
+                  ? getThaumaturgeSpellDamageBonus(
+                      character,
+                      activeClass,
+                      chosen,
+                      heightenedRank,
+                      cantripEffect,
+                      { isCantrip: true }
+                    )
+                  : null;
                 return (
                   <button
                     key={slotKey}
@@ -1945,16 +1987,54 @@ export default function SpellsTab({
                       )}
                       {cantripEffect?.effectLabel && (
                         <span
-                          className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                          role="button"
+                          tabIndex={0}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openSpellDamageBreakdown(
+                              chosen,
+                              heightenedRank,
+                              cantripEffect,
+                              thmCantripBonus
+                            );
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              openSpellDamageBreakdown(
+                                chosen,
+                                heightenedRank,
+                                cantripEffect,
+                                thmCantripBonus
+                              );
+                            }
+                          }}
+                          className={`cursor-pointer rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold transition hover:brightness-125 ${
                             cantripEffect.effectKind === "healing"
                               ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
                               : cantripEffect.effectKind === "temp-hp"
                               ? "border-sky-500/40 bg-sky-500/15 text-sky-200"
+                              : thmCantripBonus
+                              ? "border-rose-400/60 bg-rose-500/20 text-rose-100"
                               : "border-rose-500/40 bg-rose-500/15 text-rose-200"
                           }`}
-                          title={`Calculated at Cantrip Rank ${heightenedRank}`}
+                          title={
+                            thmCantripBonus
+                              ? `Click for Spell Damage Math — includes ${thmCantripBonus.shortLabel}`
+                              : `Click for Cantrip Rank ${heightenedRank} Spell Math`
+                          }
                         >
                           {cantripEffect.effectLabel}
+                          {thmCantripBonus ? ` (+${thmCantripBonus.bonus})` : ""}
+                        </span>
+                      )}
+                      {thmCantripBonus && (
+                        <span
+                          className="rounded border border-fuchsia-500/40 bg-fuchsia-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-fuchsia-200"
+                          title={thmCantripBonus.note}
+                        >
+                          {thmCantripBonus.shortLabel}
                         </span>
                       )}
                     </div>
@@ -1980,6 +2060,16 @@ export default function SpellsTab({
                       ? computeSpellHeightenedEffect(entry.spell, heightenedRank, {
                           castingMod
                         })
+                      : null;
+                    const thmEmpBonus = entry.spell
+                      ? getThaumaturgeSpellDamageBonus(
+                          character,
+                          activeClass,
+                          entry.spell,
+                          heightenedRank,
+                          cEffect,
+                          { isCantrip: true }
+                        )
                       : null;
                     return (
                       <button
@@ -2009,16 +2099,54 @@ export default function SpellsTab({
                           )}
                           {cEffect?.effectLabel && (
                             <span
-                              className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                              role="button"
+                              tabIndex={0}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openSpellDamageBreakdown(
+                                  entry.spell,
+                                  heightenedRank,
+                                  cEffect,
+                                  thmEmpBonus
+                                );
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  openSpellDamageBreakdown(
+                                    entry.spell,
+                                    heightenedRank,
+                                    cEffect,
+                                    thmEmpBonus
+                                  );
+                                }
+                              }}
+                              className={`cursor-pointer rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold transition hover:brightness-125 ${
                                 cEffect.effectKind === "healing"
                                   ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
                                   : cEffect.effectKind === "temp-hp"
                                   ? "border-sky-500/40 bg-sky-500/15 text-sky-200"
+                                  : thmEmpBonus
+                                  ? "border-rose-400/60 bg-rose-500/20 text-rose-100"
                                   : "border-rose-500/40 bg-rose-500/15 text-rose-200"
                               }`}
-                              title={`Calculated at Cantrip Rank ${heightenedRank}`}
+                              title={
+                                thmEmpBonus
+                                  ? `Click for Spell Damage Math — includes ${thmEmpBonus.shortLabel}`
+                                  : `Click for Cantrip Rank ${heightenedRank} Spell Math`
+                              }
                             >
                               {cEffect.effectLabel}
+                              {thmEmpBonus ? ` (+${thmEmpBonus.bonus})` : ""}
+                            </span>
+                          )}
+                          {thmEmpBonus && (
+                            <span
+                              className="rounded border border-fuchsia-500/40 bg-fuchsia-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-fuchsia-200"
+                              title={thmEmpBonus.note}
+                            >
+                              {thmEmpBonus.shortLabel}
                             </span>
                           )}
                         </div>
@@ -3239,6 +3367,12 @@ export default function SpellsTab({
               <h3 className="text-base font-extrabold text-white">
                 {targetSlotRank === 0
                   ? "Select Cantrip"
+                  : typeof pickerRankFilter === "number" && !searchText.trim()
+                  ? pickerRankFilter === targetSlotRank
+                    ? `Select Rank ${targetSlotRank} Spell`
+                    : `Select Rank ${pickerRankFilter} Spell (Heightened +${
+                        targetSlotRank - pickerRankFilter
+                      } → Rank ${targetSlotRank})`
                   : `Select Ranked Spell (Rank 1–${targetSlotRank ?? 1})`}
               </h3>
               <div className="flex items-center gap-2">
@@ -3287,6 +3421,74 @@ export default function SpellsTab({
                   </button>
                 ))}
               </div>
+
+              {/* Spell Rank / Heighten Tabs (for Rank 2+ slots) */}
+              {typeof targetSlotRank === "number" && targetSlotRank >= 2 && (
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {Array.from(
+                      { length: targetSlotRank },
+                      (_, i) => targetSlotRank - i
+                    ).map((rk) => {
+                      const delta = targetSlotRank - rk;
+                      const isActive =
+                        !searchText.trim() && pickerRankFilter === rk;
+                      return (
+                        <button
+                          key={rk}
+                          type="button"
+                          onClick={() => {
+                            setPickerRankFilter(rk);
+                            setSearchText("");
+                            setPickerLimit(80);
+                            if (pickerListRef.current) {
+                              pickerListRef.current.scrollTop = 0;
+                            }
+                          }}
+                          title={
+                            delta === 0
+                              ? `Show base Rank ${rk} spells`
+                              : `Show base Rank ${rk} spells heightened +${delta} into this Rank ${targetSlotRank} slot`
+                          }
+                          className={`rounded-md border px-2.5 py-1 text-[11px] font-bold transition ${
+                            isActive
+                              ? delta === 0
+                                ? "border-sky-400 bg-sky-500/25 text-sky-100"
+                                : "border-amber-400 bg-amber-500/25 text-amber-100"
+                              : "border-slate-700/90 bg-slate-900/90 text-slate-300 hover:border-slate-500 hover:text-white"
+                          }`}
+                        >
+                          {delta === 0
+                            ? `Rank ${rk}`
+                            : `Heighten +${delta} (R${rk})`}
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPickerRankFilter("all");
+                        setPickerLimit(80);
+                        if (pickerListRef.current) {
+                          pickerListRef.current.scrollTop = 0;
+                        }
+                      }}
+                      className={`rounded-md border px-2.5 py-1 text-[11px] font-bold transition ${
+                        !searchText.trim() && pickerRankFilter === "all"
+                          ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
+                          : "border-slate-700/90 bg-slate-900/90 text-slate-400 hover:border-slate-500 hover:text-white"
+                      }`}
+                    >
+                      All (1–{targetSlotRank})
+                    </button>
+                  </div>
+                  {searchText.trim() && (
+                    <div className="text-[10px] font-semibold text-amber-300/90">
+                      Searching across all eligible ranks (Rank 1–{targetSlotRank})
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Rarity, Action & Search */}
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -3381,24 +3583,45 @@ export default function SpellsTab({
                 )}
             </div>
 
-            <div className="flex-1 space-y-2 overflow-y-auto p-5">
+            <div
+              ref={pickerListRef}
+              className="flex-1 space-y-2 overflow-y-auto p-5"
+            >
               {filteredSpells.length === 0 ? (
                 <div className="rounded-lg border border-slate-800 bg-slate-950 p-4 text-center text-xs text-slate-400">
                   <p>No spells match your current filters.</p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPickerSysFilter("BOTH");
-                      setTraditionFilter("All");
-                      setRarityFilter("All");
-                      setActionFilter("All");
-                      setSearchText("");
-                      setSpellbookOnly(false);
-                    }}
-                    className="mt-2 rounded border border-amber-500/40 bg-amber-500/15 px-3 py-1 font-semibold text-amber-300"
-                  >
-                    Reset Filters
-                  </button>
+                  <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+                    {typeof pickerRankFilter === "number" &&
+                      pickerRankFilter > 1 &&
+                      !searchText.trim() && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPickerRankFilter(pickerRankFilter - 1);
+                            setPickerLimit(80);
+                          }}
+                          className="rounded border border-sky-500/40 bg-sky-500/15 px-3 py-1 font-semibold text-sky-200 hover:bg-sky-500/25"
+                        >
+                          Show Heighten +{targetSlotRank - (pickerRankFilter - 1)} (Rank{" "}
+                          {pickerRankFilter - 1})
+                        </button>
+                      )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPickerSysFilter("BOTH");
+                        setTraditionFilter("All");
+                        setRarityFilter("All");
+                        setActionFilter("All");
+                        setPickerRankFilter("all");
+                        setSearchText("");
+                        setSpellbookOnly(false);
+                      }}
+                      className="rounded border border-amber-500/40 bg-amber-500/15 px-3 py-1 font-semibold text-amber-300"
+                    >
+                      Reset Filters
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <>
@@ -3443,6 +3666,13 @@ export default function SpellsTab({
                             <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-sky-300">
                               {spRank === 0 ? "Cantrip" : `Rank ${spRank}`}
                             </span>
+                            {typeof targetSlotRank === "number" &&
+                              spRank > 0 &&
+                              targetSlotRank > spRank && (
+                                <span className="rounded border border-amber-500/35 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-200">
+                                  H+{targetSlotRank - spRank}
+                                </span>
+                              )}
                           </div>
                           <ActionGlyph cost={spAction} />
                         </button>
@@ -3482,6 +3712,31 @@ export default function SpellsTab({
                       Load More ({filteredSpells.length - pickerLimit} remaining)
                     </button>
                   )}
+
+                  {/* Bottom "Show Next Rank (Heighten +X)" Button */}
+                  {typeof targetSlotRank === "number" &&
+                    targetSlotRank >= 2 &&
+                    typeof pickerRankFilter === "number" &&
+                    pickerRankFilter > 1 &&
+                    !searchText.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPickerRankFilter(pickerRankFilter - 1);
+                          setPickerLimit(80);
+                          if (pickerListRef.current) {
+                            pickerListRef.current.scrollTop = 0;
+                          }
+                        }}
+                        className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-amber-500/45 bg-amber-500/10 py-2.5 text-xs font-extrabold text-amber-200 transition hover:border-amber-400 hover:bg-amber-500/20"
+                      >
+                        <span>
+                          Show Next Rank → Heighten +
+                          {targetSlotRank - (pickerRankFilter - 1)} (Rank{" "}
+                          {pickerRankFilter - 1} Spells)
+                        </span>
+                      </button>
+                    )}
                 </>
               )}
             </div>

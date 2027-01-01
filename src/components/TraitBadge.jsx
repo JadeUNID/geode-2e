@@ -55,6 +55,16 @@ export function lookupTrait(rawTrait) {
   if (TRAIT_MAP.has(low)) return TRAIT_MAP.get(low);
   if (TRAIT_MAP.has(slug)) return TRAIT_MAP.get(slug);
 
+  // Auto-resolve all FF2E Fusion <Element> variants (Fusion Fire, Fusion Shadow, Fusion All, etc.) to the blue FF2E Fusion trait
+  if (/^fusion\s+[a-z]+$/i.test(low) && TRAIT_MAP.has("fusion")) {
+    const baseFusion = TRAIT_MAP.get("fusion");
+    return {
+      ...baseFusion,
+      name: clean,
+      system: "FF2E"
+    };
+  }
+
   // Strip parentheticals or trailing dice/numbers/damage letters: "Fatal d12" -> "fatal", "Versatile P" -> "versatile", "Professional (Arcana)" -> "professional"
   const stripped = low
     .replace(/\s*\([^)]*\)/g, "")

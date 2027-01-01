@@ -1786,6 +1786,38 @@ export function getActiveFeatEntries(selectedFeats = {}, targetIdOrName = "") {
  * class initial proficiencies, class features up to active level, and the
  * Armor Proficiency General Feat (repeatable; upgrades to Expert at Lv 13+).
  */
+export function resolveCelebrantTruth(character = {}, activeClass = null, activeSubclass = null) {
+  const direct = String(
+    character?.celebrantTruth ||
+      character?.selectedFeats?.["class-choice-celebrant-truth"]?.id ||
+      character?.selectedFeats?.["class-choice-celebrant-truth"]?.name ||
+      ""
+  )
+    .trim()
+    .toLowerCase();
+  if (direct.includes("knight")) return "knights-truth";
+  if (direct.includes("cleric")) return "clerics-truth";
+  // Infer from Celebrant Order subclass if chosen (Ark/Heaven/Hell/Temple Knight -> Knight's Truth)
+  const subName = String(
+    activeSubclass?.name ||
+      character?.subclassId ||
+      ""
+  )
+    .trim()
+    .toLowerCase();
+  if (subName.includes("knight")) return "knights-truth";
+  return "clerics-truth";
+}
+
+export function resolveSwordSaintWeaponGroup(character = {}) {
+  const raw =
+    character?.swordSaintWeaponGroup ||
+    character?.selectedFeats?.["class-choice-sword-saint-group"]?.weaponGroup ||
+    character?.selectedFeats?.["class-choice-sword-saint-group"]?.name ||
+    null;
+  return raw ? String(raw).trim() : null;
+}
+
 export function computeArmorProficiencies(character = {}, activeClass = null) {
   const level = Number(character?.level) || 1;
   const initDef = activeClass?.initialProficiencies?.defenses || {};
@@ -1829,6 +1861,13 @@ export function computeArmorProficiencies(character = {}, activeClass = null) {
     const featNameLow = String(feat?.name || "").toLowerCase();
     // Skip Sword Saint's bleed-through stubs on Lv 10 "2 rounds" / Lv 12 "Skilled Blade"
     if (clsId === "sword-saint" && (featNameLow === "2 rounds" || featNameLow === "skilled blade")) {
+      continue;
+    }
+    // Skip Celebrant's Truth Lv 1 lump text (handled cleanly by level/truth below)
+    if (
+      clsId === "celebrant" &&
+      (featNameLow === "celebrant's truth" || featNameLow === "celebrant’s truth")
+    ) {
       continue;
     }
     const sentences = splitProficiencySentences(feat?.description || "");
@@ -1893,6 +1932,36 @@ export function computeArmorProficiencies(character = {}, activeClass = null) {
           categories.heavy.source = feat.name;
         }
       }
+    }
+  }
+
+  // Celebrant's Truth level-gated armor progression
+  if (clsId === "celebrant") {
+    const truth = resolveCelebrantTruth(character, activeClass);
+    if (truth === "knights-truth") {
+      if (1 > categories.light.rankNum) {
+        categories.light.rankNum = 1;
+        categories.light.source = "Knight's Truth (1st)";
+      }
+      if (1 > categories.medium.rankNum) {
+        categories.medium.rankNum = 1;
+        categories.medium.source = "Knight's Truth (1st)";
+      }
+      if (level >= 9 && 1 > categories.heavy.rankNum) {
+        categories.heavy.rankNum = 1;
+        categories.heavy.source = "Knight's Truth (9th)";
+      }
+      if (level >= 13) {
+        for (const k of ["unarmored", "light", "medium", "heavy"]) {
+          if (2 > categories[k].rankNum) {
+            categories[k].rankNum = 2;
+            categories[k].source = "Knight's Truth (13th)";
+          }
+        }
+      }
+    } else if (level >= 13 && 2 > categories.unarmored.rankNum) {
+      categories.unarmored.rankNum = 2;
+      categories.unarmored.source = "Cleric's Truth (13th)";
     }
   }
 
@@ -2141,23 +2210,45 @@ export function computeWeaponProficiencies(character = {}, activeClass = null) {
     );
   }
 
-  // Dragoon Weapons (Polearms & Spears)
+  // Dragoon Weapons (Polearms & Spears — starts Expert in Simple/Martial, Trained in Advanced)
   if (clsId === "dragoon") {
     extraCategories.push(
       {
         key: "dragoon-simple-martial",
         label: "Dragoon Weapons (Polearms & Spears — S/M)",
-        rankNum: 1,
-        source: "Dragoon Training",
+        rankNum: 2,
+        source: "Dragoon Initial",
         groups: ["Polearm", "Spear"],
         categories: ["simple", "martial"]
       },
       {
         key: "dragoon-advanced",
         label: "Dragoon Weapons (Polearms & Spears — Adv)",
-        rankNum: 0,
-        source: "Dragoon Training",
+        rankNum: 1,
+        source: "Dragoon Initial",
         groups: ["Polearm", "Spear"],
+        categories: ["advanced"]
+      }
+    );
+  }
+
+  // Attacker Paradigm Weapons (starts Expert in S/M, Trained in Advanced; scales via Master/Legendary/Advanced Commando)
+  if (clsId === "attacker") {
+    extraCategories.push(
+      {
+        key: "attacker-paradigm-sm",
+        label: "Paradigm Weapons (Simple & Martial)",
+        rankNum: 2,
+        source: "Attacker Initial",
+        groups: [],
+        categories: ["simple", "martial"]
+      },
+      {
+        key: "attacker-paradigm-adv",
+        label: "Paradigm Weapons (Advanced)",
+        rankNum: 1,
+        source: "Attacker Initial",
+        groups: [],
         categories: ["advanced"]
       }
     );
@@ -2180,6 +2271,15 @@ export function computeWeaponProficiencies(character = {}, activeClass = null) {
 
   for (const feat of features) {
     const featNameLow = String(feat?.name || "").toLowerCase();
+
+    // Skip Celebrant's Truth Lv 1 lump description (applied accurately by level/truth below)
+    if (
+      clsId === "celebrant" &&
+      (featNameLow === "celebrant's truth" || featNameLow === "celebrant’s truth")
+    ) {
+      continue;
+    }
+
     const sentences = splitProficiencySentences(feat?.description || "");
 
     // Special handling: Gunner Lv 5 (Gunner Weapon Mastery) & Lv 13 (Gunslinging Legend)
@@ -2206,17 +2306,23 @@ export function computeWeaponProficiencies(character = {}, activeClass = null) {
       }
     }
 
-    // Special handling: Dragoon Lancers (Polearms & Spears)
+    // Special handling: Dragoon Lancers (Polearms & Spears + general Simple/Martial/Unarmed scaling)
     if (clsId === "dragoon") {
       const sm = extraCategories.find((e) => e.key === "dragoon-simple-martial");
       const adv = extraCategories.find((e) => e.key === "dragoon-advanced");
       if (featNameLow.includes("expert lancer")) {
         if (sm && 3 > sm.rankNum) { sm.rankNum = 3; sm.source = feat.name; }
         if (adv && 2 > adv.rankNum) { adv.rankNum = 2; adv.source = feat.name; }
+        for (const k of ["simple", "martial", "unarmed"]) {
+          if (2 > categories[k].rankNum) { categories[k].rankNum = 2; categories[k].source = feat.name; }
+        }
         continue;
       }
       if (featNameLow.includes("master lancer")) {
         if (adv && 3 > adv.rankNum) { adv.rankNum = 3; adv.source = feat.name; }
+        for (const k of ["simple", "martial", "unarmed"]) {
+          if (3 > categories[k].rankNum) { categories[k].rankNum = 3; categories[k].source = feat.name; }
+        }
         continue;
       }
       if (featNameLow.includes("legendary lancer")) {
@@ -2225,12 +2331,53 @@ export function computeWeaponProficiencies(character = {}, activeClass = null) {
       }
     }
 
+    // Special handling: Attacker Commando progression (Paradigm Weapons + general weapons)
+    if (clsId === "attacker") {
+      const sm = extraCategories.find((e) => e.key === "attacker-paradigm-sm");
+      const adv = extraCategories.find((e) => e.key === "attacker-paradigm-adv");
+      if (featNameLow.includes("master commando")) {
+        if (sm && 3 > sm.rankNum) { sm.rankNum = 3; sm.source = feat.name; }
+        if (adv && 2 > adv.rankNum) { adv.rankNum = 2; adv.source = feat.name; }
+        continue;
+      }
+      if (featNameLow.includes("legendary commando")) {
+        if (sm && 4 > sm.rankNum) { sm.rankNum = 4; sm.source = feat.name; }
+        if (adv && 3 > adv.rankNum) { adv.rankNum = 3; adv.source = feat.name; }
+        for (const k of ["simple", "martial", "unarmed"]) {
+          if (2 > categories[k].rankNum) { categories[k].rankNum = 2; categories[k].source = feat.name; }
+        }
+        continue;
+      }
+      if (featNameLow.includes("advanced commando")) {
+        if (adv && 4 > adv.rankNum) { adv.rankNum = 4; adv.source = feat.name; }
+        continue;
+      }
+    }
+
+    // Special handling: Astrologian Weapon Expertise (Lv 11) also upgrades Power Weapons to Expert
+    if (clsId === "astrologian" && featNameLow.includes("weapon expertise")) {
+      const pw = extraCategories.find((e) => e.key === "power-weapons");
+      if (pw && 2 > pw.rankNum) {
+        pw.rankNum = 2;
+        pw.source = feat.name;
+      }
+    }
+
+    // Special handling: Blue Mage Blue Weapon Mastery (Lv 13) also upgrades Power Weapons to Master
+    if (clsId === "blue-mage" && featNameLow.includes("blue weapon mastery")) {
+      const pw = extraCategories.find((e) => e.key === "power-weapons");
+      if (pw && 3 > pw.rankNum) {
+        pw.rankNum = 3;
+        pw.source = feat.name;
+      }
+    }
+
     // Special handling: Fighter Lv 5 Fighter Weapon Mastery (only upgrades chosen group, NOT global)
     if (clsId === "fighter" && featNameLow.includes("fighter weapon mastery")) {
       continue;
     }
 
-    // Special handling: Sword Saint group-specific features
+    // Special handling: Sword Saint group-specific features (Singular Focus Lv 5 & Legendary Saint Lv 15)
     if (
       clsId === "sword-saint" &&
       (featNameLow.includes("singular focus") || featNameLow.includes("legendary saint"))
@@ -2326,6 +2473,80 @@ export function computeWeaponProficiencies(character = {}, activeClass = null) {
           }
         }
       }
+    }
+  }
+
+  // Celebrant's Truth level-gated weapon progression
+  if (clsId === "celebrant") {
+    const truth = resolveCelebrantTruth(character, activeClass);
+    if (truth === "knights-truth") {
+      if (level >= 3 && 1 > categories.martial.rankNum) {
+        categories.martial.rankNum = 1;
+        categories.martial.source = "Knight's Truth (3rd)";
+      }
+      if (level >= 7) {
+        for (const k of ["unarmed", "simple", "martial"]) {
+          if (2 > categories[k].rankNum) {
+            categories[k].rankNum = 2;
+            categories[k].source = "Knight's Truth (7th)";
+          }
+        }
+      }
+      if (level >= 17) {
+        for (const k of ["unarmed", "simple", "martial"]) {
+          if (3 > categories[k].rankNum) {
+            categories[k].rankNum = 3;
+            categories[k].source = "Knight's Truth (17th)";
+          }
+        }
+      }
+    } else if (level >= 11) {
+      if (2 > categories.simple.rankNum) {
+        categories.simple.rankNum = 2;
+        categories.simple.source = "Cleric's Truth (11th)";
+      }
+      if (2 > categories.unarmed.rankNum) {
+        categories.unarmed.rankNum = 2;
+        categories.unarmed.source = "Cleric's Truth (11th)";
+      }
+    }
+  }
+
+  // Sword Saint Singular Focus (Lv 5) & Legendary Saint (Lv 15) Weapon Group Proficiencies
+  if (clsId === "sword-saint" && level >= 5) {
+    const ssGroup = resolveSwordSaintWeaponGroup(character);
+    const isLeg = level >= 15;
+    if (ssGroup) {
+      extraCategories.push(
+        {
+          key: "sword-saint-focus-sm",
+          label: `${ssGroup} Group (Simple & Martial)`,
+          rankNum: isLeg ? 4 : 3,
+          source: isLeg ? "Legendary Saint (Lv 15)" : "Singular Focus (Lv 5)",
+          groups: [ssGroup],
+          categories: ["simple", "martial"]
+        },
+        {
+          key: "sword-saint-focus-adv",
+          label: `${ssGroup} Group (Advanced)`,
+          rankNum: isLeg ? 3 : 2,
+          source: isLeg ? "Legendary Saint (Lv 15)" : "Singular Focus (Lv 5)",
+          groups: [ssGroup],
+          categories: ["advanced"]
+        }
+      );
+    } else {
+      extraCategories.push({
+        key: "sword-saint-focus-unpicked",
+        label: isLeg
+          ? "Singular Focus Group — Legendary (Choose at Lv 5)"
+          : "Singular Focus Group — Master (Choose at Lv 5)",
+        rankNum: isLeg ? 4 : 3,
+        source: "Singular Focus (Pending)",
+        groups: [],
+        categories: [],
+        pendingChoice: true
+      });
     }
   }
 
@@ -2488,6 +2709,7 @@ export function computeWeaponProficiencies(character = {}, activeClass = null) {
         ? "Baronian Order (Archer of Baron)"
         : "Archer of Baron";
     extraCategories.push({
+      key: "archer-of-baron-bows",
       id: "archer-of-baron-bows",
       label: "Simple & Martial Bows",
       rankNum: bowRank,
@@ -2510,6 +2732,7 @@ export function computeWeaponProficiencies(character = {}, activeClass = null) {
   if (hasActiveFeat(character?.selectedFeats, "katana lore")) {
     const bestMeleeRank = Math.max(categories.martial.rankNum, categories.simple.rankNum, 1);
     extraCategories.push({
+      key: "katana-lore-doman",
       id: "katana-lore-doman",
       label: "Doman Weapons (Katana Lore)",
       rankNum: bestMeleeRank,
@@ -2658,9 +2881,18 @@ export function computeSpellcastingProficiencies(
     Boolean(initProf.spellAttack) ||
     Boolean(initProf.spellDC);
 
+  const clsId = String(activeClass?.id || "").toLowerCase();
   const features = collectClassFeaturesUpToLevel(activeClass, level);
 
   for (const feat of features) {
+    const featNameLow = String(feat?.name || "").toLowerCase();
+    // Skip Celebrant's Truth Lv 1 lump text (handled cleanly by level/truth below)
+    if (
+      clsId === "celebrant" &&
+      (featNameLow === "celebrant's truth" || featNameLow === "celebrant’s truth")
+    ) {
+      continue;
+    }
     const sentences = splitProficiencySentences(feat?.description || "");
     for (const rawSent of sentences) {
       if (isSentenceGatedByHigherLevel(rawSent, level)) continue;
@@ -2671,7 +2903,7 @@ export function computeSpellcastingProficiencies(
         /spell\s+attack/.test(lower) || /\bspell\s+dcs?\b/.test(lower);
       const hasClassDcRef =
         /\bclass\s+dcs?\b/.test(lower) ||
-        /\b(?:viper|rune fencer|arcanist|alchemist|chemist|fighter|gunner|knight|monk|ranger|reaper|samurai|thief|warmage|defender|berserker|dancer|elementalist|engineer|enhancer|machinist|seed|dragoon|disciple|beastmaster|blue mage|jammer)\s+(?:class\s+)?dc\b/.test(
+        /\b(?:viper|rune fencer|arcanist|alchemist|chemist|fighter|gunner|knight|monk|ranger|reaper|samurai|thief|warmage|defender|berserker|dancer|elementalist|engineer|enhancer|machinist|seed|dragoon|disciple|beastmaster|blue mage|jammer|bard|sword saint)\s+(?:class\s+)?dc\b/.test(
           lower
         );
 
@@ -2707,6 +2939,55 @@ export function computeSpellcastingProficiencies(
           classDC.source = feat.name;
         }
       }
+    }
+  }
+
+  // Celebrant's Truth level-gated spellcasting progression
+  if (clsId === "celebrant") {
+    const truth = resolveCelebrantTruth(character, activeClass);
+    if (truth === "knights-truth") {
+      if (level >= 19) {
+        if (3 > spellAttack.rankNum) { spellAttack.rankNum = 3; spellAttack.source = "Knight's Truth (19th)"; }
+        if (3 > spellDC.rankNum) { spellDC.rankNum = 3; spellDC.source = "Knight's Truth (19th)"; }
+      } else if (level >= 11) {
+        if (2 > spellAttack.rankNum) { spellAttack.rankNum = 2; spellAttack.source = "Knight's Truth (11th)"; }
+        if (2 > spellDC.rankNum) { spellDC.rankNum = 2; spellDC.source = "Knight's Truth (11th)"; }
+      }
+    } else {
+      if (level >= 19) {
+        if (4 > spellAttack.rankNum) { spellAttack.rankNum = 4; spellAttack.source = "Cleric's Truth (19th)"; }
+        if (4 > spellDC.rankNum) { spellDC.rankNum = 4; spellDC.source = "Cleric's Truth (19th)"; }
+      } else if (level >= 15) {
+        if (3 > spellAttack.rankNum) { spellAttack.rankNum = 3; spellAttack.source = "Cleric's Truth (15th)"; }
+        if (3 > spellDC.rankNum) { spellDC.rankNum = 3; spellDC.source = "Cleric's Truth (15th)"; }
+      } else if (level >= 7) {
+        if (2 > spellAttack.rankNum) { spellAttack.rankNum = 2; spellAttack.source = "Cleric's Truth (7th)"; }
+        if (2 > spellDC.rankNum) { spellDC.rankNum = 2; spellDC.source = "Cleric's Truth (7th)"; }
+      }
+    }
+  }
+
+  // Bard Symphonic Spells (Focus Spells) scale directly with Bard Class DC
+  // (Excellent Performer Lv 7 -> E, Masterful Performer Lv 13 -> M, Legendary Performer Lv 19 -> L)
+  if (clsId === "bard" && classDC.rankNum > 0) {
+    if (classDC.rankNum > spellAttack.rankNum) {
+      spellAttack.rankNum = classDC.rankNum;
+      spellAttack.source = classDC.source;
+    }
+    if (classDC.rankNum > spellDC.rankNum) {
+      spellDC.rankNum = classDC.rankNum;
+      spellDC.source = classDC.source;
+    }
+  }
+
+  // Sword Saint Weapon Art / Class DC scales on the martial chassis (Expert Lv 11, Master Lv 19)
+  if (clsId === "sword-saint") {
+    if (level >= 19 && 3 > classDC.rankNum) {
+      classDC.rankNum = 3;
+      classDC.source = "Battlefield Brilliance (Lv 19)";
+    } else if (level >= 11 && 2 > classDC.rankNum) {
+      classDC.rankNum = 2;
+      classDC.source = "Skilled Blade (Lv 11)";
     }
   }
 
@@ -3600,8 +3881,98 @@ export function computeSavingThrowProficiencies(
       }
     }
 
+    // Celebrant's Truth saving throw progression & Success -> Critical Success upgrades
+    const clsIdLow = String(classObj?.id || "").toLowerCase();
+    if (clsIdLow === "celebrant") {
+      const truth = resolveCelebrantTruth(character, classObj, subObj);
+      if (truth === "knights-truth") {
+        if (saveKey === "fortitude") {
+          if (level >= 15) {
+            if (3 > baseRank) {
+              baseRank = 3;
+              source = "Knight's Truth (15th)";
+            }
+            pushUpgrade({
+              name: "Eighth Truth — Knight's Truth",
+              level: 15,
+              source: "Celebrant Feature (Lv 15)",
+              description:
+                "Your proficiency rank for Fortitude saves increases to master. When you roll a success on a Fortitude save, you get a critical success instead.",
+              hasSuccessToCrit: true,
+              hasCritFailToFail: false,
+              hasFailHalfDamage: false
+            });
+          } else if (2 > baseRank) {
+            baseRank = 2;
+            source = "Knight's Truth (1st)";
+          }
+        } else if (saveKey === "reflex" && level >= 5 && 2 > baseRank) {
+          baseRank = 2;
+          source = "Knight's Truth (5th)";
+        }
+      } else {
+        if (saveKey === "fortitude" && level >= 5 && 2 > baseRank) {
+          baseRank = 2;
+          source = "Cleric's Truth (5th)";
+        } else if (saveKey === "reflex" && level >= 9 && 2 > baseRank) {
+          baseRank = 2;
+          source = "Cleric's Truth (9th)";
+        } else if (saveKey === "will" && level >= 17) {
+          if (3 > baseRank) {
+            baseRank = 3;
+            source = "Cleric's Truth (17th)";
+          }
+          pushUpgrade({
+            name: "Ninth Truth — Cleric's Truth",
+            level: 17,
+            source: "Celebrant Feature (Lv 17)",
+            description:
+              "Your proficiency rank for Will saves increases to master. When you roll a success at a Will save, you get a critical success instead.",
+            hasSuccessToCrit: true,
+            hasCritFailToFail: false,
+            hasFailHalfDamage: false
+          });
+        }
+      }
+    }
+
+    // Disciple Gifted Defenses (Lv 7 -> 1st preferred save Master, Lv 11 -> 2nd Master, Lv 15 -> 1st Legendary)
+    if (clsIdLow === "disciple" && level >= 7) {
+      const primarySave = String(
+        character?.disciplePrimarySave ||
+          character?.selectedFeats?.["class-choice-disciple-save-7"]?.id ||
+          character?.selectedFeats?.["class-choice-disciple-save-7"]?.name ||
+          "fortitude"
+      )
+        .trim()
+        .toLowerCase();
+      const rawSecondary = String(
+        character?.discipleSecondarySave ||
+          character?.selectedFeats?.["class-choice-disciple-save-11"]?.id ||
+          character?.selectedFeats?.["class-choice-disciple-save-11"]?.name ||
+          (primarySave === "will" ? "fortitude" : "will")
+      )
+        .trim()
+        .toLowerCase();
+      if (saveKey === primarySave) {
+        const targetR = level >= 15 ? 4 : 3;
+        if (targetR > baseRank) {
+          baseRank = targetR;
+          source =
+            level >= 15
+              ? "Greater Gifted Defenses (Lv 15)"
+              : "Gifted Defenses (Lv 7)";
+        }
+      } else if (level >= 11 && saveKey === rawSecondary) {
+        if (3 > baseRank) {
+          baseRank = 3;
+          source = "Improved Gifted Defenses (Lv 11)";
+        }
+      }
+    }
+
     // Monk Path to Perfection (Lv 7 -> Master + S->CS, Lv 11 -> Master + S->CS, Lv 15 -> Legendary + CF->F & Fail->Half)
-    const isMonkClass = String(classObj?.id || "").toLowerCase() === "monk";
+    const isMonkClass = clsIdLow === "monk";
     const chosenPerfectionSaves = [];
     if (isMonkClass) {
       if (level >= 7 && character?.perfectionSave) {
