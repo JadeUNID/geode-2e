@@ -367,6 +367,40 @@ export default function ActionsPage({
                           ✦ Magic Hands: d10s + +{Number(character.level) || 1} HP
                         </span>
                       )}
+                    {character && (() => {
+                      const aLow = String(action.name || "").trim().toLowerCase();
+                      const chLvl = Math.max(1, Number(character.level) || 1);
+                      const cRk = Math.max(1, Math.ceil(chLvl / 2));
+                      if (aLow === "scathing stare") {
+                        return (
+                          <span className="rounded border border-rose-500/40 bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-200">
+                            {cRk}d4 unaspected • Basic Ref
+                          </span>
+                        );
+                      }
+                      if (aLow === "calamity") {
+                        return (
+                          <span className="rounded border border-fuchsia-500/45 bg-fuchsia-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-fuchsia-200">
+                            {chLvl}d6 shadow • 20-ft • Ends Enochian
+                          </span>
+                        );
+                      }
+                      if (aLow === "foul") {
+                        return (
+                          <span className="rounded border border-purple-500/45 bg-purple-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-purple-200">
+                            10d6 shadow • 15-ft chain burst
+                          </span>
+                        );
+                      }
+                      if (aLow === "manafont") {
+                        return (
+                          <span className="rounded border border-amber-500/45 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-200">
+                            0 FP → Pay {cRk * 4} HP (Rank {cRk})
+                          </span>
+                        );
+                      }
+                      return null;
+                    })()}
                   </div>
                   <div className="flex shrink-0 items-center gap-2.5">
                     <ActionGlyph cost={action.actionCost} />

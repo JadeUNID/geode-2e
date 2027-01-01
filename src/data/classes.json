@@ -61405,7 +61405,7 @@
       {
         "id": "necromancer-order",
         "name": "Necromancer Order",
-        "description": "You have delved into the dark arts of necromancy; harnessing shadow energy and summoning undead and Voidsent monsters to do your bidding.\n\nSpells Granted 1st - animate dead, 2nd - darkness, 3rd - rouse skeletons, 4th - talking corpse, 5th - haunt, 6th - decay, 7th - finger of death, 8th - devour, 9th - voidsent pact\n\nEmpowered Cantrips ghost sound, mysidian shadow\n\nGhost Sound\n\nYou can cast your ghost sounds up to 120 feet away, and can even send the effects around corners or other means that would block line of sight. You also gain the following manifestation effect.\n\nManifestation You can use your ghost sounds to disquiet foes. Choose one enemy within 15 feet of the source of your ghost sound. The chosen enemy must make a Will save with a DC equal to your thaumaturgy spell DC. On a failure, the target is frightened 1. On a critical failure, the target is frightened 2. Your ghost sound gains the Fear and Emotion traits.\n\nManifestation Heightened (3rd) The spell's range increases to 180 feet, and you may target up to three creatures.\n\nManifestation Heightened (5th) You may target up to five creatures.\n\nMysidian Shadow\n\nYour mysidian shadow emanates shadowy tendrils, allowing you to strike at range. You can cast mysidian shadow at a range of 30 feet. Your mysidian shadow gains the following manifestation.\n\nManifestation Against living creatures, the ray deals 1d8 damage. You gain temporary Hit Points equal to half the damage the target takes (after applying resistances and the like). You lose any remaining temporary Hit Points after 1 minute.\n\nManifestation Heightened (+1) The damage increases by 1d8 instead of 1d4.",
+        "description": "You have delved into the dark arts of necromancy; harnessing shadow energy and summoning undead and Voidsent monsters to do your bidding.\n\nSpells Granted 1st - animate dead, 2nd - dark zone, 3rd - rouse skeletons, 4th - talking corpse, 5th - haunt, 6th - decay, 7th - finger of death, 8th - devour, 9th - voidsent pact\n\nEmpowered Cantrips ghost sound, mysidian shadow\n\nGhost Sound\n\nYou can cast your ghost sounds up to 120 feet away, and can even send the effects around corners or other means that would block line of sight. You also gain the following manifestation effect.\n\nManifestation You can use your ghost sounds to disquiet foes. Choose one enemy within 15 feet of the source of your ghost sound. The chosen enemy must make a Will save with a DC equal to your thaumaturgy spell DC. On a failure, the target is frightened 1. On a critical failure, the target is frightened 2. Your ghost sound gains the Fear and Emotion traits.\n\nManifestation Heightened (3rd) The spell's range increases to 180 feet, and you may target up to three creatures.\n\nManifestation Heightened (5th) You may target up to five creatures.\n\nMysidian Shadow\n\nYour mysidian shadow emanates shadowy tendrils, allowing you to strike at range. You can cast mysidian shadow at a range of 30 feet. Your mysidian shadow gains the following manifestation.\n\nManifestation Against living creatures, the ray deals 1d8 damage. You gain temporary Hit Points equal to half the damage the target takes (after applying resistances and the like). You lose any remaining temporary Hit Points after 1 minute.\n\nManifestation Heightened (+1) The damage increases by 1d8 instead of 1d4.",
         "summary": "You have delved into the dark arts of necromancy; harnessing shadow energy and summoning undead and Voidsent monsters to do your bidding.",
         "abilities": [
           {
@@ -61446,7 +61446,7 @@
           },
           {
             "rank": 2,
-            "name": "Darkness"
+            "name": "Dark Zone"
           },
           {
             "rank": 3,
@@ -61829,17 +61829,6 @@
         "description": "Your presence has a bolstering effect on your undead minions. Undead creatures under your control and within a 30-foot emanation around you gain a +2 status bonus to saving throws to resist holy damage and to Will saving throws to resist effects that would make them controlled."
       },
       {
-        "id": "manafont",
-        "name": "Manafont",
-        "level": 5,
-        "actionCost": "free",
-        "traits": [
-          "Thaumaturge"
-        ],
-        "prerequisites": "",
-        "description": "Frequency Once per hour\n\nTrigger You cast an astral cantrip\n\nRequirements You have 0 Focus points\n\nYou strain your body beyond its limits to empower your spells. You add a manifestation that costs 1 Focus Point to the spell. Instead of paying the normal Focus Point cost, you lose Hit Points equal to four times the spell rank of the manifested astral cantrip as you bleed from your nose or suffer some other visible sign of strain."
-      },
-      {
         "id": "detonating-spell",
         "name": "Detonating Spell",
         "level": 6,
@@ -61863,6 +61852,17 @@
         ],
         "prerequisites": "",
         "description": "You've studied ways of overcoming the innate magical resistance that dragons, otherworldly beings, and certain other powerful creatures have. Any creature that has a status bonus to saving throws against magic reduces that bonus by 1 against your spells."
+      },
+      {
+        "id": "manafont",
+        "name": "Manafont",
+        "level": 6,
+        "actionCost": "free",
+        "traits": [
+          "Thaumaturge"
+        ],
+        "prerequisites": "",
+        "description": "Frequency Once per hour\n\nTrigger You cast an astral cantrip\n\nRequirements You have 0 Focus points\n\nYou strain your body beyond its limits to empower your spells. You add a manifestation that costs 1 Focus Point to the spell. Instead of paying the normal Focus Point cost, you lose Hit Points equal to four times the spell rank of the manifested astral cantrip as you bleed from your nose or suffer some other visible sign of strain."
       },
       {
         "id": "manawall",
@@ -61910,7 +61910,6 @@
         "level": 8,
         "actionCost": "2",
         "traits": [
-          "Arcana",
           "Enochian",
           "Thaumaturge",
           "Thaumaturgy"
@@ -61938,14 +61937,14 @@
         "level": 8,
         "actionCost": "free",
         "traits": [
-          "Arcana",
+          "Thaumaturgy",
           "Aura",
           "Fear",
           "Mental",
           "Thaumaturge"
         ],
         "prerequisites": "",
-        "description": "Trigger You enter Enochian\n\nWhen you enter Enochian, the Void flowing through you begins to seem into the aether surrounding you.\n\nThe force of the voidal aether batters constantly against all creatures in a 30-foot emanation when you enter Enochian and for as long as you remain within its power. A creature must attempt a Will save against your spell DC the first time it enters the emanation, or if it's in the emanation when you take this action; it doesn't need to attempt a save again, even if it leaves the emanation and returns. A creature frightened by your Voidpact Presence can't decrease its frightened value below 1 while within the emanation.\n\nCritical Success The creature is unaffected.\n\nSuccess The target is frightened 1.\n\nFailure The target is frightened 2.\n\nCritical Failure The target is frightened 3.\n\nWhile you are in Enochian, the power of the Void drives you towards destruction. You can Cast a Spell only if it can directly damage an enemy or object or can impose a detrimental condition or penalty on one."
+        "description": "Trigger You enter Enochian\n\nWhen you enter Enochian, the Void flowing through you begins to seep into the aether surrounding you.\n\nThe force of the voidal aether batters constantly against all creatures in a 30-foot emanation when you enter Enochian and for as long as you remain within its power. A creature must attempt a Will save against your spell DC the first time it enters the emanation, or if it's in the emanation when you take this action; it doesn't need to attempt a save again, even if it leaves the emanation and returns. A creature frightened by your Voidpact Presence can't decrease its frightened value below 1 while within the emanation.\n\nCritical Success The creature is unaffected.\n\nSuccess The target is frightened 1.\n\nFailure The target is frightened 2.\n\nCritical Failure The target is frightened 3.\n\nWhile you are in Enochian, the power of the Void drives you towards destruction. You can Cast a Spell only if it can directly damage an enemy or object or can impose a detrimental condition or penalty on one."
       },
       {
         "id": "gaze-of-the-abyss",
@@ -62020,7 +62019,7 @@
         "actionCost": "passive",
         "traits": [
           "Arcanist",
-          "Geomancy",
+          "Conjurer",
           "Red Mage",
           "Sage",
           "Thaumaturge"
@@ -62066,7 +62065,7 @@
           "Thaumaturge"
         ],
         "prerequisites": "",
-        "description": "You perform complex manipulations to make the energy from your spells so powerful that your enemies remain vulnerable to it after- ward. If your next action is to Cast a Spell that deals fire, ice, lightning, or shadow damage, you can select one target that was damaged to gain weakness 5 to that damage type until the end of your next turn. If a spell deals multiple types of energy damage, choose one that the target gains weakness to. This has no effect on creatures with resistance or immunity to the energy type you choose."
+        "description": "You perform complex manipulations to make the energy from your spells so powerful that your enemies remain vulnerable to it afterward. If your next action is to Cast a Spell that deals fire, ice, lightning, or shadow damage, you can select one target that was damaged to gain weakness 5 to that damage type until the end of your next turn. If a spell deals multiple types of energy damage, choose one that the target gains weakness to. This has no effect on creatures with resistance or immunity to the energy type you choose."
       },
       {
         "id": "necromancers-visage",
@@ -62230,12 +62229,12 @@
         "level": 18,
         "actionCost": "reaction",
         "traits": [
-          "Arcane",
+          "Thaumaturgy",
           "Concentrate",
           "Thaumaturge"
         ],
         "prerequisites": "Saboteur Order",
-        "description": "Trigger You cast an enfeebling spell that targets one creature, and it critically succeeds at its saving throw\n\nWhen your target proves resilient to your magical enfeeblements, you can try them again on someone else. You can Cast the triggering Spell a second time, targeting a different creature, without expanding an additional spell slot. You can do so only until the end of your next turn, and you can't use Second Chance Spell on it after the second casting of the spell."
+        "description": "Trigger You cast an enfeebling spell that targets one creature, and it critically succeeds at its saving throw\n\nWhen your target proves resilient to your magical enfeeblements, you can try them again on someone else. You can Cast the triggering Spell a second time, targeting a different creature, without expending an additional spell slot. You can do so only until the end of your next turn, and you can't use Second Chance Spell on it after the second casting of the spell."
       },
       {
         "id": "enhanced-enochian",
@@ -62260,7 +62259,7 @@
           "Thaumaturge"
         ],
         "prerequisites": "",
-        "description": "Frequency Once per minute\n\nYou can cast your spells effortlessly by tapping into the leylines of the world. If your next action is to Cast a Spell of 5th-rank or lower that has no duration, you don't expend the prepared spell as you cast it."
+        "description": "Frequency Once per minute\n\nYou can cast your spells effortlessly by tapping into the leylines of the world. If your next action is to Cast a Spell of 5th-rank or lower that has no duration, you don't expend the spell slot as you cast it."
       },
       {
         "id": "supreme-magus",
@@ -62282,47 +62281,47 @@
       "slotsByLevel": {
         "1": {
           "1": 2,
-          "cantrips": 5
+          "cantrips": 4
         },
         "2": {
           "1": 3,
-          "cantrips": 5
+          "cantrips": 4
         },
         "3": {
           "1": 3,
           "2": 2,
-          "cantrips": 5
+          "cantrips": 4
         },
         "4": {
           "1": 3,
           "2": 3,
-          "cantrips": 5
+          "cantrips": 4
         },
         "5": {
           "1": 3,
           "2": 3,
           "3": 2,
-          "cantrips": 5
+          "cantrips": 4
         },
         "6": {
           "1": 3,
           "2": 3,
           "3": 3,
-          "cantrips": 5
+          "cantrips": 4
         },
         "7": {
           "1": 3,
           "2": 3,
           "3": 3,
           "4": 2,
-          "cantrips": 5
+          "cantrips": 4
         },
         "8": {
           "1": 3,
           "2": 3,
           "3": 3,
           "4": 3,
-          "cantrips": 5
+          "cantrips": 4
         },
         "9": {
           "1": 3,
@@ -62330,7 +62329,7 @@
           "3": 3,
           "4": 3,
           "5": 2,
-          "cantrips": 5
+          "cantrips": 4
         },
         "10": {
           "1": 3,
@@ -62338,7 +62337,7 @@
           "3": 3,
           "4": 3,
           "5": 3,
-          "cantrips": 5
+          "cantrips": 4
         },
         "11": {
           "1": 3,
@@ -62347,7 +62346,7 @@
           "4": 3,
           "5": 3,
           "6": 2,
-          "cantrips": 5
+          "cantrips": 4
         },
         "12": {
           "1": 3,
@@ -62356,7 +62355,7 @@
           "4": 3,
           "5": 3,
           "6": 3,
-          "cantrips": 5
+          "cantrips": 4
         },
         "13": {
           "1": 3,
@@ -62366,7 +62365,7 @@
           "5": 3,
           "6": 3,
           "7": 2,
-          "cantrips": 5
+          "cantrips": 4
         },
         "14": {
           "1": 3,
@@ -62376,7 +62375,7 @@
           "5": 3,
           "6": 3,
           "7": 3,
-          "cantrips": 5
+          "cantrips": 4
         },
         "15": {
           "1": 3,
@@ -62387,7 +62386,7 @@
           "6": 3,
           "7": 3,
           "8": 2,
-          "cantrips": 5
+          "cantrips": 4
         },
         "16": {
           "1": 3,
@@ -62398,7 +62397,7 @@
           "6": 3,
           "7": 3,
           "8": 3,
-          "cantrips": 5
+          "cantrips": 4
         },
         "17": {
           "1": 3,
@@ -62410,7 +62409,7 @@
           "7": 3,
           "8": 3,
           "9": 2,
-          "cantrips": 5
+          "cantrips": 4
         },
         "18": {
           "1": 3,
@@ -62422,7 +62421,7 @@
           "7": 3,
           "8": 3,
           "9": 3,
-          "cantrips": 5
+          "cantrips": 4
         },
         "19": {
           "1": 3,
@@ -62435,7 +62434,7 @@
           "8": 3,
           "9": 3,
           "10": 1,
-          "cantrips": 5
+          "cantrips": 4
         },
         "20": {
           "1": 3,
@@ -62448,7 +62447,7 @@
           "8": 3,
           "9": 3,
           "10": 1,
-          "cantrips": 5
+          "cantrips": 4
         }
       }
     },
@@ -62575,7 +62574,18 @@
         "traits": [
           "Thaumaturge"
         ],
-        "description": "You've steeled your mind with incredible resolve. Your proficiency rank for Will saves increases to master. When you roll a success at a Will save, you get a critical success instead.\n\nThaumaturge Weapon Expertise 11th\nThrough a combination of magic and training, you've learned how to wield arcane weapons more effectively. You gain expert proficiency in simple weapons, power weapons, and unarmed attacks."
+        "description": "You've steeled your mind with incredible resolve. Your proficiency rank for Will saves increases to master. When you roll a success at a Will save, you get a critical success instead."
+      },
+      {
+        "id": "thaumaturge-weapon-expertise-lv11",
+        "name": "Thaumaturge Weapon Expertise",
+        "level": 11,
+        "kind": "passive",
+        "actionCost": "passive",
+        "traits": [
+          "Thaumaturge"
+        ],
+        "description": "Through a combination of magic and training, you've learned how to wield arcane weapons more effectively. You gain expert proficiency in simple weapons, power weapons, and unarmed attacks."
       },
       {
         "id": "thaumaturge-manaward-lv13",
@@ -62636,7 +62646,7 @@
     "hasFocusPool": true,
     "initialFocusPoints": 2,
     "hasFocusSpellsAvailable": false,
-    "fullFlavor": "You command powerful magic that most mortals could only dream of, harnessing dark and forbidden powers. With your arsenal of necromancy, Voidbound magic, and elemental destruction, your enemies tend to give you a wide berth while your allies rely on your powerful spells, trusting in you to retain control of your magic.\n\nDuring Combat Encounters…\nYou lay waste to your foes with powerful destructive magicks, debilitating those you cannot blast away with powerful enfeebling effects.\n\nDuring Social Encounters…\nYou tend to stay out of the limelight, but occasionally emerge from the shadows to offer advice or counsel on magical problems and solutions.\n\nWhile Exploring…\nYou remain alert for magical traps and hazards, using your magical abilities to clear the way for your party.\n\nIn Downtime…\n\nYou might research new spells, craft new magical items, or delve into the secrets of magical power sources.\n\nYou Might…\n* Jump at the chance to test your magical might against stronger foes.\n* Be a much nicer or sweeter person than your fearsome appearance lets on.\n* Risk delving too deeply into forbidden magic in search of ever greater power.\n\nOthers Probably…\n* Stand in awe of the pure destruction you can create on the battlefield.\n* Avoid you out of fear for the powerful and dangerous magic you likely know.\n* Wonder what's actually under that massive, floppy hat of yours.\nIconic Class Representative fills this section",
+    "fullFlavor": "You command powerful magic that most mortals could only dream of, harnessing dark and forbidden powers. With your arsenal of necromancy, Voidbound magic, and elemental destruction, your enemies tend to give you a wide berth while your allies rely on your powerful spells, trusting in you to retain control of your magic.\n\nDuring Combat Encounters…\nYou lay waste to your foes with powerful destructive magicks, debilitating those you cannot blast away with powerful enfeebling effects.\n\nDuring Social Encounters…\nYou tend to stay out of the limelight, but occasionally emerge from the shadows to offer advice or counsel on magical problems and solutions.\n\nWhile Exploring…\nYou remain alert for magical traps and hazards, using your magical abilities to clear the way for your party.\n\nIn Downtime…\n\nYou might research new spells, craft new magical items, or delve into the secrets of magical power sources.\n\nYou Might…\n* Jump at the chance to test your magical might against stronger foes.\n* Be a much nicer or sweeter person than your fearsome appearance lets on.\n* Risk delving too deeply into forbidden magic in search of ever greater power.\n\nOthers Probably…\n* Stand in awe of the pure destruction you can create on the battlefield.\n* Avoid you out of fear for the powerful and dangerous magic you likely know.\n* Wonder what's actually under that massive, floppy hat of yours.",
     "usesManifestations": true
   },
   {

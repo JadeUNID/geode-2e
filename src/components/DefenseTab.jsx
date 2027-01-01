@@ -22,6 +22,7 @@ import {
 } from "../engine/defensesEngine";
 import { getConjurerDefenseNotes } from "../engine/conjurerMechanics";
 import { getReaperDefenseNotes } from "../engine/reaperSynergies";
+import { getThaumaturgeDefenseNotes } from "../engine/thaumaturgeMechanics";
 import {
   computeArmorSpecializationInfo,
   getArmorMaterialAdjustments,
@@ -1561,7 +1562,8 @@ export default function DefenseTab({
               null,
               skMap
             ),
-            ...getReaperDefenseNotes(character, activeClass)
+            ...getReaperDefenseNotes(character, activeClass),
+            ...getThaumaturgeDefenseNotes(character, activeClass)
           ];
           if (condNotes.length === 0) return null;
           return (

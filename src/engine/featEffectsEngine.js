@@ -1178,6 +1178,15 @@ export function computePerceptionStats(
     });
   }
 
+  // Aether Sight (Lv 12 Arcanist / Conjurer / Red Mage / Sage / Thaumaturge): constant 1st-rank Detect Magic in vision (3rd-rank when Seeking)
+  if (hasActiveFeat(character?.selectedFeats, "aether sight")) {
+    activeBadges.push({
+      label: "Aether Sight (Constant Detect Magic)",
+      type: "feat",
+      source: "Aether Sight"
+    });
+  }
+
   // Reaper Lv 16 Vigilant Hunters: +2 circumstance bonus to Perception & See Invisible while Hunter's Shroud is active (including Enshrouded!)
   if (
     isReaperPerc &&

@@ -3,6 +3,7 @@ import conditionsData from "../data/conditions.json";
 import runesData from "../data/runes.json";
 import { computeConditionPenalties } from "./DefenseTab";
 import ReaperCombatBar from "./ReaperCombatBar";
+import ThaumaturgeEnochianBar from "./ThaumaturgeEnochianBar";
 import { getAllOwnedFeatNamesLower } from "../engine/conjurerMechanics";
 import {
   computeWeaponProficiencies,
@@ -540,6 +541,19 @@ export default function CombatModeBar({
                 typeof patch === "function" ? patch(prev) : { ...prev, ...patch }
               )
             }
+            compact
+          />
+        </div>
+      )}
+
+      {/* Thaumaturge Enochian State Strip (Ready | Active 3/6 rds | Recovery Stupefied 1) */}
+      {String(activeClass?.id || character?.classId || "").toLowerCase() === "thaumaturge" && (
+        <div className="mt-2.5 border-t border-slate-800/80 pt-2.5">
+          <ThaumaturgeEnochianBar
+            character={character}
+            activeClass={activeClass}
+            mods={mods}
+            onUpdateCharacter={onUpdateCharacter}
             compact
           />
         </div>

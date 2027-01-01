@@ -2523,8 +2523,8 @@
   {
     "id": "manifestation",
     "name": "Manifestation",
-    "system": "PF2E",
-    "description": "Feats with this trait enhance or alter your solar manifestations (flare, nimbus, and weapon), or allow you to create a new type of solar manifestation."
+    "system": "FF2E",
+    "description": "Manifestations are specialized Void-fueled modifications that Thaumaturges apply to their Empowered Astral Cantrips by spending 1 Focus Point when casting them. Unless otherwise noted, you can apply only one manifestation to a given astral cantrip."
   },
   {
     "id": "manipulate",
@@ -4503,5 +4503,23 @@
     "name": "Zone",
     "system": "PF2E",
     "description": "These actions apply an additional effect to your quantum field. You may apply the effects of a zone only to a quantum field that doesn't have a zone effect."
+  },
+  {
+    "id": "black-mage-order",
+    "name": "Black Mage Order",
+    "system": "FF2E",
+    "description": "This trait indicates an ability, feat, or manifestation tied to the Thaumaturge Black Mage Order Field of Study, specializing in raw elemental fire, ice, and lightning destruction."
+  },
+  {
+    "id": "necromancer-order",
+    "name": "Necromancer Order",
+    "system": "FF2E",
+    "description": "This trait indicates an ability, feat, or manifestation tied to the Thaumaturge Necromancer Order Field of Study, channeling shadow energy, undead minions, and Voidsent magic."
+  },
+  {
+    "id": "saboteur-order",
+    "name": "Saboteur Order",
+    "system": "FF2E",
+    "description": "This trait indicates an ability, feat, or manifestation tied to the Thaumaturge Saboteur Order Field of Study, specializing in enfeebling conditions and battlefield disruption."
   }
 ]
